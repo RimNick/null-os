@@ -8,7 +8,7 @@ import type { CompletedTrade, OrderRequest, SubmitResult } from '../trading/type
 import { computeMetrics, type PerformanceMetrics } from '../scoring/metrics';
 import { calculateLp, DEFAULT_LP_CONFIG, type LpConfig, type LpResult } from '../scoring/lp';
 import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } from '../scoring/tiers';
-import { BOT_ROSTER, STRATEGIES, type BotStrategy } from './bots';
+import { BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 
 export type MatchFormat = 'solo' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
@@ -62,7 +62,7 @@ export type MatchResult = {
   simulated: true;
   competitors: CompetitorResult[];
   teams: TeamResult[];
-  player: CompetitorResult & { lp: LpResult; trades: TradeWithTier[]; teamPlacement: number | null };
+  player: Omit<CompetitorResult, 'trades'> & { lp: LpResult; trades: TradeWithTier[]; teamPlacement: number | null };
   victory: boolean;
   playerEquityCurve: number[];
   playerExposureCurve: number[];
@@ -91,6 +91,7 @@ export class LocalMatch {
   result: MatchResult | null = null;
   private botSeq = 0;
   private botRngs = new Map<string, ReturnType<typeof createRng>>();
+  private personas = new Map<string, Persona>();
   private readonly tickRealMs: number;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
@@ -102,7 +103,8 @@ export class LocalMatch {
     this.tickRealMs = (cfg.market.tickSeconds * 1000) / cfg.acceleration;
     const fmt = FORMATS[setup.format];
     const rng = createRng(`roster:${setup.seed}`);
-    const roster = [...BOT_ROSTER];
+    const party0 = new Set(setup.partyNames ?? []);
+    const roster = BOT_ROSTER.filter((b) => !party0.has(b.name) && b.name !== setup.playerName);
     for (let i = roster.length - 1; i > 0; i--) {
       const j = Math.floor(rng.next() * (i + 1));
       [roster[i], roster[j]] = [roster[j], roster[i]];
@@ -179,7 +181,9 @@ export class LocalMatch {
       if (!c.strategy) continue;
       let rng = this.botRngs.get(c.id);
       if (!rng) this.botRngs.set(c.id, (rng = createRng(`bot:${this.setup.seed}:${c.id}`)));
-      c.strategy.act({ market: this.market, account: c.account, rng, tick, nextId: () => `${c.id}-b${++this.botSeq}` });
+      let persona = this.personas.get(c.id);
+      if (!persona) this.personas.set(c.id, (persona = makePersona(createRng(`persona:${this.setup.seed}:${c.id}`))));
+      c.strategy.act({ market: this.market, account: c.account, rng, persona, tick, nextId: () => `${c.id}-b${++this.botSeq}` });
     }
     if (replayActions) for (const a of replayActions) if (a.tick === tick) this.applyAction(a);
     for (const c of this.competitors) {

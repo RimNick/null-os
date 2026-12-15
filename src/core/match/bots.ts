@@ -8,7 +8,13 @@ import type { PaperAccount } from '../trading/account';
  * data, so they follow the same information restrictions as players.
  * They exist for Phase 4 local play and Phase 3/6 engine + scoring validation.
  */
-export type BotContext = { market: SimulatedMarketSession; account: PaperAccount; rng: Rng; tick: number; nextId: () => string };
+/** Per-bot variation so two bots with the same strategy do not trade identically. */
+export type Persona = { offset: number; size: number; k: number };
+export type BotContext = { market: SimulatedMarketSession; account: PaperAccount; rng: Rng; tick: number; persona: Persona; nextId: () => string };
+
+export function makePersona(rng: Rng): Persona {
+  return { offset: rng.int(0, 17), size: rng.range(0.7, 1.3), k: rng.range(0.75, 1.3) };
+}
 export type BotStrategy = { key: string; label: string; act(ctx: BotContext): void };
 
 const ret = (m: SimulatedMarketSession, s: string, ticks: number) => {
@@ -19,7 +25,7 @@ const ret = (m: SimulatedMarketSession, s: string, ticks: number) => {
 function buyWithProtection(ctx: BotContext, symbol: string, equityShare: number, stopPct: number | null, tpPct: number | null) {
   const { account: a, market: m } = ctx;
   const q = m.quote(symbol);
-  const budget = Math.min(a.cash * 0.98, a.equity() * equityShare);
+  const budget = Math.min(a.cash * 0.98, a.equity() * Math.min(0.95, equityShare * ctx.persona.size));
   if (budget < 20) return;
   let qty = budget / (q.ask * 1.02);
   qty = Math.min(qty, a.maxBuyQuantity(symbol));
@@ -44,11 +50,11 @@ export const STRATEGIES: Record<string, BotStrategy> = {
   momentum: {
     key: 'momentum', label: 'Momentum',
     act(ctx) {
-      if (ctx.tick % 12 !== 0) return;
+      if ((ctx.tick + ctx.persona.offset) % 12 !== 0) return;
       const { market: m, account: a } = ctx;
       if (a.openPositions().length >= 3) return;
       const ranked = liquid(m, 3).map((s) => ({ s, r: ret(m, s, 60) })).sort((x, y) => y.r - x.r);
-      const pick = ranked.find((x) => x.r > 0.012 && !a.position(x.s));
+      const pick = ranked.find((x) => x.r > 0.012 * ctx.persona.k && !a.position(x.s));
       if (pick) buyWithProtection(ctx, pick.s, 0.25, 0.025, 0.04);
     },
   },
@@ -64,10 +70,10 @@ export const STRATEGIES: Record<string, BotStrategy> = {
   meanReversion: {
     key: 'meanReversion', label: 'Mean reversion',
     act(ctx) {
-      if (ctx.tick % 6 !== 0) return;
+      if ((ctx.tick + ctx.persona.offset) % 6 !== 0) return;
       const { market: m, account: a } = ctx;
       if (a.openPositions().length >= 4) return;
-      const dips = liquid(m, 3).map((s) => ({ s, r: ret(m, s, 60) })).filter((x) => x.r < -0.02 && !a.position(x.s));
+      const dips = liquid(m, 3).map((s) => ({ s, r: ret(m, s, 60) })).filter((x) => x.r < -0.02 * ctx.persona.k && !a.position(x.s));
       dips.sort((x, y) => x.r - y.r);
       if (dips[0]) buyWithProtection(ctx, dips[0].s, 0.2, 0.02, 0.015);
     },
@@ -88,7 +94,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
   trend: {
     key: 'trend', label: 'Risk-managed trend',
     act(ctx) {
-      if (ctx.tick % 12 !== 0) return;
+      if ((ctx.tick + ctx.persona.offset) % 12 !== 0) return;
       const { market: m, account: a } = ctx;
       for (const s of ['BTC', 'ETH', 'SOL', 'LINK', 'AVAX', 'DOGE']) {
         const p = m.recentPrices(s, 240);
@@ -96,7 +102,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
         const ema = (n: number) => p.reduce((e, x, i) => (i === 0 ? x : e + (2 / (n + 1)) * (x - e)), p[0]);
         const fast = ema(36), slow = ema(144);
         const pos = a.position(s);
-        if (!pos && fast > slow * 1.002 && a.openPositions().length < 3) buyWithProtection(ctx, s, 0.2, 0.015, 0.03);
+        if (!pos && fast > slow * (1 + 0.002 * ctx.persona.k) && a.openPositions().length < 3) buyWithProtection(ctx, s, 0.2, 0.015, 0.03);
         else if (pos && fast < slow) sellAll(ctx, s);
       }
     },
@@ -104,7 +110,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
   speculative: {
     key: 'speculative', label: 'Speculative microcaps',
     act(ctx) {
-      if (ctx.tick % 18 !== 0) return;
+      if ((ctx.tick + ctx.persona.offset) % 18 !== 0) return;
       const { market: m, account: a, rng } = ctx;
       for (const p of a.openPositions()) if (ret(m, p.symbol, 36) < -0.04 || rng.next() < 0.1) sellAll(ctx, p.symbol);
       if (a.openPositions().length >= 2) return;
@@ -116,7 +122,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
   breakout: {
     key: 'breakout', label: 'Technical breakout',
     act(ctx) {
-      if (ctx.tick % 6 !== 0) return;
+      if ((ctx.tick + ctx.persona.offset) % 6 !== 0) return;
       const { market: m, account: a } = ctx;
       if (a.openPositions().length >= 3) return;
       for (const s of liquid(m, 2)) {
@@ -125,7 +131,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
         if (p.length < 360) continue;
         const last = p[p.length - 1];
         const prevHigh = Math.max(...p.slice(0, -6));
-        if (last > prevHigh * 1.001) { buyWithProtection(ctx, s, 0.2, 0.012, 0.025); return; }
+        if (last > prevHigh * (1 + 0.001 * ctx.persona.k)) { buyWithProtection(ctx, s, 0.2, 0.012, 0.025); return; }
       }
     },
   },

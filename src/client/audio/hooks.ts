@@ -1,0 +1,29 @@
+/**
+ * AUDIO EVENT HOOKS (see docs/AUDIO_SPEC.md).
+ * No synthesized audio ships in this milestone. Every audio-worthy moment emits a
+ * named event; the future audio engine subscribes and plays commissioned assets.
+ * Market Wire uses ONE neutral cue for every headline (never positive/negative variants).
+ */
+export type AudioEvent =
+  | 'startup.flicker' | 'startup.glow' | 'startup.wordmark'
+  | 'ui.navigate' | 'ui.confirm' | 'ui.error'
+  | 'lobby.party.join' | 'lobby.ready' | 'lobby.find_match' | 'match.found' | 'match.accept'
+  | 'match.prep.start' | 'match.live.start' | 'match.final_minute' | 'match.end'
+  | 'order.submitted' | 'order.filled' | 'order.rejected' | 'order.cancelled'
+  | 'trade.entry' | 'trade.exit.crimson' | 'trade.exit.silver' | 'trade.exit.emerald' | 'trade.exit.amethyst' | 'trade.exit.gold'
+  | 'wire.headline'
+  | 'results.victory' | 'results.defeat' | 'results.lp.modifier' | 'results.lp.total' | 'results.promotion';
+
+type Listener = (e: AudioEvent, payload?: unknown) => void;
+const listeners = new Set<Listener>();
+export const audioLog: Array<{ e: AudioEvent; t: number }> = [];
+
+export function emitAudio(e: AudioEvent, payload?: unknown) {
+  audioLog.push({ e, t: performance.now() });
+  if (audioLog.length > 200) audioLog.shift();
+  for (const l of listeners) l(e, payload);
+}
+export function onAudio(l: Listener) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}

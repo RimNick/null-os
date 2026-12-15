@@ -1,0 +1,62 @@
+import { NullMark } from '../components/Logo';
+import { rankLabel } from '../../core/scoring/ranks';
+import type { Profile } from '../state/profile';
+import { Emblem } from '../components/art';
+
+export type NavTarget = 'play' | 'profile' | 'collection' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy';
+export const PLANNED: Partial<Record<NavTarget, string>> = {
+  workshop: 'Workshop',
+  clans: 'Clans',
+  personal: 'Personal Trading',
+  academy: 'Academy',
+};
+
+export function TopNav({ active, profile, onNav }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void }) {
+  const item = (t: NavTarget, label: string) => (
+    <button key={t} className={`nav-item ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`} onClick={() => onNav(t)} title={PLANNED[t] ? 'Planned for a later phase' : undefined}>
+      {label}
+      {PLANNED[t] && <span className="nav-soon">Planned</span>}
+    </button>
+  );
+  return (
+    <header className="topnav">
+      <div className="topnav-brand"><NullMark size={30} /><span>NULL</span></div>
+      <nav className="topnav-main">
+        {item('play', 'Play')}
+        {item('profile', 'Profile')}
+        {item('collection', 'Collection')}
+        {item('workshop', 'Workshop')}
+        {item('clans', 'Clans')}
+        {item('settings', 'Settings')}
+      </nav>
+      <nav className="topnav-side">
+        {item('personal', 'Personal Trading')}
+        {item('academy', 'Academy')}
+      </nav>
+      <button className="topnav-me" onClick={() => onNav('profile')}>
+        <Emblem id={profile.emblem} tier={profile.rank.tier} size={30} />
+        <div>
+          <div className="me-name">{profile.name}</div>
+          <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP</div>
+        </div>
+      </button>
+    </header>
+  );
+}
+
+export function Unavailable({ feature }: { feature: string }) {
+  const phase: Record<string, string> = {
+    Workshop: 'Phase 7 (no-code strategy builder, backtesting, saved strategies).',
+    Clans: 'Phase 7 (Clan Wars 10v10, clan headquarters, recruitment).',
+    'Personal Trading': 'a later milestone (independent paper portfolio, journals, replay and backtesting). It will never affect competitive capital or rank.',
+    Academy: 'Phase 7 (optional beginner lessons).',
+  };
+  return (
+    <div className="unavailable">
+      <span className="tag na">Not available in this build</span>
+      <h1>{feature}</h1>
+      <p className="dim">This area is part of the approved product plan but is not implemented in the first milestone. It is scheduled for {phase[feature] ?? 'a later phase.'}</p>
+      <p className="faint">No placeholder data is shown here on purpose. See ROADMAP.md.</p>
+    </div>
+  );
+}

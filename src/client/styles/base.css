@@ -1,0 +1,89 @@
+@import './tokens.css';
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: calc(14px * var(--ui-scale));
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+input, select { font: inherit; color: inherit; }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.up { color: var(--null-green); }
+.down { color: var(--crimson); }
+.dim { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.caps { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.72em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(186, 255, 134, 0.12); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+:focus-visible { outline: 1px solid var(--null-green); outline-offset: 2px; }
+
+.app { position: relative; height: 100%; display: flex; flex-direction: column; }
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+
+/* Buttons */
+.btn {
+  border: 1px solid var(--line-strong); background: rgba(16, 27, 19, 0.7); border-radius: var(--radius);
+  padding: 8px 14px; letter-spacing: 0.04em; transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn:hover:not(:disabled) { border-color: rgba(186, 255, 134, 0.45); background: rgba(56, 92, 42, 0.35); }
+.btn:disabled { opacity: 0.45; }
+.btn.primary { background: var(--null-green); color: #0a1208; border-color: var(--null-green); font-weight: 650; }
+.btn.primary:hover:not(:disabled) { background: #cdffab; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.danger { border-color: rgba(189, 115, 123, 0.5); color: #e6b9be; }
+.btn.small { padding: 4px 9px; font-size: 0.86em; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+.seg button { background: transparent; border: 0; padding: 6px 12px; color: var(--text-dim); border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: rgba(186, 255, 134, 0.12); color: var(--null-green); }
+.tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.72em; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line-strong); color: var(--text-dim); }
+.tag.sim { border-color: rgba(237, 202, 119, 0.45); color: var(--gold); }
+.tag.bot { border-color: rgba(181, 190, 185, 0.35); color: var(--silver); }
+.tag.na { border-color: rgba(189, 115, 123, 0.4); color: var(--crimson); }
+
+/* Panels: avoid heavy grey cards, use thin lines and subtle surface */
+.panel { background: linear-gradient(180deg, rgba(16, 27, 19, 0.92), rgba(12, 20, 14, 0.92)); border: 1px solid var(--line); border-radius: var(--radius); }
+.panel-h { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.panel-h h3 { margin: 0; font-size: 0.74em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
+
+.modal-back { position: fixed; inset: 0; background: rgba(4, 7, 5, 0.75); display: grid; place-items: center; z-index: 50; backdrop-filter: blur(4px); }
+.modal { min-width: 380px; max-width: 560px; padding: 28px; text-align: center; }
+
+.toast-stack { position: fixed; left: 50%; transform: translateX(-50%); top: 66px; align-items: center; display: flex; flex-direction: column; gap: 8px; z-index: 60; pointer-events: none; }
+.toast { pointer-events: auto; padding: 10px 14px; border-radius: var(--radius); background: rgba(16, 27, 19, 0.96); border: 1px solid var(--line-strong); min-width: 240px; animation: toast-in 0.25s var(--ease); }
+.toast.error { border-color: rgba(189, 115, 123, 0.6); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Startup */
+.startup { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%, #0e1a11 0%, var(--bg) 60%); z-index: 100; cursor: pointer; }
+.startup-inner { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.startup .slash { fill: var(--null-green); opacity: 0; }
+.startup.run .slash.a { animation: flicker-a 1.5s steps(1) 0.25s forwards; }
+.startup.run .slash.b { animation: flicker-b 1.5s steps(1) 0.42s forwards; }
+.startup.run .logo-glow { animation: glow 1.4s var(--ease) 1.55s forwards; }
+.startup.run .wordmark { animation: wordmark 1s var(--ease) 2.1s forwards; }
+.startup.short .slash.a, .startup.short .slash.b { animation-duration: 0.6s; animation-delay: 0.05s; }
+.startup.short .logo-glow { animation-delay: 0.5s; animation-duration: 0.6s; }
+.startup.short .wordmark { animation-delay: 0.6s; animation-duration: 0.5s; }
+.startup.still .slash { opacity: 1; }
+.startup.still .wordmark { opacity: 1; transform: none; }
+.logo-glow { opacity: 0; filter: blur(18px); }
+.wordmark { font-family: var(--font-display); font-weight: 300; letter-spacing: 0.75em; font-size: 26px; padding-left: 0.75em; color: #dfe8e2; opacity: 0; transform: translateY(6px); }
+.startup-skip { position: absolute; bottom: 28px; right: 32px; color: var(--text-faint); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+@keyframes flicker-a {
+  0% { opacity: 0; } 8% { opacity: 0.9; } 12% { opacity: 0.1; } 20% { opacity: 0.6; } 23% { opacity: 0; } 38% { opacity: 1; } 41% { opacity: 0.3; } 47% { opacity: 1; } 60% { opacity: 0.75; } 63% { opacity: 1; } 100% { opacity: 1; }
+}
+@keyframes flicker-b {
+  0% { opacity: 0; } 10% { opacity: 0.5; } 14% { opacity: 0; } 27% { opacity: 0.85; } 30% { opacity: 0.15; } 44% { opacity: 1; } 49% { opacity: 0.4; } 55% { opacity: 1; } 71% { opacity: 0.8; } 74% { opacity: 1; } 100% { opacity: 1; }
+}
+@keyframes glow { to { opacity: 0.55; } }
+@keyframes wordmark { to { opacity: 1; transform: none; } }

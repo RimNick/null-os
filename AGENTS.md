@@ -1,0 +1,62 @@
+# AGENTS.md: permanent instructions for anyone working on NULL//OS
+
+This file is for Claude, Codex and human developers. Read it before changing anything.
+
+## What NULL is
+A competitive multiplayer cryptocurrency **paper-trading** game. Desktop multiplayer lobby first; personal trading second.
+Philosophy: **Real markets. Trade together. Compete globally.** It must feel like a premium competitive PC game, not finance software.
+
+## Hard rules
+1. No real-money trading, wallets, deposits, wagering, microtransactions, paid cosmetics, loot boxes, battle passes, purchasable currency, paid entry or pay-to-win. Ever.
+2. Do not add unapproved major features or redesign approved interfaces. Product-direction changes need the owner's approval.
+3. Inspect existing code before replacing it. Never claim to have inspected files you could not access.
+4. Never fabricate test results, trades or data. Never present simulated data as live or historical. Label simulations in the UI.
+5. Buttons must work or be clearly marked unavailable. An interface existing is not a feature being complete.
+6. Competitive tools must be equal for all players. Display modes change presentation only, never access.
+7. Market Wire stays visually and audibly neutral (no bullish/bearish colours or sounds).
+8. The client must never see future prices or unrevealed news. In production the server is authoritative for execution, balances, outcomes and LP.
+9. Balancing numbers (LP, tiers, fees, durations) are configurable proposals, not approved rules. Keep them in config objects.
+10. Update `CHANGELOG.md` for every change and `docs/TECHNICAL_SPEC.md` "Decisions" for every architectural decision.
+
+## Repository map
+```
+src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execution, accounting, scoring, match control.
+  config.ts        All balancing defaults and match-length presets.
+  rng.ts           Seeded RNG. All randomness must come from here (determinism = replay + verification).
+  market/          Asset universe, step-wise simulated session, fictional headline templates.
+  trading/         PaperAccount (orders, fills, positions, invariants) and the execution model.
+  scoring/         Metrics, trade tiers, LP calculation, rank ladder.
+  match/           LocalMatch controller and local simulated opponents (bots).
+  integration/     Interfaces where the original engine or NULL Cloud plugs in.
+src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
+desktop/           Electron shell (window, recovery, CSP).
+tests/             Vitest unit + integration tests.
+scripts/           Engine validation harness and browser smoke test.
+docs/              Specifications (see list below).
+```
+
+## Commands
+```
+npm install
+npm run dev               # client in browser at http://localhost:5173
+npm test                  # unit + integration tests
+npm run typecheck
+npm run validate:engine   # Phase 3 accounting validation over full simulated matches
+npm run build && npm run preview   # production build at http://localhost:4173
+node scripts/smoke-ui.mjs http://localhost:4173/ /path/to/chrome   # full playable-loop browser check
+npm run desktop           # build + launch Electron shell
+```
+
+## Working agreements
+- NULL Core must stay framework-free and deterministic. Do not import React or DOM APIs there.
+- Every new randomness source: `createRng(seedLabel)`. Never `Math.random()` in core (the client may use it for cosmetics only).
+- Accounting changes must keep `PaperAccount.checkInvariants()` passing, and `npm run validate:engine` must report 0 violations.
+- Keep provisional art in `src/client/components/art.tsx` / `public/assets` so artists can replace it in one place.
+- Audio: emit named events through `src/client/audio/hooks.ts`; do not ship synthesized sounds.
+
+## Documentation index
+`docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/GAME_RULES.md`, `docs/LP_SYSTEM.md`, `docs/MARKET_ENGINE.md`,
+`docs/TECHNICAL_SPEC.md`, `docs/ANIMATION_SPEC.md`, `docs/AUDIO_SPEC.md`, `docs/SECURITY_SPEC.md`, `docs/ROADMAP.md`,
+`docs/ACCEPTANCE_TESTS.md`, `CHANGELOG.md`, `docs/DEVELOPMENT_REPORT.md`.
+
+Each doc separates: **Approved** requirements, **Proposed** balancing values, **Implemented**, **Not implemented**, **Limitations**, **Pending decisions**.

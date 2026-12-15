@@ -66,7 +66,7 @@ export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): 
   const placementPts = Math.round(cfg.placement.best + (cfg.placement.worst - cfg.placement.best) * frac);
   mods.push({
     key: 'placement', category: 'personal', points: placementPts,
-    label: input.placement === 1 ? 'Highest net return' : `Net return placement #${input.placement}`,
+    label: input.placement === 1 ? 'Best net return in match' : `Net return placement #${input.placement}`,
     detail: `Net return ${pct(m.netReturn)} placed #${input.placement} of ${input.competitors}.`,
   });
 

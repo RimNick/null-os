@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from 'react';
+import type { MatchResult } from '../../core/match/match';
+import { FORMATS } from '../../core/match/match';
+import { rankLabel, type Rank } from '../../core/scoring/ranks';
+import { ACHIEVEMENTS, type EmblemId } from '../state/profile';
+import { Emblem } from '../components/art';
+import { Particles } from '../components/Particles';
+import { emitAudio } from '../audio/hooks';
+import { pct, signedPct, signedUsd, simTime, usd, price as fmtPrice } from '../format';
+
+type Tab = 'overview' | 'lp' | 'trades' | 'highlights';
+
+const EVENT_LABEL: Record<string, string> = {
+  crash: 'Market crash', rally: 'Sudden rally', false_breakout: 'False breakout', liquidity_crisis: 'Liquidity crisis', recovery: 'Recovery',
+  economic_announcement: 'Economic announcement', exchange_development: 'Exchange development', volume_surge: 'Volume surge', noise: 'No material market effect',
+};
+
+export function Results(props: {
+  result: MatchResult;
+  emblem: EmblemId;
+  rankBefore: Rank;
+  rankAfter: Rank;
+  promoted: boolean;
+  demoted: boolean;
+  newAchievements: string[];
+  reducedMotion: boolean;
+  onLobby: () => void;
+}) {
+  const r = props.result;
+  const pl = r.player;
+  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion ? 'details' : 'sequence');
+  const [tab, setTab] = useState<Tab>('overview');
+
+  useEffect(() => {
+    emitAudio(r.victory ? 'results.victory' : 'results.defeat');
+    if (stage !== 'sequence') return;
+    const t = setTimeout(() => setStage('details'), 3600);
+    const k = () => setStage('details');
+    window.addEventListener('keydown', k);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', k); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (stage === 'sequence') {
+    return (
+      <div className={`outcome ${r.victory ? 'victory' : 'defeat'}`} onClick={() => setStage('details')} data-testid="outcome">
+        <Particles color={r.victory ? '237,202,119' : '189,115,123'} count={r.victory ? 70 : 50} rise={r.victory ? 0.5 : 0.18} disabled={props.reducedMotion} />
+        <div className="outcome-inner">
+          <div className="outcome-emblem"><Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={150} /></div>
+          <h1>{r.victory ? 'Victory' : 'Defeat'}</h1>
+          <div className="outcome-sub">
+            Placed #{pl.placement} of {r.competitors.length}{pl.teamPlacement ? ` · Team #${pl.teamPlacement}` : ''} ·{' '}
+            <span className={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'}>{pl.lp.total >= 0 ? '+' : ''}{pl.lp.total} LP</span>
+          </div>
+        </div>
+        <div className="startup-skip">Click or press any key to continue</div>
+      </div>
+    );
+  }
+
+  const m = pl.metrics;
+  return (
+    <div className={`results ${r.victory ? 'victory' : 'defeat'}`} data-testid="results">
+      <header className="results-h">
+        <div className="results-title">
+          <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={56} />
+          <div>
+            <h1>{r.victory ? 'Victory' : 'Defeat'}</h1>
+            <div className="dim">{FORMATS[r.format].label} · Placed #{pl.placement} of {r.competitors.length}{pl.teamPlacement ? ` · Team #${pl.teamPlacement} of ${r.teams.length}` : ''} · <span className="tag sim">Simulated session</span> <span className="tag">Local practice result</span></div>
+          </div>
+        </div>
+        <button className="btn primary" onClick={props.onLobby} data-testid="return-lobby">Return to lobby</button>
+      </header>
+      <nav className="tabs results-tabs">
+        {(['overview', 'lp', 'trades', 'highlights'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'lp' ? 'LP breakdown' : t[0].toUpperCase() + t.slice(1)}</button>
+        ))}
+      </nav>
+      <div className="results-body">
+        {tab === 'overview' && (
+          <div className="ov">
+            <div className="ov-stats">
+              <Stat label="Portfolio return" value={signedPct(m.netReturn)} cls={m.netReturn > 0 ? 'up' : m.netReturn < 0 ? 'down' : ''} />
+              <Stat label="Final equity" value={usd(m.finalEquity)} />
+              <Stat label="Max drawdown" value={pct(m.maxDrawdown)} />
+              <Stat label="Win rate" value={m.winRate === null ? '—' : pct(m.winRate, 0)} />
+              <Stat label="Completed trades" value={String(m.completedTrades)} />
+              <Stat label="Profit factor" value={m.profitFactor === null ? (m.grossProfit > 0 ? 'No losses' : '—') : m.profitFactor.toFixed(2)} />
+              <Stat label="Fees + slippage" value={usd(m.feesPaid + m.slippagePaid)} />
+              <Stat label="Average exposure" value={pct(m.avgExposure, 0)} />
+            </div>
+            <div className="panel ov-chart">
+              <div className="panel-h"><h3>Portfolio performance</h3></div>
+              <EquityChart curve={r.playerEquityCurve} start={m.startingCapital} />
+            </div>
+            <div className="panel ov-stand">
+              <div className="panel-h"><h3>Final standings</h3></div>
+              <table className="grid">
+                <thead><tr><th>#</th><th>Competitor</th>{r.format !== 'solo' && <th>Team</th>}<th>Return</th><th>Drawdown</th><th>Trades</th></tr></thead>
+                <tbody>
+                  {[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
+                    <tr key={c.id} className={c.isPlayer ? 'me' : ''}>
+                      <td className="mono">{c.placement}</td><td>{c.name} {c.isBot && <span className="tag bot" title={c.strategy}>Sim bot</span>}</td>
+                      {r.format !== 'solo' && <td>{r.teams[c.teamId].name}</td>}
+                      <td className={`mono ${c.metrics.netReturn > 0 ? 'up' : c.metrics.netReturn < 0 ? 'down' : ''}`}>{signedPct(c.metrics.netReturn)}</td>
+                      <td className="mono">{pct(c.metrics.maxDrawdown)}</td><td className="mono">{c.metrics.completedTrades}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+        {tab === 'lp' && <LpBreakdown {...props} />}
+        {tab === 'trades' && (
+          <table className="grid trades-table">
+            <thead><tr><th>Tier</th><th>Asset</th><th>Opened</th><th>Closed</th><th>Avg exit</th><th>Net P&amp;L</th><th>Max adverse</th><th>Peak exposure</th><th>Closed by</th></tr></thead>
+            <tbody>
+              {pl.trades.map((t) => (
+                <tr key={t.id}>
+                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
+                  <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({signedPct(t.netReturn)})</td>
+                  <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{t.closedBy.replace('_', '-')}</td>
+                </tr>
+              ))}
+              {pl.trades.length === 0 && <tr><td colSpan={9} className="faint">No trades this match.</td></tr>}
+            </tbody>
+          </table>
+        )}
+        {tab === 'highlights' && <Highlights result={r} newAchievements={props.newAchievements} />}
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, cls = '' }: { label: string; value: string; cls?: string }) {
+  return <div className="stat"><div className="caps faint">{label}</div><div className={`mono stat-v ${cls}`}>{value}</div></div>;
+}
+
+function LpBreakdown(props: { result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; reducedMotion: boolean }) {
+  const lp = props.result.player.lp;
+  const [shown, setShown] = useState(props.reducedMotion ? lp.modifiers.length : 0);
+  const done = shown >= lp.modifiers.length;
+  const timer = useRef<number>();
+  useEffect(() => {
+    if (done) { emitAudio('results.lp.total'); if (props.promoted) emitAudio('results.promotion'); return; }
+    timer.current = window.setTimeout(() => { emitAudio('results.lp.modifier'); setShown((s) => s + 1); }, 650);
+    return () => clearTimeout(timer.current);
+  }, [shown, done, props.promoted]);
+  return (
+    <div className="lp">
+      <div className="lp-list">
+        {lp.modifiers.slice(0, shown).map((x) => (
+          <div key={x.key} className="lp-row">
+            <div><div>{x.label}</div><div className="faint">{x.detail}</div></div>
+            <div className={`mono lp-pts ${x.points >= 0 ? 'lp-pos' : 'lp-neg'}`}>{x.points >= 0 ? '+' : ''}{x.points} LP</div>
+          </div>
+        ))}
+        {!done && <button className="btn small" onClick={() => setShown(lp.modifiers.length)}>Skip</button>}
+        {done && (
+          <div className="lp-row lp-total">
+            <div>Total{lp.clamped && <span className="faint"> (clamped to match limits)</span>}</div>
+            <div className={`mono lp-pts ${lp.total >= 0 ? 'lp-pos' : 'lp-neg'}`}>{lp.total >= 0 ? '+' : ''}{lp.total} LP</div>
+          </div>
+        )}
+      </div>
+      {done && (
+        <div className="panel rank-prog">
+          <div className="caps faint">Rank progression</div>
+          <div className="rank-line">
+            <span>{rankLabel(props.rankBefore)} · {props.rankBefore.lp} LP</span>
+            <span className="faint">→</span>
+            <b>{rankLabel(props.rankAfter)} · {props.rankAfter.lp} LP</b>
+            {props.promoted && <span className="tag up">Promoted</span>}
+            {props.demoted && <span className="tag down">Demoted</span>}
+          </div>
+          {props.rankAfter.division !== null && <div className="lp-bar"><div style={{ width: `${Math.min(100, props.rankAfter.lp)}%` }} /></div>}
+          <p className="faint">Proposed balancing values. Trade tiers do not award LP. Local practice LP is stored on this device only; ranked LP will come from verified server results.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Highlights({ result, newAchievements }: { result: MatchResult; newAchievements: string[] }) {
+  const t = result.player.trades;
+  const best = [...t].sort((a, b) => b.netPnl - a.netPnl)[0];
+  const worst = [...t].sort((a, b) => a.netPnl - b.netPnl)[0];
+  const biggest = [...t].sort((a, b) => b.entryCost - a.entryCost)[0];
+  const protectedExits = t.filter((x) => x.usedProtectiveOrder).length;
+  return (
+    <div className="hl">
+      <div className="panel hl-col">
+        <div className="panel-h"><h3>Important decisions</h3></div>
+        <div className="hl-list">
+          {best && best.netPnl > 0 && <div className="hl-item"><b>Best trade</b> {best.symbol} {signedUsd(best.netPnl)} <span className={`tier-chip tier-${best.tier}`}>{best.tier}</span></div>}
+          {worst && worst.netPnl < 0 && <div className="hl-item"><b>Largest loss</b> {worst.symbol} {signedUsd(worst.netPnl)}</div>}
+          {biggest && <div className="hl-item"><b>Largest position</b> {biggest.symbol} {usd(biggest.entryCost)} ({pct(biggest.peakExposure, 0)} of equity)</div>}
+          <div className="hl-item"><b>Protective exits</b> {protectedExits} of {t.length} trades closed by stop-loss or take-profit</div>
+          {t.length === 0 && <div className="faint">No trades were made this match.</div>}
+        </div>
+      </div>
+      <div className="panel hl-col">
+        <div className="panel-h"><h3>Significant market events</h3><span className="faint">Revealed after settlement</span></div>
+        <div className="hl-list">
+          {result.events.filter((e) => e.type !== 'noise').map((e) => (
+            <div key={e.id} className="hl-item"><span className="mono faint">{simTime(e.time)}</span> <b>{EVENT_LABEL[e.type]}</b> <span className="dim">“{e.title}”</span></div>
+          ))}
+          {result.events.length === 0 && <div className="faint">No events this session.</div>}
+        </div>
+      </div>
+      {newAchievements.length > 0 && (
+        <div className="panel hl-col">
+          <div className="panel-h"><h3>Achievements earned</h3></div>
+          <div className="hl-list">
+            {newAchievements.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <div key={id} className="hl-item"><b>{a.name}</b> <span className="dim">{a.description}</span></div>; })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EquityChart({ curve, start }: { curve: number[]; start: number }) {
+  const w = 900, h = 220;
+  const step = Math.max(1, Math.floor(curve.length / 450));
+  const pts = curve.filter((_, i) => i % step === 0 || i === curve.length - 1);
+  const hi = Math.max(start, ...pts), lo = Math.min(start, ...pts);
+  const pad = (hi - lo) * 0.1 || 10;
+  const y = (v: number) => h - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * h;
+  const x = (i: number) => (i / Math.max(1, pts.length - 1)) * w;
+  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const end = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="equity-chart" preserveAspectRatio="none">
+      <line x1="0" x2={w} y1={y(start)} y2={y(start)} stroke="rgba(181,190,185,0.35)" strokeDasharray="4 4" />
+      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={end >= start ? 'rgba(186,255,134,0.07)' : 'rgba(189,115,123,0.08)'} />
+      <path d={d} fill="none" stroke={end >= start ? '#baff86' : '#bd737b'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}

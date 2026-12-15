@@ -1,0 +1,50 @@
+# Design system
+
+Tokens live in `src/client/styles/tokens.css`. Provisional vector art lives in `src/client/components/art.tsx` and `public/assets/`.
+
+## Colour (approved palette)
+| Token | Hex | Use |
+|---|---|---|
+| `--null-green` | #BAFF86 | Signature accent, primary actions, positive price movement, positive LP |
+| `--bg` | #090E0B | Main background |
+| `--surface` | #101B13 | Panels |
+| `--atmos` | #385C2A | Atmospheric glows, hover fills |
+| `--crimson` | #BD737B | Negative movement, defeat, crimson tier |
+| `--amethyst` | #BD8AFF | Amethyst tier, EMA 50 |
+| `--gold` | #EDCA77 | Victory, gold tier, simulation labels, EMA 20 |
+| `--silver` | #B5BEB9 | Silver tier, neutral news markers and thumbnails |
+| `--emerald` | #7FD89C | **Provisional**: emerald trade tier (pending art direction) |
+
+Trade tiers: Crimson, Silver, Emerald, Amethyst, Gold. **There is no blue/Sapphire tier.**
+Rank metals (Iron…NULL) use gradient triplets in `RANK_METAL` (art.tsx); Diamond uses a pale steel blue for the rank border only.
+
+## Logo
+Original geometry is preserved verbatim in `src/client/components/Logo.tsx` and `public/assets/null-logo.svg`:
+`M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z` on a 128 box (tile #090A0C, rx 26).
+
+## Typography
+System stacks only (offline desktop, no font downloads): UI `Inter / Segoe UI Variable`, display `Segoe UI Variable Display` light with wide tracking
+for titles, numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular figures. Licensed brand fonts can be dropped in via the CSS variables.
+
+## Principles applied
+- Dark industrial atmosphere, thin 1px lines at low-alpha green instead of grey cards.
+- Restrained glow only on primary states (active nav, Find Match, final-minute timer).
+- Lobby is spacious: key art, centred banners, a single primary action.
+- Trading screen: chart is the largest region; sidebars are dense but quiet.
+- Avoid: SaaS dashboards, heavy neon, casino imagery, avatars/mascots, military terms.
+
+## Components
+| Component | File | Notes |
+|---|---|---|
+| Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, emblem, name, rank, 3 featured achievements |
+| Emblems (6) | `components/art.tsx` | Original geometric vectors rendered in rank metal |
+| Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
+| Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
+| Season 0 key art | `screens/Lobby.tsx` | Monolith silhouettes + giant faint logo; replace with commissioned art |
+
+## Layout
+Trading grid: left 270px (discovery + standings), centre chart + bottom panel (210px), right 330px (Market Wire + order entry).
+Focus mode narrows sidebars and hides standings/intelligence; Advanced widens and adds analytics. Interface scale 80–130% via `--ui-scale`.
+
+## Not implemented
+Draggable/resizable panels and saved workspace layouts; seasonal art rotation; clan heraldry.

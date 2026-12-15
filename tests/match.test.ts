@@ -90,3 +90,15 @@ describe('LocalMatch', () => {
     expect(m.market.fingerprint()).toBe(m2.market.fingerprint());
   });
 });
+
+describe('simulated opponents', () => {
+  it('bots sharing a strategy do not trade identically, and party names are not reused by bots', () => {
+    const m = new LocalMatch({ seed: 'persona', format: 'five', config: quick, playerName: 'P', partyNames: ['Darth Trader'] });
+    expect(m.competitors.filter((c) => c.name === 'Darth Trader')).toHaveLength(1);
+    m.skipPrep();
+    while (m.phase !== 'settled') m.update(1000);
+    const byStrategy = new Map<string, number[]>();
+    for (const c of m.competitors) if (c.strategy) byStrategy.set(c.strategy.key, [...(byStrategy.get(c.strategy.key) ?? []), c.account.equity()]);
+    for (const eqs of byStrategy.values()) if (eqs.length > 1 && eqs.some((e) => e !== 10_000)) expect(new Set(eqs.map((e) => e.toFixed(6))).size).toBeGreaterThan(1);
+  });
+});

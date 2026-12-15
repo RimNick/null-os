@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from 'react';
+import { FORMATS, type MatchFormat } from '../../core/match/match';
+import type { Rank, RankTier } from '../../core/scoring/ranks';
+import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
+import { EmptySlot, PlayerBanner } from '../components/Banner';
+import { Particles } from '../components/Particles';
+import { Emblem } from '../components/art';
+import { NullMark } from '../components/Logo';
+import type { BannerId, EmblemId, Profile } from '../state/profile';
+import { emitAudio } from '../audio/hooks';
+
+export type PartyMember = { id: string; name: string; emblem: EmblemId; banner: BannerId; rank: Rank; featured: string[]; ready: boolean };
+
+/** Local demo friends. Online presence is NOT connected in this build; these are simulated. */
+export const DEMO_FRIENDS: PartyMember[] = [
+  { id: 'f1', name: 'Darth Trader', emblem: 'apex', banner: 'ember', rank: { tier: 'Gold', division: 1, lp: 40 }, featured: ['victory', 'gold_trade', 'top_lobby'], ready: false },
+  { id: 'f2', name: 'Kevin', emblem: 'ledger', banner: 'meridian', rank: { tier: 'Bronze', division: 3, lp: 12 }, featured: ['first_match'], ready: false },
+  { id: 'f3', name: 'Buy Hard', emblem: 'candle-crown', banner: 'verdant', rank: { tier: 'Platinum', division: 0, lp: 77 }, featured: ['capital_keeper', 'protected', 'victory'], ready: false },
+  { id: 'f4', name: 'Better Call SOL', emblem: 'orbit', banner: 'aurora', rank: { tier: 'Silver', division: 2, lp: 55 }, featured: ['amethyst_trade', 'first_profit'], ready: false },
+  { id: 'f5', name: 'Game of Loans', emblem: 'monolith', banner: 'obsidian', rank: { tier: 'Diamond', division: 0, lp: 18 }, featured: ['top_lobby', 'gold_trade', 'victory'], ready: false },
+  { id: 'f6', name: 'Buylo Ren', emblem: 'twin-slash', banner: 'ember', rank: { tier: 'Iron', division: 2, lp: 63 }, featured: [], ready: false },
+];
+
+type ChatMsg = { from: string; text: string; system?: boolean };
+
+export function Lobby(props: {
+  profile: Profile;
+  border: RankTier;
+  format: MatchFormat;
+  setFormat: (f: MatchFormat) => void;
+  party: PartyMember[];
+  setParty: (p: PartyMember[]) => void;
+  preset: MatchLengthPreset;
+  reducedMotion: boolean;
+  onFindMatch: () => void;
+}) {
+  const { profile, format, party, setParty } = props;
+  const size = FORMATS[format].teamSize;
+  const [selfReady, setSelfReady] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [chat, setChat] = useState<ChatMsg[]>([{ from: 'NULL', text: 'Party chat is local in this build. Friends shown are simulated demo players.', system: true }]);
+  const [draft, setDraft] = useState('');
+  const chatRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => { chatRef.current?.scrollTo({ top: 1e6 }); }, [chat]);
+
+  // Trim party when format shrinks.
+  useEffect(() => {
+    if (party.length > size - 1) {
+      setParty(party.slice(0, size - 1));
+      setChat((c) => [...c, { from: 'NULL', text: `Party reduced to ${FORMATS[format].label}.`, system: true }]);
+    }
+  }, [format]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const invite = (f: PartyMember) => {
+    if (party.length >= size - 1 || party.some((p) => p.id === f.id)) return;
+    setParty([...party, { ...f, ready: false }]);
+    setInviting(false);
+    emitAudio('lobby.party.join');
+    setChat((c) => [...c, { from: 'NULL', text: `${f.name} joined the party (simulated).`, system: true }]);
+  };
+  const remove = (id: string) => setParty(party.filter((p) => p.id !== id));
+
+  const startReadyCheck = () => {
+    setSelfReady(true);
+    emitAudio('lobby.ready');
+    if (party.length === 0) {
+      props.onFindMatch();
+      return;
+    }
+    setChecking(true);
+    setParty(party.map((p) => ({ ...p, ready: false })));
+    party.forEach((m, i) => {
+      timers.current.push(window.setTimeout(() => {
+        setParty(party.map((p, j) => ({ ...p, ready: j <= i })));
+        if (i === party.length - 1) {
+          timers.current.push(window.setTimeout(() => { setChecking(false); props.onFindMatch(); }, 450));
+        }
+      }, 450 + i * 380 + (m.name.length % 4) * 90));
+    });
+  };
+
+  const send = () => {
+    const t = draft.trim();
+    if (!t) return;
+    setChat((c) => [...c, { from: profile.name, text: t.slice(0, 240) }]);
+    setDraft('');
+  };
+
+  const slots = Array.from({ length: size - 1 }, (_, i) => party[i]);
+  const p = MATCH_LENGTH_PRESETS[props.preset];
+  const available = DEMO_FRIENDS.filter((f) => !party.some((x) => x.id === f.id));
+
+  return (
+    <div className="lobby">
+      <div className="lobby-art" aria-hidden>
+        <SeasonArt />
+        <Particles disabled={props.reducedMotion} count={46} />
+      </div>
+      <main className="lobby-main">
+        <div className="season-head">
+          <span className="caps season-kicker">Season 0 · Provisional</span>
+          <h1>Ranked Arena</h1>
+          <p className="dim">Real markets. Trade together. Compete globally.</p>
+        </div>
+
+        <div className="format-select" role="radiogroup" aria-label="Party format">
+          {(Object.keys(FORMATS) as MatchFormat[]).map((f) => (
+            <button key={f} role="radio" aria-checked={format === f} className={`format ${format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)} disabled={checking}>
+              <span className="format-name">{FORMATS[f].label}</span>
+              <span className="format-desc">{FORMATS[f].description}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className={`banner-row size-${size}`} data-testid="banner-row">
+          <PlayerBanner uid="me" name={profile.name} rank={profile.rank} border={props.border} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
+          {slots.map((m, i) =>
+            m ? (
+              <PlayerBanner key={m.id} uid={m.id} name={m.name} rank={m.rank} border={m.rank.tier} emblem={m.emblem} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />
+            ) : (
+              <EmptySlot key={`e${i}`} onInvite={() => setInviting(true)} />
+            ),
+          )}
+        </div>
+
+        <div className="lobby-actions">
+          <div className="queue-info">
+            <span className="tag sim">Simulated session</span>
+            <span className="dim">{p.label} · $10,000 virtual capital · Local simulated opponents</span>
+          </div>
+          <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking} data-testid="find-match">
+            {checking ? 'Ready check…' : 'Find Match'}
+          </button>
+          {size > 1 && party.length < size - 1 && <div className="faint small-note">Empty slots are filled by simulated teammates.</div>}
+        </div>
+      </main>
+
+      <aside className="lobby-side">
+        <section className="panel friends">
+          <div className="panel-h"><h3>Friends</h3><span className="tag sim">Demo</span></div>
+          <div className="friends-list">
+            {DEMO_FRIENDS.map((f) => {
+              const inParty = party.some((x) => x.id === f.id);
+              return (
+                <div key={f.id} className="friend">
+                  <Emblem id={f.emblem} tier={f.rank.tier} size={28} />
+                  <div className="friend-meta">
+                    <div>{f.name}</div>
+                    <div className="faint">{inParty ? 'In your party' : 'Available (simulated)'}</div>
+                  </div>
+                  <button className="btn small" disabled={inParty || party.length >= size - 1 || checking} onClick={() => invite(f)}>Invite</button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="faint friends-note">Online presence and real invitations arrive with NULL Cloud (Phase 5).</div>
+        </section>
+        <section className="panel chat">
+          <div className="panel-h"><h3>Party chat</h3></div>
+          <div className="chat-log" ref={chatRef}>
+            {chat.map((m, i) => (
+              <div key={i} className={`chat-msg ${m.system ? 'sys' : ''}`}><b>{m.from}</b> {m.text}</div>
+            ))}
+          </div>
+          <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message party" maxLength={240} aria-label="Party message" />
+          </form>
+        </section>
+      </aside>
+
+      {inviting && (
+        <div className="modal-back" onClick={() => setInviting(false)}>
+          <div className="modal panel" onClick={(e) => e.stopPropagation()}>
+            <h2>Invite to party</h2>
+            <p className="dim">Demo friends are simulated locally.</p>
+            <div className="invite-list">
+              {available.length === 0 && <div className="faint">No friends available.</div>}
+              {available.map((f) => (
+                <button key={f.id} className="btn invite-item" onClick={() => invite(f)}>
+                  <Emblem id={f.emblem} tier={f.rank.tier} size={24} /> {f.name}
+                </button>
+              ))}
+            </div>
+            <button className="btn ghost" onClick={() => setInviting(false)}>Close</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Provisional Season 0 key art: original vector composition (replaceable). */
+function SeasonArt() {
+  return (
+    <svg className="season-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="sa-glow" cx="50%" cy="62%" r="60%">
+          <stop offset="0" stopColor="#385c2a" stopOpacity="0.55" />
+          <stop offset="0.5" stopColor="#16261a" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#090e0b" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="sa-mono" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1a2b20" />
+          <stop offset="1" stopColor="#070b08" />
+        </linearGradient>
+        <linearGradient id="sa-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.55" stopColor="#090e0b" stopOpacity="0" />
+          <stop offset="1" stopColor="#090e0b" stopOpacity="1" />
+        </linearGradient>
+      </defs>
+      <rect width="1600" height="900" fill="#090e0b" />
+      <rect width="1600" height="900" fill="url(#sa-glow)" />
+      <g opacity="0.06" transform="translate(560 120) scale(4.2)">
+        <path d="M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z" fill="#baff86" />
+      </g>
+      {[[120, 260, 90], [260, 340, 70], [1300, 240, 110], [1440, 330, 80], [980, 380, 60], [480, 400, 56]].map(([x, y, w], i) => (
+        <rect key={i} x={x} y={y} width={w} height={900 - y} fill="url(#sa-mono)" opacity={0.85 - i * 0.08} />
+      ))}
+      <path d="M0 640 L1600 600" stroke="#baff86" strokeOpacity="0.08" />
+      <rect width="1600" height="900" fill="url(#sa-fade)" />
+    </svg>
+  );
+}
+export { NullMark };

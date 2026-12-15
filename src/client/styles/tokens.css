@@ -1,0 +1,34 @@
+/* NULL design tokens. Source of truth: docs/DESIGN_SYSTEM.md */
+:root {
+  --null-green: #baff86;
+  --bg: #090e0b;
+  --surface: #101b13;
+  --surface-2: #142219;
+  --surface-3: #1a2b20;
+  --atmos: #385c2a;
+  --crimson: #bd737b;
+  --amethyst: #bd8aff;
+  --gold: #edca77;
+  --silver: #b5beb9;
+  /* Provisional: emerald trade tier (not in the supplied palette; pending art direction). */
+  --emerald: #7fd89c;
+
+  --text: #e6ece8;
+  --text-dim: #9aa79f;
+  --text-faint: #66736b;
+  --line: rgba(186, 255, 134, 0.09);
+  --line-strong: rgba(186, 255, 134, 0.2);
+
+  --font-ui: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+
+  --radius: 6px;
+  --radius-lg: 12px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion: 0; }
+}

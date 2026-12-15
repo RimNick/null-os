@@ -1,0 +1,42 @@
+# Game rules: Ranked Arena (local prototype)
+
+Values marked **(P)** are proposed balancing defaults from the brief, held in `src/core/config.ts`, not permanently approved.
+
+## Formats (approved structure)
+| Format | Teams × size | Prototype |
+|---|---|---|
+| Solo | 8 × 1 | Implemented (7 simulated opponents) |
+| Duo | 4 × 2 | Implemented (simulated teammate/opponents) |
+| Trio | 4 × 3 | Implemented |
+| 5v5 | 2 × 5 | Implemented |
+Queue availability will be introduced gradually by population (Phase 5); locally all four are selectable.
+
+## Match flow (approved sequence) and status
+1. Party lobby: implemented. 2. Match found: implemented (simulated search). 3. Ready confirmation: implemented (10s accept, decline returns).
+4. Loading screen: implemented. 5. Preparation **60s (P)**: implemented; trading is disabled; "Ready" skips it locally.
+6. Trading **15 min (P)** at **8× (P)** over **2h of market time (P)**: implemented with a simulated session.
+7. Final-minute transition: implemented (prominent timer, atmospheric vignette, `match.final_minute` audio hook). Prices are never altered.
+8. Settlement: implemented locally (deterministic, below). 9. Victory/defeat sequence: implemented, skippable. 10. Detailed results: implemented. 11. Return to lobby: implemented.
+
+## Capital and instruments
+- **$10,000 (P)** virtual starting capital per player. Personal trading balances never affect it.
+- Spot only: **no leverage, no short selling (P)**. Sells are limited to held quantity.
+- Order types: market, limit, stop-loss, take-profit (protective orders are sells against an existing position). Equal for all players and modes.
+- Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.
+
+## Settlement (deterministic, communicated in-game)
+At the final tick: (1) all resting orders are cancelled and reserves released; (2) every open position is valued by a liquidation at the
+final bid using the same impact model, with no depth cap; (3) final equity = cash. Players are never forced to close early.
+
+## Placement and outcome
+- Individual placement: net return descending; ties broken by lower max drawdown, then competitor id.
+- Team score: **mean net return of members (P, pending)**; team placement descending.
+- Victory: team formats = team placement 1. Solo = top half of 8 **(P, pending decision)**.
+
+## Information rules (approved)
+All competitors see identical market data; the client only receives data up to the current tick; news appears only at its timestamp;
+market conditions never react to player performance; no forced trades, prompts or speed bonuses.
+
+## Disconnects (approved intent)
+Temporary disconnects must not add penalties; positions and protective orders remain active on the server. Locally: an interrupted match
+can be resumed exactly (replay), or abandoned with **no LP change**.
