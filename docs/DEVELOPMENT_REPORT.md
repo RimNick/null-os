@@ -8,7 +8,7 @@ Consequently, per the brief's fallback, this is a **standalone desktop prototype
 first and reusable systems (including the Steady, Sniper and OMNI strategies and the 12-department intelligence system) preserved.
 
 ## 2. What was built
-About 4,300 lines of TypeScript across NULL Core (framework-free, deterministic) and NULL Client (React), plus an Electron shell.
+About 4,600 lines of TypeScript (src/), plus about 500 lines of tests, across NULL Core (framework-free, deterministic) and NULL Client (React), plus an Electron shell.
 The full loop works: **launch → lobby → local match → trade → settle → results → lobby**, in all four formats.
 
 | Milestone item | Status |

@@ -243,7 +243,7 @@
 .intel-h b { letter-spacing: 0.14em; color: var(--null-green); font-size: 11px; }
 .intel-ex { font-style: italic; }
 .intel-note { grid-column: 1 / -1; font-size: 11px; }
-.prep-banner { position: fixed; bottom: 226px; left: 50%; transform: translateX(-50%); z-index: 20; background: rgba(16, 27, 19, 0.95); border: 1px solid rgba(237, 202, 119, 0.4); padding: 8px 18px; border-radius: 20px; font-size: 13px; }
+.prep-banner { position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 20; background: rgba(16, 27, 19, 0.95); border: 1px solid rgba(237, 202, 119, 0.4); padding: 8px 18px; border-radius: 20px; font-size: 13px; }
 .prep-banner .caps { color: var(--gold); margin-right: 8px; }
 .settle-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(4, 7, 5, 0.82); animation: toast-in 0.4s; }
 .settle-box { text-align: center; }

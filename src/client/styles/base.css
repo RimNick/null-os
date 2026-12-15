@@ -58,8 +58,8 @@ input, select { font: inherit; color: inherit; }
 .modal-back { position: fixed; inset: 0; background: rgba(4, 7, 5, 0.75); display: grid; place-items: center; z-index: 50; backdrop-filter: blur(4px); }
 .modal { min-width: 380px; max-width: 560px; padding: 28px; text-align: center; }
 
-.toast-stack { position: fixed; left: 50%; transform: translateX(-50%); top: 66px; align-items: center; display: flex; flex-direction: column; gap: 8px; z-index: 60; pointer-events: none; }
-.toast { pointer-events: auto; padding: 10px 14px; border-radius: var(--radius); background: rgba(16, 27, 19, 0.96); border: 1px solid var(--line-strong); min-width: 240px; animation: toast-in 0.25s var(--ease); }
+.toast-stack { position: fixed; left: 50%; transform: translateX(-50%); bottom: 236px; align-items: center; display: flex; flex-direction: column; gap: 8px; z-index: 60; pointer-events: none; }
+.toast { pointer-events: none; padding: 10px 14px; border-radius: var(--radius); background: rgba(16, 27, 19, 0.96); border: 1px solid var(--line-strong); min-width: 240px; animation: toast-in 0.25s var(--ease); }
 .toast.error { border-color: rgba(189, 115, 123, 0.6); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
