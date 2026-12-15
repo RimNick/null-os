@@ -1,0 +1,120 @@
+import type { CompletedTrade } from '../trading/types';
+import type { PerformanceMetrics } from './metrics';
+
+/**
+ * Configurable, deterministic LP calculation.
+ *
+ * ALL NUMBERS IN DEFAULT_LP_CONFIG ARE PROPOSED BALANCING VALUES taken from or
+ * inspired by the product brief's illustrative example. They are not approved
+ * scoring rules and are expected to change after Phase 6 competitive validation.
+ *
+ * Design rules enforced here:
+ *  - Personal performance dominates (~80%); team outcome is ~20%.
+ *  - Ordinary losing trades are never penalised automatically.
+ *  - No per-trade bonuses (cannot be farmed by trading frequency).
+ *  - Each modifier is capped; the match total is clamped.
+ *  - Trade tiers do not award LP.
+ */
+export type LpConfig = {
+  personalWeight: number;
+  teamWeight: number;
+  placement: { best: number; worst: number };
+  capitalPreservation: { maxPoints: number; fullBelowDrawdown: number; zeroAtDrawdown: number; minAvgExposure: number };
+  severeDrawdown: { threshold: number; pointsPerPct: number; maxPenalty: number };
+  oversizedLosses: { maxLossShareOfCapital: number; pointsEach: number; maxPenalty: number };
+  executionCosts: { freeShareOfCapital: number; pointsPerPct: number; maxPenalty: number };
+  team: { best: number; worst: number };
+  clamp: { min: number; max: number };
+};
+
+export const DEFAULT_LP_CONFIG: LpConfig = {
+  personalWeight: 0.8,
+  teamWeight: 0.2,
+  placement: { best: 32, worst: -16 },
+  capitalPreservation: { maxPoints: 6, fullBelowDrawdown: 0.02, zeroAtDrawdown: 0.08, minAvgExposure: 0.1 },
+  severeDrawdown: { threshold: 0.15, pointsPerPct: -0.5, maxPenalty: -8 },
+  oversizedLosses: { maxLossShareOfCapital: 0.03, pointsEach: -2, maxPenalty: -6 },
+  executionCosts: { freeShareOfCapital: 0.006, pointsPerPct: -3, maxPenalty: -4 },
+  team: { best: 10, worst: -10 },
+  clamp: { min: -40, max: 45 },
+};
+
+export type LpModifier = { key: string; label: string; points: number; category: 'personal' | 'team'; detail: string };
+export type LpResult = { modifiers: LpModifier[]; total: number; clamped: boolean };
+
+export type LpInput = {
+  metrics: PerformanceMetrics;
+  trades: CompletedTrade[];
+  /** 1-based placement among all individual competitors. */
+  placement: number;
+  competitors: number;
+  /** 1-based placement among teams, or null for solo formats. */
+  teamPlacement: number | null;
+  teams: number | null;
+};
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): LpResult {
+  const m = input.metrics;
+  const mods: LpModifier[] = [];
+
+  // 1. Placement on net portfolio return among all competitors.
+  const span = Math.max(1, input.competitors - 1);
+  const frac = (input.placement - 1) / span;
+  const placementPts = Math.round(cfg.placement.best + (cfg.placement.worst - cfg.placement.best) * frac);
+  mods.push({
+    key: 'placement', category: 'personal', points: placementPts,
+    label: input.placement === 1 ? 'Highest net return' : `Net return placement #${input.placement}`,
+    detail: `Net return ${pct(m.netReturn)} placed #${input.placement} of ${input.competitors}.`,
+  });
+
+  // 2. Capital preservation (requires genuine market participation; idle capital earns nothing).
+  const cp = cfg.capitalPreservation;
+  if (m.avgExposure >= cp.minAvgExposure && m.maxDrawdown < cp.zeroAtDrawdown) {
+    const k = m.maxDrawdown <= cp.fullBelowDrawdown ? 1 : (cp.zeroAtDrawdown - m.maxDrawdown) / (cp.zeroAtDrawdown - cp.fullBelowDrawdown);
+    const pts = Math.round(cp.maxPoints * k);
+    if (pts !== 0) mods.push({ key: 'preservation', category: 'personal', points: pts, label: 'Capital preservation', detail: `Max drawdown ${pct(m.maxDrawdown)} with ${pct(m.avgExposure)} average exposure.` });
+  }
+
+  // 3. Severe drawdown.
+  const sd = cfg.severeDrawdown;
+  if (m.maxDrawdown > sd.threshold) {
+    const pts = Math.max(sd.maxPenalty, Math.round(((m.maxDrawdown - sd.threshold) * 100) * sd.pointsPerPct));
+    if (pts !== 0) mods.push({ key: 'drawdown', category: 'personal', points: pts, label: 'Severe drawdown', detail: `Max drawdown ${pct(m.maxDrawdown)} exceeded ${pct(sd.threshold)}.` });
+  }
+
+  // 4. Poorly managed trades: single trades losing more than a set share of starting capital.
+  //    Ordinary losing trades below the threshold are NOT penalised.
+  const ol = cfg.oversizedLosses;
+  const oversized = input.trades.filter((t) => -t.netPnl > ol.maxLossShareOfCapital * m.startingCapital).length;
+  if (oversized > 0) {
+    mods.push({ key: 'oversized', category: 'personal', points: Math.max(ol.maxPenalty, oversized * ol.pointsEach), label: 'Poorly managed trades', detail: `${oversized} trade(s) lost more than ${pct(ol.maxLossShareOfCapital)} of starting capital.` });
+  }
+
+  // 5. Execution costs above a free allowance (discourages churn / overtrading).
+  const ec = cfg.executionCosts;
+  if (m.executionCostPct > ec.freeShareOfCapital) {
+    const pts = Math.max(ec.maxPenalty, Math.round((m.executionCostPct - ec.freeShareOfCapital) * 100 * ec.pointsPerPct));
+    if (pts !== 0) mods.push({ key: 'costs', category: 'personal', points: pts, label: 'Excess execution costs', detail: `Fees and slippage were ${pct(m.executionCostPct)} of starting capital.` });
+  }
+
+  // 6. Team outcome (team formats only).
+  if (input.teamPlacement !== null && input.teams !== null && input.teams > 1) {
+    const f = (input.teamPlacement - 1) / (input.teams - 1);
+    const pts = Math.round(cfg.team.best + (cfg.team.worst - cfg.team.best) * f);
+    mods.push({ key: 'team', category: 'team', points: pts, label: input.teamPlacement === 1 ? 'Team victory' : input.teamPlacement === input.teams ? 'Team defeat' : `Team placed #${input.teamPlacement}`, detail: `Team finished #${input.teamPlacement} of ${input.teams}.` });
+  }
+
+  const raw = mods.reduce((a, b) => a + b.points, 0);
+  const total = Math.max(cfg.clamp.min, Math.min(cfg.clamp.max, raw));
+  return { modifiers: mods.map((x) => ({ ...x, points: r1(x.points) })), total, clamped: total !== raw };
+}
+
+/** Share of the maximum attainable positive LP that comes from personal vs team modifiers. */
+export function describeWeights(cfg: LpConfig = DEFAULT_LP_CONFIG) {
+  const personal = cfg.placement.best + cfg.capitalPreservation.maxPoints;
+  const team = cfg.team.best;
+  return { personalShare: personal / (personal + team), teamShare: team / (personal + team) };
+}

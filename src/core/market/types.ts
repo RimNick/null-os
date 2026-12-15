@@ -1,0 +1,71 @@
+export type Quote = {
+  symbol: string;
+  mid: number;
+  bid: number;
+  ask: number;
+  /** Half-spread in basis points. */
+  halfSpreadBps: number;
+  /** Simulated USD volume traded during the most recent tick. */
+  tickVolume: number;
+  /** Simulated USD depth resting within 1% of mid. */
+  depth1Pct: number;
+  /** Market time in ms (simulated clock). */
+  time: number;
+};
+
+export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
+
+export type HeadlineKind =
+  | 'macro'
+  | 'exchange'
+  | 'onchain'
+  | 'protocol'
+  | 'regulation'
+  | 'liquidity'
+  | 'listing'
+  | 'markets';
+
+export type Headline = {
+  id: string;
+  /** Market time (ms) at which this headline became public. */
+  time: number;
+  tickIndex: number;
+  kind: HeadlineKind;
+  title: string;
+  body: string;
+  symbols: string[];
+  source: string;
+  /** True for every headline produced by the simulator. Competitive news must be licensed + authentic. */
+  fictional: boolean;
+};
+
+export type MarketEventType =
+  | 'crash'
+  | 'rally'
+  | 'false_breakout'
+  | 'liquidity_crisis'
+  | 'recovery'
+  | 'economic_announcement'
+  | 'exchange_development'
+  | 'volume_surge'
+  | 'noise';
+
+/** Public record of an event: only exposed once revealed (i.e. its headline is public). */
+export type RevealedEvent = {
+  id: string;
+  tickIndex: number;
+  time: number;
+  symbols: string[];
+  headlineId: string;
+};
+
+export type AssetStats = {
+  symbol: string;
+  price: number;
+  changeSession: number; // fraction since live session open (or since history start before open)
+  change1h: number;
+  volatility1h: number; // stdev of tick returns over the last hour, scaled to 1h
+  volume24h: number;
+  marketCap: number;
+  halfSpreadBps: number;
+};
