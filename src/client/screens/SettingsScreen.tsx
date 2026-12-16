@@ -1,9 +1,14 @@
 import type { Settings, DisplayMode } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 
+export function toggleFullscreen() {
+  if (window.nullDesktop) { void window.nullDesktop.toggleFullscreen(); return; }
+  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
+}
+
 export function SettingsScreen({ settings, setSettings, onResetProfile }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings({ ...settings, [k]: v });
-  const desktop = typeof window !== 'undefined' && 'nullDesktop' in window;
+  const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   return (
     <div className="page settings-page">
       <h1>Settings</h1>
@@ -21,7 +26,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
               <option value="system">Follow system</option><option value="on">On</option><option value="off">Off</option>
             </select></label>
           <div className="set-row"><span>Full screen</span>
-            <button className="btn small" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}>Toggle (F11)</button></div>
+            <button className="btn small" onClick={toggleFullscreen}>Toggle (F11)</button></div>
           {!desktop && <p className="faint">Running in a browser. Window management (multi-monitor, saved layouts) requires the desktop shell.</p>}
         </section>
         <section className="panel pad">
@@ -39,6 +44,11 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
               {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
             </select></label>
           <p className="faint">All presets replay a 2-hour simulated market session. Shorter presets increase acceleration for internal testing only.</p>
+        </section>
+        <section className="panel pad">
+          <h3 className="caps faint">About</h3>
+          <div className="set-row"><span>Version</span><b className="mono">{__APP_VERSION__}{desktop ? ` · desktop (${window.nullDesktop!.platform})` : ' · browser'}</b></div>
+          <p className="faint">Development prototype. Markets, news, opponents and friends are simulated. No real money or market data is used.</p>
         </section>
         <section className="panel pad">
           <h3 className="caps faint">Data</h3>

@@ -22,4 +22,4 @@ Automated: `npm test` (43 tests), `npm run validate:engine`, `node scripts/smoke
 | A15 | Crash recovery reproduces match exactly | `recovers a match exactly` test + `scripts/smoke-recovery.mjs` (reload mid-match → Resume → same position) | Pass |
 | A16 | ≥1,000 verified simulated trades, 0 accounting violations | `validate:engine 60` | Pass (11,213 trades) |
 | A17 | Same seed → identical market for every competitor | tests | Pass |
-| A18 | Windows executable | — | **Not done** |
+| A18 | Windows installer and portable exe build | `npm run dist:win` + `npm run verify:win` (14 static checks); packaged `app.asar` launched in Electron on Linux and rendered the lobby | **Built and statically verified. Not yet run on a real Windows machine** |

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-12-16): Windows release
+### Added
+- `npm run dist:win` builds `NULL-Setup-0.2.0.exe` (per-user NSIS installer, shortcuts, uninstaller) and `NULL-0.2.0-portable.exe`,
+  with NULL icon and version metadata. Works on Linux without Wine.
+- `npm run verify:win` static release checks; `scripts/make-icon.mjs` renders the app icon from the original logo SVG.
+- Settings > About shows version and runtime. Full screen uses the native window in the desktop app.
+### Changed
+- Market events made symmetric (crash vs rally, liquidity-crisis drift, volume-surge bias removed). Validation: 11,158 trades, 0 violations.
+- React moved to devDependencies (bundled by Vite), keeping the packaged app small.
+
 ## 0.1.0 (2026-12-15): Milestone 1, first playable loop
 Context: the original repository, NULL V38 website and trading engine were not supplied, so this is a standalone prototype with an
 integration boundary (`src/core/integration/boundary.ts`).

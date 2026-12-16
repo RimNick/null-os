@@ -7,6 +7,22 @@ Competitive multiplayer crypto **paper-trading** game. This is a standalone prot
 > Everything in a match is **simulated**: prices, volumes and spreads come from a deterministic simulator, headlines are fictional,
 > and opponents/party members are local bots. The UI labels all of this. No real money, wallets or market data are involved.
 
+## Windows: install and play
+- **`NULL-Setup-0.2.0.exe`**: installer. Installs for the current user only (no administrator rights) into
+  `%LOCALAPPDATA%\Programs\NULL`, adds Start menu and desktop shortcuts and an *Apps & features* entry for uninstalling.
+- **`NULL-0.2.0-portable.exe`**: single file, no installation. Double-click to run.
+
+The builds are **not code-signed** yet, so Windows SmartScreen will warn "Windows protected your PC". Click *More info*, then *Run anyway*.
+Settings and your local profile are stored in `%APPDATA%\NULL` and survive reinstalling or uninstalling.
+
+## Build the Windows release yourself
+```bash
+npm install
+npm run dist:win      # needs makensis on PATH: Linux `apt install nsis`, Windows `choco install nsis`
+npm run verify:win    # static checks of the produced files
+```
+No Wine is needed: the exe icon/version are set by a pure-JS hook and the installer is compiled natively by makensis.
+
 ## Requirements
 Node.js 20+ (tested with 22) and npm. Chrome or Electron for the UI.
 

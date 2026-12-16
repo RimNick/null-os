@@ -198,7 +198,7 @@ export class SimulatedMarketSession {
     switch (type) {
       case 'crash': {
         const n = ticks(8, 30);
-        this.effects.push({ ...base, target: { kind: 'market' }, driftPerTick: Math.log(1 - pct(3, 8)) / n, ticksRemaining: n, volMult: 2.4, volumeMult: 3, spreadMult: 1.8, depthMult: 0.5 });
+        this.effects.push({ ...base, target: { kind: 'market' }, driftPerTick: Math.log(1 - pct(2.5, 6)) / n, ticksRemaining: n, volMult: 2.4, volumeMult: 3, spreadMult: 1.8, depthMult: 0.5 });
         symbols = ['BTC', 'ETH'];
         kind = 'markets';
         break;
@@ -224,7 +224,7 @@ export class SimulatedMarketSession {
       }
       case 'liquidity_crisis': {
         const n = ticks(60, 200);
-        this.effects.push({ ...base, target: { kind: 'sector', sector }, driftPerTick: Math.log(1 - pct(1, 5)) / n, ticksRemaining: n, volMult: 1.6, spreadMult: 3.5, depthMult: 0.25, volumeMult: 0.5 });
+        this.effects.push({ ...base, target: { kind: 'sector', sector }, driftPerTick: Math.log(1 + pct(-3, 1)) / n, ticksRemaining: n, volMult: 1.6, spreadMult: 3.5, depthMult: 0.25, volumeMult: 0.5 });
         symbols = this.states.filter((s) => s.asset.sector === sector).slice(0, 4).map((s) => s.asset.symbol);
         kind = 'liquidity';
         break;
@@ -254,7 +254,7 @@ export class SimulatedMarketSession {
       }
       case 'volume_surge': {
         const n = ticks(30, 100);
-        this.effects.push({ ...base, target: { kind: 'asset', symbol: asset.asset.symbol }, driftPerTick: (r.next() - 0.45) * 0.004, ticksRemaining: n, volMult: 1.5, volumeMult: 5 });
+        this.effects.push({ ...base, target: { kind: 'asset', symbol: asset.asset.symbol }, driftPerTick: (r.next() - 0.5) * 0.004, ticksRemaining: n, volMult: 1.5, volumeMult: 5 });
         symbols = [asset.asset.symbol];
         kind = 'onchain';
         break;

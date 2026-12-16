@@ -1,4 +1,14 @@
-# Development report: milestone 1 (2026-12-15)
+# Development report
+
+## Update 0.2.0 (2026-12-16): Windows release
+- Built `NULL-Setup-0.2.0.exe` (per-user installer: shortcuts, uninstaller, Apps & features entry) and `NULL-0.2.0-portable.exe`.
+- Verified: 14 static checks pass (`npm run verify:win`); the packaged app bundle (`app.asar`) launches in Electron and renders the lobby.
+- **Not verified:** running the installer or exe on Windows. Wine crashes in this build container, so no Windows execution was possible.
+  Binaries are unsigned, so SmartScreen will warn.
+- Also: symmetric market events, desktop full-screen bridge, About/version in Settings. Tests 43/43, validation 11,158 trades / 0 violations,
+  browser smoke test (21 steps) and recovery test pass.
+
+# Milestone 1 (2026-12-15)
 
 ## 1. Audit (Phase 1)
 **What was available:** only the written master instructions. **Not available:** the original NULL repository, trading engine,

@@ -35,11 +35,13 @@ Also checked: no negative cash/reserve, reserve equals open buy-limit reserves, 
 
 ## Validation (Phase 3)
 `npm run validate:engine -- 60` runs 60 full matches (all four formats, every seat trading via bot strategies) and checks every account at
-every tick. Latest run: 86,400 ticks, 820,800 invariant checks, **11,213 completed trades, 0 violations** (`validation-report.json`).
+every tick. Latest run (v0.2.0): 86,400 ticks, 820,800 invariant checks, **11,158 completed trades, 0 violations** (`validation-report.json`).
 
 ### Finding for Phase 6
-All seven bot strategies averaged a negative return and 62% of trades were crimson. Likely causes: negatively skewed event mix
-(crash and liquidity-crisis magnitudes exceed rallies), the volatility drag term, and microcap costs. Balance before competitive testing.
+v0.1.0: all seven bot strategies averaged a negative return and 62% of trades were crimson. v0.2.0 made the event mix symmetric
+(crash 2.5-6% vs rally 2.5-6%, liquidity-crisis drift -3% to +1%, unbiased volume-surge drift). Over 40 seeds the average asset now
+ends the 2h session about +2% and BTC about +1%, so the market is not negatively skewed. Bots still lose on average (execution costs and
+naive strategies; microcap churn averages -24%). Strategy-level balancing remains Phase 6.
 
 ## Integration boundary
 `src/core/integration/boundary.ts` defines `MarketFeed`, `TradingAccount`, `MatchAuthority`, `HistoricalSessionSource`. The original

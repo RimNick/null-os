@@ -1,6 +1,6 @@
 {
   "name": "null-os",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "NULL//OS - competitive multiplayer crypto paper-trading game (development prototype)",
   "type": "module",
@@ -14,11 +14,10 @@
     "typecheck": "tsc --noEmit",
     "validate:engine": "vite-node scripts/validate-engine.ts",
     "desktop": "vite build && electron .",
-    "desktop:dev": "electron . --dev"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "desktop:dev": "electron . --dev",
+    "dist:win": "node scripts/win/build-windows.mjs",
+    "dist:linux": "vite build && electron-builder --linux AppImage",
+    "verify:win": "node scripts/win/verify-release.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
@@ -26,11 +25,61 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
     "jsdom": "^25.0.1",
+    "pe-library": "^2.0.3",
     "puppeteer-core": "^26.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "resedit": "^2.0.3",
     "typescript": "^7.0.2",
     "vite": "^5.4.21",
     "vite-node": "^2.1.9",
     "vitest": "^2.1.9"
+  },
+  "author": "NULL",
+  "build": {
+    "appId": "gg.null.os",
+    "productName": "NULL",
+    "copyright": "NULL (development prototype)",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "dir"
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "${productName}-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NULL",
+      "artifactName": "NULL-Setup-${version}.${ext}",
+      "uninstallDisplayName": "NULL"
+    },
+    "portable": {
+      "artifactName": "NULL-${version}-portable.exe"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game"
+    },
+    "afterPack": "scripts/win/afterPack.cjs"
   }
 }
