@@ -21,6 +21,25 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+/**
+ * Small-screen preview: below 1100px wide (phones, tablets, narrow panes) the desktop layout is rendered
+ * on a fixed 1600×900 stage and scaled to fit, so the game looks as it does on PC. The desktop app never hits this.
+ */
+const root = document.getElementById('root')!;
+function fitStage() {
+  // Use the screen-limited width: on phones wide content can enlarge the layout viewport.
+  const w = Math.min(window.innerWidth, window.visualViewport?.width ?? Infinity, screen.width || Infinity);
+  const h = Math.min(window.innerHeight, window.visualViewport?.height ?? Infinity, screen.height || Infinity);
+  const small = w < 1100;
+  document.documentElement.classList.toggle('stage-mode', small);
+  if (!small) { root.style.transform = ''; return; }
+  const s = Math.min(w / 1600, h / 900);
+  root.style.transform = `translate(${(w - 1600 * s) / 2}px, ${(h - 900 * s) / 2}px) scale(${s})`;
+}
+fitStage();
+window.addEventListener('resize', fitStage);
+window.visualViewport?.addEventListener('resize', fitStage);
+
+createRoot(root).render(
   <StrictMode><Boundary><App /></Boundary></StrictMode>,
 );

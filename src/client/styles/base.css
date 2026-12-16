@@ -87,3 +87,13 @@ input, select { font: inherit; color: inherit; }
 }
 @keyframes glow { to { opacity: 0.55; } }
 @keyframes wordmark { to { opacity: 1; transform: none; } }
+
+/* Scaled stage for small screens (see main.tsx). Transform makes position:fixed children relative to the stage. */
+.stage-mode body { background: #050806; }
+.stage-mode #root { position: fixed; top: 0; left: 0; width: 1600px; height: 900px; transform-origin: 0 0; overflow: hidden; background: var(--bg); }
+.stage-mode .lobby { grid-template-columns: 1fr 320px; }
+.stage-mode .lobby-side { display: flex; }
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (max-width: 1099px) {
+  .stage-mode .rotate-hint { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; padding: 10px; text-align: center; font: 13px var(--font-ui); color: #9aa79f; background: #050806; }
+}

@@ -3,3 +3,4 @@ dist
 release
 validation-report.json
 *.log
+preview
