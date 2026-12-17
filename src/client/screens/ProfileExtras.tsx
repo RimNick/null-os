@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { seasonBank, seasonLevel, CURRENT_SEASON, type Profile } from '../state/profile';
 import { ACCENTS, EMPTY_STATS, titleName } from '../state/progression';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
@@ -75,7 +76,7 @@ export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profi
   const stat = (x: number, label: string, value: string, color = '#e6ece8') => (
     <g transform={`translate(${x} 470)`}><text y="0" fill="#66736b" fontSize="16" letterSpacing="3" fontFamily="Segoe UI, Inter, sans-serif">{label.toUpperCase()}</text><text y="40" fill={color} fontSize="34" fontFamily="Consolas, monospace">{value}</text></g>
   );
-  return (
+  return createPortal(
     <div className="modal-back" onClick={onClose}>
       <div className="modal panel card-modal" onClick={(e) => e.stopPropagation()} data-testid="profile-card">
         <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="100%" className="pcard">
@@ -107,6 +108,7 @@ export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profi
           <button className="btn primary" onClick={() => void save()} data-testid="save-card">Save as image</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

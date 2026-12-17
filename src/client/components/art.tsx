@@ -69,7 +69,7 @@ export function BannerArt({ id, uid, pattern, accent }: { id: BannerId; uid: str
           <stop offset="0" stopColor={s.top} />
           <stop offset="1" stopColor={s.bottom} />
         </linearGradient>
-        {accent && <radialGradient id={`${gid}-glow`} cx="50%" cy="22%" r="60%"><stop offset="0" stopColor={accent} stopOpacity="0.28" /><stop offset="1" stopColor={accent} stopOpacity="0" /></radialGradient>}
+        {accent && <radialGradient id={`${gid}-glow`} cx="50%" cy="22%" r="60%"><stop offset="0" stopColor={accent} stopOpacity="0.42" /><stop offset="1" stopColor={accent} stopOpacity="0" /></radialGradient>}
       </defs>
       <rect width="200" height="420" fill={`url(#${gid})`} />
       {accent && <rect width="200" height="420" fill={`url(#${gid}-glow)`} />}

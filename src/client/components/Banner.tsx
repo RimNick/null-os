@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS, type BannerId, type EmblemId, type Profile } from '../state/profile';
-import { ACCENTS, titleName } from '../state/progression';
+import { ACCENTS, levelFor, titleName, unlocked } from '../state/progression';
 import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { AchievementIcon, BannerArt, Emblem, MetalGradient } from './art';
 
@@ -80,5 +80,8 @@ export function EmptySlot({ onInvite }: { onInvite: () => void }) {
 
 /** Banner props for the local player's own profile (title, pattern and accent included). */
 export function myBanner(profile: Profile): Pick<BannerProps, 'name' | 'rank' | 'emblem' | 'banner' | 'featured' | 'title' | 'pattern' | 'accent'> {
-  return { name: profile.name, rank: profile.rank, emblem: profile.emblem, banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern: profile.pattern, accent: ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color };
+  const un = unlocked(levelFor(profile.season.xp ?? 0), profile.kept);
+  const pattern = profile.pattern && un.patterns.has(profile.pattern) ? profile.pattern : undefined;
+  const accent = profile.accent && un.accents.has(profile.accent) ? ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color : undefined;
+  return { name: profile.name, rank: profile.rank, emblem: profile.emblem, banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern, accent };
 }
