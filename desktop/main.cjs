@@ -88,10 +88,28 @@ function marketData() {
   return mdServices;
 }
 const MAX_ASSET_CHOICES = new Set([50, 100, 150, 250, 400]);
+/** Rough disk need per asset per UTC day touched (raw archive + share of the pack). */
+const BYTES_PER_ASSET_DAY = 2.5e6;
+
+/** Turn low-level failures into messages a player can act on. */
+function friendlyError(e) {
+  const msg = String((e && e.message) || e || 'Unknown error');
+  if (/cancel/i.test(msg)) return 'Cancelled. Files already downloaded are kept, so preparing again resumes quickly.';
+  if (/ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ENOTFOUND|fetch failed|ERR_CONNECTION|ECONNRESET|ETIMEDOUT|Timeout after|ERR_NETWORK_CHANGED|ERR_PROXY/i.test(msg))
+    return 'Could not reach data.binance.vision. Check your internet connection (or proxy/firewall) and try again. Files already downloaded are kept.';
+  if (/HTTP 403|HTTP 451/.test(msg)) return 'The Binance data archive refused the request from this network (HTTP 403/451). Some regions or networks block it; try another network.';
+  if (/HTTP 429|HTTP 418/.test(msg)) return 'The Binance data archive is rate-limiting this computer. Wait a few minutes and try again.';
+  if (/ENOSPC|not enough disk/i.test(msg)) return msg.startsWith('Not enough') ? msg : 'The disk is full. Free some space or clear raw archives, then try again.';
+  if (/Required asset BTC/.test(msg)) return 'Bitcoin data could not be downloaded for the chosen date, so no session was built. Try again or pick another date.';
+  if (/Date range too small|openUtc|Invalid date/.test(msg)) return 'That date is outside the available range (2021-01-01 to a few days ago).';
+  if (/Offline and no cached/.test(msg)) return 'Offline mode needs data downloaded earlier. Go online once to prepare a session.';
+  return msg;
+}
 
 function registerMarketDataIpc() {
   ipcMain.handle('null:data:status', async () => {
     const md = marketData();
+    if (!md.swept) { md.swept = true; try { await md.cache.sweepTemp(); } catch { /* non-fatal */ } }
     return { packs: await md.store.list(), cacheBytes: await md.cache.size(), rawBytes: await md.cache.size('binance/data'), busy: !!md.job, cacheDir: md.cache.root };
   });
   ipcMain.handle('null:data:prepare', async (e, req) => {
@@ -101,6 +119,15 @@ function registerMarketDataIpc() {
     const date = req && typeof req.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.date) ? req.date : null;
     const time = req && typeof req.time === 'string' && /^\d{2}:\d{2}$/.test(req.time) ? req.time : '14:00';
     const sessionSeconds = 15 * 60 * 8; // all match presets replay 2 market hours (15:00 at 8x)
+    // Disk check before downloading anything (statfs: Node 18.15+ / Electron 25+).
+    try {
+      const st = await fs.promises.statfs(md.cache.root).catch(() => fs.promises.statfs(app.getPath('userData')));
+      const free = Number(st.bavail) * Number(st.bsize);
+      const need = (maxAssets ?? 450) * BYTES_PER_ASSET_DAY * 2;
+      if (Number.isFinite(free) && free < need) throw new Error(`Not enough disk space: about ${Math.ceil(need / 1e9 * 10) / 10} GB is needed and ${(free / 1e9).toFixed(1)} GB is free. Choose fewer assets or free some space.`);
+    } catch (err) {
+      if (/Not enough disk/.test(String(err && err.message))) throw new Error(err.message);
+    }
     const ctl = new AbortController();
     md.job = ctl;
     const sender = e.sender;
@@ -120,12 +147,16 @@ function registerMarketDataIpc() {
       const reasons = {};
       for (const x of r.excluded) reasons[x.reason] = (reasons[x.reason] || 0) + 1;
       return { summary: r.summary, discovered: r.discovered, excluded: reasons, chosenDate: !!date, stats: provider.stats };
+    } catch (err) {
+      throw new Error(friendlyError(err));
     } finally {
       md.job = null;
     }
   });
   ipcMain.handle('null:data:cancel', () => { const md = marketData(); if (md.job) md.job.abort(new Error('Cancelled')); return true; });
-  ipcMain.handle('null:data:load', async (_e, id) => marketData().store.loadBytes(String(id)));
+  ipcMain.handle('null:data:load', async (_e, id) => {
+    try { return await marketData().store.loadBytes(String(id)); } catch (err) { throw new Error(friendlyError(err)); }
+  });
   ipcMain.handle('null:data:reveal', async (_e, id) => {
     const seal = await marketData().store.unseal(String(id));
     const reasons = {};

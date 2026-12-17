@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Settings } from '../state/settings';
-import { EXCLUSION_LABELS, formatBytes, historicalAvailable } from '../data/historical';
+import { cleanIpcError, EXCLUSION_LABELS, formatBytes, historicalAvailable } from '../data/historical';
 
 type Status = Awaited<ReturnType<NullDataBridge['status']>>;
 const CAPS: Array<{ v: number | null; label: string }> = [
@@ -24,11 +24,28 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
   const [date, setDate] = useState('');
   const [time, setTime] = useState('14:00');
 
+  const [external, setExternal] = useState(false);
   const refresh = useCallback(async () => {
-    if (!window.nullData) return;
-    try { setStatus(await window.nullData.status()); } catch (e) { setMessage((e as Error).message); }
+    if (!window.nullData) return null;
+    try { const st = await window.nullData.status(); setStatus(st); return st; } catch (e) { setMessage(cleanIpcError(e)); return null; }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  // A preparation started earlier keeps running in the main process when this screen is left or the
+  // window reloads. Re-attach to it: show progress and keep the Cancel button until it finishes.
+  useEffect(() => {
+    if (busy || !status?.busy) { if (external && status && !status.busy) setExternal(false); return; }
+    setExternal(true);
+    const t = setInterval(() => { void refresh(); }, 1000);
+    return () => clearInterval(t);
+  }, [status, busy, external, refresh]);
+  const working = busy || external;
+  // Clear a selection that points at a pack which no longer exists (deleted cache, other profile).
+  useEffect(() => {
+    if (status && settings.historicalPackId && !status.packs.some((p) => p.id === settings.historicalPackId)) {
+      setSettings({ ...settings, historicalPackId: null, marketSource: 'synthetic' });
+      setMessage('The selected historical pack is no longer on this computer, so local matches use synthetic practice until you prepare or pick another pack.');
+    }
+  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => (window.nullData ? window.nullData.onProgress(setProgress) : undefined), []);
 
   const set = (patch: Partial<Settings>) => setSettings({ ...settings, ...patch });
@@ -44,7 +61,7 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
       setMessage(`Pack ready: ${r.summary.assets} assets synchronised (${r.discovered} eligible pairs found${r.chosenDate ? '' : ', date hidden'}). ${ex ? `Excluded: ${ex}.` : ''}`);
       set({ historicalPackId: r.summary.id, marketSource: 'historical' });
     } catch (e) {
-      setMessage(`Preparation stopped: ${(e as Error).message}`);
+      setMessage(`Preparation stopped: ${cleanIpcError(e)}`);
     } finally {
       setBusy(false);
       void refresh();
@@ -85,7 +102,7 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
             </div>
             <div className="md-pack-btns">
               <button className="btn small" disabled={p.id === settings.historicalPackId} onClick={() => set({ historicalPackId: p.id, marketSource: 'historical' })}>{p.id === settings.historicalPackId ? 'Selected' : 'Use'}</button>
-              <button className="btn small danger" disabled={busy} onClick={async () => { await window.nullData!.remove(p.id); if (p.id === settings.historicalPackId) set({ historicalPackId: null, marketSource: 'synthetic' }); void refresh(); }}>Delete</button>
+              <button className="btn small danger" disabled={working} onClick={async () => { try { await window.nullData!.remove(p.id); } catch (e) { setMessage(cleanIpcError(e)); return; } if (p.id === settings.historicalPackId) set({ historicalPackId: null, marketSource: 'synthetic' }); void refresh(); }}>Delete</button>
             </div>
           </div>
         ))}
@@ -93,32 +110,33 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
 
       <h4 className="caps faint">Prepare a historical session</h4>
       <label className="set-row"><span>Assets</span>
-        <select value={settings.historicalMaxAssets ?? 'all'} onChange={(e) => set({ historicalMaxAssets: e.target.value === 'all' ? null : Number(e.target.value) })} disabled={busy}>
+        <select value={settings.historicalMaxAssets ?? 'all'} onChange={(e) => set({ historicalMaxAssets: e.target.value === 'all' ? null : Number(e.target.value) })} disabled={working}>
           {CAPS.map((c) => <option key={c.label} value={c.v ?? 'all'}>{c.label}</option>)}
         </select></label>
       <label className="set-row"><span>Choose the date myself (practice only: you will know the outcome)</span>
-        <input type="checkbox" checked={pickDate} onChange={(e) => setPickDate(e.target.checked)} disabled={busy} /></label>
+        <input type="checkbox" checked={pickDate} onChange={(e) => setPickDate(e.target.checked)} disabled={working} /></label>
       {pickDate && (
         <div className="set-row"><span>Session open (UTC)</span>
-          <span><input type="date" value={date} min="2021-01-01" onChange={(e) => setDate(e.target.value)} disabled={busy} /> <input type="time" step={300} value={time} onChange={(e) => setTime(e.target.value)} disabled={busy} /></span>
+          <span><input type="date" value={date} min="2021-01-01" onChange={(e) => setDate(e.target.value)} disabled={working} /> <input type="time" step={300} value={time} onChange={(e) => setTime(e.target.value)} disabled={working} /></span>
         </div>
       )}
       <div className="set-row">
         <span className="faint">Every 1-second archive is checked against Binance's SHA-256 checksum and cached for offline play. Expect about 1–2 MB per asset.</span>
-        {busy
+        {working
           ? <button className="btn small" onClick={() => void window.nullData!.cancel()}>Cancel</button>
           : <button className="btn small primary" onClick={() => void prepare()} disabled={pickDate && !date} data-testid="prepare-pack">Download and prepare</button>}
       </div>
-      {busy && progress && (
+      {working && progress && (
         <div className="md-progress" aria-live="polite">
           <div className="faint">{STAGE[progress.stage]} · {progress.done}/{progress.total}{progress.message && progress.stage !== 'discover' ? ` · ${progress.message}` : ''}</div>
           <div className="loading-bar static"><div style={{ width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 0}%` }} /></div>
+          {external && <div className="faint">Continuing the preparation started earlier.</div>}
         </div>
       )}
       {message && <p className="dim">{message}</p>}
 
       <div className="set-row"><span>Local cache {status ? `· ${formatBytes(status.cacheBytes)} (raw archives ${formatBytes(status.rawBytes)})` : ''}</span>
-        <button className="btn small" disabled={busy} onClick={async () => { await window.nullData!.clearRaw(); void refresh(); }}>Clear raw archives</button></div>
+        <button className="btn small" disabled={working} onClick={async () => { await window.nullData!.clearRaw(); void refresh(); }}>Clear raw archives</button></div>
       <p className="faint">Prepared packs keep working offline after raw archives are cleared.</p>
       <p className="faint small-note">Historical market data: Binance Vision (data.binance.vision), licensed CC BY-NC-SA 4.0 for non-commercial use. Asset names and sectors may come from CoinGecko. NULL is not affiliated with or endorsed by Binance or CoinGecko. Paper trading only: no exchange account, API key or wallet is used.</p>
     </section>

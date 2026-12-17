@@ -99,3 +99,5 @@ input, select { font: inherit; color: inherit; }
 @media (orientation: portrait) and (max-width: 1099px) {
   .stage-mode .rotate-hint { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; padding: 10px; text-align: center; font: 13px var(--font-ui); color: #9aa79f; background: #050806; }
 }
+.link-btn { background: none; border: 0; padding: 0; margin-left: 10px; color: var(--historical); text-decoration: underline; text-underline-offset: 3px; font-size: 0.9em; }
+.link-btn:hover { color: var(--text); }

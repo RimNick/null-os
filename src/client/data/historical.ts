@@ -8,9 +8,16 @@ import type { MatchConfig } from '../../core/config';
  */
 export const historicalAvailable = () => typeof window !== 'undefined' && !!window.nullData;
 
+/** Electron wraps main-process errors as "Error invoking remote method 'x': Error: msg". Keep only msg. */
+export function cleanIpcError(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e);
+  return raw.replace(/^Error invoking remote method '[^']+':\s*/, '').replace(/^(Error|TypeError):\s*/, '');
+}
+
 export async function loadTape(packId: string): Promise<HistoricalTape> {
   if (!window.nullData) throw new Error('Historical market data needs the NULL desktop app.');
-  const bytes = await window.nullData.load(packId);
+  let bytes: Uint8Array | ArrayBuffer;
+  try { bytes = await window.nullData.load(packId); } catch (e) { throw new Error(cleanIpcError(e)); }
   return decodeTape(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer));
 }
 

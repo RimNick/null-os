@@ -178,6 +178,44 @@ describe('BinancePublicDataProvider (against an in-memory archive)', () => {
   });
 });
 
+describe('download robustness (0.3.1)', () => {
+  it('retries assets whose download failed once more at the end of the pass', async () => {
+    const k = `${klKey('ETHUSDT')}.CHECKSUM`;
+    archive.status.set(`${DL}/${k}`, [500, 500]);
+    archive.status.set(`${LIST}/${k}`, [500, 500]);
+    const p = mk();
+    const r = await p.loadSeries([
+      { providerId: 'binance-spot', providerSymbol: 'BTCUSDT', base: 'BTC', quote: 'USDT' },
+      { providerId: 'binance-spot', providerSymbol: 'ETHUSDT', base: 'ETH', quote: 'USDT' },
+    ], WINDOW);
+    expect(r.excluded).toEqual([]);
+    expect(r.series.map((x) => x.instrument.base)).toEqual(['BTC', 'ETH']);
+    expect(p.stats.retriedOk).toBe(1);
+  });
+
+  it('reports a persistent failure as download_failed after the retry', async () => {
+    archive.downDomains.add('data.binance.vision');
+    archive.downDomains.add(new URL(LIST).host);
+    const r = await mk().loadSeries([{ providerId: 'binance-spot', providerSymbol: 'BTCUSDT', base: 'BTC', quote: 'USDT' }], WINDOW);
+    expect(r.series).toEqual([]);
+    expect(r.excluded[0].reason).toBe('download_failed');
+  });
+
+  it('lists packs newest first and removes leftover temp files', async () => {
+    const cache = new DiskCache(cacheDir);
+    const store = new PackStore(cache);
+    const a = await prepareHistoricalPack({ provider: mk(), store, window: { kind: 'exact', openUtc: `${DATE}T12:00` }, sessionSeconds: 1800, historySeconds: 1800, tickSeconds: 5 });
+    await new Promise((res) => setTimeout(res, 5));
+    const b = await prepareHistoricalPack({ provider: mk(), store, window: { kind: 'exact', openUtc: `${DATE}T12:00` }, sessionSeconds: 1800, historySeconds: 1800, tickSeconds: 5 });
+    expect((await store.list()).map((x) => x.id)).toEqual([b.summary.id, a.summary.id]);
+    const { writeFileSync, existsSync } = await import('node:fs');
+    const tmp = join(cacheDir, 'packs', `x.tmp-1-abc`);
+    writeFileSync(tmp, 'partial');
+    expect(await cache.sweepTemp()).toBe(1);
+    expect(existsSync(tmp)).toBe(false);
+  });
+});
+
 describe('prepareHistoricalPack end to end', () => {
   it('builds a synchronised, integrity-checked pack with a sealed date', async () => {
     const cache = new DiskCache(cacheDir);

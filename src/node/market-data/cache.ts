@@ -62,4 +62,20 @@ export class DiskCache {
     };
     return walk(key ? this.path(key) : this.root);
   }
+
+  /** Delete temp files left by writes interrupted by a crash or power loss. Returns how many were removed. */
+  async sweepTemp(): Promise<number> {
+    let n = 0;
+    const walk = async (dir: string): Promise<void> => {
+      let entries;
+      try { entries = await readdir(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) await walk(p);
+        else if (/\.tmp-\d+-[a-z0-9]+$/.test(e.name)) { try { await rm(p, { force: true }); n++; } catch { /* in use */ } }
+      }
+    };
+    await walk(this.root);
+    return n;
+  }
 }

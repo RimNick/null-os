@@ -19,6 +19,8 @@ export type PackSummary = {
   licence: string;
   attribution: string;
   played: boolean;
+  /** When the pack was prepared (ISO). Not the market date. Absent on 0.3.0 packs. */
+  createdAt?: string;
 };
 
 export const newPackId = () => randomBytes(6).toString('hex');
@@ -48,6 +50,7 @@ export class PackStore {
       licence: h.provenance.licence,
       attribution: h.provenance.attribution,
       played: false,
+      createdAt: new Date().toISOString(),
     };
     await this.cache.write(`packs/${h.id}/tape.bin.gz`, gzipSync(bytes, { level: 6 }));
     await this.cache.write(`packs/${h.id}/seal.json`, JSON.stringify(seal));
@@ -63,7 +66,7 @@ export class PackStore {
       const t = await this.cache.readText(`packs/${id}/summary.json`);
       if (t) { try { out.push(JSON.parse(t)); } catch { /* ignore corrupt summary */ } }
     }
-    return out.sort((a, b) => a.id.localeCompare(b.id));
+    return out.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || a.id.localeCompare(b.id));
   }
 
   /** Raw verified tape bytes (uncompressed). Throws if missing or the checksum does not match. */

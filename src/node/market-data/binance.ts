@@ -26,6 +26,8 @@ export type BinanceProviderOptions = {
   symbolListTtlMs?: number;
   discoveryConcurrency?: number;
   downloadConcurrency?: number;
+  /** Second pass for assets whose download failed (default true). */
+  retryFailedDownloads?: boolean;
 };
 
 type Availability = Record<string, { k?: boolean; a?: boolean }>;
@@ -59,7 +61,9 @@ export class BinancePublicDataProvider implements MarketDataProvider {
   private dlC: number;
   /** Which download base answered last (data.binance.vision first, bucket fallback). */
   preferredBase = 0;
-  readonly stats = { downloaded: 0, fromCache: 0, checksumFailures: 0, baseFallbacks: 0 };
+  readonly stats = { downloaded: 0, fromCache: 0, checksumFailures: 0, baseFallbacks: 0, retriedOk: 0 };
+  /** Retry assets whose download failed once more after the first pass. */
+  retryFailed: boolean;
 
   constructor(opts: BinanceProviderOptions) {
     this.http = opts.http ?? new HttpClient();
@@ -72,6 +76,7 @@ export class BinancePublicDataProvider implements MarketDataProvider {
     this.ttl = opts.symbolListTtlMs ?? 24 * 3600_000;
     this.discC = opts.discoveryConcurrency ?? 8;
     this.dlC = opts.downloadConcurrency ?? 4;
+    this.retryFailed = opts.retryFailedDownloads ?? true;
   }
 
   // ---------------------------------------------------------------- listing
@@ -267,16 +272,35 @@ export class BinancePublicDataProvider implements MarketDataProvider {
     const excluded: Exclusion[] = [];
     const series: SecondSeries[] = [];
     let done = 0;
-    await mapLimit(instruments, this.dlC, async (inst) => {
+    const loadOne = async (inst: Instrument): Promise<Exclusion | null> => {
       const days: SecondSeries[] = [];
       for (const d of dates) {
         const r = await this.loadDay(inst, d, window, opts.signal);
-        if ('reason' in r) { excluded.push(r); opts.onProgress?.({ stage: 'download', done: ++done, total: instruments.length, message: inst.providerSymbol }); return; }
+        if ('reason' in r) return r;
         days.push(r);
       }
       series.push(concatSeries(days));
+      return null;
+    };
+    const failed: Array<{ inst: Instrument; ex: Exclusion }> = [];
+    await mapLimit(instruments, this.dlC, async (inst) => {
+      const ex = await loadOne(inst);
+      if (ex) {
+        // Network hiccups are retried once at the end (archives already verified stay cached).
+        if (ex.reason === 'download_failed' && this.retryFailed) failed.push({ inst, ex });
+        else excluded.push(ex);
+      }
       opts.onProgress?.({ stage: 'download', done: ++done, total: instruments.length, message: inst.providerSymbol });
     }, opts.signal);
+    if (failed.length) {
+      let rdone = 0;
+      await mapLimit(failed, Math.max(1, Math.floor(this.dlC / 2)), async ({ inst }) => {
+        const again = await loadOne(inst);
+        if (again) excluded.push(again);
+        else this.stats.retriedOk++;
+        opts.onProgress?.({ stage: 'download', done: ++rdone, total: failed.length, message: `retrying ${inst.providerSymbol}` });
+      }, opts.signal);
+    }
     series.sort((a, b) => a.instrument.base.localeCompare(b.instrument.base));
     return { series, excluded };
   }

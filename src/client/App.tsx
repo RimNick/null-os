@@ -93,7 +93,12 @@ export function App() {
         setQueue({ stage: 'loading', match });
       } catch (e) {
         setQueue(null);
-        setLoadError((e as Error).message);
+        const msg = (e as Error).message;
+        if (/not found|integrity|truncated|Not a NULL tape|Unsupported tape/i.test(msg)) {
+          // The pack is gone or damaged: fall back so the next Find Match works, and say why.
+          setSettings({ ...settings, marketSource: 'synthetic', historicalPackId: null });
+          setLoadError(`${msg} Switched to synthetic practice; prepare a new pack in Settings → Market data.`);
+        } else setLoadError(msg);
       }
       return;
     }
@@ -141,7 +146,7 @@ export function App() {
           <TopNav active={screen.target} profile={profile} onNav={nav} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
