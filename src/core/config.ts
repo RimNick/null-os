@@ -256,3 +256,10 @@ export function customMatchConfig(r: CustomRules): MatchConfig {
     },
   };
 }
+
+/** 0.3.8: simulated-opponent skill by the player's ladder position (0 = lowest rank). Iron plays loose bots, top ranks play disciplined ones. */
+export const BOT_SKILL_BY_RANK = { min: 0.25, max: 0.9 };
+export function botSkillFor(rankIdx: number, maxIdx: number) {
+  const f = maxIdx > 0 ? Math.max(0, Math.min(1, rankIdx / maxIdx)) : 0.5;
+  return Math.round((BOT_SKILL_BY_RANK.min + (BOT_SKILL_BY_RANK.max - BOT_SKILL_BY_RANK.min) * f) * 100) / 100;
+}

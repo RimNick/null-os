@@ -19,7 +19,7 @@ import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveStrat
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
-import { customMatchConfig, type CustomRules, historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
+import { botSkillFor, customMatchConfig, type CustomRules, historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
@@ -31,7 +31,7 @@ import { buildRecap, type RecapEntry } from './match/recap';
 import { buildReview, type ReviewData } from './match/review';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
 import { emitAudio } from './audio/hooks';
-import { rankLabel, type Rank } from '../core/scoring/ranks';
+import { rankIndex, rankLabel, type Rank } from '../core/scoring/ranks';
 import { online, useOnline } from './net/online';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings } from './net/OnlineUI';
 import { RemoteMatch } from './net/RemoteMatch';
@@ -118,8 +118,9 @@ export function App() {
 
   const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = 'ranked'): MatchSetup =>
     hist
-      ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
-      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' }, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
+      ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
+      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
+  const rankSkill = botSkillFor(rankIndex(profile.rank), rankIndex({ tier: 'NULL', division: null, lp: 0 }));
   const presetOf = useRef<Record<string, MatchLengthPreset>>({});
   /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
   const academyOpen = useRef<{ tab: 'course' | 'drills'; lesson?: string } | null>(null);
@@ -138,7 +139,7 @@ export function App() {
   const startCustom = (rules: CustomRules & { coinSet: CoinSet }, multiAsset: boolean) => {
     setSettings({ ...settings, customRules: rules, multiAsset });
     const seed = `custom-${Date.now().toString(36)}`;
-    const setup: MatchSetup = { seed, format, mode: 'custom', config: customMatchConfig(rules), playerName: profile.name, partyNames: party.map((p) => p.name), marketSource: { kind: 'synthetic' }, universe: universeFor({ multiAsset, coinSet: rules.coinSet }) };
+    const setup: MatchSetup = { seed, format, mode: 'custom', config: customMatchConfig(rules), playerName: profile.name, partyNames: party.map((p) => p.name), marketSource: { kind: 'synthetic' }, botSkill: rankSkill, universe: universeFor({ multiAsset, coinSet: rules.coinSet }) };
     emitAudio('match.accept');
     setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };

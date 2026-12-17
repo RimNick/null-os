@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.8 (2026-12-18): Smarter opponents
+### New
+- **Four new simulated opponents**: Wire Tapper (reads the news and follows how prices react, never the wording), Bounce Hunter
+  (buys after sharp drops once price turns up, which makes Market Events more interesting), Tick Tock (fast, small trades on BTC and
+  ETH) and Sector Seven (holds the strongest group of coins and rotates when it falls behind).
+- **Opponent skill follows your rank**: at low ranks bots react late, skip stop-losses and sometimes chase a coin that just jumped;
+  at high ranks they cut losing trades early and bank half their gains. Every bot still sees only revealed prices and public headlines.
+### Balance
+- Speculative bots bet smaller and want a clearer move when skilled. Measured over 12 Standard matches per level: average bot
+  return goes from −5.6% at the lowest skill to −3.0% at the highest.
+
 ## 0.3.7 (2026-12-18): Market Events and challenges
 ### New
 - **Market Events**: rare, bigger moments in practice-market matches: a flash crash, a short squeeze in one coin, a sector rotation

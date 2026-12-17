@@ -10,7 +10,7 @@ import type { CompletedTrade, OrderRequest, SubmitResult } from '../trading/type
 import { computeMetrics, type PerformanceMetrics } from '../scoring/metrics';
 import { calculateLp, DEFAULT_LP_CONFIG, type LpConfig, type LpResult } from '../scoring/lp';
 import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } from '../scoring/tiers';
-import { BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
+import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
@@ -57,6 +57,8 @@ export type MatchSetup = {
    * Must be deterministic: calling it twice yields identical sessions (crash recovery).
    */
   marketFactory?: (config: MatchConfig) => MarketSession;
+  /** 0.3.8: average skill of simulated opponents, 0..1 (default 0.5). The client scales it with the player's rank. */
+  botSkill?: number;
   /** Serializable description of the market source, stored with recovery snapshots and results. */
   marketSource?: MarketSourceRef;
   /**
@@ -122,6 +124,7 @@ export class LocalMatch {
   private botSeq = 0;
   private botRngs = new Map<string, ReturnType<typeof createRng>>();
   private personas = new Map<string, Persona>();
+  private banked = new Map<string, Set<string>>();
   private readonly tickRealMs: number;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
@@ -218,8 +221,14 @@ export class LocalMatch {
       let rng = this.botRngs.get(c.id);
       if (!rng) this.botRngs.set(c.id, (rng = createRng(`bot:${this.setup.seed}:${c.id}`)));
       let persona = this.personas.get(c.id);
-      if (!persona) this.personas.set(c.id, (persona = makePersona(createRng(`persona:${this.setup.seed}:${c.id}`))));
-      c.strategy.act({ market: this.market, account: c.account, rng, persona, tick, nextId: () => `${c.id}-b${++this.botSeq}` });
+      if (!persona) this.personas.set(c.id, (persona = makePersona(createRng(`persona:${this.setup.seed}:${c.id}`), this.setup.botSkill ?? 0.5)));
+      const ctx = { market: this.market, account: c.account, rng, persona, tick, nextId: () => `${c.id}-b${++this.botSeq}` };
+      c.strategy.act(ctx);
+      if (c.strategy.key !== 'idle' && c.strategy.key !== 'passive') {
+        let b = this.banked.get(c.id);
+        if (!b) this.banked.set(c.id, (b = new Set()));
+        applySkill(ctx, b);
+      }
     }
     if (replayActions) for (const a of replayActions) if (a.tick === tick) this.applyAction(a);
     for (const c of this.competitors) {
