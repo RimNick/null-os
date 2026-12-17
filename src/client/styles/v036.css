@@ -203,3 +203,16 @@
 .title-pick { min-width: 150px; }
 .title-name { font-style: italic; color: var(--gold); }
 .accent-pick .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-strong); }
+
+/* News flash (neutral, like the Market Wire) */
+.news-flash { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; max-width: min(1000px, 80vw);
+  padding: 10px 14px 10px 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-2) 94%, transparent);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5); backdrop-filter: blur(6px); animation: nf-in 0.45s var(--ease) both; }
+@keyframes nf-in { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.reduced-motion .news-flash { animation: none; }
+.nf-kicker { font-size: 10.5px; color: var(--text-dim); white-space: nowrap; border-right: 1px solid var(--line-strong); padding-right: 12px; }
+.nf-title { font-weight: 600; font-size: 14px; }
+.nf-assets { display: flex; gap: 4px; }
+.nf-x { background: transparent; border: 0; color: var(--text-faint); font-size: 18px; padding: 0 4px; }
+.wire-move { color: var(--text-dim); font-size: 0.9em; }
+.match { position: relative; }

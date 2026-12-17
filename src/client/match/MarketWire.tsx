@@ -7,7 +7,7 @@ import { simTime } from '../format';
  * Permanent Market Wire. Newest first. Visually neutral: no bullish/bearish colours.
  * If the reader has scrolled, their reading position is preserved when new stories arrive.
  */
-export function MarketWire({ headlines, compact, onSymbol, historical = false }: { headlines: Headline[]; compact: boolean; onSymbol: (s: string) => void; historical?: boolean }) {
+export function MarketWire({ headlines, compact, onSymbol, historical = false, moveSince }: { headlines: Headline[]; compact: boolean; onSymbol: (s: string) => void; historical?: boolean; /** 0.3.6: price change since the story broke (neutral colours). */ moveSince?: (h: Headline, symbol: string) => number | null }) {
   const list = useRef<HTMLDivElement>(null);
   const prevHeight = useRef(0);
   const prevCount = useRef(headlines.length);
@@ -52,7 +52,7 @@ export function MarketWire({ headlines, compact, onSymbol, historical = false }:
               <div className="wire-title">{h.title}</div>
               <div className="wire-assets">
                 {h.symbols.map((s) => (
-                  <button key={s} className="wire-asset" onClick={(e) => { e.stopPropagation(); onSymbol(s); }}>{s}</button>
+                  <button key={s} className="wire-asset" onClick={(e) => { e.stopPropagation(); onSymbol(s); }} title="Price change since this story broke">{s}{moveSince && fmtMove(moveSince(h, s))}</button>
                 ))}
               </div>
               {open === h.id && (
@@ -66,5 +66,26 @@ export function MarketWire({ headlines, compact, onSymbol, historical = false }:
         ))}
       </div>
     </section>
+  );
+}
+
+/** Neutral move label: no up/down colours (Market Wire rule). */
+function fmtMove(x: number | null) {
+  if (x === null || !Number.isFinite(x)) return null;
+  return <span className="wire-move mono"> {x >= 0 ? '+' : '−'}{Math.abs(x * 100).toFixed(1)}% since</span>;
+}
+
+/**
+ * Breaking-news strip (0.3.6): the newest headline slides in at the top of the match for a few seconds.
+ * Neutral styling, same as the Wire. Click a coin to open its chart.
+ */
+export function NewsFlash({ headline, onSymbol, onClose }: { headline: Headline; onSymbol: (s: string) => void; onClose: () => void }) {
+  return (
+    <div className="news-flash" role="status" aria-live="polite" data-testid="news-flash">
+      <span className="nf-kicker caps">Breaking · {headline.kind}</span>
+      <span className="nf-title">{headline.title}</span>
+      <span className="nf-assets">{headline.symbols.slice(0, 4).map((s) => <button key={s} className="wire-asset" onClick={() => onSymbol(s)}>{s}</button>)}</span>
+      <button className="nf-x" onClick={onClose} aria-label="Dismiss">×</button>
+    </div>
   );
 }

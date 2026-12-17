@@ -7,7 +7,7 @@ import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import { Confetti, FlashNum, Leaderboard, PnlTicker, ShortcutHelp } from './fx';
 import type { OrderCommand } from './OrderEntry';
-import { MarketWire } from './MarketWire';
+import { MarketWire, NewsFlash } from './MarketWire';
 import { OrderEntry } from './OrderEntry';
 import { DEPARTMENTS, observe } from './intelligence';
 import { clock, compact, ordinal, pct, price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown, usd } from '../format';
@@ -311,6 +311,19 @@ export function MatchScreen(props: {
   const profit = equity - acct.startingCapital;
   const newsNew = Math.max(0, headlines.length - newsSeen);
   useEffect(() => { if (bottomTab === 'news') setNewsSeen(headlines.length); }, [bottomTab, headlines.length]);
+  const [flashNews, setFlashNews] = useState<string | null>(null);
+  const flashCount = useRef(headlines.length);
+  useEffect(() => {
+    if (headlines.length > flashCount.current && mode !== 'focus') {
+      const h = headlines[headlines.length - 1];
+      setFlashNews(h.id);
+      const t = window.setTimeout(() => setFlashNews((x) => (x === h.id ? null : x)), 7000);
+      flashCount.current = headlines.length;
+      return () => clearTimeout(t);
+    }
+    flashCount.current = headlines.length;
+  }, [headlines.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flashHeadline = flashNews ? headlines.find((h) => h.id === flashNews) ?? null : null;
   const closePosition = (sym: string) => {
     const p = acct.position(sym);
     if (!p) return;
@@ -318,9 +331,17 @@ export function MatchScreen(props: {
     if (!r.ok) { emitAudio('order.rejected'); notify(r.error, 'error'); } else { emitAudio('order.filled'); notify(`Sold all your ${sym}.`); }
   };
   const showWireRight = mode === 'advanced';
+  const moveSince = (h: { tickIndex: number }, sym: string) => {
+    if (!m.hasAsset(sym)) return null;
+    const back = m.tickIndex - h.tickIndex + 1;
+    if (back < 1 || back > 5000) return null;
+    const px = m.recentPrices(sym, back);
+    return px.length ? m.quote(sym).mid / px[0] - 1 : null;
+  };
 
   return (
     <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''} ${personal ? 'personal' : ''}`} data-testid="match-screen">
+      {flashHeadline && <NewsFlash headline={flashHeadline} onSymbol={(s) => { setSymbol(s); setFlashNews(null); }} onClose={() => setFlashNews(null)} />}
       <header className="m-top">
         <div className="m-brand"><NullMark size={24} />
           {historical
@@ -443,7 +464,7 @@ export function MatchScreen(props: {
 
       <aside className="m-right">
         <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} advanced={advanced} setAdvanced={setAdvanced} />
-        {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} />}
+        {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
       </aside>
 
       <section className="m-bottom panel" data-tour="positions">
@@ -523,7 +544,7 @@ export function MatchScreen(props: {
               </tbody>
             </table>
           )}
-          {bottomTab === 'news' && !showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} />}
+          {bottomTab === 'news' && !showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
           {bottomTab === 'intel' && mode !== 'focus' && (
             <div className="intel">
               {intel.map((o) => (
