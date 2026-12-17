@@ -24,12 +24,13 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
       {on && s.status !== 'online' && (
         <div className="od-note">
           <p className="dim">{s.status === 'error' ? (s.error ?? 'The server did not answer.') : `Connecting to ${s.url || s.prefs.server}…`}</p>
-          <button className="link-btn" onClick={onOpenSettings}>Server address in Settings →</button>
+          <button className="link-btn" onClick={onOpenSettings} data-testid="dock-settings">{s.needAccount ? 'Sign in or create an account →' : 'Server address in Settings →'}</button>
         </div>
       )}
       {on && s.status === 'online' && (
         <>
           <div className="od-server"><span className="caps faint">{s.serverName}</span><span className="faint">{s.players.length} online</span></div>
+          {s.account && <div className="od-acct"><span className="faint">Signed in as</span><b>{s.account.callsign}</b></div>}
           {s.bank && <div className="od-bank" title="Your net profit across all online matches this season, beyond each match's $10,000 start."><span className="caps faint">Your Seasonal Bank</span><b className={`mono ${s.bank.net >= 0 ? 'up' : 'down'}`}>{money(s.bank.net)}</b></div>}
         </>
       )}
@@ -136,9 +137,47 @@ export function OnlineSettings({ name, rank }: { name: string; rank?: string }) 
         </select></label>
       <div className="set-row"><span>Status</span><b className={`od-status st-${s.status}`}><i />{statusLabel[s.status]}{s.serverName ? ` · ${s.serverName}` : ''}</b></div>
       {s.error && s.status !== 'online' && <p className="faint">{s.error}</p>}
+      <AccountBox />
       <HostOnThisPc name={name} rank={rank} />
       <p className="faint">The server runs the market clock, fills every order and keeps the Seasonal Bank, so everyone sees the same prices and nobody can see ahead. Match length comes from Local match below. </p>
     </section>
+  );
+}
+
+/** 0.3.9: sign in or create an account on the server you play on. Offline play never needs one. */
+function AccountBox() {
+  const s = useOnline();
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [f, setF] = useState({ id: '', email: '', callsign: '', password: '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr(null);
+    try { await online.auth(mode, mode === 'login' ? { id: f.id, password: f.password } : { email: f.email, callsign: f.callsign, password: f.password }); setF({ id: '', email: '', callsign: '', password: '' }); }
+    catch (x) { setErr((x as Error).message); }
+    setBusy(false);
+  };
+  if (s.account) return (
+    <div className="acct-box is-in" data-testid="account-box">
+      <div><span className="caps faint">Signed in</span><b>{s.account.callsign}</b><span className="faint">{s.account.email}</span></div>
+      <button className="btn small" onClick={() => void online.signOut()} data-testid="account-signout">Sign out</button>
+    </div>
+  );
+  return (
+    <form className={`acct-box ${s.needAccount ? 'needed' : ''}`} onSubmit={go} data-testid="account-box">
+      <div className="acct-head"><b>{s.needAccount ? 'Sign in to play online' : 'Account'}</b>
+        <span className="acct-tabs"><button type="button" className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Sign in</button><button type="button" className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')} data-testid="account-tab-signup">Create account</button></span></div>
+      {mode === 'login'
+        ? <input className="od-input" placeholder="Email or callsign" autoComplete="username" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} data-testid="account-id" />
+        : <>
+            <input className="od-input" type="email" placeholder="Email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="account-email" />
+            <input className="od-input" placeholder="Callsign (3 to 16 letters, numbers or _)" maxLength={16} value={f.callsign} onChange={(e) => setF({ ...f, callsign: e.target.value })} data-testid="account-callsign" />
+          </>}
+      <input className="od-input" type="password" placeholder={mode === 'signup' ? 'Password (8+ characters)' : 'Password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="account-password" />
+      <button className="btn small primary" disabled={busy} data-testid="account-submit">{busy ? 'One moment…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
+      {err && <p className="down acct-err">{err}</p>}
+      <p className="faint acct-note">Free, and needed to play online on this server. Local matches, Personal Trading and the Academy work without one. No payment details, ever.</p>
+    </form>
   );
 }
 

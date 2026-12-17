@@ -19,6 +19,13 @@ export function loadOnlinePrefs(): OnlinePrefs {
 }
 export function saveOnlinePrefs(p: OnlinePrefs) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }
 
+/** 0.3.9 accounts: the server's HTTP base for a ws URL (ws://h:p/ws -> http://h:p). */
+export function httpBase(wsUrl: string) { const u = new URL(wsUrl.replace(/^ws:/i, 'http:').replace(/^wss:/i, 'https:')); return `${u.protocol}//${u.host}`; }
+export type AccountSession = { token: string; callsign: string; email: string };
+const SESSION_KEY = (base: string) => `null.online.session:${base}`;
+export function loadSession(base: string): AccountSession | null { try { return JSON.parse(localStorage.getItem(SESSION_KEY(base)) ?? 'null'); } catch { return null; } }
+function saveSession(base: string, s: AccountSession | null) { try { localStorage.setItem(SESSION_KEY(base), JSON.stringify(s)); } catch { /* storage unavailable */ } }
+
 export type OnlineSnapshot = {
   prefs: OnlinePrefs;
   status: NetStatus;
@@ -34,6 +41,9 @@ export type OnlineSnapshot = {
   found: (Extract<ServerMsg, { t: 'matchFound' }> & { at: number; accepted: boolean }) | null;
   notice: string | null;
   match: RemoteMatch | null;
+  /** Signed-in account on the current server (0.3.9), and whether the server asked for one. */
+  account: AccountSession | null;
+  needAccount: boolean;
 };
 
 class OnlineService {
@@ -44,7 +54,8 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false };
+    try { const u = normaliseServerUrl(prefs.server); if (u) this.snap.account = loadSession(httpBase(u)); } catch { /* invalid address */ }
   }
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
@@ -66,9 +77,11 @@ class OnlineService {
     if (!url) { this.set({ status: 'error', error: 'Enter a server address in Settings → Online.' }); return; }
     if (this.net && this.net.url === url && !force) { this.net.name = name; this.net.rank = rank; if (!this.net.online) this.net.connect(); return; }
     this.stop();
-    const net = new NetClient(url, { name, rank, version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : undefined, tokens: localTokens() });
+    const account = loadSession(httpBase(url));
+    const net = new NetClient(url, { name, rank, version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : undefined, tokens: localTokens(), session: account?.token });
     this.net = net;
-    this.set({ url, error: null });
+    this.who = { name, rank };
+    this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
       net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
       net.on('welcome', (m) => this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets })),
@@ -83,7 +96,10 @@ class OnlineService {
         this.set({ found: null, searching: null, match: new RemoteMatch(net, m) });
       }),
       net.on('result', (m) => this.set({ bank: m.bank })),
-      net.on('error', (m) => this.set({ notice: m.message })),
+      net.on('error', (m) => {
+        if (m.code === 'account') { if (account) saveSession(httpBase(url), null); this.set({ needAccount: true, account: null, error: m.message }); }
+        else this.set({ notice: m.message });
+      }),
     );
     net.connect();
   }
@@ -97,6 +113,31 @@ class OnlineService {
   }
 
   get connected() { return this.snap.status === 'online'; }
+
+  private who: { name: string; rank?: string } | null = null;
+  /** Sign in or create an account on the current server, then reconnect with it. Throws with a readable message. */
+  async auth(kind: 'login' | 'signup', body: Record<string, string>) {
+    const url = normaliseServerUrl(this.snap.prefs.server);
+    const base = httpBase(url);
+    let r: Response;
+    try { r = await fetch(`${base}/api/auth/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch { throw new Error('Could not reach the server. Check the address and that it is running.'); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`);
+    const sess: AccountSession = { token: j.token, callsign: j.account.callsign, email: j.account.email };
+    saveSession(base, sess);
+    this.set({ account: sess, needAccount: false, error: null });
+    if (this.snap.prefs.enabled) this.start(this.who?.name ?? sess.callsign, this.who?.rank, true);
+  }
+  async signOut() {
+    let base = '';
+    try { base = httpBase(normaliseServerUrl(this.snap.prefs.server)); } catch { return; }
+    const sess = loadSession(base);
+    if (sess) void fetch(`${base}/api/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${sess.token}` } }).catch(() => undefined);
+    saveSession(base, null);
+    this.set({ account: null });
+    if (this.snap.prefs.enabled) this.start(this.who?.name ?? 'Player', this.who?.rank, true);
+  }
 
   queue(format: MatchFormat, preset: MatchLengthPreset) {
     if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market })) { this.set({ notice: 'Not connected to the online server.' }); return false; }

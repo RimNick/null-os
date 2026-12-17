@@ -61,3 +61,24 @@ cannot be encoded. The sealed provenance (the real date of a historical pack) is
 Orders are shape-checked, rate-limited (60 per 10 s) and executed by the server's
 `PaperAccount`; the client's own preview never counts. Identity is a random token the server
 issues on first connect (stored hashed); there are no accounts or passwords yet.
+
+## Accounts (0.3.9)
+
+Players need a free account to play online (`ACCOUNTS=required`, the default). Set `ACCOUNTS=optional` to also let guests in.
+Accounts live in `DATA_DIR/accounts.json`: email, callsign, a per-account salt and an scrypt hash of the password. Session
+tokens are random and only their SHA-256 hash is stored; they last 30 days. No payment details are ever collected.
+
+HTTP API (JSON; the token goes in `Authorization: Bearer <token>`, no cookies):
+
+| Route | Body | Returns |
+|---|---|---|
+| `POST /api/auth/signup` | `{ email, callsign, password }` | `{ account, token }` |
+| `POST /api/auth/login` | `{ id, password }` (email or callsign) | `{ account, token }` |
+| `GET /api/auth/me` | | `{ account, bank }` |
+| `POST /api/auth/password` | `{ old, password }` | `{ ok }` |
+| `POST /api/auth/logout` | | `{ ok }` |
+| `POST /api/auth/delete` | | `{ ok }` |
+
+Sign-up and sign-in are rate limited (12 a minute per address). `CORS_ORIGIN` (default `*`) sets which website origins may
+call the API; list origins separated by commas to lock it to your site. The website's account centre uses this API when
+opened with `?api=https://your-server` (it remembers the address); without it the site runs a labelled in-browser preview.

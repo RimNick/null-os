@@ -42,3 +42,16 @@
 .relay-addr { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .relay-row { display: flex; gap: 8px; align-items: center; }
 .relay-row b { font-size: 16px; color: var(--null-green); user-select: all; }
+
+/* 0.3.9 account box */
+.acct-box { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line, #1e2a22); border-radius: 10px; }
+.acct-box.needed { border-color: rgba(190,255,120,0.5); background: rgba(190,255,120,0.05); }
+.acct-box.is-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.acct-box.is-in > div { display: grid; gap: 2px; }
+.acct-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.acct-tabs { display: inline-flex; gap: 4px; }
+.acct-tabs button { background: transparent; border: 1px solid transparent; color: var(--text-faint, #7f9488); padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+.acct-tabs button.on { border-color: var(--line-strong, #2a3a30); color: var(--text, #e6f0e8); }
+.acct-err { margin: 0; font-size: 13px; }
+.acct-note { margin: 0; font-size: 12px; }
+.od-acct { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
