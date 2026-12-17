@@ -77,7 +77,7 @@ export function CandleChart(props: {
       {(props.markers ?? []).filter((m) => m.i < vis).map((m, k) => {
         const c = candles[m.i];
         const below = m.kind === 'buy';
-        const yy = below ? y(c.low) + 14 : y(c.high) - 14;
+        const yy = below ? Math.min(H - 16, y(c.low) + 14) : Math.max(26, y(c.high) - 14);
         return (
           <g key={`m${k}`} className={`cc-mark ${m.kind}`}>
             {m.kind === 'note' ? <circle cx={x(m.i)} cy={y(c.high) - 10} r={4} /> : <path d={below ? `M${x(m.i)} ${yy - 10} l-6 8 h12 z` : `M${x(m.i)} ${yy + 10} l-6 -8 h12 z`} />}

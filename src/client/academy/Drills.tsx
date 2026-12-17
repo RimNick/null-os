@@ -135,7 +135,7 @@ export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, ope
             {drill && <span className={`tag ${drill.source === 'historical' ? 'hist' : 'sim'}`}>{drill.source === 'historical' ? 'Real historical prices · date hidden' : 'Practice market (simulated)'}</span>}
           </div>
           {!drill && <div className="pad faint dr-loading">{pool ? 'No drill could be cut from this market. Try another type.' : 'Preparing charts…'}</div>}
-          {drill && <CandleChart candles={drill.candles} visible={shown} revealFrom={outcome ? i + 1 : undefined} shade={outcome ? [i + 1, shown - 1] : undefined} showSma={helpers} showRsi={helpers} showVolume levels={levels} markers={markers} fixedRange={!!outcome} height={380} reducedMotion={reducedMotion} />}
+          {drill && <CandleChart candles={drill.candles.slice(0, i + 1 + DRILL_REVEAL)} visible={shown} revealFrom={outcome ? i + 1 : undefined} shade={outcome ? [i + 1, shown - 1] : undefined} showSma={helpers} showRsi={helpers} showVolume levels={levels} markers={markers} fixedRange={!!outcome} height={380} reducedMotion={reducedMotion} />}
         </section>
         <aside className="panel pad dr-side">
           {drill && !outcome && <>

@@ -6,6 +6,8 @@ import { CollectionScreen, ProfileScreen, effectiveBorder } from './screens/Prof
 import { SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
 import { Results } from './screens/Results';
 import { AcademyScreen } from './academy/AcademyHome';
+import { buildCoachFor, type CoachData } from './academy/CoachPanel';
+import { COURSE } from './academy/course';
 import { PersonalScreen } from './screens/Personal';
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
@@ -34,7 +36,7 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch | RemoteMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; coach?: CoachData | null };
 
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
 
@@ -95,6 +97,8 @@ export function App() {
       ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
       : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' } };
   const presetOf = useRef<Record<string, MatchLengthPreset>>({});
+  /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
+  const academyOpen = useRef<{ tab: 'course' | 'drills'; lesson?: string } | null>(null);
 
   // Personal Trading: straight to loading, no queue. Never applies LP or touches the Seasonal Bank.
   const startPersonal = async (preset: MatchLengthPreset, historical: boolean) => {
@@ -197,7 +201,9 @@ export function App() {
       try { recap = buildRecap(m, result); } catch { recap = []; }
       let review: ReviewData | null = null;
       try { review = buildReview(m, result); } catch { review = null; }
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, bankBefore: seasonBank(profile) });
+    let coach: CoachData | null = null;
+    try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile) });
       return;
     }
     const applied = applyMatchResult(profile, result);
@@ -206,7 +212,9 @@ export function App() {
     try { recap = buildRecap(m, result); } catch { recap = []; }
     let review: ReviewData | null = null;
     try { review = buildReview(m, result); } catch { review = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, bankBefore: seasonBank(profile) });
+    let coach: CoachData | null = null;
+    try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile) });
   };
 
   /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
@@ -221,10 +229,12 @@ export function App() {
     try { recap = buildRecap(m, result); } catch { recap = []; }
     let review: ReviewData | null = null;
     try { review = buildReview(m, result); } catch { review = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, bankBefore });
+    let coach: CoachData | null = null;
+    try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore });
   };
 
-  const nav = (t: NavTarget) => { emitAudio('ui.navigate'); setScreen({ name: 'nav', target: t }); };
+  const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
 
   if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} onDone={startupDone} />;
 
@@ -241,7 +251,7 @@ export function App() {
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'play' && <OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />}
-            {screen.target === 'academy' && <AcademyScreen onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
+            {screen.target === 'academy' && <AcademyScreen key={academyOpen.current ? JSON.stringify(academyOpen.current) : 'a'} initialTab={academyOpen.current?.tab} initialLesson={academyOpen.current?.lesson ? COURSE.find((l) => l.title.startsWith(academyOpen.current!.lesson!))?.id : undefined} onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
             {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} />}
@@ -257,7 +267,7 @@ export function App() {
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (

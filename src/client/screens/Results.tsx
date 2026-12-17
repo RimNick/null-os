@@ -7,13 +7,14 @@ import { Emblem } from '../components/art';
 import { Particles } from '../components/Particles';
 import { emitAudio } from '../audio/hooks';
 import { ordinal, pct, signedPct, signedUsd, simTime, upDown, usd, price as fmtPrice } from '../format';
+import { CoachPanel, type CoachData } from '../academy/CoachPanel';
 import { EquityStory, HighlightCards, RaceChart, RankBar, RevealSequence, SlidingTabs, useCountUp } from './ResultsFx';
 import type { ReviewData } from '../match/review';
 import { Term } from '../components/Term';
 import { CandleChart, type ChartStyle } from '../match/Chart';
 import type { RecapEntry } from '../match/recap';
 
-type Tab = 'overview' | 'recap' | 'lp' | 'trades' | 'highlights';
+type Tab = 'overview' | 'coach' | 'recap' | 'lp' | 'trades' | 'highlights';
 type Reveal = { openMs: number; endMs: number; dates: string[] } | { error: string } | null;
 
 const utc = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -65,6 +66,10 @@ export function Results(props: {
   bankAfter?: number;
   theme?: string;
   chartStyle?: ChartStyle;
+  /** Coach review (0.3.6). */
+  coach?: CoachData | null;
+  onLesson?: (title: string) => void;
+  onDrills?: () => void;
 }) {
   const r = props.result;
   const pl = r.player;
@@ -89,10 +94,10 @@ export function Results(props: {
 
   const m = pl.metrics;
   const profit = m.finalEquity - m.startingCapital;
-  const order: Tab[] = personal ? ['overview', 'recap', 'trades'] : ['overview', 'recap', 'lp', 'trades', 'highlights'];
+  const order: Tab[] = (personal ? ['overview', 'coach', 'recap', 'trades'] : ['overview', 'coach', 'recap', 'lp', 'trades', 'highlights']).filter((t) => t !== 'coach' || !!props.coach) as Tab[];
   const dir = order.indexOf(tab) >= order.indexOf(prevTab) ? 'fwd' : 'back';
   const go = (t: Tab) => { setPrevTab(tab); setTab(t); };
-  const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', recap: 'Trades on the chart', lp: 'LP breakdown', trades: 'All trades', highlights: 'Highlights' };
+  const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', coach: 'Coach', recap: 'Trades on the chart', lp: 'LP breakdown', trades: 'All trades', highlights: 'Highlights' };
   return (
     <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
@@ -158,6 +163,7 @@ export function Results(props: {
             </section>
           </div>
         )}
+        {tab === 'coach' && props.coach && <CoachPanel data={props.coach} onLesson={(t) => props.onLesson?.(t)} onDrills={() => props.onDrills?.()} />}
         {tab === 'recap' && <Recap entries={props.recap ?? []} theme={props.theme} chartStyle={props.chartStyle} />}
         {tab === 'lp' && <LpBreakdown {...props} />}
         {tab === 'trades' && (

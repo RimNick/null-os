@@ -115,3 +115,27 @@
 .dr-signals .tag { font-size: 10px; margin-left: 4px; }
 .dr-next { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .dr-err { margin-bottom: 8px; }
+
+/* Coach */
+.coach { display: flex; flex-direction: column; gap: 14px; }
+.coach-head { display: flex; gap: 18px; align-items: center; }
+.coach-head h2 { margin: 4px 0 0; font-weight: 400; }
+.coach-grade { width: 64px; height: 64px; border-radius: 14px; display: grid; place-content: center; font-size: 34px; font-weight: 700; font-family: var(--font-display); }
+.coach-grade.g-A { background: var(--null-green); color: #0b1a0d; } .coach-grade.g-B { background: var(--emerald); color: #0b1a0d; }
+.coach-grade.g-C { background: var(--gold); color: #1a1406; } .coach-grade.g-D { background: var(--crimson); color: #1a0a0c; }
+.coach-cols { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 14px; }
+.coach-h { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; }
+.coach-h.up { color: var(--up); } .coach-h.gold { color: var(--gold); }
+.coach-note { margin-bottom: 10px; } .coach-note p { margin: 2px 0 4px; font-size: 14px; }
+.coach-steps { padding-left: 18px; margin: 0 0 12px; } .coach-steps li { margin: 6px 0; }
+.coach-tgrid { display: grid; grid-template-columns: 300px 1fr; gap: 0; }
+.coach-tlist { display: flex; flex-direction: column; border-right: 1px solid var(--line); max-height: 420px; overflow: auto; }
+.coach-trow { display: grid; grid-template-columns: 92px 1fr auto auto; gap: 8px; align-items: center; text-align: left; padding: 9px 12px; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: var(--text); }
+.coach-trow.on { background: color-mix(in srgb, var(--null-green) 7%, transparent); }
+.coach-q { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+.coach-q.q-strong { color: var(--up); } .coach-q.q-weak { color: var(--down); } .coach-q.q-ok { color: var(--text-faint); }
+.coach-detail { padding: 10px 14px; }
+.coach-tnotes { margin: 8px 0; padding-left: 18px; } .coach-tnotes li { margin: 4px 0; }
+.coach-sigs { display: flex; gap: 6px; flex-wrap: wrap; }
+.coach-sig { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); }
+.coach-sig.lean-1 { border-color: var(--up); color: var(--up); } .coach-sig.lean--1 { border-color: var(--down); color: var(--down); }

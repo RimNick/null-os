@@ -69,3 +69,39 @@ describe('Academy drills (0.3.6)', () => {
     expect(entrySignals(truncated, d.decisionIndex)).toEqual(d.signals);
   });
 });
+
+import { LocalMatch } from '../src/core/match/match';
+import { matchConfigFor } from '../src/core/config';
+import { buildCoach } from '../src/core/learn/coach';
+
+describe('Coach (0.3.6)', () => {
+  it('reviews a played match: grade, notes, best and worst trades', () => {
+    const m = new LocalMatch({ seed: 'coach-1', format: 'solo', config: matchConfigFor('quick'), playerName: 'P' });
+    m.skipPrep();
+    let k = 0, guard = 0;
+    while (m.phase !== 'settled' && guard++ < 10_000) {
+      m.update(500);
+      if (m.phase === 'live' && guard % 12 === 0) {
+        const sym = ['BTC', 'ETH', 'SOL'][k % 3];
+        const held = m.player.account.positions.get?.(sym);
+        if (held && held.quantity > 0) m.submitOrder({ clientOrderId: `s${k}`, symbol: sym, side: 'sell', type: 'market', quantity: held.quantity });
+        else m.submitOrder({ clientOrderId: `b${k}`, symbol: sym, side: 'buy', type: 'market', quantity: sym === 'BTC' ? 0.01 : sym === 'ETH' ? 0.2 : 4 });
+        k++;
+      }
+    }
+    const r = m.settle();
+    const rep = buildCoach({ trades: r.player.trades, metrics: r.player.metrics, candlesFor: (s) => m.market.candles(s, 60, 10_000) });
+    expect(['A', 'B', 'C', 'D']).toContain(rep.grade);
+    expect(rep.trades).toHaveLength(r.player.trades.length);
+    expect(rep.nextSteps.length).toBeGreaterThan(0);
+    if (r.player.trades.some((t) => t.netPnl > 0)) expect(rep.best).not.toBeNull();
+  });
+  it('a match with no trades says so', () => {
+    const m = new LocalMatch({ seed: 'coach-2', format: 'solo', config: matchConfigFor('quick'), playerName: 'P' });
+    m.skipPrep();
+    while (m.phase !== 'settled') m.update(1000);
+    const r = m.settle();
+    const rep = buildCoach({ trades: [], metrics: r.player.metrics, candlesFor: (s) => m.market.candles(s, 60, 10_000) });
+    expect(rep.improve[0].title).toBe('No trades');
+  });
+});
