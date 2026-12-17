@@ -314,10 +314,11 @@ export function MatchScreen(props: {
   const [flashNews, setFlashNews] = useState<string | null>(null);
   const flashCount = useRef(headlines.length);
   useEffect(() => {
-    if (headlines.length > flashCount.current && mode !== 'focus') {
-      const h = headlines[headlines.length - 1];
+    const h = headlines[headlines.length - 1];
+    // Market Events (0.3.7) flash even in focus mode and stay a little longer.
+    if (headlines.length > flashCount.current && h && (mode !== 'focus' || h.major)) {
       setFlashNews(h.id);
-      const t = window.setTimeout(() => setFlashNews((x) => (x === h.id ? null : x)), 7000);
+      const t = window.setTimeout(() => setFlashNews((x) => (x === h.id ? null : x)), h.major ? 12000 : 7000);
       flashCount.current = headlines.length;
       return () => clearTimeout(t);
     }

@@ -81,9 +81,9 @@ function fmtMove(x: number | null) {
  */
 export function NewsFlash({ headline, onSymbol, onClose }: { headline: Headline; onSymbol: (s: string) => void; onClose: () => void }) {
   return (
-    <div className="news-flash" role="status" aria-live="polite" data-testid="news-flash">
-      <span className="nf-kicker caps">Breaking · {headline.kind}</span>
-      <span className="nf-title">{headline.title}</span>
+    <div className={`news-flash ${headline.major ? 'major' : ''}`} role="status" aria-live="polite" data-testid="news-flash">
+      <span className="nf-kicker caps">{headline.major === 'live' ? 'Market event' : headline.major === 'recap' ? 'Event recap' : `Breaking · ${headline.kind}`}</span>
+      <span className="nf-title">{headline.title.replace(/^(Market event|Recap) · /, '')}{headline.major === 'recap' && <span className="nf-body dim">{headline.body}</span>}</span>
       <span className="nf-assets">{headline.symbols.slice(0, 4).map((s) => <button key={s} className="wire-asset" onClick={() => onSymbol(s)}>{s}</button>)}</span>
       <button className="nf-x" onClick={onClose} aria-label="Dismiss">×</button>
     </div>

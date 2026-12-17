@@ -68,6 +68,8 @@ export function Results(props: {
   chartStyle?: ChartStyle;
   /** Coach review (0.3.6). */
   coach?: CoachData | null;
+  /** Market Event recaps (0.3.7). */
+  events?: Array<{ title: string; body: string }>;
   onLesson?: (title: string) => void;
   onDrills?: () => void;
 }) {
@@ -166,6 +168,12 @@ export function Results(props: {
           </div>
         )}
         {tab === 'coach' && props.coach && <CoachPanel data={props.coach} onLesson={(t) => props.onLesson?.(t)} onDrills={() => props.onDrills?.()} />}
+        {tab === 'coach' && !!props.events?.length && (
+          <section className="panel me-recaps" data-testid="event-recaps">
+            <div className="panel-h"><h3>Market events this match</h3><span className="faint">What happened, now that it's over</span></div>
+            <div className="pad me-list">{props.events.map((e, i) => <div key={i} className="me-item"><b>{e.title.replace(/^Recap · /, '')}</b><p className="dim">{e.body}</p></div>)}</div>
+          </section>
+        )}
         {tab === 'recap' && <Recap entries={props.recap ?? []} theme={props.theme} chartStyle={props.chartStyle} />}
         {tab === 'lp' && <LpBreakdown {...props} />}
         {tab === 'trades' && (

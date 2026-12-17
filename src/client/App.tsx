@@ -39,8 +39,12 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch | RemoteMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; coach?: CoachData | null };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; coach?: CoachData | null; events?: MarketEventRecap[] };
 
+type MarketEventRecap = { title: string; body: string };
+/** 0.3.7: recaps of the Market Events that ran this match (already-public headlines). */
+const eventsOf = (m: { market: { headlines(): Array<{ title: string; body: string; major?: 'live' | 'recap' }> } }): MarketEventRecap[] =>
+  m.market.headlines().filter((h) => h.major === 'recap').map((h) => ({ title: h.title, body: h.body }));
 const isBlitz = (c: { matchSeconds: number; acceleration: number }) => c.matchSeconds === 300 && c.acceleration >= 48;
 
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
@@ -217,7 +221,7 @@ export function App() {
       let recap: RecapEntry[] = [];
       try { recap = buildRecap(m, result); } catch { recap = []; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile) });
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m) });
       return;
     }
     if (m.mode === 'personal') {
@@ -232,7 +236,7 @@ export function App() {
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile) });
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m) });
       return;
     }
     const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
@@ -243,7 +247,7 @@ export function App() {
     try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile) });
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m) });
   };
 
   /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
@@ -260,7 +264,7 @@ export function App() {
     try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore });
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore, events: eventsOf(m) });
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
@@ -299,7 +303,7 @@ export function App() {
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (

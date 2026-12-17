@@ -29,6 +29,8 @@ export type MarketConfig = {
   intradayVolBoost: number;
   /** Expected number of generated market events per live session. */
   expectedEvents: number;
+  /** 0.3.7: number of Market Events per live session (synthetic only; 0/undefined = none). */
+  majorEvents?: number;
 };
 
 export type MatchConfig = {
@@ -157,11 +159,24 @@ export type MatchLengthPresetDef = {
   volatilityMult?: number;
   /** Synthetic market only: news events per market hour (default keeps the 2h baseline rate). */
   eventsPerHour?: number;
+  /** Synthetic market only (0.3.7): Market Events per match. */
+  majorEvents?: number;
+};
+
+/** 0.3.7 Market Events: balancing numbers (synthetic sessions only). Moves are fractions; durations are ticks. */
+export const MAJOR_EVENT_RULES = {
+  /** Live-session window where an event may start (fraction of the session), and minimum spacing between events. */
+  window: [0.12, 0.8] as [number, number],
+  minGap: 0.18,
+  flashCrash: { drop: [0.05, 0.1] as [number, number], dropTicks: [12, 30] as [number, number], recover: [0.35, 0.8] as [number, number], recoverTicks: [60, 150] as [number, number] },
+  shortSqueeze: { rise: [0.15, 0.32] as [number, number], riseTicks: [24, 60] as [number, number], fade: [0.4, 0.9] as [number, number], fadeTicks: [80, 180] as [number, number] },
+  sectorRotation: { up: [0.05, 0.11] as [number, number], down: [0.04, 0.08] as [number, number], ticks: [120, 300] as [number, number] },
+  volatilityStorm: { volMult: 3.5, spreadMult: 2, ticks: [90, 200] as [number, number] },
 };
 
 export const MATCH_LENGTH_PRESETS = {
-  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true },
-  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6 },
+  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true, majorEvents: 1 },
+  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2 },
   short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false },
   quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false },
 } as const satisfies Record<string, MatchLengthPresetDef>;
@@ -186,6 +201,7 @@ export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
       sessionSeconds,
       intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (p.volatilityMult ?? 1),
       expectedEvents: p.eventsPerHour === undefined ? DEFAULT_MARKET.expectedEvents : Math.round((p.eventsPerHour ?? baseRate) * (sessionSeconds / 3600)),
+      majorEvents: p.majorEvents ?? 0,
     },
   };
 }
@@ -195,7 +211,7 @@ export function historicalMatchConfigFor(preset: MatchLengthPreset, data: Histor
   const base = matchConfigFor(preset);
   return {
     ...base,
-    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0 },
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0 },
     execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }
@@ -236,6 +252,7 @@ export function customMatchConfig(r: CustomRules): MatchConfig {
       sessionSeconds,
       intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (r.volatility === 'calm' ? 0.6 : r.volatility === 'wild' ? 1.6 : 1),
       expectedEvents: r.news === 'off' ? 0 : Math.round(rate * hours * (r.news === 'busy' ? 2.5 : 1)),
+      majorEvents: r.news === 'off' ? 0 : r.news === 'busy' ? 2 : 1,
     },
   };
 }

@@ -1,8 +1,8 @@
 import { createRng, type Rng } from '../rng';
-import type { ExecutionConfig, MarketConfig } from '../config';
+import { MAJOR_EVENT_RULES, type ExecutionConfig, type MarketConfig } from '../config';
 import type { Asset, Sector } from './assets';
 import { MULTI_SECTORS, SIM_SECTORS } from './assets';
-import type { AssetStats, Candle, Headline, HeadlineKind, MarketEventType, Quote, RevealedEvent } from './types';
+import type { AssetStats, Candle, Headline, HeadlineKind, MajorEventType, MarketEventType, Quote, RevealedEvent } from './types';
 import { headlineFor } from './headlines';
 import type { MarketSession } from './marketSession';
 import type { DataProvenance } from '../data/types';
@@ -23,6 +23,9 @@ type Effect = {
   volumeMult: number;
   then?: Omit<Effect, 'then'>;
 };
+
+/** A Market Event in progress (private until its recap is published at endTick). */
+type MajorRun = { type: MajorEventType; startTick: number; endTick: number; symbols: string[]; sectors: Sector[]; id: string };
 
 type AssetState = {
   asset: Asset;
@@ -68,6 +71,11 @@ export class SimulatedMarketSession implements MarketSession {
   private _eventTypes = new Map<string, MarketEventType>();
   private sessionOpenPrice = new Map<string, number>();
   private eventCounter = 0;
+  /** 0.3.7 Market Events: scheduled live ticks (private: the schedule is never exposed) and runs awaiting their recap. */
+  private majorRng: Rng;
+  private majorTicks: number[] = [];
+  private majorRuns: MajorRun[] = [];
+  private majorTypes = new Map<string, MajorEventType>();
 
   private readonly sectors: Sector[];
   constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig) {
@@ -80,6 +88,7 @@ export class SimulatedMarketSession implements MarketSession {
     this.totalTicks = this.historyTicks + this.sessionTicks;
     this.rng = createRng(`market:${seed}`);
     this.eventRng = createRng(`events:${seed}`);
+    this.majorRng = createRng(`major:${seed}`);
     const ticksPerYear = SECONDS_PER_YEAR / config.tickSeconds;
     // Crypto-only universes keep the original sector list (and so the same random sequence); multi-asset ones add three.
     this.sectors = assets.some((a) => MULTI_SECTORS.includes(a.sector)) ? [...SIM_SECTORS, ...MULTI_SECTORS] : SIM_SECTORS;
@@ -101,6 +110,142 @@ export class SimulatedMarketSession implements MarketSession {
     // Generate visible pre-session history (in the past relative to session open).
     for (let i = 0; i < this.historyTicks; i++) this.step();
     for (const s of this.states) this.sessionOpenPrice.set(s.asset.symbol, Math.exp(s.logPrice));
+    this.scheduleMajors();
+  }
+
+  private scheduleMajors() {
+    const n = Math.max(0, Math.floor(this.config.majorEvents ?? 0));
+    if (!n || this.sessionTicks < 200) return;
+    const [a, b] = MAJOR_EVENT_RULES.window;
+    const r = this.majorRng;
+    const picks: number[] = [];
+    for (let tries = 0; picks.length < n && tries < 50; tries++) {
+      const f = r.range(a, b);
+      if (picks.every((p) => Math.abs(p - f) >= MAJOR_EVENT_RULES.minGap)) picks.push(f);
+    }
+    this.majorTicks = picks.sort((x, y) => x - y).map((f) => this.historyTicks + Math.round(f * this.sessionTicks));
+  }
+
+  private spawnMajor(t: number) {
+    const r = this.majorRng;
+    const R = MAJOR_EVENT_RULES;
+    const base = { volMult: 1, spreadMult: 1, depthMult: 1, volumeMult: 1 };
+    const span = (x: [number, number]) => r.range(x[0], x[1]);
+    const ticks = (x: [number, number]) => r.int(x[0], x[1]);
+    const crypto = this.states.filter((s) => !s.asset.assetClass);
+    const sectorsWith = this.sectors.filter((sec) => !MULTI_SECTORS.includes(sec) && crypto.some((s) => s.asset.sector === sec));
+    const type = r.pick<MajorEventType>(sectorsWith.length >= 2 ? ['flash_crash', 'short_squeeze', 'sector_rotation', 'volatility_storm'] : ['flash_crash', 'short_squeeze', 'volatility_storm']);
+    let symbols: string[] = [], sectors: Sector[] = [], end = t, title = '', body = '';
+    switch (type) {
+      case 'flash_crash': {
+        const n1 = ticks(R.flashCrash.dropTicks), n2 = ticks(R.flashCrash.recoverTicks);
+        const drop = span(R.flashCrash.drop), back = span(R.flashCrash.recover);
+        this.effects.push({ ...base, target: { kind: 'market' }, driftPerTick: Math.log(1 - drop) / n1, ticksRemaining: n1, volMult: 2.6, volumeMult: 4, spreadMult: 2.2, depthMult: 0.4,
+          then: { ...base, target: { kind: 'market' }, driftPerTick: Math.log((1 - drop * back) / (1 - drop)) / n2 /* win back `back` of the drop */, ticksRemaining: n2, volMult: 1.6, volumeMult: 2 } });
+        symbols = ['BTC', 'ETH'].filter((x) => this.bySymbol.has(x));
+        end = t + n1 + n2;
+        title = 'Circuit monitors flag unusual market-wide activity';
+        body = 'Exchanges report a sudden burst of orders across major pairs. Spreads are wider than usual.';
+        break;
+      }
+      case 'short_squeeze': {
+        const pool = crypto.filter((s) => s.asset.tier >= 2);
+        const target = (pool.length ? pool : crypto)[r.int(0, (pool.length ? pool : crypto).length - 1)];
+        const n1 = ticks(R.shortSqueeze.riseTicks), n2 = ticks(R.shortSqueeze.fadeTicks);
+        const rise = span(R.shortSqueeze.rise), fade = span(R.shortSqueeze.fade);
+        const sym = target.asset.symbol;
+        this.effects.push({ ...base, target: { kind: 'asset', symbol: sym }, driftPerTick: Math.log(1 + rise) / n1, ticksRemaining: n1, volMult: 2, volumeMult: 6, spreadMult: 1.5,
+          then: { ...base, target: { kind: 'asset', symbol: sym }, driftPerTick: Math.log((1 + rise * (1 - fade)) / (1 + rise)) / n2, ticksRemaining: n2, volMult: 1.6, volumeMult: 3 } });
+        symbols = [sym];
+        end = t + n1 + n2;
+        title = `Unusual derivatives activity concentrated in ${sym}`;
+        body = `Open interest and trading volume in ${sym} are far above normal for this time of day.`;
+        break;
+      }
+      case 'sector_rotation': {
+        const i = r.int(0, sectorsWith.length - 1);
+        let j = r.int(0, sectorsWith.length - 2); if (j >= i) j++;
+        const up = sectorsWith[i], down = sectorsWith[j];
+        const n = ticks(R.sectorRotation.ticks);
+        this.effects.push({ ...base, target: { kind: 'sector', sector: up }, driftPerTick: Math.log(1 + span(R.sectorRotation.up)) / n, ticksRemaining: n, volMult: 1.3, volumeMult: 2.5 });
+        this.effects.push({ ...base, target: { kind: 'sector', sector: down }, driftPerTick: Math.log(1 - span(R.sectorRotation.down)) / n, ticksRemaining: n, volMult: 1.3, volumeMult: 2.5 });
+        // Announce both sectors in a random order so the headline itself never says which way money moves.
+        sectors = r.next() < 0.5 ? [up, down] : [down, up];
+        symbols = sectors.flatMap((sec) => crypto.filter((s) => s.asset.sector === sec).slice(0, 2).map((s) => s.asset.symbol));
+        end = t + n;
+        title = `Fund managers report reallocation between ${sectors[0]} and ${sectors[1]} assets`;
+        body = 'Portfolio flow data shows large positions being moved between the two groups.';
+        break;
+      }
+      case 'volatility_storm': {
+        const n = ticks(R.volatilityStorm.ticks);
+        this.effects.push({ ...base, target: { kind: 'market' }, driftPerTick: 0, ticksRemaining: n, volMult: R.volatilityStorm.volMult, spreadMult: R.volatilityStorm.spreadMult, volumeMult: 2.5, depthMult: 0.6 });
+        symbols = ['BTC', 'ETH'].filter((x) => this.bySymbol.has(x));
+        end = t + n;
+        title = 'Volatility alert issued across markets';
+        body = 'Risk desks report rapid price swings in both directions. Spreads are wider than usual.';
+        break;
+      }
+    }
+    const id = `m${++this.eventCounter}`;
+    const headline: Headline = { id: `n-${id}`, time: this.timeAt(t), tickIndex: t, kind: 'markets', title: `Market event · ${title}`, body, symbols, source: 'NULL SIM WIRE (fictional)', fictional: true, major: 'live' };
+    this._headlines.push(headline);
+    this._events.push({ id, tickIndex: t, time: headline.time, symbols, headlineId: headline.id });
+    this.majorTypes.set(id, type);
+    // Nearest standard type, so the post-match review annotates it sensibly (the recap headline names it exactly).
+    this._eventTypes.set(id, ({ flash_crash: 'crash', short_squeeze: 'false_breakout', sector_rotation: 'exchange_development', volatility_storm: 'liquidity_crisis' } as const)[type]);
+    this.majorRuns.push({ type, startTick: t, endTick: Math.min(end, this.totalTicks - 1), symbols, sectors, id });
+  }
+
+  /** Publish the recap of every Market Event that ended on tick t, using only prices up to t. */
+  private recapMajors(t: number) {
+    const done = this.majorRuns.filter((m) => m.endTick === t);
+    if (!done.length) return;
+    this.majorRuns = this.majorRuns.filter((m) => m.endTick !== t);
+    const pctS = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
+    const mins = (n: number) => Math.max(1, Math.round((n * this.config.tickSeconds) / 60));
+    for (const m of done) {
+      const t0 = Math.max(0, m.startTick - 1);
+      const move = (sym: string, a: number, b: number) => { const s = this.bySymbol.get(sym); return s ? s.prices[b] / s.prices[a] - 1 : 0; };
+      const extreme = (sym: string, hi: boolean) => {
+        const s = this.bySymbol.get(sym); if (!s) return t0;
+        let best = t0; for (let k = t0; k <= t; k++) if (hi ? s.prices[k] > s.prices[best] : s.prices[k] < s.prices[best]) best = k; return best;
+      };
+      let title = '', body = '';
+      const lead = m.symbols[0] ?? 'BTC';
+      switch (m.type) {
+        case 'flash_crash': {
+          const lo = extreme(lead, false);
+          title = 'Recap · That was a flash crash';
+          body = `${lead} moved ${pctS(move(lead, t0, lo))} in ${mins(lo - t0)} min, then ${pctS(move(lead, lo, t))} over the next ${mins(t - lo)} min. Sharp drops like this often bounce back part of the way.`;
+          break;
+        }
+        case 'short_squeeze': {
+          const hi = extreme(lead, true);
+          title = `Recap · That was a short squeeze in ${lead}`;
+          body = `${lead} moved ${pctS(move(lead, t0, hi))} in ${mins(hi - t0)} min, then ${pctS(move(lead, hi, t))} as it faded. Squeezes are fast; chasing late is risky.`;
+          break;
+        }
+        case 'sector_rotation': {
+          const avg = (sec: Sector) => {
+            const xs = this.states.filter((s) => s.asset.sector === sec && !s.asset.assetClass).map((s) => s.prices[t] / s.prices[t0] - 1);
+            return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+          };
+          title = 'Recap · That was a sector rotation';
+          body = `Over ${mins(t - t0)} min, ${m.sectors[0]} assets averaged ${pctS(avg(m.sectors[0]))} and ${m.sectors[1]} assets ${pctS(avg(m.sectors[1]))}. Money moved from one group to the other.`;
+          break;
+        }
+        case 'volatility_storm': {
+          const hi = this.bySymbol.get(lead) ? Math.max(...Array.from(this.bySymbol.get(lead)!.prices.slice(t0, t + 1))) : 0;
+          const lo = this.bySymbol.get(lead) ? Math.min(...Array.from(this.bySymbol.get(lead)!.prices.slice(t0, t + 1))) : 0;
+          title = 'Recap · That was a volatility storm';
+          body = `${lead} swung through a ${lo > 0 ? ((hi / lo - 1) * 100).toFixed(1) : '0'}% range in ${mins(t - t0)} min and finished ${pctS(move(lead, t0, t))}. Big swings without a clear direction punish tight stops and large positions.`;
+          break;
+        }
+      }
+      const headline: Headline = { id: `n-${m.id}-recap`, time: this.timeAt(t), tickIndex: t, kind: 'markets', title, body, symbols: m.symbols, source: 'NULL SIM WIRE (fictional)', fictional: true, major: 'recap' };
+      this._headlines.push(headline);
+    }
   }
 
   /** Index of the latest revealed tick (history included). */
@@ -134,6 +279,7 @@ export class SimulatedMarketSession implements MarketSession {
     const live = t >= this.historyTicks;
     const rng = this.rng;
     this.maybeSpawnEvent(t, live);
+    if (live && this.majorTicks.length && this.majorTicks[0] === t) { this.majorTicks.shift(); this.spawnMajor(t); }
 
     this.regime = 0.996 * this.regime + 0.04 * rng.normal();
     const regimeMult = Math.exp(Math.max(-0.6, Math.min(0.9, this.regime)));
@@ -157,6 +303,7 @@ export class SimulatedMarketSession implements MarketSession {
       s.volumes[t] = vol;
       s.lastTickVolume = vol;
     }
+    if (this.majorRuns.length) this.recapMajors(t);
     for (const e of this.effects) e.ticksRemaining--;
     const next: Effect[] = [];
     for (const e of this.effects) {

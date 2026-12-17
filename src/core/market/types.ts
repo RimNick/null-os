@@ -41,7 +41,12 @@ export type Headline = {
   source: string;
   /** True for every headline produced by the simulator. Competitive news must be licensed + authentic. */
   fictional: boolean;
+  /** 0.3.7: part of a Market Event. 'live' = announced as it starts (neutral, no direction); 'recap' = published once it has ended. */
+  major?: 'live' | 'recap';
 };
+
+/** 0.3.7 Market Events: rare, larger scripted moves (synthetic sessions only). The type is only named in the recap, after it ends. */
+export type MajorEventType = 'flash_crash' | 'short_squeeze' | 'sector_rotation' | 'volatility_storm';
 
 export type MarketEventType =
   | 'crash'
