@@ -122,4 +122,46 @@ describe('online match server with simulated clients', () => {
     const before = [...srv.hub['store']['byId'].values()].find((p) => p.name === 'Alice')!;
     expect(before.season.matches).toBe(1);
   });
+  it('lets a lobby player watch a live match read-only and ends with standings', async () => {
+    const p1 = bot('Dana');
+    p1.net.connect();
+    await until(() => p1.net.online, 5000, 'welcome');
+    p1.net.send({ t: 'queue', format: 'solo', preset: 'quick' });
+    await until(() => !!p1.match, 8000, 'match start');
+    const watcherNet = new NetClient(`ws://127.0.0.1:${srv.port}/ws`, { name: 'Eve' });
+    let live: Array<{ matchId: string; humans: string[] }> = [];
+    let watched: RemoteMatch | null = null;
+    let end: Extract<ServerMsg, { t: 'spectateEnd' }> | null = null;
+    let gotResult = false;
+    watcherNet.on('lobby', (m) => { live = m.live ?? []; });
+    watcherNet.on('matchStart', (m) => { if (!watched) watched = new RemoteMatch(watcherNet, m); });
+    watcherNet.on('spectateEnd', (m) => { end = m; });
+    watcherNet.on('result', () => { gotResult = true; });
+    watcherNet.connect();
+    await until(() => live.some((l) => l.matchId === p1.match!.matchId), 5000, 'live list');
+    expect(live.find((l) => l.matchId === p1.match!.matchId)!.humans).toEqual(['Dana']);
+    watcherNet.send({ t: 'spectate', matchId: p1.match!.matchId });
+    await until(() => !!watched, 5000, 'spectator start');
+    const w = watched as unknown as RemoteMatch;
+    expect(w.spectating).toBe(true);
+    expect(w.player.name).toBe('Dana');
+    // The watcher cannot trade, locally or through the server.
+    await until(() => w.phase === 'live', 8000, 'live');
+    expect(w.submitOrder({ clientOrderId: 'e-1', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.01 }).ok).toBe(false);
+    let ack: { ok: boolean } | null = null;
+    watcherNet.on('orderAck', (m) => { ack = m; });
+    watcherNet.send({ t: 'order', req: { clientOrderId: 'e-2', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.01 } });
+    await until(() => !!ack, 3000, 'order ack');
+    expect(ack!.ok).toBe(false);
+    // The watcher sees the player's own trades and the same prices.
+    p1.match!.submitOrder({ clientOrderId: 'd-1', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.05 });
+    await until(() => w.player.account.fills.length > 0, 5000, 'watcher sees the fill');
+    await until(() => !!end, 40_000, 'spectate end');
+    expect(end!.standings.length).toBe(8);
+    expect(gotResult).toBe(false);
+    // Watching never touches the watcher's Seasonal Bank.
+    const eve = [...srv.hub['store']['byId'].values()].find((p) => p.name === 'Eve')!;
+    expect(eve.season.matches).toBe(0);
+    p1.net.disconnect(); watcherNet.disconnect();
+  }, 60_000);
 });

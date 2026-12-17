@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat, type MatchResult } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
-import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LobbyPlayer, type Seat, type ServerMsg } from '../src/core/net/protocol';
+import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
 import { AccountStore } from './accounts';
 import { PlayerStore, type PlayerRecord } from './store';
@@ -31,6 +31,8 @@ export class Hub {
   private pending = new Map<string, Pending>();
   readonly rooms = new Map<string, Room>();
   private inRoom = new Map<string, string>();
+  /** 0.3.10: who is watching which room. */
+  private watching = new Map<string, string>();
   private held = new Map<string, HeldResult>();
   private lobbyDirty = false;
   private timers: NodeJS.Timeout[] = [];
@@ -108,7 +110,40 @@ export class Hub {
     this.leaveQueue(p.id);
     const roomId = this.inRoom.get(p.id);
     if (roomId) this.rooms.get(roomId)?.detach(p.id);
+    this.stopWatching(p.id, false);
     this.lobbyDirty = true;
+  }
+
+  private stopWatching(playerId: string, notify = true) {
+    const rid = this.watching.get(playerId);
+    if (!rid) return;
+    this.watching.delete(playerId);
+    const room = this.rooms.get(rid);
+    if (!room) return;
+    if (notify) room.unspectate(playerId);
+    else room.spectators.delete(playerId);
+  }
+
+  private spectate(c: Conn, matchId?: string) {
+    const p = c.player!;
+    const fail = (message: string) => this.send(c, { t: 'error', code: 'spectate', message });
+    if (this.inRoom.has(p.id)) return fail('Finish your own match first.');
+    const live = [...this.rooms.values()].filter((r) => !r.finished);
+    const room = matchId ? this.rooms.get(String(matchId)) : live.sort((a, b) => b.seats.size - a.seats.size || a.startedAt - b.startedAt)[0];
+    if (!room || room.finished) return fail(matchId ? 'That match has ended.' : 'No online matches are running right now.');
+    this.leaveQueue(p.id);
+    if (this.watching.get(p.id) !== room.id) this.stopWatching(p.id, false);
+    const err = room.spectate(p.id, (m) => this.sendTo(p.id, m));
+    if (err) return fail(err);
+    this.watching.set(p.id, room.id);
+    this.lobbyDirty = true;
+  }
+
+  liveMatches(): LiveMatch[] {
+    return [...this.rooms.values()].filter((r) => !r.finished).map((r) => ({
+      matchId: r.id, format: r.format, preset: r.preset, humans: [...r.seats.values()].map((s) => s.name),
+      phase: r.match.phase, spectators: r.spectators.size, startedAt: r.startedAt,
+    })).sort((a, b) => b.humans.length - a.humans.length || a.startedAt - b.startedAt).slice(0, 12);
   }
 
   // ---------------------------------------------------------------- messages
@@ -119,13 +154,15 @@ export class Hub {
     if (!p) return this.send(c, { t: 'error', code: 'hello', message: 'Say hello first.' });
     const room = this.rooms.get(this.inRoom.get(p.id) ?? '');
     switch (msg.t) {
-      case 'queue': return this.joinQueue(c, msg);
+      case 'queue': this.stopWatching(p.id, false); return this.joinQueue(c, msg);
       case 'unqueue': this.leaveQueue(p.id); this.send(c, { t: 'queue', state: 'idle' }); return;
       case 'accept': case 'decline': return this.respond(p.id, String(msg.matchId), msg.t === 'accept');
       case 'ready': return room?.ready(p.id);
       case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
       case 'cancel': { const ok = room?.cancel(p.id, msg.orderId) ?? false; return this.send(c, { t: 'cancelAck', orderId: String(msg.orderId).slice(0, 80), ok }); }
       case 'history': return room?.history(p.id, msg.symbol);
+      case 'spectate': return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined);
+      case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
       case 'leave': return; // Seats are kept: positions stay open and the player may rejoin until settlement.
     }
   }
@@ -186,7 +223,8 @@ export class Hub {
     const players = this.lobbyPlayers();
     const queues: Record<string, number> = {};
     for (const q of this.queues.values()) if (q.entries.length) queues[q.key] = q.entries.length;
-    for (const c of this.online.values()) this.send(c, { t: 'lobby', players: players.map((p) => ({ ...p, you: p.id === c.player?.id })), queues, online: players.length });
+    const live = this.liveMatches();
+    for (const c of this.online.values()) this.send(c, { t: 'lobby', players: players.map((p) => ({ ...p, you: p.id === c.player?.id })), queues, online: players.length, live });
   }
 
   // ---------------------------------------------------------------- matchmaking
@@ -313,6 +351,7 @@ export class Hub {
       if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
       else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
     }
+    for (const [pid, rid] of this.watching) if (rid === room.id) this.watching.delete(pid);
     this.rooms.delete(room.id);
     for (const [k, h] of this.held) if (h.until < Date.now()) this.held.delete(k);
     this.lobbyDirty = true;

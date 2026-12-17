@@ -43,6 +43,10 @@ export class RemoteMatch {
   bank: SeasonBank | null = null;
   profit: number | null = null;
   readyIds = new Set<string>();
+  /** 0.3.10: watching, not playing. Orders are refused locally; the server would refuse them too. */
+  readonly spectating: boolean;
+  /** Set when a watched match ends: final standings from the server. */
+  spectateEnd: Extract<ServerMsg, { t: 'spectateEnd' }> | null = null;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
   /** Server messages worth showing the player (rejected orders, connection changes). */
@@ -55,6 +59,7 @@ export class RemoteMatch {
 
   constructor(readonly net: NetClient, start: MatchStart) {
     this.matchId = start.matchId;
+    this.spectating = !!start.spectator;
     this.setup = { seed: start.seed, format: start.format, config: start.config, playerName: net.name, partyNames: [], marketSource: start.market.kind === 'historical' ? { kind: 'historical', packId: 'server' } : { kind: 'synthetic' }, preset: start.preset };
     this.teamNames = start.teamNames;
     this.market = new MirrorMarketSession(start.market, start.tickIndex, unpackFrame(start.frame));
@@ -76,6 +81,7 @@ export class RemoteMatch {
       net.on('history', (m) => this.market.applyBars(m.barsFrom, b64ToF32(m.bars), [m.symbol])),
       net.on('matchStart', (m) => { if (m.matchId === this.matchId) this.applyStart(m, false); }),
       net.on('result', (m) => this.onResult(m)),
+      net.on('spectateEnd', (m) => { if (m.matchId === this.matchId && this.spectating) { this.spectateEnd = m; this.phase = 'settled'; this.onTick?.(); } }),
       net.on('orderAck', (m) => { if (!m.ok && m.error) this.onNotice?.(`Server rejected the order: ${m.error}`, 'error'); }),
       net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) c.connected = m.connected; if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
     );
@@ -180,7 +186,7 @@ export class RemoteMatch {
 
   /** "Ready" ends preparation early only when every connected human is ready. */
   skipPrep() {
-    if (this.phase !== 'prep') return;
+    if (this.phase !== 'prep' || this.spectating) return;
     this.net.send({ t: 'ready' });
     this.readyIds.add(this.player.id);
     const humans = this.competitors.filter((c) => c.human && c.connected !== false);
@@ -188,6 +194,7 @@ export class RemoteMatch {
   }
 
   submitOrder(req: OrderRequest): SubmitResult {
+    if (this.spectating) return { ok: false, error: 'You are watching this match. Orders are off.' };
     if (this.phase !== 'live') return { ok: false, error: this.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.' };
     if (!this.net.online) return { ok: false, error: 'Not connected to the match server. Reconnecting…' };
     const a = this.player.account;
@@ -199,6 +206,7 @@ export class RemoteMatch {
   }
 
   cancelOrder(orderId: string): boolean {
+    if (this.spectating) return false;
     if (this.phase !== 'live' || !this.net.online) return false;
     const ok = this.player.account.cancel(orderId);
     this.net.send({ t: 'cancel', orderId });

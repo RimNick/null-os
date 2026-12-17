@@ -33,6 +33,7 @@ export function MatchScreen(props: {
   setPrefs?: (p: Partial<Pick<Prefs, 'chartStyle' | 'favorites' | 'advancedTrade' | 'walkthroughDone'>>) => void;
 }) {
   const { match, mode } = props;
+  const watching = 'spectating' in match && !!match.spectating;
   const [version, setVersion] = useState(0);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
@@ -359,12 +360,12 @@ export function MatchScreen(props: {
           {match.phase === 'prep' && <button className="btn small primary" onClick={() => match.skipPrep()}>Ready</button>}
         </div>
         <div className="m-score" data-tour="money">
-          <div className="m-stat big"><span className="caps"><Term k="equity" side="bottom">Your money</Term></span><FlashNum value={equity} disabled={props.reducedMotion} className="mono">{usd(equity)}</FlashNum></div>
+          <div className="m-stat big"><span className="caps"><Term k="equity" side="bottom">{watching ? 'Their money' : 'Your money'}</Term></span><FlashNum value={equity} disabled={props.reducedMotion} className="mono">{usd(equity)}</FlashNum></div>
           <div className="m-stat big"><span className="caps"><Term k="return" side="bottom">Profit</Term></span>
             <FlashNum value={ret} disabled={props.reducedMotion} className={`mono ${ret > 0 ? 'up' : ret < 0 ? 'down' : ''}`}>{upDown(ret)} <span className="m-sub">{signedUsd(profit)}</span></FlashNum></div>
           {personal
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
-            : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">Your place</Term></span>
+            : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && <span className="close-tag">{closeRace}</span>}</div>}
           {streak >= 2 && <div className={`streak-pill ${streak >= 4 ? 'hot' : ''}`} key={streak} title="Winning trades in a row"><span aria-hidden>⚡</span> {streak} streak</div>}
@@ -464,13 +465,15 @@ export function MatchScreen(props: {
       </main>
 
       <aside className="m-right">
-        <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} advanced={advanced} setAdvanced={setAdvanced} />
+        {watching
+          ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b>{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s, and the board shows every seat.</p></div>
+          : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} advanced={advanced} setAdvanced={setAdvanced} />}
         {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
       </aside>
 
       <section className="m-bottom panel" data-tour="positions">
         <div className="tabs">
-          <button className={bottomTab === 'positions' ? 'on' : ''} onClick={() => setBottomTab('positions')}>Your coins <span className="tab-n">{acct.openPositions().length}</span></button>
+          <button className={bottomTab === 'positions' ? 'on' : ''} onClick={() => setBottomTab('positions')}>{watching ? `${match.player.name}'s coins` : 'Your coins'} <span className="tab-n">{acct.openPositions().length}</span></button>
           <button className={bottomTab === 'orders' ? 'on' : ''} onClick={() => setBottomTab('orders')}>Waiting orders <span className="tab-n">{acct.openOrders().length}</span></button>
           <button className={bottomTab === 'history' ? 'on' : ''} onClick={() => setBottomTab('history')}>Finished trades <span className="tab-n">{acct.trades.length}</span></button>
           {!showWireRight && <button className={bottomTab === 'news' ? 'on' : ''} onClick={() => setBottomTab('news')} data-testid="news-tab">News {newsNew > 0 && bottomTab !== 'news' ? <span className="tab-n new">{newsNew} new</span> : <span className="tab-n">{headlines.length}</span>}</button>}
@@ -499,7 +502,7 @@ export function MatchScreen(props: {
                       <span className="faint">Worth now</span><span className="mono">{usd(v)}</span>
                     </div>
                     {prot.length > 0 && <div className="pc-prot faint">{prot.map((o) => `${o.type === 'stop_loss' ? 'Stop-loss' : 'Take profit'} at ${fmtPrice(o.triggerPrice!)}`).join(' · ')}</div>}
-                    <button className="btn pc-close" disabled={match.phase !== 'live'} onClick={(e) => { e.stopPropagation(); closePosition(p.symbol); }} title={`Sell all your ${p.symbol} now (X)`}>Close · sell all</button>
+                    {!watching && <button className="btn pc-close" disabled={match.phase !== 'live'} onClick={(e) => { e.stopPropagation(); closePosition(p.symbol); }} title={`Sell all your ${p.symbol} now (X)`}>Close · sell all</button>}
                   </div>
                 );
               })}

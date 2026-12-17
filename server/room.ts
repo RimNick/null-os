@@ -15,7 +15,11 @@ const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 
 export type Sender = (msg: ServerMsg) => void;
 export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number };
-type HumanSeat = HumanEntry & { seatId: string; send: Sender | null; ready: boolean; lastAccount: string; orderTimes: number[]; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
+type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
+type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[] };
+/** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
+type Spectator = SyncTarget & { playerId: string };
+export const SPECTATOR_RULES = { maxPerRoom: 20 };
 
 export type RoomOptions = {
   id: string;
@@ -52,6 +56,7 @@ export class Room {
   readonly match: LocalMatch;
   readonly seats = new Map<string, HumanSeat>();
   readonly byPlayer = new Map<string, HumanSeat>();
+  readonly spectators = new Map<string, Spectator>();
   private timer: NodeJS.Timeout | null = null;
   private last = 0;
   private pendingHeadlines: Headline[] = [];
@@ -149,7 +154,7 @@ export class Room {
     this.maybeSkipPrep();
   }
 
-  private startMessage(seat: HumanSeat): MatchStart {
+  private startMessage(seat: SyncTarget & { playerId: string }, spectator = false): MatchStart {
     const m = this.match;
     const mk = m.market;
     const bars = encodeBars(mk, mk.tickIndex - START_BARS + 1);
@@ -165,11 +170,45 @@ export class Room {
       account: this.competitor(seat.seatId).account.exportState(),
       equityFrom: curveStart, equity: m.competitors.map((c) => c.equityCurve.slice(curveStart)),
       readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
+      spectator: spectator || undefined,
     };
   }
 
   private toHumans(msg: ServerMsg) {
     for (const s of this.seats.values()) s.send?.(msg);
+    for (const s of this.spectators.values()) s.send?.(msg);
+  }
+
+  /** The seat a watcher follows: the best-placed human (bots only if no human is left). */
+  private watchSeat(): string {
+    const humans = this.match.competitors.filter((c) => this.seats.has(c.id));
+    const pool = humans.length ? humans : this.match.competitors;
+    return pool.reduce((a, b) => (b.account.equity() > a.account.equity() ? b : a)).id;
+  }
+
+  /** Start watching. Returns an error message, or null. */
+  spectate(playerId: string, send: Sender): string | null {
+    if (this.finished) return 'That match has just ended.';
+    if (this.byPlayer.has(playerId)) return 'You are playing in this match.';
+    if (!this.spectators.has(playerId) && this.spectators.size >= SPECTATOR_RULES.maxPerRoom) return 'That match already has the most watchers it allows.';
+    const sp: Spectator = { playerId, seatId: this.watchSeat(), send, lastAccount: '', sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
+    this.spectators.set(playerId, sp);
+    const start = this.startMessage(sp, true);
+    send(start);
+    this.markSent(sp, start.account);
+    return null;
+  }
+
+  unspectate(playerId: string, reason = 'You stopped watching.') {
+    const sp = this.spectators.get(playerId);
+    if (!sp) return;
+    this.spectators.delete(playerId);
+    sp.send?.({ t: 'spectateEnd', matchId: this.id, reason, standings: this.standings() });
+  }
+
+  standings() {
+    return this.match.competitors.map((c) => ({ name: c.name, teamId: c.teamId, equity: Math.round(c.account.equity() * 100) / 100, human: this.seats.has(c.id) }))
+      .sort((a, b) => b.equity - a.equity);
   }
 
   private broadcastTick() {
@@ -186,9 +225,10 @@ export class Room {
     this.pendingHeadlines = [];
     this.toHumans(msg);
     for (const s of this.seats.values()) this.syncAccount(s);
+    for (const s of this.spectators.values()) this.syncAccount(s);
   }
 
-  private markSent(s: HumanSeat, state: AccountState) {
+  private markSent(s: SyncTarget, state: AccountState) {
     s.sentOrders = new Map(state.orders.map((o) => [o.id, JSON.stringify(o)]));
     s.sentFills = state.fills.length;
     s.sentTrades = state.trades.length;
@@ -196,7 +236,7 @@ export class Room {
   }
 
   /** Send the owner's account when it changed: scalars/positions/cycles in full, orders upserted, fills/trades appended. */
-  private syncAccount(s: HumanSeat) {
+  private syncAccount(s: SyncTarget) {
     if (!s.send) return;
     const state = this.competitor(s.seatId).account.exportState();
     const orders = state.orders.filter((o) => s.sentOrders.get(o.id) !== JSON.stringify(o));
@@ -278,6 +318,7 @@ export class Room {
       const result = m.resultFor(s.seatId);
       return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital, curves };
     });
+    for (const id of [...this.spectators.keys()]) this.unspectate(id, 'The match is over.');
     this.log(`settled: ${results.map((r) => `${this.byPlayer.get(r.playerId)?.name} #${r.result.player.placement} ${r.profit.toFixed(2)}`).join(', ')}`);
     this.opts.onSettled(this, results);
   }

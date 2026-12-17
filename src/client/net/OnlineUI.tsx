@@ -31,6 +31,16 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
         <>
           <div className="od-server"><span className="caps faint">{s.serverName}</span><span className="faint">{s.players.length} online</span></div>
           {s.account && <div className="od-acct"><span className="faint">Signed in as</span><b>{s.account.callsign}</b></div>}
+          {s.live.length > 0 && (
+            <div className="od-live" data-testid="live-matches">
+              <span className="caps faint">Live now</span>
+              {s.live.slice(0, 3).map((l) => (
+                <button key={l.matchId} className="od-live-row" onClick={() => online.spectate(l.matchId)} title="Watch this match read-only">
+                  <span>{l.format.toUpperCase()} · {l.humans.join(', ') || 'bots'}</span><span className="faint">{l.phase === 'prep' ? 'preparing' : 'live'}{l.spectators ? ` · ${l.spectators} watching` : ''}</span><b>Watch</b>
+                </button>
+              ))}
+            </div>
+          )}
           {s.bank && <div className="od-bank" title="Your net profit across all online matches this season, beyond each match's $10,000 start."><span className="caps faint">Your Seasonal Bank</span><b className={`mono ${s.bank.net >= 0 ? 'up' : 'down'}`}>{money(s.bank.net)}</b></div>}
         </>
       )}
@@ -91,7 +101,7 @@ export function OnlineModals() {
 }
 
 /** In-match overlay: connection state, ping and server notices. Presentation only. */
-export function OnlineMatchHud({ match }: { match: RemoteMatch }) {
+export function OnlineMatchHud({ match, onStopWatching }: { match: RemoteMatch; onStopWatching?: () => void }) {
   const s = useOnline();
   const [toasts, setToasts] = useState<Array<{ id: number; text: string; kind: 'error' | 'info' }>>([]);
   useEffect(() => {
@@ -109,6 +119,7 @@ export function OnlineMatchHud({ match }: { match: RemoteMatch }) {
       <div className={`online-hud st-${s.status}`} data-testid="online-hud" title={`${humans} real player${humans === 1 ? '' : 's'} · server authoritative`}>
         <i />{s.status === 'online' ? <>Online{s.rttMs !== null && <b className="mono"> {s.rttMs} ms</b>}</> : statusLabel[s.status]}
         <span className="faint"> · {humans} human{humans === 1 ? '' : 's'}</span>
+        {match.spectating && <><span className="spectate-tag"> · Watching</span>{onStopWatching && <button className="link-btn" onClick={onStopWatching} data-testid="stop-watching">Stop watching</button>}</>}
       </div>
       {s.status === 'reconnecting' && <div className="online-reconnect" role="status">Connection lost. Reconnecting… The match keeps running on the server and your positions stay open.</div>}
       <div className="online-toasts">{toasts.map((t) => <div key={t.id} className={`online-toast ${t.kind}`}>{t.text}</div>)}</div>

@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { NetClient, localTokens, normaliseServerUrl, type NetStatus } from './connection';
 import { RemoteMatch } from './RemoteMatch';
-import type { LobbyPlayer, SeasonBank, ServerMsg } from '../../core/net/protocol';
+import type { LiveMatch, LobbyPlayer, SeasonBank, ServerMsg } from '../../core/net/protocol';
 import type { MatchFormat } from '../../core/match/match';
 import type { MatchLengthPreset } from '../../core/config';
 
@@ -44,6 +44,8 @@ export type OnlineSnapshot = {
   /** Signed-in account on the current server (0.3.9), and whether the server asked for one. */
   account: AccountSession | null;
   needAccount: boolean;
+  /** 0.3.10: running matches on the server that can be watched. */
+  live: LiveMatch[];
 };
 
 class OnlineService {
@@ -54,7 +56,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [] };
     try { const u = normaliseServerUrl(prefs.server); if (u) this.snap.account = loadSession(httpBase(u)); } catch { /* invalid address */ }
   }
 
@@ -85,7 +87,7 @@ class OnlineService {
     this.offs.push(
       net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
       net.on('welcome', (m) => this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets })),
-      net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues })),
+      net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null })),
       net.on('matchFound', (m) => this.set({ searching: null, found: { ...m, at: Date.now(), accepted: false } })),
@@ -98,6 +100,7 @@ class OnlineService {
       net.on('result', (m) => this.set({ bank: m.bank })),
       net.on('error', (m) => {
         if (m.code === 'account') { if (account) saveSession(httpBase(url), null); this.set({ needAccount: true, account: null, error: m.message }); }
+        else if (m.code === 'spectate') { this.snap.match?.dispose(); this.set({ notice: m.message, match: null }); }
         else this.set({ notice: m.message });
       }),
     );
@@ -109,7 +112,7 @@ class OnlineService {
     this.offs = [];
     this.net?.disconnect();
     this.net = null;
-    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null });
+    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [] });
   }
 
   get connected() { return this.snap.status === 'online'; }
@@ -147,6 +150,14 @@ class OnlineService {
   unqueue() { this.net?.send({ t: 'unqueue' }); this.set({ searching: null }); }
   accept() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'accept', matchId: f.matchId }); this.set({ found: { ...f, accepted: true } }); }
   decline() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'decline', matchId: f.matchId }); this.set({ found: null }); }
+  /** 0.3.10: watch a live match read-only (no id: the busiest). The server answers with a matchStart. */
+  spectate(matchId?: string) {
+    if (!this.net?.send({ t: 'spectate', matchId })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
+    this.set({ notice: null });
+    return true;
+  }
+  notify(text: string) { this.set({ notice: text }); }
+  unspectate() { this.net?.send({ t: 'unspectate' }); }
   clearNotice() { this.set({ notice: null }); }
   /** The app took the finished match to the results screen. */
   finishMatch() { this.snap.match?.dispose(); this.set({ match: null }); }

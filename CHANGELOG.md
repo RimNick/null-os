@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.10 (2026-12-18): Watch live matches
+### New
+- **Spectator mode**: when you're online, the dock lists the matches running on the server under "Live now". Press Watch to
+  follow one live and read-only: the same chart, Market Wire and leaderboard the players see, with the leading human's money,
+  place, coins and fills. Orders are off for watchers (the server refuses them too), and nothing about a watched match touches
+  your rank, LP, challenges or Seasonal Bank. "Stop watching" returns you to the lobby; when the match ends you get the top three.
+- Servers allow up to 20 watchers per match (`SPECTATOR_RULES`).
+
 ## 0.3.9 (2026-12-18): Accounts
 ### New
 - **Player accounts**: create a free account (email, callsign, password) and sign in to play online. Online servers now require

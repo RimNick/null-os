@@ -267,6 +267,7 @@ export function App() {
 
   /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
   const settledOnline = (m: RemoteMatch) => {
+    if (m.spectating) return stopWatching(m, true);
     const result = m.settle();
     const done = trackChallenges('ranked', result, isBlitz(m.config));
     const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
@@ -281,6 +282,15 @@ export function App() {
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
     setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore, events: eventsOf(m), challenges: done });
+  };
+
+  /** 0.3.10: leave a watched match. Nothing applies to your profile: you did not play it. */
+  const stopWatching = (m: RemoteMatch, ended: boolean) => {
+    const board = m.spectateEnd?.standings ?? [...m.competitors].map((c) => ({ name: c.name, equity: c.account.equity() })).sort((a, b) => b.equity - a.equity);
+    if (!ended) online.unspectate();
+    online.finishMatch();
+    if (ended && board.length) online.notify('Match over. ' + board.slice(0, 3).map((b, i) => (i + 1) + '. ' + b.name + ' ' + '$' + Math.round(b.equity).toLocaleString('en-US')).join('   '));
+    setScreen({ name: 'nav', target: 'play' });
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
@@ -314,7 +324,7 @@ export function App() {
           prefs={{ chartStyle: settings.chartStyle, favorites: settings.favorites, shortcuts: settings.shortcuts, theme: settings.theme, advancedTrade: settings.advancedTrade, walkthroughDone: settings.walkthroughDone }}
           setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })} />
       )}
-      {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} />}
+      {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}

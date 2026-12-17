@@ -115,11 +115,18 @@ export type MatchStart = {
   equityFrom: number;
   equity: number[][];
   readyIds: string[];
+  /** 0.3.10: true when this client watches the match (read-only; seatId is the watched seat). */
+  spectator?: boolean;
 };
+
+/** 0.3.10: a running online match that anyone in the lobby may watch. */
+export type LiveMatch = { matchId: string; format: MatchFormat; preset: MatchLengthPreset; humans: string[]; phase: 'prep' | 'live' | 'settled'; spectators: number; startedAt: number };
 
 export type ServerMsg =
   | { t: 'welcome'; playerId: string; token: string; name: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
-  | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number }
+  | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number; live?: LiveMatch[] }
+  /** 0.3.10 spectating: the watched match ended (or the watcher stopped). Final standings by equity, best first. */
+  | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
   | { t: 'queue'; state: 'searching'; key: string; humans: number; seats: number; startsInMs: number }
   | { t: 'queue'; state: 'idle'; reason?: string }
   | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical' }
@@ -149,6 +156,9 @@ export type ClientMsg =
   | { t: 'cancel'; orderId: string }
   | { t: 'history'; symbol: string }
   | { t: 'leave' }
+  /** 0.3.10: watch a live match read-only (no matchId: the busiest one). */
+  | { t: 'spectate'; matchId?: string }
+  | { t: 'unspectate' }
   | { t: 'ping'; c: number };
 
 // ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
