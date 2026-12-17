@@ -1,23 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LocalMatch } from '../../core/match/match';
 import type { OrderType, Side } from '../../core/trading/types';
-import { price as fmtPrice, qty as fmtQty, usd } from '../format';
+import { price as fmtPrice, qty as fmtQty, signedUsd, upDown, usd } from '../format';
 import { emitAudio } from '../audio/hooks';
+import { Term } from '../components/Term';
 
 const newIntent = () => `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-/**
- * Order entry. Every order type is available in every display mode (equal tool access).
- * Duplicate protection: one idempotency key per order "intent"; repeated clicks on the
- * same intent are rejected by the engine, and the button is locked while submitting.
- */
 export type OrderCommand = { n: number; action: 'buy' | 'sell' | 'submit' | 'portion'; f?: number };
 
-export function OrderEntry({ match, symbol, version, notify, command }: { match: LocalMatch; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void; command?: OrderCommand | null }) {
+const TYPE_LABEL: Record<OrderType, string> = { market: 'Now (market)', limit: 'At my price (limit)', stop_loss: 'Stop-loss', take_profit: 'Take profit' };
+
+/**
+ * Trade panel. Simple by default: Buy or Sell, how much, a plain-language preview and one big button.
+ * "Advanced options" reveals every order type, limit/trigger prices, attached stop-loss/take-profit and the
+ * detailed estimate. Every order type stays available to every player (equal tool access).
+ * Duplicate protection: one idempotency key per order "intent"; the button is locked while submitting.
+ */
+export function OrderEntry({ match, symbol, version, notify, command, advanced, setAdvanced }: {
+  match: LocalMatch; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void;
+  command?: OrderCommand | null; advanced: boolean; setAdvanced: (v: boolean) => void;
+}) {
   const acct = match.player.account;
   const [side, setSide] = useState<Side>('buy');
   const [type, setType] = useState<OrderType>('market');
-  const [amount, setAmount] = useState('1000'); // USD for buys, quantity for sells
+  const [amount, setAmount] = useState('1000'); // USD for buys, coin quantity for sells
   const [px, setPx] = useState('');
   const [attachSl, setAttachSl] = useState(false);
   const [slPct, setSlPct] = useState('2');
@@ -26,50 +33,53 @@ export function OrderEntry({ match, symbol, version, notify, command }: { match:
   const [busy, setBusy] = useState(false);
   const intent = useRef(newIntent());
   const amountRef = useRef<HTMLInputElement>(null);
+  const lastBuy = useRef<string | null>(null); // remembers the dollar amount across Buy/Sell switches
   const live = match.phase === 'live';
   const q = match.market.quote(symbol);
   const pos = acct.position(symbol);
-  const protective = type === 'stop_loss' || type === 'take_profit';
+  const asset = match.market.assets.find((a) => a.symbol === symbol);
+  const effType: OrderType = advanced ? type : 'market';
+  const protective = effType === 'stop_loss' || effType === 'take_profit';
   const effSide: Side = protective ? 'sell' : side;
+  const fees = match.config.execution;
 
-  // Reset intent and sensible defaults when the instrument or order shape changes.
-  useEffect(() => { intent.current = newIntent(); }, [symbol, side, type, amount, px]);
+  useEffect(() => { intent.current = newIntent(); }, [symbol, side, effType, amount, px]);
+  useEffect(() => { if (side === 'buy' && !protective) lastBuy.current = amount; }, [amount]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setPx('');
-    if (effSide === 'sell' && pos) setAmount(fmtQty(pos.quantity).replace(/,/g, ''));
+    if (effSide === 'sell') setAmount(pos ? String(+pos.quantity.toPrecision(10)) : '0');
+    else setAmount(lastBuy.current ?? String(Math.min(1000, Math.floor(acct.cash))));
   }, [symbol, effSide]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A position that is sold in full (or closed elsewhere) switches the panel back to Buy.
+  useEffect(() => { if (!pos && side === 'sell' && !protective) setSide('buy'); }, [pos, side, protective]);
 
-  const priceNum = Number(px) || (type === 'take_profit' ? q.bid * 1.03 : type === 'stop_loss' ? q.bid * 0.98 : type === 'limit' ? (effSide === 'buy' ? q.bid : q.ask) : q.mid);
+  const priceNum = Number(px) || (effType === 'take_profit' ? q.bid * 1.03 : effType === 'stop_loss' ? q.bid * 0.98 : effType === 'limit' ? (effSide === 'buy' ? q.bid : q.ask) : q.mid);
   const quantity = useMemo(() => {
     const a = Number(amount);
     if (!Number.isFinite(a) || a <= 0) return 0;
-    if (effSide === 'buy') return a / (type === 'limit' ? priceNum : q.ask);
-    return a;
-  }, [amount, effSide, type, priceNum, q.ask, version]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (effSide === 'buy') return a / (effType === 'limit' ? priceNum : q.ask);
+    return Math.min(a, pos?.quantity ?? 0);
+  }, [amount, effSide, effType, priceNum, q.ask, pos?.quantity, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const est = quantity > 0 && type !== 'limit' ? acct.estimate(symbol, effSide, quantity) : null;
-  const fee = type === 'limit' ? quantity * priceNum * match.config.execution.makerFeeRate : est?.fee ?? 0;
+  const est = quantity > 0 && effType !== 'limit' ? acct.estimate(symbol, effSide, quantity) : null;
+  const fee = effType === 'limit' ? quantity * priceNum * fees.makerFeeRate : est?.fee ?? 0;
+  const maxBuyUsd = effType === 'limit' ? acct.cash / (1 + fees.makerFeeRate) : acct.maxBuyQuantity(symbol) * q.ask;
+  const share = effSide === 'buy' ? (maxBuyUsd > 0 ? Number(amount) / maxBuyUsd : 0) : pos ? quantity / pos.quantity : 0;
 
+  const overCash = effSide === 'buy' && Number(amount) > maxBuyUsd + 0.005;
   const setPortion = (f: number) => {
-    if (effSide === 'buy') {
-      const maxQ = acct.maxBuyQuantity(symbol);
-      const usdMax = type === 'limit' ? acct.cash / (1 + match.config.execution.takerFeeRate) : maxQ * q.ask;
-      setAmount(String(Math.floor(usdMax * f * 100) / 100));
-    } else if (pos) {
-      setAmount(String(f === 1 ? pos.quantity : pos.quantity * f));
-    }
+    if (effSide === 'buy') setAmount(String(Math.max(0, Math.floor(maxBuyUsd * f * 100) / 100)));
+    else if (pos) setAmount(String(+(f >= 1 ? pos.quantity : pos.quantity * f).toPrecision(f >= 1 ? 10 : 6)));
   };
 
   const submit = () => {
     if (busy) return;
     setBusy(true);
+    const all = effSide === 'sell' && pos && quantity >= pos.quantity * 0.99999;
     const req = {
-      clientOrderId: intent.current,
-      symbol,
-      side: effSide,
-      type,
-      quantity: effSide === 'sell' && pos && Number(amount) >= pos.quantity * 0.99999 ? pos.quantity : quantity,
-      limitPrice: type === 'limit' ? priceNum : undefined,
+      clientOrderId: intent.current, symbol, side: effSide, type: effType,
+      quantity: all ? pos!.quantity : quantity,
+      limitPrice: effType === 'limit' ? priceNum : undefined,
       triggerPrice: protective ? priceNum : undefined,
     };
     const res = match.submitOrder(req);
@@ -80,18 +90,21 @@ export function OrderEntry({ match, symbol, version, notify, command }: { match:
       emitAudio(res.fills.length ? 'order.filled' : 'order.submitted');
       const f = res.order;
       const msg = res.fills.length
-        ? `${f.side === 'buy' ? 'Bought' : 'Sold'} ${fmtQty(f.filledQty)} ${symbol} @ ${fmtPrice(f.avgFillPrice)}${f.status === 'partially_filled' ? ' (partial fill)' : ''}`
-        : `${type.replace('_', '-')} order placed for ${symbol}`;
+        ? `${f.side === 'buy' ? 'Bought' : 'Sold'} ${fmtQty(f.filledQty)} ${symbol} at ${fmtPrice(f.avgFillPrice)}${f.status === 'partially_filled' ? ' (only part could fill)' : ''}`
+        : effType === 'limit' ? `Limit order placed: ${effSide} ${symbol} at ${fmtPrice(priceNum)}` : `${effType === 'stop_loss' ? 'Stop-loss' : 'Take profit'} set for ${symbol} at ${fmtPrice(priceNum)}`;
       notify(msg + (f.reason && f.status === 'partially_filled' ? `. ${f.reason}` : ''));
-      if (effSide === 'buy' && type === 'market' && res.fills.length) {
+      if (effSide === 'buy' && effType === 'market' && res.fills.length) {
         emitAudio('trade.entry');
+        // Keep the remembered amount spendable for the next buy.
+        const mx = acct.maxBuyQuantity(symbol) * match.market.quote(symbol).ask;
+        if (Number(amount) > mx) setAmount(String(Math.max(0, Math.floor(mx * 100) / 100)));
         const held = acct.position(symbol)?.quantity ?? 0;
         const bid = match.market.quote(symbol).bid;
-        if (attachSl && Number(slPct) > 0) {
+        if (advanced && attachSl && Number(slPct) > 0) {
           const r = match.submitOrder({ clientOrderId: newIntent(), symbol, side: 'sell', type: 'stop_loss', quantity: held, triggerPrice: bid * (1 - Number(slPct) / 100) });
           if (!r.ok) notify(`Stop-loss not placed: ${r.error}`, 'error');
         }
-        if (attachTp && Number(tpPct) > 0) {
+        if (advanced && attachTp && Number(tpPct) > 0) {
           const r = match.submitOrder({ clientOrderId: newIntent(), symbol, side: 'sell', type: 'take_profit', quantity: held, triggerPrice: bid * (1 + Number(tpPct) / 100) });
           if (!r.ok) notify(`Take-profit not placed: ${r.error}`, 'error');
         }
@@ -110,64 +123,126 @@ export function OrderEntry({ match, symbol, version, notify, command }: { match:
     if (!command) return;
     if (command.action === 'buy') { setSide('buy'); if (protective) setType('market'); }
     else if (command.action === 'sell') {
-      if (!pos) { notify(`No ${symbol} position to sell.`, 'error'); return; }
+      if (!pos) { notify(`You don't own any ${symbol} to sell.`, 'error'); return; }
       setSide('sell');
     } else if (command.action === 'portion' && command.f) portionRef.current(command.f);
     else if (command.action === 'submit') {
       if (!live) notify(match.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.', 'error');
-      else if (quantity <= 0) notify('Enter an amount first.', 'error');
+      else if (quantity <= 0) notify('Choose an amount first.', 'error');
+      else if (overCash) notify(`Not enough cash. The most you can buy is about ${usd(Math.max(0, maxBuyUsd))}.`, 'error');
       else submitRef.current();
     }
   }, [command?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---------------------------------------------------------------- preview sentence
+  const preview = (() => {
+    if (quantity <= 0) return effSide === 'sell' && !pos ? `You don't own any ${symbol} yet.` : 'Choose how much to trade.';
+    const qtyTxt = `${fmtQty(est?.fillableQty ?? quantity)} ${symbol}`;
+    if (effType === 'limit') {
+      return effSide === 'buy'
+        ? `Waits until ${symbol} drops to ${fmtPrice(priceNum)}, then buys ${qtyTxt} for about ${usd(quantity * priceNum)}. Fee about ${usd(fee)} if it fills.`
+        : `Waits until ${symbol} rises to ${fmtPrice(priceNum)}, then sells ${qtyTxt} for about ${usd(quantity * priceNum)}. Fee about ${usd(fee)} if it fills.`;
+    }
+    if (effType === 'stop_loss') return `If the price falls to ${fmtPrice(priceNum)}, sell ${qtyTxt} automatically to stop the loss growing.`;
+    if (effType === 'take_profit') return `If the price rises to ${fmtPrice(priceNum)}, sell ${qtyTxt} automatically to lock in the gain.`;
+    if (!est) return '';
+    if (effSide === 'buy') {
+      if (overCash) return `That's more than you can spend. The most you can buy right now is about ${usd(Math.max(0, maxBuyUsd))} (press Max).`;
+      return `You'll buy about ${qtyTxt} for ${usd(est.notional)}. Fee about ${usd(est.fee)}. You'd have ${usd(Math.max(0, acct.cash - est.total))} cash left.`;
+    }
+    const part = pos ? est.fillableQty / pos.quantity : 0;
+    const cost = pos ? pos.costBasis * part : 0;
+    const pnl = est.total - cost;
+    return `You'll sell ${qtyTxt}${part > 0.9999 ? ' (all of it)' : ''} for about ${usd(est.total)} after a ${usd(est.fee)} fee. That's ${signedUsd(pnl)} (${upDown(cost ? pnl / cost : 0, 1)}) on what you paid.`;
+  })();
+
+  const disabledWhy = !live ? (match.phase === 'prep' ? 'Trading opens after preparation' : 'Match ended') : null;
+  const cta = disabledWhy ?? (effType === 'market'
+    ? effSide === 'buy' ? `Buy ${Number(amount) > 0 ? usd(Number(amount), Number(amount) >= 100 ? 0 : 2) + ' of ' : ''}${symbol}` : `Sell ${share > 0.9999 ? 'all ' : ''}${symbol}`
+    : effType === 'limit' ? `Place limit ${effSide}` : `Set ${effType === 'stop_loss' ? 'stop-loss' : 'take profit'}`);
+
   return (
-    <section className="panel order-entry" aria-label="Order entry">
-      <div className="panel-h"><h3>Order · {symbol}</h3><span className="mono dim">{fmtPrice(q.bid)} / {fmtPrice(q.ask)}</span></div>
-      <div className="oe-body">
-        <div className="oe-side">
-          <button className={`oe-buy ${effSide === 'buy' ? 'on' : ''}`} onClick={() => { setSide('buy'); if (protective) setType('market'); }}>Buy <kbd>B</kbd></button>
-          <button className={`oe-sell ${effSide === 'sell' ? 'on' : ''}`} onClick={() => setSide('sell')} disabled={!pos}>Sell <kbd>S</kbd></button>
+    <section className="panel order-entry trade-panel" aria-label="Trade" data-tour="trade">
+      <div className="tp-head">
+        <div><div className="tp-sym">{symbol} <span className="faint">{asset?.name}</span></div>
+          <div className="tp-px mono">{fmtPrice(q.mid)}</div></div>
+        <div className="tp-hold faint">{pos ? <>You own <b className="mono">{fmtQty(pos.quantity)}</b></> : <>You own none</>}<br /><Term k="cash">Cash</Term> <b className="mono">{usd(acct.cash)}</b></div>
+      </div>
+
+      <div className="tp-body">
+        <div className="tp-side">
+          <button className={`tp-buy ${effSide === 'buy' ? 'on' : ''}`} onClick={() => { setSide('buy'); if (protective) setType('market'); }}>Buy</button>
+          <button className={`tp-sell ${effSide === 'sell' ? 'on' : ''}`} onClick={() => setSide('sell')} disabled={!pos} title={pos ? '' : `You don't own any ${symbol} yet`}>Sell</button>
         </div>
-        <div className="seg oe-types">
-          {(['market', 'limit', 'stop_loss', 'take_profit'] as OrderType[]).map((t) => (
-            <button key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)} disabled={(t === 'stop_loss' || t === 'take_profit') && !pos}>
-              {t === 'market' ? 'Market' : t === 'limit' ? 'Limit' : t === 'stop_loss' ? 'Stop' : 'Take profit'}
+
+        {advanced && (
+          <div className="tp-adv-type">
+            <span className="tp-label">When</span>
+            <div className="seg tp-types">
+              {(['market', 'limit', 'stop_loss', 'take_profit'] as OrderType[]).map((t) => (
+                <button key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)} disabled={(t === 'stop_loss' || t === 'take_profit') && !pos}>
+                  {t === 'market' ? 'Now' : t === 'limit' ? 'Limit' : t === 'stop_loss' ? 'Stop' : 'Target'}
+                </button>
+              ))}
+            </div>
+            <span className="faint tp-type-note"><Term k={effType === 'market' ? 'market' : effType === 'limit' ? 'limit' : effType === 'stop_loss' ? 'stop' : 'target'}>{TYPE_LABEL[effType]}</Term></span>
+            {effType !== 'market' && (
+              <label className="tp-field">
+                <span className="tp-label">{effType === 'limit' ? 'My price' : 'Trigger price'}</span>
+                <input className="mono" inputMode="decimal" value={px} placeholder={fmtPrice(priceNum)} onChange={(e) => setPx(e.target.value)} />
+              </label>
+            )}
+          </div>
+        )}
+
+        <label className="tp-field">
+          <span className="tp-label">How much? <span className="faint">{effSide === 'buy' ? 'in dollars' : `in ${symbol}`}</span></span>
+          <div className="tp-amount">
+            {effSide === 'buy' && <span className="tp-cur">$</span>}
+            <input ref={amountRef} className="mono" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && live && quantity > 0 && !overCash) { e.preventDefault(); submit(); } }} data-testid="order-amount" />
+          </div>
+        </label>
+        <input type="range" className="tp-slider" min={0} max={100} step={1} value={Math.round(Math.max(0, Math.min(1, share)) * 100)}
+          onChange={(e) => setPortion(Number(e.target.value) / 100)} disabled={effSide === 'sell' && !pos} aria-label="Share of available amount"
+          style={{ ['--fill' as string]: `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%` }} />
+        <div className="tp-portions">
+          {[0.25, 0.5, 1].map((f) => (
+            <button key={f} className={`btn small ${Math.abs(share - f) < 0.005 ? 'on' : ''}`} onClick={() => setPortion(f)} disabled={effSide === 'sell' && !pos}>
+              {f === 1 ? (effSide === 'buy' ? 'Max' : 'All') : `${f * 100}%`}
             </button>
           ))}
         </div>
-        {type !== 'market' && (
-          <label className="oe-field">
-            <span>{type === 'limit' ? 'Limit price' : 'Trigger price (bid)'}</span>
-            <input className="mono" inputMode="decimal" value={px} placeholder={fmtPrice(priceNum)} onChange={(e) => setPx(e.target.value)} />
-          </label>
-        )}
-        <label className="oe-field">
-          <span>{effSide === 'buy' ? 'Amount (USD)' : `Quantity (${symbol})`}</span>
-          <input ref={amountRef} className="mono" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && live && quantity > 0) { e.preventDefault(); submit(); } }} data-testid="order-amount" />
-        </label>
-        <div className="oe-portions">
-          {[0.1, 0.25, 0.5, 1].map((f) => <button key={f} className="btn small" onClick={() => setPortion(f)} disabled={effSide === 'sell' && !pos}>{f === 1 ? 'Max' : `${f * 100}%`}</button>)}
-        </div>
-        {effSide === 'buy' && type === 'market' && (
-          <div className="oe-protect">
-            <label><input type="checkbox" checked={attachSl} onChange={(e) => setAttachSl(e.target.checked)} /> Stop-loss</label>
-            <input className="mono" value={slPct} onChange={(e) => setSlPct(e.target.value)} disabled={!attachSl} aria-label="Stop-loss percent" /> <span className="faint">%</span>
-            <label><input type="checkbox" checked={attachTp} onChange={(e) => setAttachTp(e.target.checked)} /> Take profit</label>
-            <input className="mono" value={tpPct} onChange={(e) => setTpPct(e.target.value)} disabled={!attachTp} aria-label="Take-profit percent" /> <span className="faint">%</span>
+
+        {advanced && effSide === 'buy' && effType === 'market' && (
+          <div className="tp-protect">
+            <label><input type="checkbox" checked={attachSl} onChange={(e) => setAttachSl(e.target.checked)} /> <Term k="stop">Stop-loss</Term> at</label>
+            <span><input className="mono" value={slPct} onChange={(e) => setSlPct(e.target.value)} disabled={!attachSl} aria-label="Stop-loss percent" /> % below</span>
+            <label><input type="checkbox" checked={attachTp} onChange={(e) => setAttachTp(e.target.checked)} /> <Term k="target">Take profit</Term> at</label>
+            <span><input className="mono" value={tpPct} onChange={(e) => setTpPct(e.target.value)} disabled={!attachTp} aria-label="Take-profit percent" /> % above</span>
           </div>
         )}
-        <div className="oe-est mono">
-          <div><span className="faint">Est. quantity</span><span>{quantity > 0 ? fmtQty(est?.fillableQty ?? quantity) : '—'}</span></div>
-          <div><span className="faint">Est. price</span><span>{est ? fmtPrice(est.avgPrice) : fmtPrice(priceNum)}</span></div>
-          <div><span className="faint">Fee ({type === 'limit' ? 'maker if resting' : 'taker'})</span><span>{usd(fee)}</span></div>
-          {est && <div><span className="faint">Spread + impact</span><span>{est.slippageBps.toFixed(1)} bps</span></div>}
-          {est?.partial && <div className="warn">Order exceeds {q.estimated ? 'estimated' : 'simulated'} liquidity: only part would fill.</div>}
-          {q.estimated && <div className="faint" data-testid="estimated-note">Prices are historical. Spread, liquidity and slippage are estimated: no historical order book is used.{q.stale ? ' No recent trades: quote is the last genuine price.' : ''}</div>}
-          <div><span className="faint">Available</span><span>{usd(acct.cash)}</span></div>
-          {pos && <div><span className="faint">Position</span><span>{fmtQty(pos.quantity)} {symbol}</span></div>}
+
+        <div className={`tp-preview ${effSide} ${overCash ? 'over' : ''}`} data-testid="trade-preview" aria-live="polite">
+          {preview}
+          {est?.partial && <div className="warn">Only part of this order can fill: it is bigger than the {q.estimated ? 'estimated' : 'simulated'} liquidity.</div>}
+          {q.estimated && <div className="faint tp-est" data-testid="estimated-note"><Term k="estimated">Prices are historical; spread, liquidity and slippage are estimated</Term>.{q.stale ? ' No recent trades: this is the last real price.' : ''}</div>}
         </div>
-        <button className={`btn oe-submit ${effSide}`} onClick={submit} disabled={!live || busy || quantity <= 0} data-testid="submit-order">
-          {!live ? (match.phase === 'prep' ? 'Trading opens after preparation' : 'Match ended') : `${effSide === 'buy' ? 'Buy' : 'Sell'} ${symbol}`}
+
+        {advanced && (
+          <div className="oe-est mono tp-details">
+            <div><span className="faint">Coins</span><span>{quantity > 0 ? fmtQty(est?.fillableQty ?? quantity) : '—'}</span></div>
+            <div><span className="faint">Average price</span><span>{est ? fmtPrice(est.avgPrice) : fmtPrice(priceNum)}</span></div>
+            <div><span className="faint"><Term k={effType === 'limit' ? 'maker' : 'taker'}>Fee ({effType === 'limit' ? 'maker' : 'taker'})</Term></span><span>{usd(fee)}</span></div>
+            {est && <div><span className="faint"><Term k="spread">Spread</Term> + <Term k="slippage">slippage</Term></span><span>{est.slippageBps.toFixed(1)} bps</span></div>}
+            <div><span className="faint">Bid / ask</span><span>{fmtPrice(q.bid)} / {fmtPrice(q.ask)}</span></div>
+          </div>
+        )}
+
+        <button className={`btn oe-submit tp-submit ${effSide}`} onClick={submit} disabled={!live || busy || quantity <= 0 || overCash} data-testid="submit-order">{cta}</button>
+
+        <button className="tp-adv-toggle" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced} data-testid="advanced-toggle">
+          {advanced ? '▾ Hide advanced options' : '▸ Advanced options'} <span className="faint">limit price, stop-loss, take profit, details</span>
         </button>
       </div>
     </section>

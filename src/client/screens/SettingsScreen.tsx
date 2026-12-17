@@ -35,8 +35,12 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
             <input type="checkbox" checked={settings.shortcuts} onChange={(e) => set('shortcuts', e.target.checked)} /></label>
           <label className="set-row"><span>Default trading display mode</span>
             <select value={settings.displayMode} onChange={(e) => set('displayMode', e.target.value as DisplayMode)}>
-              <option value="focus">Focus</option><option value="essential">Essential</option><option value="advanced">Advanced</option>
+              <option value="focus">Simple (focus)</option><option value="essential">Standard</option><option value="advanced">Advanced</option>
             </select></label>
+          <label className="set-row"><span>Show advanced order options <span className="faint">(limit, stop-loss, take profit)</span></span>
+            <input type="checkbox" checked={settings.advancedTrade} onChange={(e) => set('advancedTrade', e.target.checked)} /></label>
+          <div className="set-row"><span>First-match walkthrough</span>
+            <button className="btn small" onClick={() => set('walkthroughDone', false)} disabled={!settings.walkthroughDone}>{settings.walkthroughDone ? 'Show it next match' : 'Will show next match'}</button></div>
           <label className="set-row"><span>Reduced motion</span>
             <select value={settings.reducedMotion} onChange={(e) => set('reducedMotion', e.target.value as Settings['reducedMotion'])}>
               <option value="system">Follow system</option><option value="on">On</option><option value="off">Off</option>

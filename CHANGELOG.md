@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.2 (2026-12-17): A clearer, roomier trading screen
+### Changed (trade panel)
+- The trade panel starts simple: big Buy and Sell buttons, "How much?" in dollars (buys) or coins (sells), a slider plus 25%, 50%
+  and Max/All buttons, and one large button that says exactly what it does ("Buy $1,000 of ETH", "Sell all ETH").
+- A plain-language preview sentence before every trade: what you get, the fee, the cash left, and for a sale how much you are up
+  or down on what you paid. Asking for more than you can spend says so and disables the button instead of failing.
+- Limit, stop-loss, take-profit, attached exits and the detailed cost table moved under "Advanced options" (off by default, remembered,
+  also in Settings > Display). Every player can open it: tools stay equal, only what is shown changes.
+### Changed (layout)
+- More breathing room: larger type (15 px base on the match screen), more padding, bigger rows, wider trade panel, 10 px corners.
+- Simpler header: time left, Your money, Profit ("Up 0.5% +$50") and Your place ("3rd of 8"). Cash, fees and market time appear in
+  Advanced mode only.
+- Fewer panels at once: in Simple and Standard modes the Market Wire moves to a "News" tab (with an "n new" count) and the P&L ticker
+  is Advanced only. Chart indicators and style moved into a "Chart options" menu.
+- "Your coins" shows one card per coin: what you hold, what you paid, what it is worth now, how much you are up or down, any
+  stop-loss or take profit, and a Close button. Friendlier names throughout (Coins, Waiting orders, Finished trades, Insights).
+- Display modes renamed Simple / Standard / Advanced.
+### Added
+- First-match walkthrough: seven short spotlight steps (clock, coins, chart, trade panel, your coins, leaderboard, score). The
+  preparation clock pauses while it is open. Replay any time with "How to play" in the match header or Settings > Display.
+- Tooltips on jargon (equity, return, cash, spread, slippage, fees, maker/taker, limit, stop-loss, take profit, placement,
+  realised/unrealised, volatility, estimated fills): hover or focus any dotted word.
+- Keyboard: Q / W / E now set 25% / 50% / all.
+### Fixed
+- Sell amounts from the 25%/50% buttons no longer show 15-digit quantities.
+
 ## 0.3.1 (2026-12-17): Polish, balance and a stronger trading screen
 ### Changed (balance)
 - LP: a loss never earns LP. Positive placement points scale with net return (0 at break-even or a loss, full from +0.2%), capital

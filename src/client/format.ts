@@ -38,3 +38,15 @@ export function simTime(ms: number) {
   const d = new Date(ms);
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:${String(d.getUTCSeconds()).padStart(2, '0')}`;
 }
+
+/** Friendly direction label: "Up 1.23%", "Down 0.40%", "Flat". */
+export function upDown(v: number, digits = 2) {
+  if (!Number.isFinite(v) || Math.abs(v) < 0.5 * 10 ** -(digits + 2)) return 'Flat';
+  return `${v > 0 ? 'Up' : 'Down'} ${(Math.abs(v) * 100).toFixed(digits)}%`;
+}
+
+/** 1 -> "1st", 2 -> "2nd" ... */
+export function ordinal(n: number) {
+  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}

@@ -46,7 +46,8 @@ export function AcademyScreen({ onPlay }: { onPlay: () => void }) {
               <dt>Stop-loss</dt><dd>Sells your position when the bid falls to the trigger. Caps how far a trade can run against you.</dd>
               <dt>Take profit</dt><dd>Sells your position when the bid rises to the trigger. A stop-loss and take-profit on the same position cancel each other when one fills.</dd>
             </dl>
-            <p className="faint">Tick “Stop-loss” or “Take profit” on a market buy to attach them automatically. Your average entry, stops and targets are drawn on the chart.</p>
+            <p>The trade panel starts simple: <b>Buy</b> or <b>Sell</b>, how much (slider or 25% / 50% / Max), a sentence that explains exactly what will happen, and one button. Limit, stop-loss and take-profit orders sit under <b>Advanced options</b>; every player can open it.</p>
+            <p className="faint">With advanced options open, tick “Stop-loss” or “Take profit” on a buy to attach them automatically. Your average entry, stops and targets are drawn on the chart, and each coin you own gets a card under “Your coins” with a Close button.</p>
           </>}
           {l === 'Costs' && <>
             <h2>Costs</h2>

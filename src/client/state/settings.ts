@@ -33,6 +33,10 @@ export type Settings = {
   shortcuts: boolean;
   /** Provisional UI sound effects until commissioned audio exists. */
   sfx: boolean;
+  /** Show advanced order options (limit, stop, target, attached exits) in the trade panel. */
+  advancedTrade: boolean;
+  /** The first-match walkthrough has been seen (or skipped). */
+  walkthroughDone: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,6 +56,8 @@ export const DEFAULT_SETTINGS: Settings = {
   favorites: ['BTC', 'ETH', 'SOL', 'DOGE', 'LINK', 'PEPE'],
   shortcuts: true,
   sfx: true,
+  advancedTrade: false,
+  walkthroughDone: false,
 };
 
 const KEY = 'null.settings.v1';

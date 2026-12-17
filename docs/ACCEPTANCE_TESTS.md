@@ -13,7 +13,7 @@ Automated: `npm test` (43 tests), `npm run validate:engine`, `node scripts/smoke
 | A6 | Market/limit/stop/take-profit orders; fees, spread, slippage, partial fills, cancellation, no shorting, no negative cash, duplicate rejection | `account.test.ts` (15 tests) + smoke 07–08 | Pass |
 | A7 | Chart: candles, 1m/5m/15m, EMA/Bollinger/volume, entry/exit + news markers | Visual | Pass |
 | A8 | Market Wire: thumbnails, timestamps, asset links, expandable, neutral, reading position preserved | Visual + code review | Pass (position preservation not covered by an automated test) |
-| A9 | Display modes Focus / Essential / Advanced change presentation, not tool access | Smoke 09–10 | Pass |
+| A9 | Display modes Simple (focus) / Standard (essential) / Advanced change presentation, not tool access; the trade panel's Advanced options toggle is open to everyone | Smoke 09–10 | Pass |
 | A10 | Final-minute transition; no price changes | Smoke 11 | Pass |
 | A11 | Deterministic settlement; all positions closed; invariants hold | `match.test.ts` (all formats) | Pass |
 | A12 | Victory/defeat sequence skippable; positive LP green on defeat | Smoke 12 (defeat with +29 LP shown green) | Pass |

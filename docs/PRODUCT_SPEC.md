@@ -21,7 +21,7 @@ Three logical systems: NULL Client, NULL Core, NULL Cloud.
 ## Implemented in milestone 1
 Startup sequence · lobby with party formats, banners, demo friends, party chat, ready check · navigation · local profile · collection
 (earned cosmetics) · settings · trading interface (chart, watchlist, discovery, standings, Market Wire, order entry, positions/orders/history,
-intelligence subset, Focus/Essential/Advanced) · local paper-trading engine · simulated 2h session over 15 min (8×) · settlement ·
+intelligence subset, Simple/Standard/Advanced display modes) · local paper-trading engine · simulated 2h session over 15 min (8×) · settlement ·
 victory/defeat · results (Overview, LP breakdown, Trades, Highlights) · configurable LP · rank ladder · crash recovery by replay.
 
 ## Explicitly simulated or local in this build

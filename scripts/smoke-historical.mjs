@@ -47,11 +47,13 @@ try {
     await page.waitForSelector('[data-testid=loading]', { timeout: 15000 });
     await wait(600);
   });
-  await step('h05-prep', async () => { await page.waitForSelector('[data-testid=match-screen]', { timeout: 15000 }); await wait(1000); });
+  await step('h05-prep', async () => { await page.waitForSelector('[data-testid=match-screen]', { timeout: 15000 }); await page.waitForSelector('[data-testid=walkthrough]', { timeout: 5000 }); await wait(800); });
+  await step('h05b-walkthrough', async () => { await page.click('[data-testid=tour-next]'); await wait(500); await page.click('[data-testid=tour-skip]'); await wait(400); });
   const kind = await text('[data-testid=market-kind]');
   if (!kind.includes('Historical')) throw new Error(`market label was "${kind}"`);
   await step('h06-live-buy', async () => { await clickText('.m-timer button', 'Ready'); await wait(1500); await page.click('[data-testid=submit-order]'); await wait(1500); });
   const note = await text('[data-testid=estimated-note]');
+  await step('h06b-position-card', async () => { await page.waitForSelector('[data-testid=position-card]', { timeout: 5000 }); await page.click('[data-testid=advanced-toggle]'); await wait(500); });
   await step('h07-advanced', async () => { await clickText('.m-modes button', 'Advanced'); await page.type('[data-testid=asset-search]', 'DOGE'); await wait(1500); });
   await step('h08-outcome', async () => { await page.waitForSelector('[data-testid=outcome]', { timeout: 180000 }); await wait(1500); });
   await step('h09-results-revealed', async () => { await page.click('[data-testid=outcome]'); await page.waitForSelector('[data-testid=revealed-date]', { timeout: 10000 }); await wait(500); });

@@ -50,7 +50,7 @@ export function Confetti({ fire, colors }: { fire: number; colors: string[] }) {
 }
 
 type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean };
-const ROW_H = 26;
+const ROW_H = 34;
 
 /** Live leaderboard: rows slide to their new place and show a rank-change badge. */
 export function Leaderboard({ rows, reducedMotion }: { rows: Row[]; reducedMotion?: boolean }) {
@@ -132,7 +132,7 @@ export function PnlTicker({ match, onSymbol, reducedMotion }: { match: LocalMatc
 export const SHORTCUTS: Array<[string, string]> = [
   ['B', 'Switch to Buy'], ['S', 'Switch to Sell'], ['Enter', 'Submit the order'], ['X', 'Close position in the selected asset'],
   ['1 / 2 / 3', 'Chart timeframe 1m / 5m / 15m'], ['C', 'Candles / line chart'], ['F', 'Favourite the selected asset'], ['/', 'Search assets'],
-  ['↑ / ↓', 'Previous / next asset in the list'], ['Q W E R', 'Amount 10% / 25% / 50% / Max'], ['Esc', 'Clear search / close this panel'], ['?', 'Show or hide shortcuts'],
+  ['↑ / ↓', 'Previous / next asset in the list'], ['Q W E', 'Amount 25% / 50% / all (Max)'], ['Esc', 'Clear search / close this panel'], ['?', 'Show or hide shortcuts'],
 ];
 
 export function ShortcutHelp({ onClose }: { onClose: () => void }) {
