@@ -34,7 +34,7 @@ src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execut
   clans/           (0.3.6) Clan War rules and settlement (paper Seasonal Bank only).
 src/core/net/      Online protocol, revealed-data frames, MirrorMarketSession (shared by server and client).
 src/client/net/    Online client: connection + reconnect, RemoteMatch (LocalMatch stand-in), online service, lobby dock/HUD/settings.
-server/            Authoritative online match server (Node + ws): lobby, matchmaking, rooms, Seasonal Bank. See server/README.md.
+server/            Authoritative online match server (Node + ws): lobby, matchmaking, rooms, Seasonal Bank, accounts (accounts.ts, api.ts). See server/README.md.
 src/node/market-data/  Node-only services (Electron main/CLI): Binance provider, HTTP, zip, disk cache, CoinGecko, packs. Never in the renderer.
 src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
   academy/         (0.3.6) Academy course, drills, teaching chart and Coach panel.

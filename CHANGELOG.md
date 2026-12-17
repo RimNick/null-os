@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.9 (2026-12-18): Accounts
+### New
+- **Player accounts**: create a free account (email, callsign, password) and sign in to play online. Online servers now require
+  an account by default; Local matches, Personal Trading, the Academy and everything offline still work without one.
+  Sign in or create an account in Settings > Online; the online dock tells you when a server needs it and shows who you're signed
+  in as. Online matches use your account callsign and the Seasonal Bank belongs to the account.
+- **Account API on the server** (`/api/auth/...`): sign up, sign in, current account, change password, sign out, delete account.
+  Passwords are stored only as salted scrypt hashes and session tokens only as hashes; sign-ups and sign-ins are rate limited.
+  The website's new account centre uses the same API, so one account works in the program and on the site.
+### Notes
+- Until a central NULL server is hosted, an account belongs to the server it was created on (for Host on this PC, that's the
+  host's PC). Servers can allow guests again with `ACCOUNTS=optional`.
+
 ## 0.3.8 (2026-12-18): Smarter opponents
 ### New
 - **Four new simulated opponents**: Wire Tapper (reads the news and follows how prices react, never the wording), Bounce Hunter
