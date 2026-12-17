@@ -5,22 +5,17 @@ import { SHORTCUTS } from '../match/fx';
 import { pct, usd } from '../format';
 
 /**
- * Academy: Basics. Short, factual how-to-play lessons built from the live config values,
+ * Academy: Basics (how to play NULL). Short, factual how-to-play lessons built from the live config values,
  * so the numbers shown always match the build. Longer optional lessons remain a later phase.
  */
 const LESSONS = ['The match', 'Orders', 'Costs', 'Scoring and LP', 'Trade tiers', 'Market data', 'Shortcuts'] as const;
 type Lesson = (typeof LESSONS)[number];
 
-export function AcademyScreen({ onPlay }: { onPlay: () => void }) {
+export function BasicsView() {
   const [l, setL] = useState<Lesson>('The match');
   const lp = DEFAULT_LP_CONFIG;
   const ex = DEFAULT_MATCH.execution;
   return (
-    <div className="page academy" data-testid="academy">
-      <div className="ac-head">
-        <div><span className="caps faint">Academy · Basics</span><h1>How to play NULL</h1></div>
-        <button className="btn primary" onClick={onPlay}>Play a match</button>
-      </div>
       <div className="ac-body">
         <nav className="ac-nav">
           {LESSONS.map((x, i) => <button key={x} className={l === x ? 'on' : ''} onClick={() => setL(x)}><span className="mono faint">{String(i + 1).padStart(2, '0')}</span> {x}</button>)}
@@ -98,6 +93,5 @@ export function AcademyScreen({ onPlay }: { onPlay: () => void }) {
           </div>
         </article>
       </div>
-    </div>
   );
 }

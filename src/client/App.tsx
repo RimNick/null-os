@@ -5,7 +5,7 @@ import { Lobby, type PartyMember } from './screens/Lobby';
 import { CollectionScreen, ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
 import { SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
 import { Results } from './screens/Results';
-import { AcademyScreen } from './screens/Academy';
+import { AcademyScreen } from './academy/AcademyHome';
 import { PersonalScreen } from './screens/Personal';
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
@@ -241,7 +241,7 @@ export function App() {
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'play' && <OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />}
-            {screen.target === 'academy' && <AcademyScreen onPlay={() => nav('play')} />}
+            {screen.target === 'academy' && <AcademyScreen onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
             {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} />}
