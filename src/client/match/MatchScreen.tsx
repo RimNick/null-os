@@ -13,6 +13,7 @@ import { DEPARTMENTS, observe } from './intelligence';
 import { clock, compact, ordinal, pct, price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown, usd } from '../format';
 import { Term } from '../components/Term';
 import { Walkthrough } from './Walkthrough';
+import { MomentLayer, useMoments } from './moments';
 import type { DisplayMode } from '../state/settings';
 import { emitAudio } from '../audio/hooks';
 import { NullMark } from '../components/Logo';
@@ -45,6 +46,14 @@ export function MatchScreen(props: {
   tourRef.current = tour;
   const endTour = () => { setTour(false); props.setPrefs?.({ walkthroughDone: true }); };
   const [chartMenu, setChartMenu] = useState(false);
+  const personal = match.mode === 'personal';
+  // Personal Trading can pause (there are no opponents to wait for). Ranked matches never pause.
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
+  const { moments, pops, push: pushMoment, pop } = useMoments();
+  const [streak, setStreak] = useState(0);
+  const streakRef = useRef(0);
   // Favourites persist between matches (Settings); assets missing from this market are kept but not shown.
   const [watchAll, setWatchAll] = useState<string[]>(() => prefs.favorites);
   const watch = useMemo(() => watchAll.filter((s) => match.market.hasAsset(s)), [watchAll, match]);
@@ -80,6 +89,15 @@ export function MatchScreen(props: {
       emitAudio(`trade.exit.${tier}` as const);
       setFlash({ time: Date.now(), tier });
       notify(`${t.symbol} closed ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
+      pop(signedUsd(t.netPnl), t.netPnl >= 0 ? 'up' : 'down');
+      // Streaks and exit moments.
+      streakRef.current = t.netPnl > 0 ? streakRef.current + 1 : 0;
+      setStreak(streakRef.current);
+      const big = tier === 'gold' || tier === 'amethyst' || t.netPnl >= 0.015 * match.player.account.startingCapital;
+      if (t.closedBy === 'stop_loss') { emitAudio('moment.stop'); pushMoment({ kind: 'stop', title: 'Stop-loss triggered', sub: `${t.symbol} sold at ${signedUsd(t.netPnl)}: the loss stopped there`, tone: 'down', icon: '⛨' }); }
+      else if (t.closedBy === 'take_profit') { emitAudio('moment.target'); pushMoment({ kind: 'target', title: 'Target hit!', sub: `${t.symbol} sold for ${signedUsd(t.netPnl)}`, tone: 'up', icon: '◎' }); }
+      if (big && t.netPnl > 0) pushMoment({ kind: 'bigwin', title: tier === 'gold' ? 'Golden trade!' : 'Big win!', sub: `${signedUsd(t.netPnl)} on ${t.symbol} (${signedPct(t.netReturn)})`, tone: 'gold', icon: '★' });
+      else if (streakRef.current >= 2) { emitAudio('moment.streak'); pushMoment({ kind: 'streak', title: `${streakRef.current} wins in a row`, sub: streakRef.current >= 4 ? 'You are on fire' : 'Keep it going', tone: 'up', icon: '⚡' }); }
       // Big wins: gold/amethyst quality, or a single trade worth 1.5%+ of starting capital.
       if (!props.reducedMotion && (tier === 'gold' || tier === 'amethyst' || t.netPnl >= 0.015 * match.player.account.startingCapital)) {
         const css = getComputedStyle(document.documentElement);
@@ -89,7 +107,7 @@ export function MatchScreen(props: {
     };
     match.onHeadlines = () => emitAudio('wire.headline');
     return () => { match.player.account.onTradeCompleted = undefined; match.onHeadlines = undefined; };
-  }, [match, notify]);
+  }, [match, notify, pop, pushMoment]);
 
   // Match clock: drives NULL Core and re-renders when the market or timer changes.
   useEffect(() => {
@@ -104,7 +122,7 @@ export function MatchScreen(props: {
       last = now;
       const prevPhase = match.phase;
       // The preparation clock waits while the walkthrough is open (no trading happens in preparation).
-      if (!(tourRef.current && match.phase === 'prep')) match.update(dt);
+      if (!(tourRef.current && match.phase === 'prep') && !pausedRef.current) match.update(dt);
       if (prevPhase === 'prep' && match.phase === 'live') emitAudio('match.live.start');
       if (match.inFinalPhase && !finalAnnounced.current) { finalAnnounced.current = true; emitAudio('match.final_minute'); }
       if (match.phase === 'live') {
@@ -152,6 +170,7 @@ export function MatchScreen(props: {
       const cur = kb.current;
       const go = (fn: () => void) => { e.preventDefault(); fn(); };
       if (e.key === '?') go(() => setHelp((h) => !h));
+      else if (e.key === ' ' && personal) go(() => setPaused((p) => !p));
       else if (k === 'b') go(() => setCmd((c) => ({ n: (c?.n ?? 0) + 1, action: 'buy' })));
       else if (k === 's') go(() => setCmd((c) => ({ n: (c?.n ?? 0) + 1, action: 'sell' })));
       else if (e.key === 'Enter') go(() => setCmd((c) => ({ n: (c?.n ?? 0) + 1, action: 'submit' })));
@@ -186,7 +205,7 @@ export function MatchScreen(props: {
   // Live standings (placement by current return). Re-ranked at most every 0.75 s so the slide animation stays readable.
   const standings = useMemo(() => {
     const rows = match.competitors.map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })).sort((a, b) => b.r - a.r || a.c.id.localeCompare(b.c.id));
-    const teams = Array.from({ length: fmt.teams }, (_, t) => {
+    const teams = Array.from({ length: match.mode === 'personal' ? 1 : fmt.teams }, (_, t) => {
       const mem = rows.filter((x) => x.c.teamId === t);
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
     }).sort((a, b) => b.r - a.r || a.t - b.t);
@@ -201,6 +220,45 @@ export function MatchScreen(props: {
 
   // Filter on static asset fields first so stats are only computed for rows that can be shown,
   // and recompute only when the market tick changes (not on every 250 ms timer render).
+  // New high, rank changes and close finishes (live only).
+  const peakRef = useRef({ equity: acct.startingCapital, announced: acct.startingCapital });
+  useEffect(() => {
+    if (match.phase !== 'live') return;
+    const eq = acct.equity();
+    const pk = peakRef.current;
+    if (eq > pk.equity) pk.equity = eq;
+    if (eq > acct.startingCapital * 1.004 && eq > pk.announced * 1.004 && eq >= pk.equity) {
+      if (pushMoment({ kind: 'high', title: 'New high!', sub: `${usd(eq)} · ${upDown(eq / acct.startingCapital - 1)}`, tone: 'gold', icon: '▲' }, 9000)) { pk.announced = eq; emitAudio('moment.high'); }
+    }
+  }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastPlace = useRef<number | null>(null);
+  useEffect(() => {
+    if (personal || match.phase !== 'live' || match.liveElapsedMs < 4000) { lastPlace.current = standings.place; return; }
+    const prev = lastPlace.current;
+    lastPlace.current = standings.place;
+    if (prev === null || prev === standings.place) return;
+    if (standings.place === 1) { emitAudio('moment.lead'); pushMoment({ kind: 'rank', title: "You're in the lead!", sub: `1st of ${match.competitors.length}`, tone: 'gold', icon: '♛' }, 5000); }
+    else if (standings.place < prev) { emitAudio('moment.rank_up'); pushMoment({ kind: 'rank', title: `Up to ${ordinal(standings.place)}`, sub: `Passed ${prev - standings.place === 1 ? 'one player' : `${prev - standings.place} players`}`, tone: 'up', icon: '↑' }, 6000); }
+    else if (prev === 1) { emitAudio('moment.rank_down'); pushMoment({ kind: 'rank', title: 'Lost the lead', sub: `Now ${ordinal(standings.place)}`, tone: 'down', icon: '↓' }, 6000); }
+  }, [standings]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Close finish: the gap to the player just above or below is tiny in the final minute.
+  const closeRace = useMemo(() => {
+    if (personal || !match.inFinalPhase) return null;
+    const rows = standings.rows;
+    const i = rows.findIndex((x) => x.c.isPlayer);
+    const above = rows[i - 1], below = rows[i + 1];
+    const me = rows[i]?.r ?? 0;
+    const gapUp = above ? above.r - me : Infinity, gapDown = below ? me - below.r : Infinity;
+    const T = 0.0015;
+    if (gapUp < T && gapUp <= gapDown) return `${(gapUp * 100).toFixed(2)}% behind ${ordinal(i)}`;
+    if (gapDown < T) return `${(gapDown * 100).toFixed(2)}% ahead of ${ordinal(i + 2)}`;
+    return null;
+  }, [standings, match.inFinalPhase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closeAnnounced = useRef(false);
+  useEffect(() => {
+    if (closeRace && !closeAnnounced.current) { closeAnnounced.current = true; emitAudio('moment.close'); pushMoment({ kind: 'close', title: 'Close finish!', sub: closeRace, tone: 'info', icon: '⚑' }); }
+  }, [closeRace]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const tickKey = m.tickIndex;
   const market = useMemo(() => {
     let assets = m.assets;
@@ -262,7 +320,7 @@ export function MatchScreen(props: {
   const showWireRight = mode === 'advanced';
 
   return (
-    <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''}`} data-testid="match-screen">
+    <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''} ${personal ? 'personal' : ''}`} data-testid="match-screen">
       <header className="m-top">
         <div className="m-brand"><NullMark size={24} />
           {historical
@@ -282,8 +340,12 @@ export function MatchScreen(props: {
           <div className="m-stat big"><span className="caps"><Term k="equity" side="bottom">Your money</Term></span><FlashNum value={equity} disabled={props.reducedMotion} className="mono">{usd(equity)}</FlashNum></div>
           <div className="m-stat big"><span className="caps"><Term k="return" side="bottom">Profit</Term></span>
             <FlashNum value={ret} disabled={props.reducedMotion} className={`mono ${ret > 0 ? 'up' : ret < 0 ? 'down' : ''}`}>{upDown(ret)} <span className="m-sub">{signedUsd(profit)}</span></FlashNum></div>
-          <div className="m-stat big"><span className="caps"><Term k="placement" side="bottom">Your place</Term></span>
-            <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{match.setup.format !== 'solo' ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span></div>
+          {personal
+            ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
+            : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">Your place</Term></span>
+              <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{match.setup.format !== 'solo' ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
+              {closeRace && <span className="close-tag">{closeRace}</span>}</div>}
+          {streak >= 2 && <div className={`streak-pill ${streak >= 4 ? 'hot' : ''}`} key={streak} title="Winning trades in a row"><span aria-hidden>⚡</span> {streak} streak</div>}
           {mode === 'advanced' && <>
             <div className="m-stat"><span className="caps"><Term k="cash" side="bottom">Cash</Term></span><span className="mono">{usd(acct.cash)}</span></div>
             <div className="m-stat"><span className="caps"><Term k="fee" side="bottom">Fees</Term> + <Term k="slippage" side="bottom">slippage</Term></span><span className="mono">{usd(acct.feesPaid + acct.slippagePaid)}</span></div>
@@ -292,6 +354,7 @@ export function MatchScreen(props: {
         </div>
         <div className="m-tools">
           {mode === 'advanced' && <div className="m-conn" title="Local simulation. No server connection is used in this build."><span className="dot" /> Local · offline</div>}
+          {personal && <button className={`btn small ${paused ? 'primary' : ''}`} onClick={() => setPaused((p) => !p)} data-testid="pause" title="Pause or resume (Space)">{paused ? '▶ Resume' : '❚❚ Pause'}</button>}
           <button className="btn small ghost" onClick={() => setTour(true)} data-testid="tour-open" title="Show the walkthrough again">How to play</button>
           {prefs.shortcuts && <button className="btn small ghost m-keys" onClick={() => setHelp(true)} title="Keyboard shortcuts (?)">⌨</button>}
           <div className="seg m-modes" role="radiogroup" aria-label="Display mode" title="How much detail to show. Every mode has the same tools.">
@@ -336,7 +399,7 @@ export function MatchScreen(props: {
             {market.length > 120 && <div className="faint pad small-note">Showing 120 of {market.length}. Search to narrow.</div>}
           </div>
         </section>
-        {mode !== 'focus' && (
+        {mode !== 'focus' && !personal && (
           <section className="panel standings" data-tour="leaderboard">
             <div className="panel-h"><h3>{match.setup.format === 'solo' ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>
             <div className="stand-list">
@@ -484,6 +547,8 @@ export function MatchScreen(props: {
       </section>
 
       <Confetti fire={confetti.n} colors={confetti.colors} />
+      <MomentLayer moments={moments} pops={pops} reducedMotion={props.reducedMotion} />
+      {paused && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {tour && <Walkthrough onDone={endTour} live={match.phase !== 'prep'} />}
       {critical && <div className="countdown-big mono" key={Math.ceil(timer / 1000)} aria-hidden>{Math.ceil(timer / 1000)}</div>}

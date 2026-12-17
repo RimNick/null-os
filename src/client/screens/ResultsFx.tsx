@@ -69,7 +69,7 @@ export function RankBar({ before, after, promoted, demoted, play, still }: { bef
 /** Full-screen reveal: outcome, then placement, then profit, then LP and rank. Click or any key skips ahead. */
 export function RevealSequence(props: {
   result: MatchResult; emblem: ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
-  onDone: () => void; background: ReactNode;
+  onDone: () => void; background: ReactNode; bankBefore?: number; bankAfter?: number;
 }) {
   const { result: r } = props;
   const pl = r.player;
@@ -113,6 +113,7 @@ export function RevealSequence(props: {
             <div className="caps">Profit</div>
             <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{signedUsd(skip ? profit : money)}</div>
             <div className="rv-sub">{upDown(ret)} on {usd(pl.metrics.startingCapital, 0)}</div>
+            {props.bankAfter !== undefined && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(skip || step >= 3 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 2 ? money : 0))}</b></div>}
           </div>
           <div className={`rv-card ${step >= 3 ? 'in' : ''}`}>
             <div className="caps">League Points</div>

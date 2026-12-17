@@ -6,7 +6,9 @@ import { EmptySlot, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
 import { Emblem } from '../components/art';
 import { NullMark } from '../components/Logo';
-import type { BannerId, EmblemId, Profile } from '../state/profile';
+import { CURRENT_SEASON, seasonBank, type BannerId, type EmblemId, type Profile } from '../state/profile';
+import { rankLabel } from '../../core/scoring/ranks';
+import { ordinal, signedUsd } from '../format';
 import { emitAudio } from '../audio/hooks';
 
 export type PartyMember = { id: string; name: string; emblem: EmblemId; banner: BannerId; rank: Rank; featured: string[]; ready: boolean };
@@ -37,6 +39,16 @@ export function Lobby(props: {
   onFindMatch: () => void;
   /** Desktop app only: open Settings → Market data (first-run hint for historical sessions). */
   onOpenMarketData?: () => void;
+  /** Open another area (Personal Trading, Workshop, Clans) from the lobby tiles. */
+  onNav?: (t: 'personal' | 'workshop' | 'clans' | 'profile') => void;
+  clanTag?: string;
+  /**
+   * Real players from the online layer (multiplayer thread). Their Seasonal Bank shows under their name on
+   * party banners and in the "Online" list. Omitted in local play.
+   */
+  onlinePlayers?: Array<{ name: string; seasonBank: number; rank?: string }>;
+  /** True when matchmaking goes to the online server (set by the multiplayer layer). */
+  online?: boolean;
 }) {
   const { profile, format, party, setParty } = props;
   const size = FORMATS[format].teamSize;
@@ -97,6 +109,9 @@ export function Lobby(props: {
   const slots = Array.from({ length: size - 1 }, (_, i) => party[i]);
   const p = MATCH_LENGTH_PRESETS[props.preset];
   const available = DEMO_FRIENDS.filter((f) => !party.some((x) => x.id === f.id));
+  const online = new Map((props.onlinePlayers ?? []).map((o) => [o.name, o.seasonBank]));
+  const recent = profile.history.slice(0, 5);
+  const bank = seasonBank(profile);
 
   return (
     <div className="lobby">
@@ -106,7 +121,7 @@ export function Lobby(props: {
       </div>
       <main className="lobby-main">
         <div className="season-head">
-          <span className="caps season-kicker">Season 0 · Provisional</span>
+          <span className="caps season-kicker">{CURRENT_SEASON.name} · {CURRENT_SEASON.note}</span>
           <h1>Ranked Arena</h1>
           <p className="dim">Real markets. Trade together. Compete globally.</p>
         </div>
@@ -121,14 +136,35 @@ export function Lobby(props: {
         </div>
 
         <div className={`banner-row size-${size}`} data-testid="banner-row">
-          <PlayerBanner uid="me" name={profile.name} rank={profile.rank} border={props.border} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
+          <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} name={profile.name} rank={profile.rank} border={props.border} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
           {slots.map((m, i) =>
             m ? (
-              <PlayerBanner key={m.id} uid={m.id} name={m.name} rank={m.rank} border={m.rank.tier} emblem={m.emblem} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />
+              <PlayerBanner key={m.id} uid={m.id} seasonBank={online.get(m.name)} name={m.name} rank={m.rank} border={m.rank.tier} emblem={m.emblem} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />
             ) : (
               <EmptySlot key={`e${i}`} onInvite={() => setInviting(true)} />
             ),
           )}
+        </div>
+
+        <div className="season-strip" data-testid="season-strip">
+          <div className="ss-item" title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with. It goes up with profits, down with losses, and resets each season.">
+            <span className="caps faint">Season bank</span>
+            <b className={`mono ss-bank ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`}>{signedUsd(bank)}</b>
+          </div>
+          <div className="ss-item">
+            <span className="caps faint">Rank</span>
+            <b>{rankLabel(profile.rank)} <span className="mono faint">{profile.rank.lp} LP</span></b>
+            {profile.rank.division !== null && <span className="ss-bar"><i style={{ width: `${Math.min(100, profile.rank.lp)}%` }} /></span>}
+          </div>
+          <div className="ss-item">
+            <span className="caps faint">Last {recent.length || 5} matches</span>
+            <span className="ss-form">{recent.length ? recent.map((h, i) => <i key={i} className={h.victory ? 'w' : 'l'} title={`${h.victory ? 'Victory' : 'Defeat'} · ${ordinal(h.placement)} · ${signedUsd(h.profit ?? 0)}`}>{h.victory ? 'W' : 'L'}</i>) : <span className="faint">No matches yet</span>}</span>
+          </div>
+          {props.onNav && <div className="ss-links">
+            <button className="ss-link" onClick={() => props.onNav!('personal')}><b>Personal Trading</b><span className="faint">Practise alone, pause any time</span></button>
+            <button className="ss-link" onClick={() => props.onNav!('workshop')}><b>Workshop</b><span className="faint">Build and backtest a strategy</span></button>
+            <button className="ss-link" onClick={() => props.onNav!('clans')}><b>Clans</b><span className="faint">{props.clanTag ? `[${props.clanTag}] weekly goals` : 'Found your clan'}</span></button>
+          </div>}
         </div>
 
         <div className="lobby-actions">
@@ -136,7 +172,7 @@ export function Lobby(props: {
             {props.historical
               ? <span className="tag hist" title="Genuine historical prices and volumes (Binance Public Data). Execution conditions are estimated.">Historical market</span>
               : <span className="tag sim" title="Prices and news are generated by a simulator">Synthetic practice</span>}
-            <span className="dim">{p.label} · $10,000 virtual capital · Paper trading · Local simulated opponents</span>
+            <span className="dim">{p.label} · $10,000 virtual capital · Paper trading · {props.online ? 'Online · real players, bots fill empty seats' : 'Local simulated opponents'}</span>
             {!props.historical && props.onOpenMarketData && (
               <button className="link-btn" onClick={props.onOpenMarketData} data-testid="hint-market-data">Play real historical markets →</button>
             )}
@@ -166,6 +202,12 @@ export function Lobby(props: {
               );
             })}
           </div>
+          {props.onlinePlayers && props.onlinePlayers.length > 0 && (
+            <div className="online-list">
+              <div className="caps faint">Online</div>
+              {props.onlinePlayers.map((o) => <div key={o.name} className="friend"><div className="friend-meta"><div>{o.name}</div><div className="faint">{o.rank ?? ''}</div></div><b className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</b></div>)}
+            </div>
+          )}
           <div className="faint friends-note">Online presence and real invitations arrive with NULL Cloud (Phase 5).</div>
         </section>
         <section className="panel chat">

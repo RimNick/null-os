@@ -6,26 +6,31 @@ import { CollectionScreen, ProfileScreen, effectiveBorder } from './screens/Prof
 import { SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
 import { Results } from './screens/Results';
 import { AcademyScreen } from './screens/Academy';
+import { PersonalScreen } from './screens/Personal';
+import { WorkshopScreen } from './screens/Workshop';
+import { ClansScreen } from './screens/Clans';
+import { LoadingScreen } from './screens/Loading';
+import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveStrategies, type Clan, type JournalEntry } from './state/local';
+import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
-import { LocalMatch, FORMATS, type MatchFormat, type MatchResult, type MatchSetup } from '../core/match/match';
-import { historicalMatchConfigFor, matchConfigFor } from '../core/config';
+import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
+import { historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import type { HistoricalTape } from '../core/data/tape';
-import { applyMatchResult, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from './state/profile';
+import { applyMatchResult, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
 import { configureAudio } from './audio/engine';
 import { buildRecap, type RecapEntry } from './match/recap';
 import { buildReview, type ReviewData } from './match/review';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
 import { emitAudio } from './audio/hooks';
-import { Emblem } from './components/art';
 import type { Rank } from '../core/scoring/ranks';
 
 type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number };
 
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
 
@@ -39,6 +44,12 @@ export function App() {
   const [recovery, setRecovery] = useState<RecoverySnapshot | null>(null);
   const [now, setNow] = useState(Date.now());
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [journal, setJournalState] = useState<JournalEntry[]>(loadJournal);
+  const [strategies, setStrategiesState] = useState<StrategySpec[]>(loadStrategies);
+  const [clan, setClanState] = useState<Clan | null>(loadClan);
+  const setJournal = (j: JournalEntry[]) => { setJournalState(j); saveJournal(j); };
+  const setStrategies = (x: StrategySpec[]) => { setStrategiesState(x); saveStrategies(x); };
+  const setClan = (c: Clan | null) => { setClanState(c); saveClan(c); };
   const returning = useRef(settings.hasLaunchedBefore);
   const reduced = prefersReducedMotion(settings);
 
@@ -60,12 +71,24 @@ export function App() {
     setScreen({ name: 'nav', target: 'play' });
   };
 
-  const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }): MatchSetup =>
+  const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = 'ranked'): MatchSetup =>
     hist
-      ? { seed, format: f, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
-      : { seed, format: f, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' } };
+      ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
+      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' } };
+  const presetOf = useRef<Record<string, MatchLengthPreset>>({});
+
+  // Personal Trading: straight to loading, no queue. Never applies LP or touches the Seasonal Bank.
+  const startPersonal = async (preset: MatchLengthPreset, historical: boolean) => {
+    try {
+      const hist = historical && settings.historicalPackId ? { packId: settings.historicalPackId, tape: await loadTape(settings.historicalPackId) } : undefined;
+      const seed = `personal-${Date.now().toString(36)}`;
+      presetOf.current[seed] = preset;
+      setQueue({ stage: 'loading', match: new LocalMatch(setupFor(seed, 'solo', [], preset, hist, 'personal')) });
+    } catch (e) { setLoadError((e as Error).message); }
+  };
 
   const useHistorical = settings.marketSource === 'historical' && !!settings.historicalPackId && historicalAvailable();
+  const useHistoricalPossible = !!settings.historicalPackId && historicalAvailable();
 
   // Queue flow: searching -> match found (ready confirmation) -> loading -> preparation.
   const findMatch = () => {
@@ -83,7 +106,7 @@ export function App() {
       return () => clearInterval(i);
     }
     if (queue.stage === 'loading') {
-      const t = setTimeout(() => { setQueue(null); setScreen({ name: 'match', match: queue.match }); }, reduced ? 300 : 2200);
+      const t = setTimeout(() => { setQueue(null); setScreen({ name: 'match', match: queue.match }); }, reduced ? 300 : 3900);
       return () => clearTimeout(t);
     }
   }, [queue, reduced]);
@@ -114,7 +137,7 @@ export function App() {
   };
 
   const persist = useCallback((m: LocalMatch) => {
-    saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, preset: settings.matchLength, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
+    saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, mode: m.mode, preset: presetOf.current[m.setup.seed] ?? settings.matchLength, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
   }, [settings.matchLength]);
 
   const resume = async () => {
@@ -122,7 +145,8 @@ export function App() {
     const src = recovery.marketSource ?? { kind: 'synthetic' as const };
     try {
       const hist = src.kind === 'historical' ? { packId: src.packId, tape: await loadTape(src.packId) } : undefined;
-      const setup = setupFor(recovery.seed, recovery.format, recovery.partyNames, recovery.preset, hist);
+      const setup = setupFor(recovery.seed, recovery.format, recovery.partyNames, recovery.preset, hist, recovery.mode ?? 'ranked');
+      presetOf.current[recovery.seed] = recovery.preset;
       const m = LocalMatch.replay({ ...setup, playerName: recovery.playerName }, recovery.actions, recovery.liveElapsedMs);
       setRecovery(null);
       setScreen({ name: 'match', match: m });
@@ -136,13 +160,25 @@ export function App() {
   const settled = (m: LocalMatch) => {
     clearRecovery();
     const result = m.settle();
+    if (m.mode === 'personal') {
+      const met = result.player.metrics;
+      const preset = presetOf.current[m.setup.seed] ?? 'standard';
+      setJournal([{ id: m.setup.seed, at: new Date().toISOString(), market: result.provenance.kind === 'historical' ? 'historical' : 'synthetic', preset: MATCH_LENGTH_PRESETS[preset].label.replace(/^Dev test /, '').replace(/^Standard /, ''),
+        netReturn: met.netReturn, profit: met.finalEquity - met.startingCapital, trades: met.completedTrades, winRate: met.winRate, maxDrawdown: met.maxDrawdown, note: '' }, ...journal]);
+      let recap: RecapEntry[] = [];
+      try { recap = buildRecap(m, result); } catch { recap = []; }
+      let review: ReviewData | null = null;
+      try { review = buildReview(m, result); } catch { review = null; }
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, bankBefore: seasonBank(profile) });
+      return;
+    }
     const applied = applyMatchResult(profile, result);
     setProfile(applied.profile);
     let recap: RecapEntry[] = [];
     try { recap = buildRecap(m, result); } catch { recap = []; }
     let review: ReviewData | null = null;
     try { review = buildReview(m, result); } catch { review = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review });
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, bankBefore: seasonBank(profile) });
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); setScreen({ name: 'nav', target: t }); };
@@ -153,15 +189,18 @@ export function App() {
     <div className={`app ${reduced ? 'reduced-motion' : ''}`}>
       {screen.name === 'nav' && (
         <>
-          <TopNav active={screen.target} profile={profile} onNav={nav} />
+          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} />
             )}
-            {screen.target === 'profile' && <ProfileScreen profile={profile} />}
+            {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} />}
             {screen.target === 'academy' && <AcademyScreen onPlay={() => nav('play')} />}
+            {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
+            {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
+            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
           </div>
         </>
@@ -172,7 +211,7 @@ export function App() {
           setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })} />
       )}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav('play')} recap={screen.recap} review={screen.review} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (
@@ -194,7 +233,7 @@ export function App() {
           </div>
         </div></div>
       )}
-      {queue && queue.stage === 'loading' && <LoadingScreen match={queue.match} />}
+      {queue && queue.stage === 'loading' && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
       {loadError && (
         <div className="modal-back"><div className="modal panel" data-testid="load-error">
           <h2>Historical session unavailable</h2>
@@ -217,29 +256,3 @@ export function App() {
   );
 }
 
-function LoadingScreen({ match }: { match: LocalMatch }) {
-  const fmt = FORMATS[match.setup.format];
-  return (
-    <div className="loading-screen" data-testid="loading">
-      <div className="caps faint">
-        {match.market.kind === 'historical'
-          ? <>Loading historical session · {match.market.provenance.kind === 'historical' ? match.market.provenance.providerName : ''} · {match.market.assets.length} assets · date revealed after the match</>
-          : <>Loading synthetic practice session · {match.market.assets.length} assets · Seed {match.setup.seed}</>}
-      </div>
-      <div className="loading-teams">
-        {Array.from({ length: fmt.teams }, (_, t) => (
-          <div key={t} className={`loading-team ${t === 0 ? 'mine' : ''}`}>
-            <div className="caps">{match.teamName(t)}</div>
-            {match.competitors.filter((c) => c.teamId === t).map((c) => (
-              <div key={c.id} className="loading-player">
-                <Emblem id={c.isPlayer ? 'twin-slash' : 'monolith'} tier={c.isPlayer ? 'NULL' : 'Silver'} size={22} />
-                <span>{c.name}</span>{c.isBot && <span className="tag bot">Sim</span>}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="loading-bar"><div /></div>
-    </div>
-  );
-}

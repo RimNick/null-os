@@ -1,16 +1,14 @@
 import { NullMark } from '../components/Logo';
 import { rankLabel } from '../../core/scoring/ranks';
-import type { Profile } from '../state/profile';
+import { seasonBank, type Profile } from '../state/profile';
+import { signedUsd } from '../format';
 import { Emblem } from '../components/art';
 
 export type NavTarget = 'play' | 'profile' | 'collection' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy';
-export const PLANNED: Partial<Record<NavTarget, string>> = {
-  workshop: 'Workshop',
-  clans: 'Clans',
-  personal: 'Personal Trading',
-};
+/** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
+export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
-export function TopNav({ active, profile, onNav }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void }) {
+export function TopNav({ active, profile, onNav, clanTag }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string }) {
   const item = (t: NavTarget, label: string) => (
     <button key={t} className={`nav-item ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`} onClick={() => onNav(t)} title={PLANNED[t] ? 'Planned for a later phase' : undefined}>
       {label}
@@ -35,8 +33,8 @@ export function TopNav({ active, profile, onNav }: { active: NavTarget; profile:
       <button className="topnav-me" onClick={() => onNav('profile')}>
         <Emblem id={profile.emblem} tier={profile.rank.tier} size={30} />
         <div>
-          <div className="me-name">{profile.name}</div>
-          <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP</div>
+          <div className="me-name">{clanTag && <span className="me-clan mono">[{clanTag}]</span>}{profile.name}</div>
+          <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${seasonBank(profile) > 0 ? 'up' : seasonBank(profile) < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(seasonBank(profile))}</span></div>
         </div>
       </button>
     </header>

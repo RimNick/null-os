@@ -1,3 +1,4 @@
+import { PageHead } from '../components/Spark';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
@@ -12,7 +13,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   return (
     <div className="page settings-page">
-      <h1>Settings</h1>
+      <PageHead eyebrow="Settings" title="Settings" sub="Display, sound and market data. Changes save straight away on this device." />
       <div className="settings-grid">
         <section className="panel pad">
           <h3 className="caps faint">Display</h3>

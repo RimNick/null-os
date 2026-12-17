@@ -14,6 +14,9 @@ export type BannerProps = {
   ready?: boolean;
   isLeader?: boolean;
   onRemove?: () => void;
+  /** Seasonal Bank shown under the rank (players only; simulated members have none). */
+  seasonBank?: number;
+  clanTag?: string;
 };
 
 export function PlayerBanner(p: BannerProps) {
@@ -30,8 +33,14 @@ export function PlayerBanner(p: BannerProps) {
         <div className="pbanner-content">
           {p.isLeader && <span className="tag leader">Party leader</span>}
           <div className="pbanner-emblem"><Emblem id={p.emblem} tier={p.border} size={92} /></div>
-          <div className="pbanner-name">{p.name}</div>
+          <div className="pbanner-name">{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
           <div className="pbanner-rank" style={{ color: `var(--rank-${p.rank.tier.toLowerCase()}, var(--silver))` }}>{rankLabel(p.rank)}</div>
+          {p.seasonBank !== undefined && (
+            <div className="pbanner-bank" title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with" data-testid="banner-bank">
+              <span className="caps">Season bank</span>
+              <b className={`mono ${p.seasonBank > 0 ? 'up' : p.seasonBank < 0 ? 'down' : ''}`}>{p.seasonBank > 0 ? '+' : p.seasonBank < 0 ? '−' : ''}${Math.abs(p.seasonBank).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
+            </div>
+          )}
           {p.tag && <span className="tag bot">{p.tag}</span>}
           {p.ready !== undefined && <div className={`pbanner-ready ${p.ready ? 'on' : ''}`}>{p.ready ? 'Ready' : 'Not ready'}</div>}
         </div>

@@ -12,7 +12,8 @@ export type AudioEvent =
   | 'order.submitted' | 'order.filled' | 'order.rejected' | 'order.cancelled'
   | 'trade.entry' | 'trade.exit.crimson' | 'trade.exit.silver' | 'trade.exit.emerald' | 'trade.exit.amethyst' | 'trade.exit.gold'
   | 'wire.headline'
-  | 'results.victory' | 'results.defeat' | 'results.lp.modifier' | 'results.lp.total' | 'results.promotion';
+  | 'results.victory' | 'results.defeat' | 'results.lp.modifier' | 'results.lp.total' | 'results.promotion'
+  | 'moment.streak' | 'moment.high' | 'moment.stop' | 'moment.target' | 'moment.rank_up' | 'moment.lead' | 'moment.rank_down' | 'moment.close';
 
 type Listener = (e: AudioEvent, payload?: unknown) => void;
 const listeners = new Set<Listener>();

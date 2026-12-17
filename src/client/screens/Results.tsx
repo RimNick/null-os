@@ -60,12 +60,16 @@ export function Results(props: {
   onLobby: () => void;
   recap?: RecapEntry[];
   review?: ReviewData | null;
+  /** Seasonal Bank before and after this match (ranked only). */
+  bankBefore?: number;
+  bankAfter?: number;
   theme?: string;
   chartStyle?: ChartStyle;
 }) {
   const r = props.result;
   const pl = r.player;
-  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion ? 'details' : 'sequence');
+  const personal = r.mode === 'personal';
+  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion || personal ? 'details' : 'sequence');
   const [tab, setTab] = useState<Tab>('overview');
   const reveal = useReveal(r);
 
@@ -77,7 +81,7 @@ export function Results(props: {
   const emblem = (size: number) => <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={size} />;
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} emblem={emblem(130)} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
+      <RevealSequence result={r} emblem={emblem(130)} bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
         onDone={() => setStage('details')}
         background={<Particles color={r.victory ? '237,202,119' : '189,115,123'} count={r.victory ? 70 : 50} rise={r.victory ? 0.5 : 0.18} disabled={props.reducedMotion} />} />
     );
@@ -85,31 +89,41 @@ export function Results(props: {
 
   const m = pl.metrics;
   const profit = m.finalEquity - m.startingCapital;
-  const order: Tab[] = ['overview', 'recap', 'lp', 'trades', 'highlights'];
+  const order: Tab[] = personal ? ['overview', 'recap', 'trades'] : ['overview', 'recap', 'lp', 'trades', 'highlights'];
   const dir = order.indexOf(tab) >= order.indexOf(prevTab) ? 'fwd' : 'back';
   const go = (t: Tab) => { setPrevTab(tab); setTab(t); };
   const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', recap: 'Trades on the chart', lp: 'LP breakdown', trades: 'All trades', highlights: 'Highlights' };
   return (
-    <div className={`results ${r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
+    <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
         <div className="rh-title">
           <div className="rh-emblem">{emblem(76)}</div>
           <div>
-            <h1>{r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim rh-sub">{FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span></div>
+            <h1>{personal ? 'Session complete' : r.victory ? 'Victory' : 'Defeat'}</h1>
+            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span></div>
             {r.provenance.kind === 'historical' && (
               <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
             )}
           </div>
         </div>
+        {personal ? (
+        <div className="rh-stats stagger">
+          <HeroStat i={0} label="Profit" value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
+          <HeroStat i={1} label="Finished trades" value={String(m.completedTrades)} sub={m.winRate === null ? 'none finished' : `${pct(m.winRate, 0)} won`} />
+          <HeroStat i={2} label={<Term k="drawdown" side="bottom">Biggest dip</Term>} value={pct(m.maxDrawdown)} sub="from your high point" />
+        </div>
+        ) : (
         <div className="rh-stats stagger">
           <HeroStat i={0} label={<Term k="placement" side="bottom">Place</Term>} value={ordinal(pl.placement)} sub={`of ${r.competitors.length}${pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)} of ${r.teams.length}` : ''}`} />
           <HeroStat i={1} label={<Term k="return" side="bottom">Profit</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
           <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />
+          {props.bankAfter !== undefined && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
         </div>
+        )}
         <div className="rh-rank">
-          <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />
-          <button className="btn primary rh-lobby" onClick={props.onLobby} data-testid="return-lobby">Return to lobby</button>
+          {personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
+            : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
+          <button className="btn primary rh-lobby" onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : 'Return to lobby'}</button>
         </div>
       </header>
       <SlidingTabs tabs={order.map((t) => [t, `tab-${t}`] as [Tab, string])} value={tab} onChange={go} label={(t) => TAB_LABEL[t]} />
@@ -121,7 +135,7 @@ export function Results(props: {
               <EquityStory result={r} review={review} still={still} />
             </section>
             <section className="panel ov-race">
-              <div className="panel-h"><h3>The race</h3><span className="faint">Top three and you</span></div>
+              <div className="panel-h"><h3>{personal ? "Your session" : "The race"}</h3><span className="faint">{personal ? "Just you and the market" : "Top three and you"}</span></div>
               {review ? <RaceChart review={review} still={still} /> : <div className="pad faint">Not available for this match.</div>}
             </section>
             <HighlightCards result={r} review={review} />
@@ -171,8 +185,8 @@ export function Results(props: {
 
 const CLOSED_BY: Record<string, string> = { order: 'You sold', stop_loss: 'Stop-loss', take_profit: 'Take profit', settlement: 'Match end' };
 
-function HeroStat({ label, value, sub, cls = '', i, count, still }: { label: ReactNode; value: string; sub: string; cls?: string; i: number; count?: number; still?: boolean }) {
-  const v = useCountUp(count ?? 0, { ms: 1200, still: still || count === undefined });
+function HeroStat({ label, value, sub, cls = '', i, count, countFrom = 0, still }: { label: ReactNode; value: string; sub: string; cls?: string; i: number; count?: number; countFrom?: number; still?: boolean }) {
+  const v = useCountUp(count ?? 0, { ms: 1200, from: countFrom, still: still || count === undefined });
   return (
     <div className="rh-stat" style={{ ['--i' as string]: i }}>
       <div className="caps faint">{label}</div>

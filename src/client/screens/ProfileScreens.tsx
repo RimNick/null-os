@@ -1,32 +1,58 @@
 import { useState } from 'react';
-import { ACHIEVEMENTS, BANNERS, EMBLEMS, isUnlocked, type Profile } from '../state/profile';
+import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, isUnlocked, seasonBank, type Profile } from '../state/profile';
+import { PageHead, Spark } from '../components/Spark';
 import { rankIndex, rankLabel, RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
 import { PlayerBanner } from '../components/Banner';
 import { AchievementIcon, BannerArt, Emblem } from '../components/art';
-import { pct, signedPct } from '../format';
+import { pct, signedPct, signedUsd } from '../format';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 
 export function effectiveBorder(p: Profile): RankTier {
   return p.border === 'auto' ? p.rank.tier : p.border;
 }
 
-export function ProfileScreen({ profile }: { profile: Profile }) {
+export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile; clanName?: string; clanTag?: string }) {
   const s = profile.season, l = profile.lifetime;
+  const bank = seasonBank(profile);
+  // Seasonal Bank over the season's recorded matches (oldest first). History keeps the last 25 matches.
+  const seasonHist = [...profile.history].reverse().filter((h) => h.profit !== undefined && h.season === CURRENT_SEASON.id);
+  const bankLine = seasonHist.reduce<number[]>((acc, h) => [...acc, (acc[acc.length - 1] ?? 0) + (h.profit ?? 0)], [0]);
+  const bankStart = bank - (bankLine[bankLine.length - 1] ?? 0);
+  const earned = Object.keys(profile.achievements).length;
   return (
     <div className="page profile-page">
-      <div className="profile-banner">
-        <PlayerBanner uid="profile" name={profile.name} rank={profile.rank} border={effectiveBorder(profile)} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} />
+      <div className="profile-banner rise" style={{ ['--i' as string]: 0 }}>
+        <PlayerBanner uid="profile" seasonBank={bank} clanTag={clanTag} name={profile.name} rank={profile.rank} border={effectiveBorder(profile)} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} />
       </div>
       <div className="profile-main">
-        <h1>{profile.name}</h1>
-        <div className="dim">{rankLabel(profile.rank)} · {profile.rank.lp} LP · Highest: {rankLabel(profile.highestRank)} · Clan: <span className="faint">none (Clans arrive in Phase 7)</span></div>
+        <h1 className="rise" style={{ ['--i' as string]: 1 }}>{profile.name}</h1>
+        <div className="dim rise" style={{ ['--i' as string]: 1 }}>{rankLabel(profile.rank)} · {profile.rank.lp} LP · Highest: {rankLabel(profile.highestRank)} · Clan: {clanName ? <b>{clanName} [{clanTag}]</b> : <span className="faint">none yet</span>}</div>
+        <div className="pf-hero rise" style={{ ['--i' as string]: 2 }}>
+          <div className="pf-bank panel">
+            <div className="caps faint">{CURRENT_SEASON.name} · Seasonal Bank</div>
+            <b className={`mono pf-bank-v ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`} data-testid="profile-bank">{signedUsd(bank)}</b>
+            <span className="faint">Net earnings this season beyond the $10,000 every match starts with. Goes up and down with your results; resets each season.</span>
+            {bankLine.length > 1 && <Spark series={[{ values: bankLine.map((v) => v + bankStart), cls: bank >= 0 ? 'up' : 'down' }]} baseline={0} height={70} className="pf-spark" />}
+          </div>
+          <div className="pf-rank panel">
+            <div className="caps faint">Rank</div>
+            <b className="pf-rank-v">{rankLabel(profile.rank)}</b>
+            {profile.rank.division !== null ? <><div className="ss-bar big"><i style={{ width: `${Math.min(100, profile.rank.lp)}%` }} /></div><span className="mono faint">{profile.rank.lp} / 100 LP to the next division</span></> : <span className="mono faint">{profile.rank.lp} LP</span>}
+          </div>
+          <div className="pf-ach panel">
+            <div className="caps faint">Achievements</div>
+            <b className="pf-rank-v mono">{earned} / {ACHIEVEMENTS.length}</b>
+            <div className="ss-bar big"><i style={{ width: `${(earned / ACHIEVEMENTS.length) * 100}%` }} /></div>
+          </div>
+        </div>
         <div className="profile-grid">
           <div className="panel pad">
-            <div className="caps faint">Season 0 (local)</div>
+            <div className="caps faint">{CURRENT_SEASON.name} (local)</div>
             <div className="kv"><span>Matches</span><b className="mono">{s.matches}</b></div>
             <div className="kv"><span>Wins</span><b className="mono">{s.wins}</b></div>
             <div className="kv"><span>Net LP</span><b className="mono">{s.lpNet >= 0 ? '+' : ''}{s.lpNet}</b></div>
             <div className="kv"><span>Best return</span><b className="mono">{s.bestReturn === null ? '—' : signedPct(s.bestReturn)}</b></div>
+            <div className="kv"><span>Seasonal Bank</span><b className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`}>{signedUsd(bank)}</b></div>
           </div>
           <div className="panel pad">
             <div className="caps faint">Lifetime (local)</div>
@@ -57,16 +83,16 @@ export function ProfileScreen({ profile }: { profile: Profile }) {
         <div className="panel">
           <div className="panel-h"><h3>Recent matches</h3><span className="tag">Local practice records</span></div>
           <table className="grid">
-            <thead><tr><th>Result</th><th>Format</th><th>Market</th><th>Placement</th><th>Return</th><th>Trades</th><th>LP</th></tr></thead>
+            <thead><tr><th>Result</th><th>Format</th><th>Market</th><th>Placement</th><th>Return</th><th>Profit</th><th>Trades</th><th>LP</th></tr></thead>
             <tbody>
               {profile.history.map((h, i) => (
                 <tr key={i}>
                   <td className={h.victory ? 'up' : 'down'}>{h.victory ? 'Victory' : 'Defeat'}</td><td>{FORMATS[h.format as MatchFormat]?.label ?? h.format}</td><td>{h.market === 'historical' ? <span className="tag hist">Historical</span> : <span className="tag sim">Synthetic</span>}</td>
-                  <td className="mono">#{h.placement}/{h.competitors}</td><td className={`mono ${h.netReturn > 0 ? 'up' : h.netReturn < 0 ? 'down' : ''}`}>{signedPct(h.netReturn)}</td>
+                  <td className="mono">#{h.placement}/{h.competitors}</td><td className={`mono ${h.netReturn > 0 ? 'up' : h.netReturn < 0 ? 'down' : ''}`}>{signedPct(h.netReturn)}</td><td className={`mono ${(h.profit ?? 0) > 0 ? 'up' : (h.profit ?? 0) < 0 ? 'down' : ''}`}>{h.profit === undefined ? '—' : signedUsd(h.profit)}</td>
                   <td className="mono">{h.trades}</td><td className={`mono ${h.lp >= 0 ? 'up' : 'down'}`}>{h.lp >= 0 ? '+' : ''}{h.lp}</td>
                 </tr>
               ))}
-              {profile.history.length === 0 && <tr><td colSpan={7} className="faint">No matches played yet.</td></tr>}
+              {profile.history.length === 0 && <tr><td colSpan={8} className="faint">No matches played yet.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -85,12 +111,11 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
   return (
     <div className="page collection-page">
       <div className="profile-banner">
-        <PlayerBanner uid="preview" name={profile.name} rank={profile.rank} border={effectiveBorder(profile)} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} />
+        <PlayerBanner uid="preview" seasonBank={seasonBank(profile)} name={profile.name} rank={profile.rank} border={effectiveBorder(profile)} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} />
         <div className="faint center">Live preview</div>
       </div>
       <div className="profile-main">
-        <h1>Collection</h1>
-        <p className="dim">All cosmetics are earned through accomplishments. There is nothing to buy.</p>
+        <PageHead eyebrow="Collection · Your look" title="Collection" sub="Every emblem, banner and border is earned by playing. There is nothing to buy, and the preview on the left updates as you choose." />
         <div className="panel pad">
           <div className="caps faint">Player name</div>
           <form className="name-row" onSubmit={(e) => { e.preventDefault(); const n = name.trim().slice(0, 24); if (n) setProfile({ ...profile, name: n }); }}>

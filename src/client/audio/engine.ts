@@ -37,6 +37,15 @@ const TONES: Partial<Record<AudioEvent, Tone>> = {
   'results.lp.total': { f: [660, 880], d: 0.08, type: 'sine', gain: 0.35 },
   'results.promotion': { f: [523, 659, 784, 1046, 1318], d: 0.11, type: 'triangle', gain: 0.5 },
 };
+// 0.3.4 match moments reuse existing provisional tones (no new synthesized sounds; commissioned files replace them).
+TONES['moment.streak'] = TONES['trade.exit.amethyst'];
+TONES['moment.high'] = TONES['results.lp.total'];
+TONES['moment.stop'] = TONES['trade.exit.crimson'];
+TONES['moment.target'] = TONES['trade.exit.emerald'];
+TONES['moment.rank_up'] = TONES['ui.confirm'];
+TONES['moment.lead'] = TONES['match.found'];
+TONES['moment.rank_down'] = TONES['order.cancelled'];
+TONES['moment.close'] = TONES['match.final_minute'];
 const WIRE: AudioEvent[] = ['wire.headline'];
 
 let ctx: AudioContext | null = null;

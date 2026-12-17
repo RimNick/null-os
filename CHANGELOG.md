@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.4 (2026-12-17): The biggest update yet
+### New
+- **Seasonal Bank**: your total earnings this season beyond the $10,000 each match starts with. It goes up and down with every ranked
+  match, shows under your name in the lobby, in the top bar, on your profile (with a season sparkline) and in the review, where it counts
+  from its old value to the new one. Party banners show it too, and the lobby accepts online players' banks once multiplayer lands.
+- **League-style loading screen**: every player as a card, your team across the top and the other team underneath, with emblem,
+  banner art, name, rank, LP, Seasonal Bank, clan tag and a load bar. Solo shows two rows of four; four-team modes show two teams per
+  row; a 1v1 shows one large card on each row. Simulated opponents are labelled and show no rank or bank.
+- **Personal Trading**: practise alone with no opponents and no LP. Pick 15, 5 or 2 minutes, pause any time (Space or the Pause
+  button), and every session is saved to a journal with its result and your own notes.
+- **Workshop**: build a trading strategy from plain rules (which coins, when to buy, how much, stop-loss, take profit, time limit),
+  read it back in plain words, and backtest it on 3, 5 or 8 simulated sessions against simply holding BTC. Four templates to start from.
+  Strategies never trade in ranked matches.
+- **Clans (first version)**: found a clan with a name, tag, colour and motto. Clan crest, XP and levels from your ranked matches,
+  weekly goals, your contribution, and a roster (simulated members are labelled). Your tag shows in the top bar, on your banner and
+  on loading cards. Clan Wars is shown but needs online multiplayer.
+### Match feel
+- Moments: banners and an edge glow for big wins, win streaks, a new high, stop-loss and take-profit hits, moving up, taking or losing
+  the lead, and close finishes. Every closed trade floats its profit or loss. A streak pill sits in the header.
+### Screens
+- Lobby: a season strip (Seasonal Bank, rank bar, last five results, quick links to Personal Trading, Workshop and Clans).
+- Profile: Seasonal Bank, rank and achievement progress up top, a Profit column in recent matches.
+- Every page now has the same header style, pages and panels ease in, nav tabs underline smoothly, switches replace checkboxes,
+  and disabled buttons look disabled. The "Planned" tags are gone because every area now does something.
+### Fixed
+- Loading cards no longer show "100%" on a bar that is already full.
+### For developers
+- `LocalMatch` has a `mode` ('ranked' or 'personal'). Seasonal Bank is `profile.season.bank` via `seasonBank()`. Decisions D27 to D32.
+- New tests: Workshop backtests (7), Personal Trading mode and Seasonal Bank (4).
+
 ## 0.3.3 (2026-12-17): A post-match review worth watching
 ### Changed (results)
 - New reveal sequence after every match: the outcome, then your place (counting down to it), then your profit (counting up),
