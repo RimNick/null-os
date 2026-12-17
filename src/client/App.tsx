@@ -5,6 +5,7 @@ import { Lobby, type PartyMember } from './screens/Lobby';
 import { CollectionScreen, ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
 import { SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
 import { Results } from './screens/Results';
+import { AcademyScreen } from './screens/Academy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchResult, type MatchSetup } from '../core/match/match';
 import { historicalMatchConfigFor, matchConfigFor } from '../core/config';
@@ -12,6 +13,8 @@ import { historicalAvailable, historicalFactory, loadTape } from './data/histori
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
+import { configureAudio } from './audio/engine';
+import { buildRecap, type RecapEntry } from './match/recap';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
 import { emitAudio } from './audio/hooks';
 import { Emblem } from './components/art';
@@ -21,7 +24,7 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[] };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[] };
 
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
 
@@ -42,6 +45,8 @@ export function App() {
   const setProfile = (p: Profile) => { setProfileState(p); saveProfile(p); };
 
   useEffect(() => { document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale)); }, [settings.uiScale]);
+  useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
+  useEffect(() => { configureAudio({ enabled: settings.sfx, master: settings.masterVolume, wire: settings.wireVolume }); }, [settings.sfx, settings.masterVolume, settings.wireVolume]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); } };
     window.addEventListener('keydown', k);
@@ -132,7 +137,9 @@ export function App() {
     const result = m.settle();
     const applied = applyMatchResult(profile, result);
     setProfile(applied.profile);
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements });
+    let recap: RecapEntry[] = [];
+    try { recap = buildRecap(m, result); } catch { recap = []; }
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap });
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); setScreen({ name: 'nav', target: t }); };
@@ -151,15 +158,18 @@ export function App() {
             {screen.target === 'profile' && <ProfileScreen profile={profile} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} />}
+            {screen.target === 'academy' && <AcademyScreen onPlay={() => nav('play')} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
           </div>
         </>
       )}
       {screen.name === 'match' && (
-        <MatchScreen match={screen.match} mode={settings.displayMode} setMode={(d) => setSettings({ ...settings, displayMode: d })} reducedMotion={reduced} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />
+        <MatchScreen match={screen.match} mode={settings.displayMode} setMode={(d) => setSettings({ ...settings, displayMode: d })} reducedMotion={reduced} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)}
+          prefs={{ chartStyle: settings.chartStyle, favorites: settings.favorites, shortcuts: settings.shortcuts, theme: settings.theme }}
+          setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })} />
       )}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav('play')} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav('play')} recap={screen.recap} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (

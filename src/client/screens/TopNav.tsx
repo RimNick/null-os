@@ -8,7 +8,6 @@ export const PLANNED: Partial<Record<NavTarget, string>> = {
   workshop: 'Workshop',
   clans: 'Clans',
   personal: 'Personal Trading',
-  academy: 'Academy',
 };
 
 export function TopNav({ active, profile, onNav }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void }) {

@@ -1,4 +1,4 @@
-import type { Settings, DisplayMode } from '../state/settings';
+import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
 
@@ -18,6 +18,21 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
           <h3 className="caps faint">Display</h3>
           <label className="set-row"><span>Interface scale <b className="mono">{Math.round(settings.uiScale * 100)}%</b></span>
             <input type="range" min={0.8} max={1.3} step={0.05} value={settings.uiScale} onChange={(e) => set('uiScale', Number(e.target.value))} /></label>
+          <div className="set-row"><span>Theme</span>
+            <div className="theme-picks" role="radiogroup" aria-label="Theme">
+              {THEMES.map((t) => (
+                <button key={t.id} role="radio" aria-checked={settings.theme === t.id} className={`theme-pick th-${t.id} ${settings.theme === t.id ? 'on' : ''}`} onClick={() => set('theme', t.id as Theme)} title={t.note} data-testid={`theme-${t.id}`}>
+                  <span className="sw"><i /><i /><i /></span>{t.label}
+                </button>
+              ))}
+            </div></div>
+          <p className="faint">{THEMES.find((t) => t.id === settings.theme)?.note} Themes change colours only, never what information you see.</p>
+          <label className="set-row"><span>Chart style</span>
+            <select value={settings.chartStyle} onChange={(e) => set('chartStyle', e.target.value as Settings['chartStyle'])}>
+              <option value="candles">Candles</option><option value="line">Line / area</option>
+            </select></label>
+          <label className="set-row"><span>Trading keyboard shortcuts <span className="faint">(press ? in a match)</span></span>
+            <input type="checkbox" checked={settings.shortcuts} onChange={(e) => set('shortcuts', e.target.checked)} /></label>
           <label className="set-row"><span>Default trading display mode</span>
             <select value={settings.displayMode} onChange={(e) => set('displayMode', e.target.value as DisplayMode)}>
               <option value="focus">Focus</option><option value="essential">Essential</option><option value="advanced">Advanced</option>
@@ -32,7 +47,9 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
         </section>
         <section className="panel pad">
           <h3 className="caps faint">Audio</h3>
-          <p className="faint">No audio assets ship in this build. Volumes are saved and passed to the audio event hooks for the future audio engine.</p>
+          <label className="set-row"><span>Provisional sound effects</span>
+            <input type="checkbox" checked={settings.sfx} onChange={(e) => set('sfx', e.target.checked)} data-testid="sfx" /></label>
+          <p className="faint">Short placeholder tones for orders, fills, trade tiers and match moments until commissioned audio arrives. Market Wire always uses one neutral cue.</p>
           <label className="set-row"><span>Master volume <b className="mono">{Math.round(settings.masterVolume * 100)}</b></span>
             <input type="range" min={0} max={1} step={0.05} value={settings.masterVolume} onChange={(e) => set('masterVolume', Number(e.target.value))} /></label>
           <label className="set-row"><span>Market Wire notifications <b className="mono">{Math.round(settings.wireVolume * 100)}</b></span>

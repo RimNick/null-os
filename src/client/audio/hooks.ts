@@ -8,7 +8,7 @@ export type AudioEvent =
   | 'startup.flicker' | 'startup.glow' | 'startup.wordmark'
   | 'ui.navigate' | 'ui.confirm' | 'ui.error'
   | 'lobby.party.join' | 'lobby.ready' | 'lobby.find_match' | 'match.found' | 'match.accept'
-  | 'match.prep.start' | 'match.live.start' | 'match.final_minute' | 'match.end'
+  | 'match.prep.start' | 'match.live.start' | 'match.final_minute' | 'match.countdown' | 'match.end'
   | 'order.submitted' | 'order.filled' | 'order.rejected' | 'order.cancelled'
   | 'trade.entry' | 'trade.exit.crimson' | 'trade.exit.silver' | 'trade.exit.emerald' | 'trade.exit.amethyst' | 'trade.exit.gold'
   | 'wire.headline'

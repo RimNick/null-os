@@ -11,7 +11,9 @@ const newIntent = () => `ui-${Date.now().toString(36)}-${Math.random().toString(
  * Duplicate protection: one idempotency key per order "intent"; repeated clicks on the
  * same intent are rejected by the engine, and the button is locked while submitting.
  */
-export function OrderEntry({ match, symbol, version, notify }: { match: LocalMatch; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void }) {
+export type OrderCommand = { n: number; action: 'buy' | 'sell' | 'submit' | 'portion'; f?: number };
+
+export function OrderEntry({ match, symbol, version, notify, command }: { match: LocalMatch; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void; command?: OrderCommand | null }) {
   const acct = match.player.account;
   const [side, setSide] = useState<Side>('buy');
   const [type, setType] = useState<OrderType>('market');
@@ -23,6 +25,7 @@ export function OrderEntry({ match, symbol, version, notify }: { match: LocalMat
   const [tpPct, setTpPct] = useState('4');
   const [busy, setBusy] = useState(false);
   const intent = useRef(newIntent());
+  const amountRef = useRef<HTMLInputElement>(null);
   const live = match.phase === 'live';
   const q = match.market.quote(symbol);
   const pos = acct.position(symbol);
@@ -98,13 +101,32 @@ export function OrderEntry({ match, symbol, version, notify }: { match: LocalMat
     setTimeout(() => setBusy(false), 300);
   };
 
+  // Keyboard shortcut commands from the match screen.
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  const portionRef = useRef(setPortion);
+  portionRef.current = setPortion;
+  useEffect(() => {
+    if (!command) return;
+    if (command.action === 'buy') { setSide('buy'); if (protective) setType('market'); }
+    else if (command.action === 'sell') {
+      if (!pos) { notify(`No ${symbol} position to sell.`, 'error'); return; }
+      setSide('sell');
+    } else if (command.action === 'portion' && command.f) portionRef.current(command.f);
+    else if (command.action === 'submit') {
+      if (!live) notify(match.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.', 'error');
+      else if (quantity <= 0) notify('Enter an amount first.', 'error');
+      else submitRef.current();
+    }
+  }, [command?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <section className="panel order-entry" aria-label="Order entry">
       <div className="panel-h"><h3>Order · {symbol}</h3><span className="mono dim">{fmtPrice(q.bid)} / {fmtPrice(q.ask)}</span></div>
       <div className="oe-body">
         <div className="oe-side">
-          <button className={`oe-buy ${effSide === 'buy' ? 'on' : ''}`} onClick={() => { setSide('buy'); if (protective) setType('market'); }}>Buy</button>
-          <button className={`oe-sell ${effSide === 'sell' ? 'on' : ''}`} onClick={() => setSide('sell')} disabled={!pos}>Sell</button>
+          <button className={`oe-buy ${effSide === 'buy' ? 'on' : ''}`} onClick={() => { setSide('buy'); if (protective) setType('market'); }}>Buy <kbd>B</kbd></button>
+          <button className={`oe-sell ${effSide === 'sell' ? 'on' : ''}`} onClick={() => setSide('sell')} disabled={!pos}>Sell <kbd>S</kbd></button>
         </div>
         <div className="seg oe-types">
           {(['market', 'limit', 'stop_loss', 'take_profit'] as OrderType[]).map((t) => (
@@ -121,7 +143,7 @@ export function OrderEntry({ match, symbol, version, notify }: { match: LocalMat
         )}
         <label className="oe-field">
           <span>{effSide === 'buy' ? 'Amount (USD)' : `Quantity (${symbol})`}</span>
-          <input className="mono" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="order-amount" />
+          <input ref={amountRef} className="mono" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && live && quantity > 0) { e.preventDefault(); submit(); } }} data-testid="order-amount" />
         </label>
         <div className="oe-portions">
           {[0.1, 0.25, 0.5, 1].map((f) => <button key={f} className="btn small" onClick={() => setPortion(f)} disabled={effSide === 'sell' && !pos}>{f === 1 ? 'Max' : `${f * 100}%`}</button>)}

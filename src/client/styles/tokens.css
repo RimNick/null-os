@@ -21,6 +21,14 @@
   --line: rgba(186, 255, 134, 0.09);
   --line-strong: rgba(186, 255, 134, 0.2);
 
+  /* Semantic market colours (themes override these; presentation only). */
+  --up: var(--null-green);
+  --down: var(--crimson);
+  --buy: var(--null-green);
+  --sell: #e08a93;
+  --chart-grid: rgba(186, 255, 134, 0.05);
+  --glow: rgba(186, 255, 134, 0.55);
+
   --font-ui: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
@@ -33,4 +41,51 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root { --motion: 0; }
+}
+
+/* Themes (Settings > Display > Theme). Presentation only: never changes information or access. */
+:root[data-theme='neon'] {
+  --null-green: #9dff3d;
+  --bg: #05060a;
+  --surface: #0b0d16;
+  --surface-2: #10131f;
+  --surface-3: #161a2a;
+  --atmos: #2a1f5c;
+  --crimson: #ff4d7a;
+  --amethyst: #c77dff;
+  --gold: #ffd23f;
+  --text: #f1f3ff;
+  --text-dim: #a3a8c9;
+  --text-faint: #6b7096;
+  --line: rgba(157, 255, 61, 0.12);
+  --line-strong: rgba(199, 125, 255, 0.32);
+  --up: #3dffb1;
+  --down: #ff4d7a;
+  --buy: #3dffb1;
+  --sell: #ff4d7a;
+  --chart-grid: rgba(199, 125, 255, 0.07);
+  --glow: rgba(61, 255, 177, 0.7);
+}
+:root[data-theme='dark'] {
+  --null-green: #a9e98a;
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #101010;
+  --surface-3: #171717;
+  --atmos: #1f2a1a;
+  --text: #ececec;
+  --text-dim: #9a9a9a;
+  --text-faint: #5e5e5e;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --chart-grid: rgba(255, 255, 255, 0.045);
+  --glow: rgba(169, 233, 138, 0.35);
+}
+/* Colourblind-safe: blue for up/buy, orange for down/sell (Okabe-Ito), distinguishable with red-green deficiency. */
+:root[data-theme='colorblind'] {
+  --up: #56b4e9;
+  --down: #e69f00;
+  --buy: #56b4e9;
+  --sell: #e69f00;
+  --glow: rgba(86, 180, 233, 0.55);
 }

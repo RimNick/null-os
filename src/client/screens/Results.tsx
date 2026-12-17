@@ -7,8 +7,10 @@ import { Emblem } from '../components/art';
 import { Particles } from '../components/Particles';
 import { emitAudio } from '../audio/hooks';
 import { pct, signedPct, signedUsd, simTime, usd, price as fmtPrice } from '../format';
+import { CandleChart, type ChartStyle } from '../match/Chart';
+import type { RecapEntry } from '../match/recap';
 
-type Tab = 'overview' | 'lp' | 'trades' | 'highlights';
+type Tab = 'overview' | 'recap' | 'lp' | 'trades' | 'highlights';
 type Reveal = { openMs: number; endMs: number; dates: string[] } | { error: string } | null;
 
 const utc = (ms: number) => new Date(ms).toISOString().slice(11, 16);
@@ -53,6 +55,9 @@ export function Results(props: {
   newAchievements: string[];
   reducedMotion: boolean;
   onLobby: () => void;
+  recap?: RecapEntry[];
+  theme?: string;
+  chartStyle?: ChartStyle;
 }) {
   const r = props.result;
   const pl = r.player;
@@ -103,8 +108,8 @@ export function Results(props: {
         <button className="btn primary" onClick={props.onLobby} data-testid="return-lobby">Return to lobby</button>
       </header>
       <nav className="tabs results-tabs">
-        {(['overview', 'lp', 'trades', 'highlights'] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'lp' ? 'LP breakdown' : t[0].toUpperCase() + t.slice(1)}</button>
+        {(['overview', 'recap', 'lp', 'trades', 'highlights'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)} data-testid={`tab-${t}`}>{t === 'lp' ? 'LP breakdown' : t === 'recap' ? 'Trade recap' : t[0].toUpperCase() + t.slice(1)}</button>
         ))}
       </nav>
       <div className="results-body">
@@ -142,6 +147,7 @@ export function Results(props: {
             </div>
           </div>
         )}
+        {tab === 'recap' && <Recap entries={props.recap ?? []} theme={props.theme} chartStyle={props.chartStyle} />}
         {tab === 'lp' && <LpBreakdown {...props} />}
         {tab === 'trades' && (
           <table className="grid trades-table">
@@ -270,4 +276,52 @@ function EquityChart({ curve, start }: { curve: number[]; start: number }) {
       <path d={d} fill="none" stroke={end >= start ? '#baff86' : '#bd737b'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
     </svg>
   );
+}
+
+const IND = { ema20: true, ema50: false, bollinger: false, volume: true };
+
+/** Best and worst trade of the match, each on its asset's chart with entries/exits and the holding period shaded. */
+function Recap({ entries, theme, chartStyle }: { entries: RecapEntry[]; theme?: string; chartStyle?: ChartStyle }) {
+  if (!entries.length) return <div className="panel pad faint" data-testid="recap-empty">No completed trades this match, so there is nothing to recap. Your next trades will appear here with their entries and exits on the chart.</div>;
+  return (
+    <div className="recap" data-testid="recap">
+      {entries.map((e) => (
+        <section key={e.kind} className={`panel recap-card ${e.kind}`}>
+          <div className="panel-h">
+            <h3>{recapTitle(e)} · {e.trade.symbol}</h3>
+            <span><span className={`tier-chip tier-${e.trade.tier}`}>{e.trade.tier}</span> <b className={`mono ${e.trade.netPnl > 0 ? 'up' : e.trade.netPnl < 0 ? 'down' : ''}`}>{signedUsd(e.trade.netPnl)} ({signedPct(e.trade.netReturn)})</b></span>
+          </div>
+          <div className="recap-chart">
+            <CandleChart candles={e.candles} timeframeSec={e.timeframeSec} indicators={IND} markers={e.markers} headlines={[]} sessionOpen={e.sessionOpen} staticView style={chartStyle} themeKey={theme}
+              highlights={[{ from: e.trade.openedTime, to: e.trade.closedTime, kind: e.kind, label: recapTitle(e) }]} />
+          </div>
+          <div className="recap-facts mono">
+            <span><span className="faint">Held</span> {simTime(e.trade.openedTime)} → {simTime(e.trade.closedTime)}</span>
+            <span><span className="faint">Entry</span> {fmtPrice(e.trade.avgEntryPrice)}</span>
+            <span><span className="faint">Exit</span> {fmtPrice(e.trade.avgExitPrice)}</span>
+            <span><span className="faint">Worst point</span> {pct(e.trade.maxAdverse)}</span>
+            <span><span className="faint">Best point</span> {pct(e.trade.maxFavourable)}</span>
+            <span><span className="faint">Fees</span> {usd(e.trade.fees)}</span>
+            <span><span className="faint">Closed by</span> {e.trade.closedBy.replace('_', '-')}</span>
+          </div>
+          <p className="faint recap-note">{lesson(e)}</p>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+const recapTitle = (e: RecapEntry) => (e.kind === 'best' ? (e.trade.netPnl > 0 ? 'Best trade' : 'Smallest loss') : e.trade.netPnl >= 0 ? 'Smallest win' : 'Worst trade');
+
+/** Plain, factual reading of the trade (no advice, no predictions). */
+function lesson(e: RecapEntry) {
+  const t = e.trade;
+  if (e.kind === 'best') {
+    if (t.maxFavourable > t.netReturn + 0.01) return `This trade was up ${pct(t.maxFavourable)} at its best and closed at ${pct(t.netReturn)}: part of the move was given back before the exit.`;
+    if (t.usedProtectiveOrder) return 'Protected with a stop-loss or take-profit order while it was open.';
+    return `Closed close to its best point (${pct(t.maxFavourable)}).`;
+  }
+  if (t.maxAdverse < -0.03 && !t.usedProtectiveOrder) return `It fell as far as ${pct(t.maxAdverse)} with no stop-loss attached. A protective order caps how far a trade can run against you.`;
+  if (t.fees > Math.abs(t.netPnl) * 0.5) return `Fees were ${usd(t.fees)}, a large share of the result: short in-and-out trades pay the spread and fees twice.`;
+  return `Lowest point while open was ${pct(t.maxAdverse)}.`;
 }
