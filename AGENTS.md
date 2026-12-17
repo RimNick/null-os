@@ -30,12 +30,15 @@ src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execut
   scoring/         Metrics, trade tiers, LP calculation, rank ladder.
   match/           LocalMatch controller and local simulated opponents (bots).
   integration/     Interfaces where the original engine or NULL Cloud plugs in.
+  learn/           (0.3.6) Look-ahead-free indicators, Academy chart drills and grading, post-match Coach.
+  clans/           (0.3.6) Clan War rules and settlement (paper Seasonal Bank only).
 src/core/net/      Online protocol, revealed-data frames, MirrorMarketSession (shared by server and client).
 src/client/net/    Online client: connection + reconnect, RemoteMatch (LocalMatch stand-in), online service, lobby dock/HUD/settings.
 server/            Authoritative online match server (Node + ws): lobby, matchmaking, rooms, Seasonal Bank. See server/README.md.
 src/node/market-data/  Node-only services (Electron main/CLI): Binance provider, HTTP, zip, disk cache, CoinGecko, packs. Never in the renderer.
 src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
-desktop/           Electron shell (window, recovery, CSP).
+  academy/         (0.3.6) Academy course, drills, teaching chart and Coach panel.
+desktop/           Electron shell (window, recovery, CSP). relay.cjs: optional Cloudflare Quick Tunnel for "Share over the internet".
 tests/             Vitest unit + integration tests.
 scripts/           Engine validation harness and browser smoke test.
 docs/              Specifications (see list below).

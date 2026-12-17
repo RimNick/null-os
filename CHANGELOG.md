@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.3.6 (2026-12-18): Learn, seasons and new ways to play
+### New
+- **Blitz**: a 5-minute mode where the market runs 6× faster than Standard (4 hours of market in 5 minutes), with livelier practice
+  prices and more headlines. Pick Standard or Blitz in the lobby.
+- **2v2**: two teams of two.
+- **Academy** (the old learning grounds, expanded): a 12-lesson course on when to buy and when to sell (candles, trends, support and
+  resistance, RSI, volume, stacking signals, stops and sizing, taking profit, exits, news, psychology), each with a chart and a quiz;
+  **chart drills** where you decide Buy, Wait, Hold or Sell on real candle history (or the practice market) and see what happened next,
+  graded on your decision, not just the outcome; and the original basics.
+- **Coach**: a new tab in the match review that grades your match, names what went well and one thing to fix, marks each trade on its
+  chart with the signals that were there, and links the lesson that helps.
+- **Stocks, forex and gold**: practice markets can include stocks (AAPL, MSFT, NVDA…), forex pairs and metals alongside crypto.
+  Simulated and labelled so.
+- **Custom lobbies**: set match length, starting capital, market hours, news level, volatility and markets. Unranked, no LP or bank.
+- **Season Track**: 30 free levels of rewards earned from XP in every match (banner patterns, accent colours, titles, badges), plus an
+  end-of-season recap. Nothing to buy.
+- **Profiles**: rank and return charts, lifetime stats, badges, earned titles, a motto, banner pattern and accent pickers, and a
+  shareable profile card (save as PNG).
+- **News flash**: big headlines briefly appear over the chart, with the move since the headline shown neutrally.
+- **Clan War**: a weekly war where the winning clan takes a share of the losing members' Seasonal Bank and splits it among the players
+  who took part. Paper money only. Until online clans exist it runs as a practice war against a simulated rival.
+- **Share over the internet**: Host on this PC can now give friends a link through a free relay (Cloudflare Quick Tunnel), with no router
+  setup. Downloads the relay tool on first use.
+- **Real sound and music**: new rendered sound effects for every event and music for the lobby, matches and results, with a music
+  toggle and volume in Settings.
+- **One-file installer**: NULL-Setup-0.3.6.exe, no more joining parts.
+### Improved
+- Workshop, Personal Trading and Clans no longer look empty before you start: step-by-step guides, a practice focus for each session,
+  and an explainer of clan XP, goals and wars.
+- The online dock is compact in Local mode so it no longer covers the Seasonal Bank.
+### Notes
+- Historical packs prepared before 0.3.6 are too short for Blitz; Blitz falls back to the practice market until you prepare a new pack.
+- Leverage is still not offered (spot only), including in custom lobbies.
+
 ## 0.3.5 (2026-12-18): Ranked 1v1 and a livelier client
 ### New
 - **Ranked 1v1**: head to head against one opponent, local (a simulated opponent) and online (two real players, or a bot if
