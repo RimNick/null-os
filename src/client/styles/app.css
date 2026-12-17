@@ -442,7 +442,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
    0.3.2 — roomier, clearer match screen. Overrides the denser 0.3.x rules above.
    ====================================================================== */
 .match { grid-template-columns: 300px minmax(0, 1fr) 380px; grid-template-rows: 76px minmax(0, 1fr) 262px; gap: 12px; padding: 12px; font-size: 15px; }
-.match.mode-focus { grid-template-columns: 280px minmax(0, 1fr) 380px; grid-template-rows: 76px minmax(0, 1fr) 230px; }
+.match.mode-focus { grid-template-columns: 280px minmax(0, 1fr) 380px; grid-template-rows: 76px minmax(0, 1fr) 262px; }
 .match.mode-advanced { grid-template-columns: 300px minmax(0, 1fr) 380px; grid-template-rows: 76px minmax(0, 1fr) 262px; }
 .match .panel { border-radius: 10px; }
 .match .panel-h { padding: 12px 16px; }
