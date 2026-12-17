@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import type { Rank, RankTier } from '../../core/scoring/ranks';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
-import { EmptySlot, PlayerBanner } from '../components/Banner';
+import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
 import { Emblem } from '../components/art';
 import { NullMark } from '../components/Logo';
@@ -154,7 +154,7 @@ export function Lobby(props: {
         </div>}
 
         <div className={`banner-row size-${size}`} data-testid="banner-row">
-          <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} name={profile.name} rank={profile.rank} border={props.border} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
+          <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
           {slots.map((m, i) =>
             m ? (
               <PlayerBanner key={m.id} uid={m.id} seasonBank={online.get(m.name)} name={m.name} rank={m.rank} border={m.rank.tier} emblem={m.emblem} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />

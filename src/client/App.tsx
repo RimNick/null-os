@@ -8,6 +8,8 @@ import { Results } from './screens/Results';
 import { AcademyScreen } from './academy/AcademyHome';
 import { buildCoachFor, type CoachData } from './academy/CoachPanel';
 import { COURSE } from './academy/course';
+import { RecapModal, SeasonScreen } from './screens/Season';
+import type { SeasonRecap } from './state/progression';
 import { PersonalScreen } from './screens/Personal';
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
@@ -19,7 +21,7 @@ import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult
 import { historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import type { HistoricalTape } from '../core/data/tape';
-import { applyMatchResult, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
+import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
 import { configureAudio } from './audio/engine';
 import { buildRecap, type RecapEntry } from './match/recap';
@@ -38,6 +40,8 @@ type Screen =
   | { name: 'match'; match: LocalMatch | RemoteMatch }
   | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; coach?: CoachData | null };
 
+const isBlitz = (c: { matchSeconds: number; acceleration: number }) => c.matchSeconds === 300 && c.acceleration >= 48;
+
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
 
 export function App() {
@@ -50,6 +54,7 @@ export function App() {
   const [recovery, setRecovery] = useState<RecoverySnapshot | null>(null);
   const [now, setNow] = useState(Date.now());
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [recapView, setRecapView] = useState<{ recap: SeasonRecap; live: boolean } | null>(null);
   const [journal, setJournalState] = useState<JournalEntry[]>(loadJournal);
   const [strategies, setStrategiesState] = useState<StrategySpec[]>(loadStrategies);
   const [clan, setClanState] = useState<Clan | null>(loadClan);
@@ -203,10 +208,11 @@ export function App() {
       try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
+      setProfile(applyPersonalXp(profile));
       setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile) });
       return;
     }
-    const applied = applyMatchResult(profile, result);
+    const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
     setProfile(applied.profile);
     let recap: RecapEntry[] = [];
     try { recap = buildRecap(m, result); } catch { recap = []; }
@@ -220,7 +226,7 @@ export function App() {
   /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
   const settledOnline = (m: RemoteMatch) => {
     const result = m.settle();
-    const applied = applyMatchResult(profile, result);
+    const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
     const bankBefore = m.bank && m.profit !== null ? Math.round((m.bank.net - m.profit) * 100) / 100 : seasonBank(profile);
     const nextProfile = m.bank ? withServerBank(applied.profile, m.bank) : applied.profile;
     setProfile(nextProfile);
@@ -248,6 +254,7 @@ export function App() {
               <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} />}
+            {screen.target === 'season' && <SeasonScreen profile={profile} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'play' && <OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />}
@@ -266,6 +273,8 @@ export function App() {
       )}
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
+      {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
+      {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
         <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}

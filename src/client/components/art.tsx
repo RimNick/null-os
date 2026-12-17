@@ -56,9 +56,12 @@ export const BANNER_STYLE: Record<BannerId, { top: string; bottom: string; accen
   aurora: { top: '#251a3a', bottom: '#0a0812', accent: 'rgba(189,138,255,0.16)', pattern: 'waves' },
 };
 
-export function BannerArt({ id, uid }: { id: BannerId; uid: string }) {
+export function BannerArt({ id, uid, pattern, accent }: { id: BannerId; uid: string; pattern?: string; accent?: string }) {
   const s = BANNER_STYLE[id];
   const gid = `bn-${uid}`;
+  const pat = !pattern || pattern === 'default' ? s.pattern : pattern;
+  const col = accent ? `color-mix(in srgb, ${accent} 22%, transparent)` : s.accent;
+  const strong = accent ? `color-mix(in srgb, ${accent} 45%, transparent)` : s.accent;
   return (
     <svg className="banner-art" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
       <defs>
@@ -66,12 +69,19 @@ export function BannerArt({ id, uid }: { id: BannerId; uid: string }) {
           <stop offset="0" stopColor={s.top} />
           <stop offset="1" stopColor={s.bottom} />
         </linearGradient>
+        {accent && <radialGradient id={`${gid}-glow`} cx="50%" cy="22%" r="60%"><stop offset="0" stopColor={accent} stopOpacity="0.28" /><stop offset="1" stopColor={accent} stopOpacity="0" /></radialGradient>}
       </defs>
       <rect width="200" height="420" fill={`url(#${gid})`} />
-      {s.pattern === 'lines' && Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${-60 + i * 22} 420L${40 + i * 22} 0`} stroke={s.accent} strokeWidth="1" />)}
-      {s.pattern === 'grid' && Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${i * 36}H200 M${i * 18} 0V420`} stroke={s.accent} strokeWidth="0.6" />)}
-      {s.pattern === 'rays' && Array.from({ length: 11 }, (_, i) => <path key={i} d={`M100 90L${-40 + i * 28} 420`} stroke={s.accent} strokeWidth="1.2" />)}
-      {s.pattern === 'waves' && Array.from({ length: 9 }, (_, i) => <path key={i} d={`M0 ${120 + i * 30} Q50 ${100 + i * 30} 100 ${120 + i * 30} T200 ${120 + i * 30}`} stroke={s.accent} fill="none" strokeWidth="1" />)}
+      {accent && <rect width="200" height="420" fill={`url(#${gid}-glow)`} />}
+      {pat === 'lines' && Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${-60 + i * 22} 420L${40 + i * 22} 0`} stroke={col} strokeWidth="1" />)}
+      {pat === 'grid' && Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${i * 36}H200 M${i * 18} 0V420`} stroke={col} strokeWidth="0.6" />)}
+      {pat === 'rays' && Array.from({ length: 11 }, (_, i) => <path key={i} d={`M100 90L${-40 + i * 28} 420`} stroke={col} strokeWidth="1.2" />)}
+      {pat === 'waves' && Array.from({ length: 9 }, (_, i) => <path key={i} d={`M0 ${120 + i * 30} Q50 ${100 + i * 30} 100 ${120 + i * 30} T200 ${120 + i * 30}`} stroke={col} fill="none" strokeWidth="1" />)}
+      {pat === 'chevrons' && Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${60 + i * 32} L100 ${30 + i * 32} L200 ${60 + i * 32}`} stroke={col} fill="none" strokeWidth="1.4" />)}
+      {pat === 'circuit' && Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${20 + i * 18} 420V${300 - (i % 3) * 60}H${40 + i * 14}V${120 + (i % 4) * 30}`} stroke={col} fill="none" strokeWidth="1" />)}
+      {pat === 'circuit' && Array.from({ length: 10 }, (_, i) => <circle key={`c${i}`} cx={40 + i * 14} cy={120 + (i % 4) * 30} r="2.2" fill={strong} />)}
+      {pat === 'stars' && Array.from({ length: 46 }, (_, i) => <circle key={i} cx={(i * 73) % 200} cy={(i * 131) % 420} r={i % 5 === 0 ? 1.6 : 0.8} fill={strong} />)}
+      {pat === 'candles' && Array.from({ length: 12 }, (_, i) => { const h = 30 + ((i * 37) % 60); const y0 = 380 - i * 22 - h / 2; return <g key={i}><path d={`M${10 + i * 16} ${y0 - 10}V${y0 + h + 10}`} stroke={col} /><rect x={6 + i * 16} y={y0} width="8" height={h} fill={col} /></g>; })}
     </svg>
   );
 }

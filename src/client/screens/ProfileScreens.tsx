@@ -1,8 +1,13 @@
 import { useState } from 'react';
+import { ACCENTS, PATTERNS, TITLES, unlocked, titleName, type TitleCtx, EMPTY_STATS } from '../state/progression';
+import { seasonLevel } from '../state/profile';
+import { drillAccuracy, loadAcademy } from '../state/academy';
+import { Badge } from './Season';
+import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
 import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, isUnlocked, seasonBank, type Profile } from '../state/profile';
 import { PageHead, Spark } from '../components/Spark';
 import { rankIndex, rankLabel, RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
-import { PlayerBanner } from '../components/Banner';
+import { myBanner, PlayerBanner } from '../components/Banner';
 import { AchievementIcon, BannerArt, Emblem } from '../components/art';
 import { pct, signedPct, signedUsd } from '../format';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
@@ -11,7 +16,14 @@ export function effectiveBorder(p: Profile): RankTier {
   return p.border === 'auto' ? p.rank.tier : p.border;
 }
 
+export function titleCtx(profile: Profile): TitleCtx {
+  const a = loadAcademy();
+  return { achievements: profile.achievements, stats: { ...EMPTY_STATS, ...(profile.stats ?? {}) }, level: seasonLevel(profile), bank: seasonBank(profile), lessonsDone: Object.keys(a.lessons).length,
+    drills: { played: a.drills.played, sound: Math.round((drillAccuracy(a) ?? 0) * a.drills.played) }, lifetimeTrades: profile.lifetime.trades, badges: profile.badges ?? [] };
+}
+
 export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile; clanName?: string; clanTag?: string }) {
+  const [card, setCard] = useState(false);
   const s = profile.season, l = profile.lifetime;
   const bank = seasonBank(profile);
   // Seasonal Bank over the season's recorded matches (oldest first). History keeps the last 25 matches.
@@ -22,10 +34,17 @@ export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile
   return (
     <div className="page profile-page">
       <div className="profile-banner rise" style={{ ['--i' as string]: 0 }}>
-        <PlayerBanner uid="profile" seasonBank={bank} clanTag={clanTag} name={profile.name} rank={profile.rank} border={effectiveBorder(profile)} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} />
+        <PlayerBanner uid="profile" seasonBank={bank} clanTag={clanTag} {...myBanner(profile)} border={effectiveBorder(profile)} />
       </div>
       <div className="profile-main">
-        <h1 className="rise" style={{ ['--i' as string]: 1 }}>{profile.name}</h1>
+        <div className="pf-title-row rise" style={{ ['--i' as string]: 1 }}>
+          <h1>{profile.name}</h1>
+          {titleName(profile.title) && <span className="pf-title">{titleName(profile.title)}</span>}
+          <span className="pf-fill" />
+          <button className="btn" onClick={() => setCard(true)} data-testid="open-card">Profile card</button>
+        </div>
+        {profile.motto && <div className="pf-motto faint">“{profile.motto}”</div>}
+        {(profile.badges ?? []).length > 0 && <div className="badge-row">{profile.badges!.map((b) => <Badge key={b} id={b} />)}</div>}
         <div className="dim rise" style={{ ['--i' as string]: 1 }}>{rankLabel(profile.rank)} · {profile.rank.lp} LP · Highest: {rankLabel(profile.highestRank)} · Clan: {clanName ? <b>{clanName} [{clanTag}]</b> : <span className="faint">none yet</span>}</div>
         <div className="pf-hero rise" style={{ ['--i' as string]: 2 }}>
           <div className="pf-bank panel">
@@ -45,6 +64,7 @@ export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile
             <div className="ss-bar big"><i style={{ width: `${(earned / ACHIEVEMENTS.length) * 100}%` }} /></div>
           </div>
         </div>
+        <ProfileCharts profile={profile} />
         <div className="profile-grid">
           <div className="panel pad">
             <div className="caps faint">{CURRENT_SEASON.name} (local)</div>
@@ -97,12 +117,17 @@ export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile
           </table>
         </div>
       </div>
+      {card && <ProfileCardModal profile={profile} clanTag={clanTag} onClose={() => setCard(false)} />}
     </div>
   );
 }
 
 export function CollectionScreen({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
   const [name, setName] = useState(profile.name);
+  const [motto, setMotto] = useState(profile.motto ?? '');
+  const ctx = titleCtx(profile);
+  const un = unlocked(seasonLevel(profile), profile.kept);
+  const accentColor = ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color;
   const earnedTiers = RANK_TIERS.filter((t) => RANK_TIERS.indexOf(t) <= RANK_TIERS.indexOf(profile.highestRank.tier) && rankIndex(profile.highestRank) >= 0);
   const toggleFeatured = (id: string) => {
     const f = profile.featured.includes(id) ? profile.featured.filter((x) => x !== id) : profile.featured.length < 3 ? [...profile.featured, id] : profile.featured;
@@ -111,15 +136,57 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
   return (
     <div className="page collection-page">
       <div className="profile-banner">
-        <PlayerBanner uid="preview" seasonBank={seasonBank(profile)} name={profile.name} rank={profile.rank} border={effectiveBorder(profile)} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} />
+        <PlayerBanner uid="preview" seasonBank={seasonBank(profile)} {...myBanner(profile)} border={effectiveBorder(profile)} />
         <div className="faint center">Live preview</div>
       </div>
       <div className="profile-main">
-        <PageHead eyebrow="Collection · Your look" title="Collection" sub="Every emblem, banner and border is earned by playing. There is nothing to buy, and the preview on the left updates as you choose." />
+        <PageHead eyebrow="Collection · Your look" title="Collection" sub="Titles, patterns, accents, emblems, banners and borders: every one is earned by playing, on the Season Track or through achievements. There is nothing to buy. The preview on the left updates as you choose." />
         <div className="panel pad">
           <div className="caps faint">Player name</div>
           <form className="name-row" onSubmit={(e) => { e.preventDefault(); const n = name.trim().slice(0, 24); if (n) setProfile({ ...profile, name: n }); }}>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} aria-label="Player name" />
+            <button className="btn" type="submit">Save</button>
+          </form>
+        </div>
+        <Picker title="Title">
+          {TITLES.map((t) => {
+            const ok = t.earned(ctx);
+            return (
+              <button key={t.id} className={`pick title-pick ${(profile.title ?? 'trader') === t.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, title: t.id })} title={t.how}>
+                <span className="title-name">{t.name}</span>
+                {!ok && <span className="faint lock">{t.how}</span>}
+              </button>
+            );
+          })}
+        </Picker>
+        <Picker title="Banner pattern">
+          {PATTERNS.map((pt) => {
+            const ok = un.patterns.has(pt.id);
+            return (
+              <button key={pt.id} className={`pick banner-pick ${(profile.pattern ?? 'default') === pt.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, pattern: pt.id })} title={ok ? pt.name : 'Unlock on the Season Track'}>
+                <div className="mini-banner"><BannerArt id={profile.banner} uid={`pp-${pt.id}`} pattern={pt.id} accent={accentColor} /></div>
+                <span>{pt.name}</span>
+                {!ok && <span className="faint lock">Season Track</span>}
+              </button>
+            );
+          })}
+        </Picker>
+        <Picker title="Accent colour">
+          {ACCENTS.map((a) => {
+            const ok = un.accents.has(a.id);
+            return (
+              <button key={a.id} className={`pick accent-pick ${(profile.accent ?? 'default') === a.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, accent: a.id })} title={ok ? a.name : 'Unlock on the Season Track'}>
+                <span className="swatch" style={{ background: a.id === 'default' ? 'linear-gradient(135deg, #1a2b20, #090e0b)' : a.color }} />
+                <span>{a.name}</span>
+                {!ok && <span className="faint lock">Season Track</span>}
+              </button>
+            );
+          })}
+        </Picker>
+        <div className="panel pad">
+          <div className="caps faint">Motto (shown on your profile card)</div>
+          <form className="name-row" onSubmit={(e) => { e.preventDefault(); setProfile({ ...profile, motto: motto.trim().slice(0, 40) }); }}>
+            <input value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={40} placeholder="Buy the dip, respect the stop" aria-label="Motto" />
             <button className="btn" type="submit">Save</button>
           </form>
         </div>

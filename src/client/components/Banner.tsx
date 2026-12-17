@@ -1,4 +1,5 @@
-import { ACHIEVEMENTS, type BannerId, type EmblemId } from '../state/profile';
+import { ACHIEVEMENTS, type BannerId, type EmblemId, type Profile } from '../state/profile';
+import { ACCENTS, titleName } from '../state/progression';
 import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { AchievementIcon, BannerArt, Emblem, MetalGradient } from './art';
 
@@ -17,6 +18,10 @@ export type BannerProps = {
   /** Seasonal Bank shown under the rank (players only; simulated members have none). */
   seasonBank?: number;
   clanTag?: string;
+  /** 0.3.6 customisation: earned title, banner pattern and accent colour. */
+  title?: string;
+  pattern?: string;
+  accent?: string;
 };
 
 export function PlayerBanner(p: BannerProps) {
@@ -24,7 +29,7 @@ export function PlayerBanner(p: BannerProps) {
   return (
     <div className="pbanner">
       <div className="pbanner-body">
-        <BannerArt id={p.banner} uid={p.uid} />
+        <BannerArt id={p.banner} uid={p.uid} pattern={p.pattern} accent={p.accent} />
         <svg className="pbanner-frame" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
           <defs><MetalGradient id={gid} tier={p.border} /></defs>
           <path d="M3 3H197V380L100 417L3 380Z" fill="none" stroke={`url(#${gid})`} strokeWidth="3" vectorEffect="non-scaling-stroke" />
@@ -34,6 +39,7 @@ export function PlayerBanner(p: BannerProps) {
           {p.isLeader && <span className="tag leader">Party leader</span>}
           <div className="pbanner-emblem"><Emblem id={p.emblem} tier={p.border} size={92} /></div>
           <div className="pbanner-name">{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
+          {p.title && <div className="pbanner-title">{p.title}</div>}
           <div className="pbanner-rank" style={{ color: `var(--rank-${p.rank.tier.toLowerCase()}, var(--silver))` }}>{rankLabel(p.rank)}</div>
           {p.seasonBank !== undefined && (
             <div className="pbanner-bank" title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with" data-testid="banner-bank">
@@ -70,4 +76,9 @@ export function EmptySlot({ onInvite }: { onInvite: () => void }) {
       <div className="pbanner-feats"><div className="feat empty" /><div className="feat empty" /><div className="feat empty" /></div>
     </div>
   );
+}
+
+/** Banner props for the local player's own profile (title, pattern and accent included). */
+export function myBanner(profile: Profile): Pick<BannerProps, 'name' | 'rank' | 'emblem' | 'banner' | 'featured' | 'title' | 'pattern' | 'accent'> {
+  return { name: profile.name, rank: profile.rank, emblem: profile.emblem, banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern: profile.pattern, accent: ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color };
 }
