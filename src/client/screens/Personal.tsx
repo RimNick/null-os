@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
+import { MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
 import { PageHead } from '../components/Spark';
 import { signedUsd, upDown, usd, pct } from '../format';
 import type { JournalEntry } from '../state/local';
@@ -21,7 +21,8 @@ export function PersonalScreen(props: {
   const best = j.length ? Math.max(...j.map((e) => e.netReturn)) : null;
   const avg = j.length ? j.reduce((a, e) => a + e.netReturn, 0) / j.length : null;
   const setNote = (id: string, note: string) => props.setJournal(j.map((e) => (e.id === id ? { ...e, note } : e)));
-  const LEN: Record<MatchLengthPreset, string> = { standard: '15 minutes', short: '5 minutes', quick: '2 minutes' };
+  const LEN: Record<MatchLengthPreset, string> = { standard: '15 minutes', blitz: 'Blitz · 5 minutes', short: '5 minutes', quick: '2 minutes' };
+  const hours = (k: MatchLengthPreset) => `${presetMarketSeconds(k) / 3600} hours`;
   return (
     <div className="page personal" data-testid="personal">
       <PageHead eyebrow="Personal Trading · just you and the market" title="Personal Trading"
@@ -34,7 +35,7 @@ export function PersonalScreen(props: {
             <div className="pt-choices">
               {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => (
                 <button key={k} className={`pt-choice ${preset === k ? 'on' : ''}`} onClick={() => setPreset(k)}>
-                  <b>{LEN[k]}</b><span className="faint">2 hours of market at {MATCH_LENGTH_PRESETS[k].acceleration}× speed</span>
+                  <b>{LEN[k]}</b><span className="faint">{hours(k)} of market at {MATCH_LENGTH_PRESETS[k].acceleration}× speed{k === 'blitz' ? ', livelier prices' : ''}</span>
                 </button>
               ))}
             </div>

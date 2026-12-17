@@ -141,8 +141,14 @@ export function App() {
         const match = new LocalMatch(setupFor(`hist-${packId}-${Date.now().toString(36)}`, format, partyNames, settings.matchLength, { packId, tape }));
         setQueue({ stage: 'loading', match });
       } catch (e) {
-        setQueue(null);
         const msg = (e as Error).message;
+        if (/market minutes; the selected match length needs/.test(msg)) {
+          // An older pack is too short for this mode (Blitz needs 4 market hours): play the practice market instead, keep the pack.
+          setLoadError(`${msg} This match uses the practice market instead. Prepare a new pack in Settings → Market data to play ${MATCH_LENGTH_PRESETS[settings.matchLength].short} on historical prices.`);
+          setQueue({ stage: 'loading', match: new LocalMatch(setupFor(`sim-${Date.now().toString(36)}`, format, partyNames)) });
+          return;
+        }
+        setQueue(null);
         if (/not found|integrity|truncated|Not a NULL tape|Unsupported tape/i.test(msg)) {
           // The pack is gone or damaged: fall back so the next Find Match works, and say why.
           setSettings({ ...settings, marketSource: 'synthetic', historicalPackId: null });
@@ -185,7 +191,7 @@ export function App() {
     if (m.mode === 'personal') {
       const met = result.player.metrics;
       const preset = presetOf.current[m.setup.seed] ?? 'standard';
-      setJournal([{ id: m.setup.seed, at: new Date().toISOString(), market: result.provenance.kind === 'historical' ? 'historical' : 'synthetic', preset: MATCH_LENGTH_PRESETS[preset].label.replace(/^Dev test /, '').replace(/^Standard /, ''),
+      setJournal([{ id: m.setup.seed, at: new Date().toISOString(), market: result.provenance.kind === 'historical' ? 'historical' : 'synthetic', preset: preset === 'blitz' ? 'Blitz 5:00' : MATCH_LENGTH_PRESETS[preset].label.replace(/^Dev test /, '').replace(/^Standard /, '').replace(/ \(.*\)$/, ''),
         netReturn: met.netReturn, profit: met.finalEquity - met.startingCapital, trades: met.completedTrades, winRate: met.winRate, maxDrawdown: met.maxDrawdown, note: '' }, ...journal]);
       let recap: RecapEntry[] = [];
       try { recap = buildRecap(m, result); } catch { recap = []; }
@@ -229,7 +235,7 @@ export function App() {
           <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}

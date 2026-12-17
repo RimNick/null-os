@@ -118,7 +118,7 @@ function registerMarketDataIpc() {
     const maxAssets = req && MAX_ASSET_CHOICES.has(req.maxAssets) ? req.maxAssets : req && req.maxAssets === null ? null : 150;
     const date = req && typeof req.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.date) ? req.date : null;
     const time = req && typeof req.time === 'string' && /^\d{2}:\d{2}$/.test(req.time) ? req.time : '14:00';
-    const sessionSeconds = 15 * 60 * 8; // all match presets replay 2 market hours (15:00 at 8x)
+    const sessionSeconds = 4 * 60 * 60; // longest preset: Blitz replays 4 market hours (5:00 at 48x); Standard uses the first 2 (MAX_PRESET_MARKET_SECONDS)
     // Disk check before downloading anything (statfs: Node 18.15+ / Electron 25+).
     try {
       const st = await fs.promises.statfs(md.cache.root).catch(() => fs.promises.statfs(app.getPath('userData')));

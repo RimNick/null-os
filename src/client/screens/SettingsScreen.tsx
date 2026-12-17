@@ -68,7 +68,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra }:
             <select value={settings.matchLength} onChange={(e) => set('matchLength', e.target.value as MatchLengthPreset)} data-testid="match-length">
               {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
             </select></label>
-          <p className="faint">All presets replay 2 hours of market time (synthetic or historical). Standard is 15:00 at 8×; shorter presets increase acceleration for internal testing only.</p>
+          <p className="faint">Standard replays 2 hours of market in 15:00 (8×). Blitz replays 4 hours in 5:00 (48×) with livelier synthetic prices; you can also pick it in the lobby. The dev presets keep 2 hours of market and are for internal testing.</p>
         </section>
         <MarketDataPanel settings={settings} setSettings={setSettings} />
         <section className="panel pad">

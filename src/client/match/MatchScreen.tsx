@@ -349,7 +349,7 @@ export function MatchScreen(props: {
           {mode === 'advanced' && <>
             <div className="m-stat"><span className="caps"><Term k="cash" side="bottom">Cash</Term></span><span className="mono">{usd(acct.cash)}</span></div>
             <div className="m-stat"><span className="caps"><Term k="fee" side="bottom">Fees</Term> + <Term k="slippage" side="bottom">slippage</Term></span><span className="mono">{usd(acct.feesPaid + acct.slippagePaid)}</span></div>
-            <div className="m-stat"><span className="caps">Market time{historical ? ' (UTC)' : ''}</span><span className="mono">{simTime(m.now)} <span className="faint">{match.config.acceleration}×{historical ? ' · date hidden' : ''}</span></span></div>
+            <div className="m-stat"><span className="caps">Market time{historical ? ' (UTC)' : ''}</span><span className="mono">{simTime(m.now)} <span className="faint">{match.config.acceleration}×{historical ? ' · date hidden' : ''}</span>{match.config.acceleration >= 48 && match.config.matchSeconds === 300 && <> <span className="blitz-pill" title="Blitz: 4 hours of market in 5 minutes">Blitz</span></>}</span></div>
           </>}
         </div>
         <div className="m-tools">

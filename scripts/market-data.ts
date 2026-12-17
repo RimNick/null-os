@@ -12,7 +12,7 @@
 import {
   BinancePublicDataProvider, CoinGeckoMetadataProvider, DiskCache, HttpClient, PackStore, prepareHistoricalPack, resolveWindow,
 } from '../src/node/market-data';
-import { DEFAULT_HISTORICAL_DATA, DEFAULT_MATCH } from '../src/core/config';
+import { DEFAULT_HISTORICAL_DATA, MAX_PRESET_MARKET_SECONDS } from '../src/core/config';
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -22,7 +22,7 @@ const cache = new DiskCache(opt('cache') ?? '.market-data');
 const http = new HttpClient({ concurrency: Number(opt('concurrency') ?? 6) });
 const provider = new BinancePublicDataProvider({ cache, http, offline: flag('offline') });
 const store = new PackStore(cache);
-const sessionSeconds = DEFAULT_MATCH.matchSeconds * DEFAULT_MATCH.acceleration;
+const sessionSeconds = MAX_PRESET_MARKET_SECONDS;
 const tick = Number(opt('tick') ?? DEFAULT_HISTORICAL_DATA.tickSeconds);
 let lastLine = '';
 const onProgress = (p: { stage: string; done: number; total: number; message?: string }) => {

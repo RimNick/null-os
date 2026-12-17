@@ -19,7 +19,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     acceptSeconds: num(env.ACCEPT_SECONDS, 10),
     seasonId: env.SEASON_ID ?? 's0',
     /** Match length presets clients may queue for. The dev presets help testing; remove them for a public server. */
-    presets: (env.PRESETS ?? 'standard,short,quick').split(',').map((s) => s.trim()).filter(Boolean),
+    presets: (env.PRESETS ?? 'standard,blitz,short,quick').split(',').map((s) => s.trim()).filter(Boolean),
     maxClients: num(env.MAX_CLIENTS, 500),
     /** How long a finished match's result waits for a disconnected player to come back. */
     resultHoldMinutes: num(env.RESULT_HOLD_MINUTES, 60),

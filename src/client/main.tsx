@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/base.css';
 import './styles/app.css';
+import './styles/v036.css';
 
 /** Last-resort error boundary: the match itself is recoverable from local storage after a reload. */
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {

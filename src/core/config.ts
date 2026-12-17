@@ -136,22 +136,57 @@ export const DEFAULT_HISTORICAL_DATA: HistoricalDataConfig = {
   latestOffsetDays: 3,
 };
 
-/** Internal test presets. They keep the 2h market span and change acceleration. */
+/**
+ * Match length presets. Standard and Blitz are the two player-facing modes; the dev presets keep the 2h market span and change
+ * acceleration (internal testing). PROPOSED values.
+ *
+ * Blitz (0.3.6, owner request: "the market should be significantly faster than the regular mode"): 5 minutes of trading that
+ * replays 4 hours of market at 48× (six times the Standard 8×), with volatility and news frequency turned up for the synthetic
+ * market. Every player sees the same faster market; nothing about execution, fees or LP rules changes.
+ */
+export type MatchLengthPresetDef = {
+  label: string;
+  /** Short player-facing name (lobby, journal). */
+  short: string;
+  matchSeconds: number;
+  acceleration: number;
+  prepSeconds: number;
+  /** Shown as a mode choice in the lobby and Personal Trading (dev presets live only in Settings). */
+  playerFacing: boolean;
+  /** Synthetic market only: multiplier on `intradayVolBoost` (1 = normal). */
+  volatilityMult?: number;
+  /** Synthetic market only: news events per market hour (default keeps the 2h baseline rate). */
+  eventsPerHour?: number;
+};
+
 export const MATCH_LENGTH_PRESETS = {
-  standard: { label: 'Standard 15:00 (8×)', matchSeconds: 900, acceleration: 8, prepSeconds: 60 },
-  short: { label: 'Dev test 5:00 (24×)', matchSeconds: 300, acceleration: 24, prepSeconds: 20 },
-  quick: { label: 'Dev test 2:00 (60×)', matchSeconds: 120, acceleration: 60, prepSeconds: 10 },
-} as const;
+  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true },
+  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6 },
+  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false },
+  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false },
+} as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
+export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;
+/** Market seconds a preset's live session replays. */
+export const presetMarketSeconds = (p: MatchLengthPreset) => presetDef(p).matchSeconds * presetDef(p).acceleration;
+/** Longest market span any preset needs: historical packs are prepared to cover it. */
+export const MAX_PRESET_MARKET_SECONDS = Math.max(...Object.values(MATCH_LENGTH_PRESETS).map((d) => d.matchSeconds * d.acceleration));
 
 export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
-  const p = MATCH_LENGTH_PRESETS[preset];
+  const p = presetDef(preset);
+  const sessionSeconds = p.matchSeconds * p.acceleration;
+  const baseRate = DEFAULT_MARKET.expectedEvents / (DEFAULT_MARKET.sessionSeconds / 3600);
   return {
     ...DEFAULT_MATCH,
     matchSeconds: p.matchSeconds,
     acceleration: p.acceleration,
     prepSeconds: p.prepSeconds,
-    market: { ...DEFAULT_MARKET, sessionSeconds: p.matchSeconds * p.acceleration },
+    market: {
+      ...DEFAULT_MARKET,
+      sessionSeconds,
+      intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (p.volatilityMult ?? 1),
+      expectedEvents: p.eventsPerHour === undefined ? DEFAULT_MARKET.expectedEvents : Math.round((p.eventsPerHour ?? baseRate) * (sessionSeconds / 3600)),
+    },
   };
 }
 

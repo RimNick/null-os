@@ -12,10 +12,11 @@ import { calculateLp, DEFAULT_LP_CONFIG, type LpConfig, type LpResult } from '..
 import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } from '../scoring/tiers';
 import { BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 
-export type MatchFormat = 'solo' | 'duel' | 'duo' | 'trio' | 'five';
+export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
   solo: { label: 'Solo', teams: 8, teamSize: 1, description: 'Eight individual competitors' },
   duel: { label: '1v1', teams: 2, teamSize: 1, description: 'Head to head, one on one' },
+  twos: { label: '2v2', teams: 2, teamSize: 2, description: 'Two teams of two' },
   duo: { label: 'Duo', teams: 4, teamSize: 2, description: 'Four teams of two' },
   trio: { label: 'Trio', teams: 4, teamSize: 3, description: 'Four teams of three' },
   five: { label: '5v5', teams: 2, teamSize: 5, description: 'Two teams of five' },

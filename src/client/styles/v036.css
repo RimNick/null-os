@@ -1,0 +1,10 @@
+/* 0.3.6 additions: Blitz mode chips, Academy lessons and drills, Coach, profile card, season track, custom lobbies. */
+.mode-select { display: flex; gap: 8px; margin-top: -8px; }
+.mode-chip { display: flex; flex-direction: column; gap: 1px; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(9, 14, 11, 0.6); text-align: left; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+.mode-chip b { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.mode-chip span { font-size: 11px; color: var(--text-dim); }
+.mode-chip:hover:not(:disabled) { border-color: var(--line-strong); }
+.mode-chip.on { border-color: var(--null-green); background: color-mix(in srgb, var(--atmos) 30%, transparent); }
+.mode-chip.blitz.on { border-color: var(--gold); box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 18%, transparent); }
+.mode-chip.blitz.on b { color: var(--gold); }
+.blitz-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: #1a1406; background: var(--gold); }

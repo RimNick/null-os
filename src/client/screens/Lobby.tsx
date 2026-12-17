@@ -35,6 +35,8 @@ export function Lobby(props: {
   party: PartyMember[];
   setParty: (p: PartyMember[]) => void;
   preset: MatchLengthPreset;
+  /** Pick the match mode (Standard or Blitz). Dev presets stay in Settings. */
+  setPreset?: (p: MatchLengthPreset) => void;
   /** true when the next match replays a prepared historical pack. */
   historical?: boolean;
   reducedMotion: boolean;
@@ -141,6 +143,15 @@ export function Lobby(props: {
             </button>
           ))}
         </div>
+
+        {props.setPreset && <div className="mode-select" role="radiogroup" aria-label="Match mode" data-testid="mode-select">
+          {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
+            <button key={k} role="radio" aria-checked={props.preset === k} className={`mode-chip ${props.preset === k ? 'on' : ''} ${k}`} onClick={() => props.setPreset!(k)} disabled={checking} data-testid={`mode-${k}`}>
+              <b>{k === 'blitz' ? 'Blitz' : 'Standard'}</b>
+              <span>{k === 'blitz' ? '5:00 · 4 market hours at 48× · fast and wild' : '15:00 · 2 market hours at 8×'}</span>
+            </button>
+          ))}
+        </div>}
 
         <div className={`banner-row size-${size}`} data-testid="banner-row">
           <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} name={profile.name} rank={profile.rank} border={props.border} emblem={profile.emblem} banner={profile.banner} featured={profile.featured} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
