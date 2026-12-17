@@ -9,6 +9,7 @@ import { AcademyScreen } from './academy/AcademyHome';
 import { buildCoachFor, type CoachData } from './academy/CoachPanel';
 import { COURSE } from './academy/course';
 import { RecapModal, SeasonScreen } from './screens/Season';
+import { universeFor, type CoinSet } from '../core/market/assets';
 import type { SeasonRecap } from './state/progression';
 import { PersonalScreen } from './screens/Personal';
 import { WorkshopScreen } from './screens/Workshop';
@@ -18,7 +19,7 @@ import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveStrat
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
-import { historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
+import { customMatchConfig, type CustomRules, historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
@@ -100,7 +101,7 @@ export function App() {
   const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = 'ranked'): MatchSetup =>
     hist
       ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
-      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' } };
+      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' }, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
   const presetOf = useRef<Record<string, MatchLengthPreset>>({});
   /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
   const academyOpen = useRef<{ tab: 'course' | 'drills'; lesson?: string } | null>(null);
@@ -113,6 +114,15 @@ export function App() {
       presetOf.current[seed] = preset;
       setQueue({ stage: 'loading', match: new LocalMatch(setupFor(seed, 'solo', [], preset, hist, 'personal')) });
     } catch (e) { setLoadError((e as Error).message); }
+  };
+
+  // Custom lobby (0.3.6): unranked, your own rules, straight to loading. Practice market only.
+  const startCustom = (rules: CustomRules & { coinSet: CoinSet }, multiAsset: boolean) => {
+    setSettings({ ...settings, customRules: rules, multiAsset });
+    const seed = `custom-${Date.now().toString(36)}`;
+    const setup: MatchSetup = { seed, format, mode: 'custom', config: customMatchConfig(rules), playerName: profile.name, partyNames: party.map((p) => p.name), marketSource: { kind: 'synthetic' }, universe: universeFor({ multiAsset, coinSet: rules.coinSet }) };
+    emitAudio('match.accept');
+    setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };
 
   const useHistorical = settings.marketSource === 'historical' && !!settings.historicalPackId && historicalAvailable();
@@ -173,6 +183,7 @@ export function App() {
 
   const persist = useCallback((m: LocalMatch | RemoteMatch) => {
     if (m instanceof RemoteMatch) return; // online matches live on the server; reconnecting restores them
+    if (m.mode === 'custom' || m.setup.universe) return; // custom rules and multi-asset markets are not rebuilt by the recovery snapshot
     saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, mode: m.mode, preset: presetOf.current[m.setup.seed] ?? settings.matchLength, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
   }, [settings.matchLength]);
 
@@ -197,6 +208,17 @@ export function App() {
     if (m instanceof RemoteMatch) return settledOnline(m);
     clearRecovery();
     const result = m.settle();
+    if (m.mode === 'custom') {
+      let review: ReviewData | null = null;
+      try { review = buildReview(m, result); } catch { review = null; }
+      let coach: CoachData | null = null;
+      try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
+      let recap: RecapEntry[] = [];
+      try { recap = buildRecap(m, result); } catch { recap = []; }
+      setProfile(applyPersonalXp(profile));
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile) });
+      return;
+    }
     if (m.mode === 'personal') {
       const met = result.player.metrics;
       const preset = presetOf.current[m.setup.seed] ?? 'standard';
@@ -251,7 +273,7 @@ export function App() {
           <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} />}
             {screen.target === 'season' && <SeasonScreen profile={profile} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}

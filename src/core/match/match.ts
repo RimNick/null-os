@@ -66,7 +66,8 @@ export type MatchSetup = {
   mode?: MatchMode;
 };
 
-export type MatchMode = 'ranked' | 'personal';
+/** 'custom' (0.3.6): a custom-lobby match. Plays exactly like ranked but never touches LP, rank or the Seasonal Bank. */
+export type MatchMode = 'ranked' | 'personal' | 'custom';
 
 /** Serializable reference to where a match's market comes from. */
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };

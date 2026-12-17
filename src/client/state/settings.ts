@@ -1,5 +1,6 @@
 import { load, save } from '../storage';
-import type { MatchLengthPreset } from '../../core/config';
+import { DEFAULT_CUSTOM_RULES, type CustomRules, type MatchLengthPreset } from '../../core/config';
+import type { CoinSet } from '../../core/market/assets';
 
 export type DisplayMode = 'focus' | 'essential' | 'advanced';
 export type Theme = 'null' | 'neon' | 'dark' | 'colorblind';
@@ -37,6 +38,10 @@ export type Settings = {
   advancedTrade: boolean;
   /** The first-match walkthrough has been seen (or skipped). */
   walkthroughDone: boolean;
+  /** 0.3.6: practice markets include stocks, forex and metals alongside crypto (synthetic local matches only). */
+  multiAsset?: boolean;
+  /** 0.3.6: last custom-lobby rules. */
+  customRules?: CustomRules & { coinSet: CoinSet };
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -58,6 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sfx: true,
   advancedTrade: false,
   walkthroughDone: false,
+  multiAsset: false,
+  customRules: { ...DEFAULT_CUSTOM_RULES, coinSet: 'all' },
 };
 
 const KEY = 'null.settings.v1';

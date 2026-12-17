@@ -1,7 +1,7 @@
 import { createRng, type Rng } from '../rng';
 import type { ExecutionConfig, MarketConfig } from '../config';
 import type { Asset, Sector } from './assets';
-import { SIM_SECTORS as SECTORS } from './assets';
+import { MULTI_SECTORS, SIM_SECTORS } from './assets';
 import type { AssetStats, Candle, Headline, HeadlineKind, MarketEventType, Quote, RevealedEvent } from './types';
 import { headlineFor } from './headlines';
 import type { MarketSession } from './marketSession';
@@ -69,6 +69,7 @@ export class SimulatedMarketSession implements MarketSession {
   private sessionOpenPrice = new Map<string, number>();
   private eventCounter = 0;
 
+  private readonly sectors: Sector[];
   constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig) {
     this.seed = seed;
     this.assets = assets;
@@ -80,6 +81,9 @@ export class SimulatedMarketSession implements MarketSession {
     this.rng = createRng(`market:${seed}`);
     this.eventRng = createRng(`events:${seed}`);
     const ticksPerYear = SECONDS_PER_YEAR / config.tickSeconds;
+    // Crypto-only universes keep the original sector list (and so the same random sequence); multi-asset ones add three.
+    this.sectors = assets.some((a) => MULTI_SECTORS.includes(a.sector)) ? [...SIM_SECTORS, ...MULTI_SECTORS] : SIM_SECTORS;
+    const SECTORS = this.sectors;
     this.states = assets.map((asset, idx) => {
       const s: AssetState = {
         asset,
@@ -134,7 +138,7 @@ export class SimulatedMarketSession implements MarketSession {
     this.regime = 0.996 * this.regime + 0.04 * rng.normal();
     const regimeMult = Math.exp(Math.max(-0.6, Math.min(0.9, this.regime)));
     const zMarket = rng.normal();
-    const zSector = SECTORS.map(() => rng.normal());
+    const zSector = this.sectors.map(() => rng.normal());
 
     const ticksPerDay = 86400 / this.config.tickSeconds;
     for (const s of this.states) {
@@ -292,7 +296,8 @@ export class SimulatedMarketSession implements MarketSession {
 
   private pickEventAsset(r: Rng): AssetState {
     // Weighted toward liquid assets but any asset can be affected.
-    const weights = this.states.map((s) => 1 / s.asset.tier);
+    // Crypto only: the fictional headline templates are crypto stories (stocks, forex and metals move on the market alone).
+    const weights = this.states.map((s) => (s.asset.assetClass ? 0 : 1 / s.asset.tier));
     const total = weights.reduce((a, b) => a + b, 0);
     let x = r.next() * total;
     for (let i = 0; i < this.states.length; i++) {

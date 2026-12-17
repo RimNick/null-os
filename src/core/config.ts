@@ -199,3 +199,43 @@ export function historicalMatchConfigFor(preset: MatchLengthPreset, data: Histor
     execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }
+
+/**
+ * Custom lobbies (0.3.6): unranked local matches with your own rules. Never affects LP, rank or the Seasonal Bank.
+ * Spot only, as everywhere in NULL: leverage and short selling are not offered (AGENTS.md; product decision pending).
+ */
+export type CustomRules = {
+  startingCapital: number;
+  /** Real minutes of live trading. */
+  minutes: number;
+  /** Market hours replayed in that time (sets the speed). */
+  marketHours: number;
+  news: 'off' | 'normal' | 'busy';
+  volatility: 'calm' | 'normal' | 'wild';
+  prepSeconds: number;
+};
+export const DEFAULT_CUSTOM_RULES: CustomRules = { startingCapital: 10_000, minutes: 10, marketHours: 2, news: 'normal', volatility: 'normal', prepSeconds: 30 };
+export const CUSTOM_LIMITS = { capital: [1_000, 1_000_000], minutes: [2, 30], marketHours: [1, 6], prep: [0, 120] } as const;
+
+export function customMatchConfig(r: CustomRules): MatchConfig {
+  const clamp = (x: number, [a, b]: readonly [number, number]) => Math.min(b, Math.max(a, x));
+  const minutes = clamp(Math.round(r.minutes), CUSTOM_LIMITS.minutes);
+  const hours = clamp(r.marketHours, CUSTOM_LIMITS.marketHours);
+  const matchSeconds = minutes * 60;
+  const sessionSeconds = Math.round(hours * 3600 / DEFAULT_MARKET.tickSeconds) * DEFAULT_MARKET.tickSeconds;
+  const rate = DEFAULT_MARKET.expectedEvents / 2;
+  return {
+    ...DEFAULT_MATCH,
+    startingCapital: clamp(Math.round(r.startingCapital), CUSTOM_LIMITS.capital),
+    matchSeconds,
+    acceleration: sessionSeconds / matchSeconds,
+    prepSeconds: clamp(Math.round(r.prepSeconds), CUSTOM_LIMITS.prep),
+    finalPhaseSeconds: Math.min(60, Math.round(matchSeconds / 5)),
+    market: {
+      ...DEFAULT_MARKET,
+      sessionSeconds,
+      intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (r.volatility === 'calm' ? 0.6 : r.volatility === 'wild' ? 1.6 : 1),
+      expectedEvents: r.news === 'off' ? 0 : Math.round(rate * hours * (r.news === 'busy' ? 2.5 : 1)),
+    },
+  };
+}

@@ -22,14 +22,20 @@ export type Sector =
   | 'Infrastructure'
   | 'RWA'
   | 'Emerging'
+  /** 0.3.6 multi-asset practice markets (synthetic only). */
+  | 'Stocks'
+  | 'Forex'
+  | 'Metals'
   /** Historical sessions only: no metadata classified this asset. */
   | 'Unclassified';
 
 export const SECTORS: Sector[] = [
-  'Major', 'Layer 1', 'Layer 2', 'DeFi', 'Meme', 'AI & Compute', 'Gaming', 'Infrastructure', 'RWA', 'Emerging', 'Unclassified',
+  'Major', 'Layer 1', 'Layer 2', 'DeFi', 'Meme', 'AI & Compute', 'Gaming', 'Infrastructure', 'RWA', 'Emerging', 'Stocks', 'Forex', 'Metals', 'Unclassified',
 ];
-/** Sectors used by the synthetic simulator (it never generates Unclassified assets). */
-export const SIM_SECTORS: Sector[] = SECTORS.filter((s) => s !== 'Unclassified');
+/** Non-crypto sectors (0.3.6): only present when a synthetic universe includes stocks, forex or metals. */
+export const MULTI_SECTORS: Sector[] = ['Stocks', 'Forex', 'Metals'];
+/** Crypto sectors used by the synthetic simulator (it never generates Unclassified assets). Order matters for determinism. */
+export const SIM_SECTORS: Sector[] = SECTORS.filter((s) => s !== 'Unclassified' && !MULTI_SECTORS.includes(s));
 
 /** Liquidity tier: 1 = deepest market, 5 = thin microcap. */
 export type LiquidityTier = 1 | 2 | 3 | 4 | 5;
@@ -41,6 +47,8 @@ export type AssetSpec = {
   tier: LiquidityTier;
   /** Reference price used to seed the simulation (simulated, not a quote). */
   refPrice: number;
+  /** 0.3.6: non-crypto practice assets. Absent = crypto. */
+  assetClass?: 'stock' | 'forex' | 'metal';
 };
 
 export type Asset = AssetSpec & {
@@ -113,10 +121,44 @@ const TIER_PARAMS: Record<LiquidityTier, { volume: [number, number]; vol: [numbe
   5: { volume: [8e5, 6e6], vol: [1.7, 2.8], spread: [30, 70], mcapToVol: [4, 12], age: [20, 400] },
 };
 
+/**
+ * Stocks, forex and metals for multi-asset practice markets (0.3.6). Like the crypto list, the names are real but every
+ * price is SIMULATED. They trade around the clock here (no exchange hours), move far less than crypto, and barely follow
+ * the crypto market. Synthetic sessions only: historical replays are Binance crypto data.
+ */
+const C = (symbol: string, name: string, sector: Sector, assetClass: 'stock' | 'forex' | 'metal', refPrice: number): AssetSpec => ({ symbol, name, sector, tier: 1, refPrice, assetClass });
+export const MULTI_ASSET_SPECS: AssetSpec[] = [
+  C('AAPL', 'Apple', 'Stocks', 'stock', 228), C('MSFT', 'Microsoft', 'Stocks', 'stock', 432), C('NVDA', 'NVIDIA', 'Stocks', 'stock', 138),
+  C('TSLA', 'Tesla', 'Stocks', 'stock', 245), C('AMZN', 'Amazon', 'Stocks', 'stock', 197), C('GOOGL', 'Alphabet', 'Stocks', 'stock', 172),
+  C('META', 'Meta Platforms', 'Stocks', 'stock', 590), C('SPX', 'S&P 500 index', 'Stocks', 'stock', 5900),
+  C('EURUSD', 'Euro / US dollar', 'Forex', 'forex', 1.06), C('GBPUSD', 'British pound / US dollar', 'Forex', 'forex', 1.27), C('USDJPY', 'US dollar / Japanese yen', 'Forex', 'forex', 151.2),
+  C('AUDUSD', 'Australian dollar / US dollar', 'Forex', 'forex', 0.64), C('USDCAD', 'US dollar / Canadian dollar', 'Forex', 'forex', 1.41),
+  C('XAU', 'Gold (troy ounce)', 'Metals', 'metal', 2650), C('XAG', 'Silver (troy ounce)', 'Metals', 'metal', 30.5), C('XPT', 'Platinum (troy ounce)', 'Metals', 'metal', 940),
+];
+const CLASS_PARAMS: Record<'stock' | 'forex' | 'metal', { volume: [number, number]; vol: [number, number]; spread: [number, number]; beta: [number, number]; loading: [number, number] }> = {
+  stock: { volume: [4e9, 2.5e10], vol: [0.22, 0.55], spread: [0.4, 1.2], beta: [0.05, 0.25], loading: [0.6, 0.9] },
+  forex: { volume: [5e10, 3e11], vol: [0.06, 0.12], spread: [0.1, 0.4], beta: [-0.05, 0.05], loading: [0.5, 0.8] },
+  metal: { volume: [1e10, 6e10], vol: [0.13, 0.3], spread: [0.3, 1.0], beta: [-0.1, 0.1], loading: [0.6, 0.9] },
+};
+
+/** Coin sets for custom lobbies (0.3.6). */
+export type CoinSet = 'all' | 'majors' | 'large' | 'small';
+export function universeFor(o: { multiAsset?: boolean; coinSet?: CoinSet } = {}): Asset[] {
+  const set = o.coinSet ?? 'all';
+  const crypto = ASSET_SPECS.filter((a) => set === 'all' || (set === 'majors' ? a.sector === 'Major' || a.tier === 1 : set === 'large' ? a.tier <= 2 : a.tier >= 3));
+  return buildUniverse(o.multiAsset ? [...crypto, ...MULTI_ASSET_SPECS] : crypto);
+}
+
 /** Build the full simulated universe. Deterministic: the same universe for every player. */
 export function buildUniverse(specs: AssetSpec[] = ASSET_SPECS): Asset[] {
   return specs.map((spec) => {
     const r = createRng(`asset:${spec.symbol}`);
+    if (spec.assetClass) {
+      const c = CLASS_PARAMS[spec.assetClass];
+      const dailyVolume = r.range(c.volume[0], c.volume[1]);
+      return { ...spec, dailyVolume, marketCap: dailyVolume * r.range(20, 60), annualVol: r.range(c.vol[0], c.vol[1]), baseSpreadBps: r.range(c.spread[0], c.spread[1]),
+        beta: r.range(c.beta[0], c.beta[1]), sectorLoading: r.range(c.loading[0], c.loading[1]), listingAgeDays: Math.round(r.range(4000, 12000)) };
+    }
     const p = TIER_PARAMS[spec.tier];
     const dailyVolume = r.range(p.volume[0], p.volume[1]) * (spec.symbol === 'BTC' ? 1.6 : spec.symbol === 'ETH' ? 1.2 : 1);
     return {

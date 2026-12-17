@@ -216,3 +216,20 @@
 .nf-x { background: transparent; border: 0; color: var(--text-faint); font-size: 18px; padding: 0 4px; }
 .wire-move { color: var(--text-dim); font-size: 0.9em; }
 .match { position: relative; }
+
+/* Custom lobby */
+.find-row { display: flex; gap: 10px; align-items: center; }
+.custom-btn { padding: 12px 18px; }
+.custom-modal { max-width: 720px; width: 90vw; text-align: left; }
+.custom-modal h2 { margin: 4px 0 4px; font-weight: 300; letter-spacing: 0.1em; text-transform: uppercase; }
+.cl-grid { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.cl-row { display: grid; grid-template-columns: 130px 1fr auto; gap: 12px; align-items: center; }
+.cl-row > span:first-child { color: var(--text-dim); font-size: 13px; }
+.cl-row input[type=range] { width: 100%; accent-color: var(--null-green); }
+.cl-chips { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 2 / 4; }
+.cl-chips button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-dim); font-size: 13px; }
+.cl-chips button.on { border-color: var(--null-green); color: var(--null-green); background: color-mix(in srgb, var(--null-green) 10%, transparent); }
+.cl-speed { padding-left: 142px; margin-top: -6px; font-size: 13px; }
+.cl-actions { display: flex; gap: 10px; align-items: center; }
+.mode-chip.markets.on { border-color: var(--historical); }
+.mode-chip.markets.on b { color: var(--historical); }
