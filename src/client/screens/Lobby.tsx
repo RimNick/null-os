@@ -1,3 +1,5 @@
+import { ActivityFeed, AmbientLine, MarketTicker } from '../components/Alive';
+import type { Clan, JournalEntry } from '../state/local';
 import { useEffect, useRef, useState } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import type { Rank, RankTier } from '../../core/scoring/ranks';
@@ -42,6 +44,9 @@ export function Lobby(props: {
   /** Open another area (Personal Trading, Workshop, Clans) from the lobby tiles. */
   onNav?: (t: 'personal' | 'workshop' | 'clans' | 'profile') => void;
   clanTag?: string;
+  /** Local activity sources for the lobby feed (0.3.5). */
+  journal?: JournalEntry[];
+  clan?: Clan | null;
   /**
    * Real players from the online layer (multiplayer thread). Their Seasonal Bank shows under their name on
    * party banners and in the "Online" list. Omitted in local play.
@@ -118,8 +123,10 @@ export function Lobby(props: {
       <div className="lobby-art" aria-hidden>
         <SeasonArt />
         <Particles disabled={props.reducedMotion} count={46} />
+        <AmbientLine disabled={props.reducedMotion} />
       </div>
       <main className="lobby-main">
+        <MarketTicker still={props.reducedMotion} />
         <div className="season-head">
           <span className="caps season-kicker">{CURRENT_SEASON.name} · {CURRENT_SEASON.note}</span>
           <h1>Ranked Arena</h1>
@@ -157,7 +164,7 @@ export function Lobby(props: {
             {profile.rank.division !== null && <span className="ss-bar"><i style={{ width: `${Math.min(100, profile.rank.lp)}%` }} /></span>}
           </div>
           <div className="ss-item">
-            <span className="caps faint">Last {recent.length || 5} matches</span>
+            <span className="caps faint">{recent.length === 1 ? 'Last match' : `Last ${recent.length || 5} matches`}</span>
             <span className="ss-form">{recent.length ? recent.map((h, i) => <i key={i} className={h.victory ? 'w' : 'l'} title={`${h.victory ? 'Victory' : 'Defeat'} · ${ordinal(h.placement)} · ${signedUsd(h.profit ?? 0)}`}>{h.victory ? 'W' : 'L'}</i>) : <span className="faint">No matches yet</span>}</span>
           </div>
           {props.onNav && <div className="ss-links">
@@ -209,6 +216,10 @@ export function Lobby(props: {
             </div>
           )}
           <div className="faint friends-note">Online presence and real invitations arrive with NULL Cloud (Phase 5).</div>
+        </section>
+        <section className="panel activity-panel">
+          <div className="panel-h"><h3>Activity</h3><span className="faint">This device</span></div>
+          <ActivityFeed profile={profile} journal={props.journal ?? []} clan={props.clan ?? null} limit={6} />
         </section>
         <section className="panel chat">
           <div className="panel-h"><h3>Party chat</h3></div>

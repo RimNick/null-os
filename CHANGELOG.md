@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.5 (2026-12-18): Ranked 1v1 and a livelier client
+### New
+- **Ranked 1v1**: head to head against one opponent, local (a simulated opponent) and online (two real players, or a bot if
+  nobody else is queueing). It uses the big two-card loading screen, a two-row leaderboard and the usual LP and Seasonal Bank.
+- **Live lobby**: a scrolling ticker of the practice market (simulated, and labelled so) that keeps moving while you are in the
+  lobby, with prices flashing green or red as they tick. Hover to pause it.
+- **Activity feed** in the lobby: your matches, achievements, Personal Trading sessions and clan, newest first.
+- Ambient motion behind the lobby (a slow drifting price line), and hover and press feedback on buttons, format choices and panels.
+  Reduced motion turns all of it off.
+### Fixed
+- The activity line for team matches now says "you placed 1st" so a team defeat with a first-place finish reads correctly.
+- "Last 1 matches" now reads "Last match".
+### Checked
+- Full browser play-throughs of Clans, Workshop, 5v5, Solo, 1v1 and Personal Trading with no console errors.
+- Animations hold 60 fps in the lobby, loading screen, match, reveal and results (headless measurement, no long tasks during play).
+
 ## 0.3.4 (2026-12-17): The biggest update yet
 ### New
 - **Seasonal Bank**: your total earnings this season beyond the $10,000 each match starts with. It goes up and down with every ranked

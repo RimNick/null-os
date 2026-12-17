@@ -208,7 +208,7 @@ function Standings({ result: r, still }: { result: MatchResult; still: boolean }
         return (
           <div key={c.id} className={`st2-row ${c.isPlayer ? 'me' : ''}`} style={{ ['--i' as string]: i }}>
             <span className="mono st2-place">{ordinal(c.placement)}</span>
-            <span className="st2-name">{c.isPlayer ? `${c.name} (you)` : c.name}{c.isBot && <span className="tag bot" title={c.strategy}>Bot</span>}{r.format !== 'solo' && <span className="faint st2-team">{r.teams[c.teamId].name}</span>}</span>
+            <span className="st2-name">{c.isPlayer ? `${c.name} (you)` : c.name}{c.isBot && <span className="tag bot" title={c.strategy}>Bot</span>}{FORMATS[r.format].teamSize > 1 && <span className="faint st2-team">{r.teams[c.teamId].name}</span>}</span>
             <span className="st2-bar"><i className={v >= 0 ? 'pos' : 'neg'} style={{ width: `${w}%`, [v >= 0 ? 'left' : 'right']: '50%' }} /></span>
             <span className={`mono st2-v ${v > 0 ? 'up' : v < 0 ? 'down' : ''}`}>{signedPct(v)}</span>
           </div>

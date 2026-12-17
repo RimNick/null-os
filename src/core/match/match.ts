@@ -12,9 +12,10 @@ import { calculateLp, DEFAULT_LP_CONFIG, type LpConfig, type LpResult } from '..
 import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } from '../scoring/tiers';
 import { BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 
-export type MatchFormat = 'solo' | 'duo' | 'trio' | 'five';
+export type MatchFormat = 'solo' | 'duel' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
   solo: { label: 'Solo', teams: 8, teamSize: 1, description: 'Eight individual competitors' },
+  duel: { label: '1v1', teams: 2, teamSize: 1, description: 'Head to head, one on one' },
   duo: { label: 'Duo', teams: 4, teamSize: 2, description: 'Four teams of two' },
   trio: { label: 'Trio', teams: 4, teamSize: 3, description: 'Four teams of three' },
   five: { label: '5v5', teams: 2, teamSize: 5, description: 'Two teams of five' },
@@ -179,7 +180,7 @@ export class LocalMatch {
     return this.phase === 'live' && this.liveRemainingMs <= this.config.finalPhaseSeconds * 1000;
   }
   teamName(teamId: number) {
-    return this.setup.format === 'solo' ? this.competitors.find((c) => c.teamId === teamId)!.name : TEAM_NAMES[teamId % TEAM_NAMES.length];
+    return FORMATS[this.setup.format].teamSize === 1 ? this.competitors.find((c) => c.teamId === teamId)!.name : TEAM_NAMES[teamId % TEAM_NAMES.length];
   }
 
   /** Advance the match clock by real elapsed milliseconds. */
@@ -291,7 +292,7 @@ export class LocalMatch {
     const p = results.find((r) => r.id === competitorId);
     const comp = this.competitors.find((c) => c.id === competitorId);
     if (!p || !comp) throw new Error(`Unknown competitor ${competitorId}`);
-    const isSolo = this.setup.format === 'solo';
+    const isSolo = FORMATS[this.setup.format].teamSize === 1;
     const myTeam = teams.find((t) => t.teamId === p.teamId)!;
     const teamPlacement = isSolo ? null : myTeam.placement;
     const lp = calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);

@@ -51,6 +51,22 @@ describe('server room (authoritative match)', () => {
     expect(outs.get('b')!.msgs.filter((m) => m.t === 'accountDelta').every((m) => (m as Extract<ServerMsg, { t: 'accountDelta' }>).delta.fills.length === 0)).toBe(true);
   });
 
+  it('runs an online 1v1 between two humans: one winner, no bots', () => {
+    let settled: Array<{ playerId: string; result: MatchResult; profit: number }> = [];
+    const humans = [{ playerId: 'p', name: 'P', seasonBank: 0 }, { playerId: 'q', name: 'Q', seasonBank: 0 }];
+    const room = new Room({ id: 't-duel', format: 'duel', preset: 'quick', humans, seed: 'room-duel', loopMs: 50, onSettled: (_r, res) => { settled = res; } });
+    run(room, ['p', 'q']);
+    expect(room.match.competitors.length).toBe(2);
+    expect(room.match.competitors.every((c) => !c.isBot)).toBe(true);
+    room.ready('p'); room.ready('q');
+    room.loop(2000);
+    expect(room.order('p', { clientOrderId: 'd1', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.02 }).ok).toBe(true);
+    for (let i = 0; i < 200 && !room.finished; i++) room.loop(1000);
+    expect(settled.length).toBe(2);
+    expect(settled.filter((s) => s.result.victory).length).toBe(1);
+    expect(settled.map((s) => s.result.player.placement).sort()).toEqual([1, 2]);
+  });
+
   it('runs an online historical match from a pack and never sends bars past the revealed tick', () => {
     const tape = fixtureTape();
     // The fixture tape covers 30 market minutes; shorten the match to fit it.

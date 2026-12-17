@@ -209,7 +209,7 @@ export function MatchScreen(props: {
       const mem = rows.filter((x) => x.c.teamId === t);
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
     }).sort((a, b) => b.r - a.r || a.t - b.t);
-    const lbRows = match.setup.format === 'solo'
+    const lbRows = fmt.teamSize === 1
       ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: x.c.isBot ? 'Bot' : undefined }))
       : teams.flatMap((t) => [
           { id: `team-${t.t}`, name: t.name, r: t.r, isPlayer: t.t === 0 },
@@ -343,7 +343,7 @@ export function MatchScreen(props: {
           {personal
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
             : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">Your place</Term></span>
-              <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{match.setup.format !== 'solo' ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
+              <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && <span className="close-tag">{closeRace}</span>}</div>}
           {streak >= 2 && <div className={`streak-pill ${streak >= 4 ? 'hot' : ''}`} key={streak} title="Winning trades in a row"><span aria-hidden>⚡</span> {streak} streak</div>}
           {mode === 'advanced' && <>
@@ -401,7 +401,7 @@ export function MatchScreen(props: {
         </section>
         {mode !== 'focus' && !personal && (
           <section className="panel standings" data-tour="leaderboard">
-            <div className="panel-h"><h3>{match.setup.format === 'solo' ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>
+            <div className="panel-h"><h3>{fmt.teamSize === 1 ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>
             <div className="stand-list">
               <Leaderboard rows={standings.lbRows} reducedMotion={props.reducedMotion} />
             </div>

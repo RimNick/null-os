@@ -1066,3 +1066,53 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
   .ss-links { display: none; }
 }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: saturate(0.4); }
+
+/* ===================================================================
+   0.3.5 — alive: lobby ticker, activity feed, ambient line, hover and press feedback
+   =================================================================== */
+.ticker { align-self: stretch; display: flex; align-items: center; gap: 14px; height: 34px; margin: -12px -8px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(6px); overflow: hidden; }
+.tk-label { flex: none; font-size: 10px; color: var(--text-faint); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--null-green); box-shadow: 0 0 8px var(--null-green); animation: live-pulse 1.6s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: 0.35; transform: scale(0.7); } }
+.tk-track { flex: 1; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.tk-belt { display: flex; gap: 28px; width: max-content; animation: tk-scroll 70s linear infinite; }
+.ticker:hover .tk-belt { animation-play-state: paused; }
+.ticker.still .tk-belt { animation: none; }
+@keyframes tk-scroll { to { transform: translateX(-50%); } }
+.tk-item { font-size: 12.5px; white-space: nowrap; padding: 2px 6px; border-radius: 6px; transition: background 0.6s; }
+.tk-item b { color: var(--text); letter-spacing: 0.04em; }
+.tk-item.flash-up { animation: tk-up 1s ease-out; }
+.tk-item.flash-down { animation: tk-down 1s ease-out; }
+@keyframes tk-up { from { background: color-mix(in srgb, var(--buy) 28%, transparent); } }
+@keyframes tk-down { from { background: color-mix(in srgb, var(--sell) 28%, transparent); } }
+
+.activity-panel { flex: 0 0 auto; max-height: 34%; display: flex; flex-direction: column; min-height: 0; }
+.activity { overflow: auto; padding: 4px 0; }
+.act-empty { padding: 10px 14px; font-size: 13px; }
+.act-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; padding: 7px 14px; animation: act-in 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); transition: background 0.2s; }
+.act-row:hover { background: color-mix(in srgb, var(--null-green) 6%, transparent); }
+.act-icon { font-size: 13px; line-height: 18px; text-align: center; border-radius: 6px; }
+.act-row.gold .act-icon { color: #f0c86a; } .act-row.up .act-icon { color: var(--buy); } .act-row.down .act-icon { color: var(--sell); } .act-row.info .act-icon { color: var(--null-green); }
+.act-title { font-size: 12.5px; line-height: 18px; }
+.act-sub { font-size: 11px; }
+.act-time { font-size: 11px; white-space: nowrap; line-height: 18px; }
+@keyframes act-in { from { opacity: 0; transform: translateX(8px); } }
+
+.ambient-line { position: absolute; left: 0; right: 0; bottom: 22%; width: 100%; height: 34%; opacity: 0.55; overflow: visible; pointer-events: none; }
+.amb-move { animation: amb 60s linear infinite; }
+.ambient-line.still .amb-move { animation: none; }
+@keyframes amb { to { transform: translateX(-1000px); } }
+
+/* Hover and press feedback everywhere (transform only, so it stays cheap). */
+.btn, .format, .pt-choice, .sl-link, .ws-tpl, .pick, .tab, button.nav-item { transition: transform 0.14s var(--ease), box-shadow 0.2s, background 0.2s, border-color 0.2s, color 0.2s; }
+.btn:not(:disabled):hover, .format:not(:disabled):hover, .pt-choice:not(:disabled):hover { transform: translateY(-1px); }
+.btn:not(:disabled):active, .format:not(:disabled):active, .pt-choice:not(:disabled):active, .pick:not(:disabled):active { transform: translateY(0) scale(0.97); transition-duration: 0.06s; }
+.btn.primary:not(:disabled):hover { box-shadow: 0 6px 22px color-mix(in srgb, var(--null-green) 28%, transparent); }
+.panel { transition: border-color 0.25s, box-shadow 0.25s; }
+.panel:hover { border-color: var(--line-strong); }
+.find-match:not(:disabled):hover { filter: brightness(1.08); box-shadow: 0 0 36px color-mix(in srgb, var(--null-green) 40%, transparent); }
+.find-match:not(:disabled):active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .tk-belt, .amb-move, .live-dot, .act-row { animation: none !important; }
+  .btn, .format, .pt-choice { transition: none !important; }
+}

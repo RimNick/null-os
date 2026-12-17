@@ -27,7 +27,7 @@ export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: s
   const fmt = FORMATS[match.setup.format];
   const nTeams = match.mode === 'personal' ? 1 : fmt.teams;
   return Array.from({ length: nTeams }, (_, t) => ({
-    name: match.mode === 'personal' ? 'Personal Trading' : match.setup.format === 'solo' ? '' : match.teamName(t),
+    name: match.mode === 'personal' ? 'Personal Trading' : fmt.teamSize === 1 ? '' : match.teamName(t),
     mine: t === 0,
     players: match.competitors.filter((c) => c.teamId === t).map((c, i): LoadingPlayer => c.isPlayer
       ? { id: c.id, name: c.name, isYou: true, simulated: false, emblem: profile.emblem, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag }
