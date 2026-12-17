@@ -10,6 +10,8 @@
   --amethyst: #bd8aff;
   --gold: #edca77;
   --silver: #b5beb9;
+  /* Historical market data label (distinct from the gold "synthetic" label). */
+  --historical: #8fc7e8;
   /* Provisional: emerald trade tier (not in the supplied palette; pending art direction). */
   --emerald: #7fd89c;
 

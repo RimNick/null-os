@@ -11,6 +11,7 @@ Philosophy: **Real markets. Trade together. Compete globally.** It must feel lik
 2. Do not add unapproved major features or redesign approved interfaces. Product-direction changes need the owner's approval.
 3. Inspect existing code before replacing it. Never claim to have inspected files you could not access.
 4. Never fabricate test results, trades or data. Never present simulated data as live or historical. Label simulations in the UI.
+   Historical sessions: execution conditions are estimates and must be labelled as such; never attach fictional news to genuine moves.
 5. Buttons must work or be clearly marked unavailable. An interface existing is not a feature being complete.
 6. Competitive tools must be equal for all players. Display modes change presentation only, never access.
 7. Market Wire stays visually and audibly neutral (no bullish/bearish colours or sounds).
@@ -23,11 +24,13 @@ Philosophy: **Real markets. Trade together. Compete globally.** It must feel lik
 src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execution, accounting, scoring, match control.
   config.ts        All balancing defaults and match-length presets.
   rng.ts           Seeded RNG. All randomness must come from here (determinism = replay + verification).
-  market/          Asset universe, step-wise simulated session, fictional headline templates.
+  market/          MarketSession contract; synthetic session (simulator, fictional headlines); HistoricalMarketSession (replay).
+  data/            Market data provider layer: provider/metadata interfaces, Binance parsing, tape builder + pack format, sealed reader.
   trading/         PaperAccount (orders, fills, positions, invariants) and the execution model.
   scoring/         Metrics, trade tiers, LP calculation, rank ladder.
   match/           LocalMatch controller and local simulated opponents (bots).
   integration/     Interfaces where the original engine or NULL Cloud plugs in.
+src/node/market-data/  Node-only services (Electron main/CLI): Binance provider, HTTP, zip, disk cache, CoinGecko, packs. Never in the renderer.
 src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
 desktop/           Electron shell (window, recovery, CSP).
 tests/             Vitest unit + integration tests.
@@ -56,7 +59,7 @@ npm run desktop           # build + launch Electron shell
 
 ## Documentation index
 `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/GAME_RULES.md`, `docs/LP_SYSTEM.md`, `docs/MARKET_ENGINE.md`,
-`docs/TECHNICAL_SPEC.md`, `docs/ANIMATION_SPEC.md`, `docs/AUDIO_SPEC.md`, `docs/SECURITY_SPEC.md`, `docs/ROADMAP.md`,
+`docs/TECHNICAL_SPEC.md`, `docs/MARKET_DATA.md`, `docs/ANIMATION_SPEC.md`, `docs/AUDIO_SPEC.md`, `docs/SECURITY_SPEC.md`, `docs/ROADMAP.md`,
 `docs/ACCEPTANCE_TESTS.md`, `CHANGELOG.md`, `docs/DEVELOPMENT_REPORT.md`.
 
 Each doc separates: **Approved** requirements, **Proposed** balancing values, **Implemented**, **Not implemented**, **Limitations**, **Pending decisions**.

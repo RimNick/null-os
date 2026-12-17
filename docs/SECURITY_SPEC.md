@@ -7,7 +7,10 @@ This is acceptable for Phase 2–4 prototyping and must not be used for real ran
 ## What is already in place
 | Safeguard | Status |
 |---|---|
-| Future-data protection | Step-wise generation: future ticks do not exist; news revealed at timestamp; event types hidden until review |
+| Future-data protection (synthetic) | Step-wise generation: future ticks do not exist; news revealed at timestamp; event types hidden until review |
+| Future-data protection (historical) | Sealed tape reader throws above the revealed tick; open-time asset stats from history only; date sealed until results; tested |
+| Data integrity (historical) | SHA-256 against Binance `.CHECKSUM` for every archive; cache re-verified on read; pack SHA-256 on every load |
+| Paper trading only | No exchange API keys, accounts, order endpoints or wallets anywhere; the desktop bridge exposes data download only |
 | Duplicate-order prevention | Idempotency key per order intent (engine rejects repeats) + button lock; tested |
 | No negative cash / overfills / inconsistent accounting | Enforced and checked every tick in validation (0 violations over 820,800 checks) |
 | Deterministic replay | Seed + action log reproduces a match exactly; basis for server verification and crash recovery |
@@ -22,4 +25,6 @@ is a starting point); exploit detection; collusion/sabotage detection (cross-tea
 recognition mitigation (masking dates/prices, session rotation, normalised price display); match invalidation on server-wide failure without LP loss.
 
 ## Privacy
-Local data only (settings, profile, recovery) in browser storage / Electron userData. No telemetry. No network calls.
+Local data only (settings, profile, recovery) in browser storage / Electron userData. No telemetry.
+Network calls happen only when the player presses "Download and prepare": public archive files from data.binance.vision (or its S3 bucket)
+and public metadata from api.coingecko.com. No identifiers, cookies or credentials are sent.

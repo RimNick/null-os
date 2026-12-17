@@ -57,16 +57,16 @@ export function ProfileScreen({ profile }: { profile: Profile }) {
         <div className="panel">
           <div className="panel-h"><h3>Recent matches</h3><span className="tag">Local practice records</span></div>
           <table className="grid">
-            <thead><tr><th>Result</th><th>Format</th><th>Placement</th><th>Return</th><th>Trades</th><th>LP</th></tr></thead>
+            <thead><tr><th>Result</th><th>Format</th><th>Market</th><th>Placement</th><th>Return</th><th>Trades</th><th>LP</th></tr></thead>
             <tbody>
               {profile.history.map((h, i) => (
                 <tr key={i}>
-                  <td className={h.victory ? 'up' : 'down'}>{h.victory ? 'Victory' : 'Defeat'}</td><td>{FORMATS[h.format as MatchFormat]?.label ?? h.format}</td>
+                  <td className={h.victory ? 'up' : 'down'}>{h.victory ? 'Victory' : 'Defeat'}</td><td>{FORMATS[h.format as MatchFormat]?.label ?? h.format}</td><td>{h.market === 'historical' ? <span className="tag hist">Historical</span> : <span className="tag sim">Synthetic</span>}</td>
                   <td className="mono">#{h.placement}/{h.competitors}</td><td className={`mono ${h.netReturn > 0 ? 'up' : h.netReturn < 0 ? 'down' : ''}`}>{signedPct(h.netReturn)}</td>
                   <td className="mono">{h.trades}</td><td className={`mono ${h.lp >= 0 ? 'up' : 'down'}`}>{h.lp >= 0 ? '+' : ''}{h.lp}</td>
                 </tr>
               ))}
-              {profile.history.length === 0 && <tr><td colSpan={6} className="faint">No matches played yet.</td></tr>}
+              {profile.history.length === 0 && <tr><td colSpan={7} className="faint">No matches played yet.</td></tr>}
             </tbody>
           </table>
         </div>

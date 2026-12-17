@@ -1,9 +1,13 @@
 import { createRng, type Rng } from '../rng';
 import type { ExecutionConfig, MarketConfig } from '../config';
 import type { Asset, Sector } from './assets';
-import { SECTORS } from './assets';
+import { SIM_SECTORS as SECTORS } from './assets';
 import type { AssetStats, Candle, Headline, HeadlineKind, MarketEventType, Quote, RevealedEvent } from './types';
 import { headlineFor } from './headlines';
+import type { MarketSession } from './marketSession';
+import type { DataProvenance } from '../data/types';
+
+export const SYNTHETIC_PROVENANCE: DataProvenance = { kind: 'synthetic', label: 'Synthetic practice market (simulated prices, fictional news)' };
 
 const SECONDS_PER_YEAR = 365 * 24 * 3600;
 /** Fictional session clock origin. Displayed as a simulated time of day only. */
@@ -39,7 +43,10 @@ type AssetState = {
  * so nothing that reads this object (UI, bots, intelligence) can see the future.
  * Scheduled event effects are private state and never exposed.
  */
-export class SimulatedMarketSession {
+export class SimulatedMarketSession implements MarketSession {
+  readonly kind = 'synthetic' as const;
+  readonly provenance = SYNTHETIC_PROVENANCE;
+  readonly sessionOpenTime = SIM_SESSION_OPEN_MS;
   readonly seed: string;
   readonly assets: Asset[];
   readonly config: MarketConfig;

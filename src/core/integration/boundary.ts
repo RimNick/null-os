@@ -53,8 +53,9 @@ export interface MatchAuthority {
 }
 
 /**
- * Future: licensed historical data provider. Must supply chronologically ordered
- * bars + news for a session window and only serve data up to the server clock.
+ * Historical data now plugs in through MarketDataProvider (src/core/data/types.ts) and is replayed by
+ * HistoricalMarketSession. This interface remains the shape a NULL Cloud session catalogue would expose:
+ * in ranked play the server, not the client, holds the tape and streams revealed ticks only.
  */
 export interface HistoricalSessionSource {
   listSessions(): Promise<Array<{ id: string; label: string; assets: number; start: string; end: string; licensed: boolean }>>;

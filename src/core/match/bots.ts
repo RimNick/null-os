@@ -1,5 +1,5 @@
 import type { Rng } from '../rng';
-import type { SimulatedMarketSession } from '../market/session';
+import type { MarketSession } from '../market/marketSession';
 import type { PaperAccount } from '../trading/account';
 
 /**
@@ -10,14 +10,14 @@ import type { PaperAccount } from '../trading/account';
  */
 /** Per-bot variation so two bots with the same strategy do not trade identically. */
 export type Persona = { offset: number; size: number; k: number };
-export type BotContext = { market: SimulatedMarketSession; account: PaperAccount; rng: Rng; tick: number; persona: Persona; nextId: () => string };
+export type BotContext = { market: MarketSession; account: PaperAccount; rng: Rng; tick: number; persona: Persona; nextId: () => string };
 
 export function makePersona(rng: Rng): Persona {
   return { offset: rng.int(0, 17), size: rng.range(0.7, 1.3), k: rng.range(0.75, 1.3) };
 }
 export type BotStrategy = { key: string; label: string; act(ctx: BotContext): void };
 
-const ret = (m: SimulatedMarketSession, s: string, ticks: number) => {
+const ret = (m: MarketSession, s: string, ticks: number) => {
   const p = m.recentPrices(s, ticks + 1);
   return p.length > 1 ? p[p.length - 1] / p[0] - 1 : 0;
 };
@@ -44,7 +44,7 @@ function sellAll(ctx: BotContext, symbol: string) {
   ctx.account.submit({ clientOrderId: ctx.nextId(), symbol, side: 'sell', type: 'market', quantity: p.quantity });
 }
 
-const liquid = (m: SimulatedMarketSession, maxTier: number) => m.assets.filter((a) => a.tier <= maxTier).map((a) => a.symbol);
+const liquid = (m: MarketSession, maxTier: number) => m.assets.filter((a) => a.tier <= maxTier).map((a) => a.symbol);
 
 export const STRATEGIES: Record<string, BotStrategy> = {
   momentum: {
@@ -63,8 +63,9 @@ export const STRATEGIES: Record<string, BotStrategy> = {
     act(ctx) {
       const { account: a } = ctx;
       if (a.fills.length > 0) return;
-      buyWithProtection(ctx, 'BTC', 0.45, 0.08, null);
-      buyWithProtection(ctx, 'ETH', 0.3, 0.08, null);
+      // Historical universes are discovered automatically, so never assume a symbol exists.
+      if (ctx.market.hasAsset('BTC')) buyWithProtection(ctx, 'BTC', 0.45, 0.08, null);
+      if (ctx.market.hasAsset('ETH')) buyWithProtection(ctx, 'ETH', 0.3, 0.08, null);
     },
   },
   meanReversion: {
@@ -96,7 +97,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
     act(ctx) {
       if ((ctx.tick + ctx.persona.offset) % 12 !== 0) return;
       const { market: m, account: a } = ctx;
-      for (const s of ['BTC', 'ETH', 'SOL', 'LINK', 'AVAX', 'DOGE']) {
+      for (const s of ['BTC', 'ETH', 'SOL', 'LINK', 'AVAX', 'DOGE'].filter((x) => m.hasAsset(x))) {
         const p = m.recentPrices(s, 240);
         if (p.length < 240) continue;
         const ema = (n: number) => p.reduce((e, x, i) => (i === 0 ? x : e + (2 / (n + 1)) * (x - e)), p[0]);

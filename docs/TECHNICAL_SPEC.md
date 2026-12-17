@@ -51,3 +51,11 @@ UI re-renders on each revealed tick (≈ every 625 ms at 8×) plus a 250 ms time
 | D7 | Market orders execute at the current revealed tick | Responsiveness; server will execute on its own clock |
 | D9 | Own NSIS script compiled natively instead of electron-builder's NSIS target | electron-builder needs Wine for NSIS on Linux; Wine crashes in this container |
 | D8 | Settlement values positions via impact-aware liquidation at final bid | Deterministic and consistent with live execution costs |
+| D10 | `MarketSession` interface shared by synthetic and historical sessions; `MatchSetup.marketFactory` selects the source | Providers plug in without touching match, accounting, scoring or UI |
+| D11 | Providers return genuine 1 s series; one shared tape builder synchronises every asset on one UTC window and tick grid | One place for gap handling, alignment and exclusions; new exchanges only parse their format |
+| D12 | Historical tape sealed in a closure behind a bounds-checked reader; date sealed separately and revealed after settlement | API-level future-data protection; hides the date that would let players look up outcomes |
+| D13 | Download, checksum and cache in the Electron main process (Node), never the renderer | Keeps the renderer sandboxed with no network/disk access |
+| D14 | Packs store 5 s ticks aggregated exactly from 1 s data (configurable to 1 s) | 400 assets × 5 h stays ≈65 MB in memory; no information is invented |
+| D15 | Historical execution is estimated from genuine volume/volatility and labelled "Estimated fills" | Binance Public Data has no order book; never present estimates as historical book data |
+| D16 | No news in historical sessions | No licensed historical news; fictional headlines must not explain genuine moves |
+| D17 | Asset cap selection uses previous-day archive size, then pre-session volume | Selection must not use the session day's future activity |

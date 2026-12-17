@@ -9,6 +9,34 @@ import { emitAudio } from '../audio/hooks';
 import { pct, signedPct, signedUsd, simTime, usd, price as fmtPrice } from '../format';
 
 type Tab = 'overview' | 'lp' | 'trades' | 'highlights';
+type Reveal = { openMs: number; endMs: number; dates: string[] } | { error: string } | null;
+
+const utc = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Historical sessions reveal their real date only now, after settlement. */
+function useReveal(result: MatchResult): Reveal {
+  const [rev, setRev] = useState<Reveal>(null);
+  useEffect(() => {
+    if (result.marketSource.kind !== 'historical' || !window.nullData) return;
+    window.nullData.reveal(result.marketSource.packId).then(
+      (s) => setRev({ openMs: s.openMs, endMs: s.endMs, dates: s.dates }),
+      (e: Error) => setRev({ error: e.message }),
+    );
+  }, [result]);
+  return rev;
+}
+
+function SessionSource({ result, reveal }: { result: MatchResult; reveal: Reveal }) {
+  const p = result.provenance;
+  if (p.kind !== 'historical') return <span className="tag sim">Synthetic practice</span>;
+  return (
+    <span className="session-source">
+      <span className="tag hist">Historical market</span>{' '}
+      {reveal && 'openMs' in reveal ? <b data-testid="revealed-date">{p.providerName} {p.market} · {day(reveal.openMs)} · {utc(reveal.openMs)}–{utc(reveal.endMs)} UTC</b> : <span className="faint">{p.providerName} {p.market}</span>}
+    </span>
+  );
+}
 
 const EVENT_LABEL: Record<string, string> = {
   crash: 'Market crash', rally: 'Sudden rally', false_breakout: 'False breakout', liquidity_crisis: 'Liquidity crisis', recovery: 'Recovery',
@@ -30,6 +58,7 @@ export function Results(props: {
   const pl = r.player;
   const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion ? 'details' : 'sequence');
   const [tab, setTab] = useState<Tab>('overview');
+  const reveal = useReveal(r);
 
   useEffect(() => {
     emitAudio(r.victory ? 'results.victory' : 'results.defeat');
@@ -65,7 +94,10 @@ export function Results(props: {
           <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={56} />
           <div>
             <h1>{r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim">{FORMATS[r.format].label} · Placed #{pl.placement} of {r.competitors.length}{pl.teamPlacement ? ` · Team #${pl.teamPlacement} of ${r.teams.length}` : ''} · <span className="tag sim">Simulated session</span> <span className="tag">Local practice result</span></div>
+            <div className="dim">{FORMATS[r.format].label} · Placed #{pl.placement} of {r.competitors.length}{pl.teamPlacement ? ` · Team #${pl.teamPlacement} of ${r.teams.length}` : ''} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading · local practice result</span></div>
+            {r.provenance.kind === 'historical' && (
+              <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
+            )}
           </div>
         </div>
         <button className="btn primary" onClick={props.onLobby} data-testid="return-lobby">Return to lobby</button>
@@ -202,10 +234,11 @@ function Highlights({ result, newAchievements }: { result: MatchResult; newAchie
       <div className="panel hl-col">
         <div className="panel-h"><h3>Significant market events</h3><span className="faint">Revealed after settlement</span></div>
         <div className="hl-list">
+          {result.provenance.kind === 'historical' && <div className="faint">This match replayed genuine historical market data. Moves were real market behaviour, not generated events, and no news was shown.</div>}
           {result.events.filter((e) => e.type !== 'noise').map((e) => (
             <div key={e.id} className="hl-item"><span className="mono faint">{simTime(e.time)}</span> <b>{EVENT_LABEL[e.type]}</b> <span className="dim">“{e.title}”</span></div>
           ))}
-          {result.events.length === 0 && <div className="faint">No events this session.</div>}
+          {result.events.length === 0 && result.provenance.kind !== 'historical' && <div className="faint">No events this session.</div>}
         </div>
       </div>
       {newAchievements.length > 0 && (

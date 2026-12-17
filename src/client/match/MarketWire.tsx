@@ -7,7 +7,7 @@ import { simTime } from '../format';
  * Permanent Market Wire. Newest first. Visually neutral: no bullish/bearish colours.
  * If the reader has scrolled, their reading position is preserved when new stories arrive.
  */
-export function MarketWire({ headlines, compact, onSymbol }: { headlines: Headline[]; compact: boolean; onSymbol: (s: string) => void }) {
+export function MarketWire({ headlines, compact, onSymbol, historical = false }: { headlines: Headline[]; compact: boolean; onSymbol: (s: string) => void; historical?: boolean }) {
   const list = useRef<HTMLDivElement>(null);
   const prevHeight = useRef(0);
   const prevCount = useRef(headlines.length);
@@ -31,7 +31,9 @@ export function MarketWire({ headlines, compact, onSymbol }: { headlines: Headli
     <section className={`panel wire ${compact ? 'compact' : ''}`} aria-label="Market Wire">
       <div className="panel-h">
         <h3>Market Wire</h3>
-        <span className="tag sim" title="Simulated practice session: headlines are fictional">Fictional</span>
+        {historical
+          ? <span className="tag" title="No licensed historical news feed is connected">No news feed</span>
+          : <span className="tag sim" title="Synthetic practice session: headlines are fictional">Fictional</span>}
       </div>
       {unseen > 0 && (
         <button className="wire-unseen" onClick={() => { list.current?.scrollTo({ top: 0, behavior: 'smooth' }); setUnseen(0); }}>
@@ -39,7 +41,9 @@ export function MarketWire({ headlines, compact, onSymbol }: { headlines: Headli
         </button>
       )}
       <div className="wire-list" ref={list} onScroll={(e) => { if (e.currentTarget.scrollTop < 4) setUnseen(0); }}>
-        {items.length === 0 && <div className="faint wire-empty">No announcements yet this session.</div>}
+        {items.length === 0 && (historical
+          ? <div className="faint wire-empty">Historical sessions have no news feed. No licensed historical news is connected, and NULL never attaches fictional headlines to genuine market moves.</div>
+          : <div className="faint wire-empty">No announcements yet this session.</div>)}
         {items.map((h) => (
           <article key={h.id} className={`wire-item ${open === h.id ? 'open' : ''}`} onClick={() => setOpen(open === h.id ? null : h.id)}>
             {!compact && <WireThumb kind={h.kind} />}

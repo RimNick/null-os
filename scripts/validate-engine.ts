@@ -7,13 +7,28 @@
  *
  *   npm run validate:engine            # default 24 matches
  *   npm run validate:engine -- 60      # custom number of matches
+ *   npm run validate:engine -- 12 --pack <cacheDir> [--pack-id <id>]
+ *                                      # replay a prepared HISTORICAL pack (genuine market data)
  */
 import { writeFileSync } from 'node:fs';
 import { LocalMatch, type MatchFormat } from '../src/core/match/match';
-import { matchConfigFor } from '../src/core/config';
+import { historicalMatchConfigFor, matchConfigFor } from '../src/core/config';
+import { HistoricalMarketSession } from '../src/core/market/historical';
+import type { HistoricalTape } from '../src/core/data/tape';
+import { DiskCache, PackStore } from '../src/node/market-data';
 import { classifyTrade } from '../src/core/scoring/tiers';
 
-const matches = Number(process.argv[2] ?? 24);
+const argv = process.argv.slice(2);
+const matches = Number(argv[0] && !argv[0].startsWith('--') ? argv[0] : 24);
+const packDir = argv.includes('--pack') ? argv[argv.indexOf('--pack') + 1] : null;
+let tape: HistoricalTape | null = null;
+let packId: string | null = null;
+if (packDir) {
+  const store = new PackStore(new DiskCache(packDir));
+  packId = argv.includes('--pack-id') ? argv[argv.indexOf('--pack-id') + 1] : (await store.list())[0]?.id ?? null;
+  if (!packId) throw new Error(`No packs in ${packDir}`);
+  tape = await store.load(packId);
+}
 const formats: MatchFormat[] = ['solo', 'duo', 'trio', 'five'];
 const started = Date.now();
 let ticksChecked = 0;
@@ -25,7 +40,11 @@ const byStrategy: Record<string, { n: number; ret: number; lp: number[] }> = {};
 
 for (let i = 0; i < matches; i++) {
   const format = formats[i % formats.length];
-  const m = new LocalMatch({ seed: `validation-${i}`, format, config: matchConfigFor('quick'), playerName: 'Validator' });
+  const t = tape;
+  const m = new LocalMatch(t
+    ? { seed: `validation-${i}`, format, config: historicalMatchConfigFor('quick'), playerName: 'Validator', marketSource: { kind: 'historical', packId: packId! },
+        marketFactory: (cfg) => new HistoricalMarketSession(t, cfg.market, cfg.execution, cfg.matchSeconds * cfg.acceleration) }
+    : { seed: `validation-${i}`, format, config: matchConfigFor('quick'), playerName: 'Validator' });
   // The player seat is driven by a bot strategy too so every seat trades.
   m.player.strategy = m.competitors[1].strategy;
   m.onTick = () => {
@@ -63,7 +82,10 @@ for (let i = 0; i < matches; i++) {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  note: 'Simulated market sessions (not historical data). Trades are produced by local bot strategies through the real PaperAccount engine.',
+  note: tape
+    ? `Historical replay of pack ${packId} (${tape.header.provenance.providerName}, ${tape.header.assets.length} assets, genuine prices/volumes; execution estimated). Trades are produced by local bot strategies through the real PaperAccount engine.`
+    : 'Simulated market sessions (not historical data). Trades are produced by local bot strategies through the real PaperAccount engine.',
+  marketKind: tape ? 'historical' : 'synthetic',
   matches,
   ticksChecked,
   invariantChecks,
@@ -78,9 +100,9 @@ const report = {
   averageReturnByStrategy: Object.fromEntries(Object.entries(byStrategy).map(([k, v]) => [k, +(v.ret / v.n * 100).toFixed(3) + '%'])),
   violations: violations.slice(0, 50),
   violationCount: violations.length,
-  passed: violations.length === 0 && trades >= 1000,
+  passed: violations.length === 0 && trades >= (tape ? 100 : 1000),
   seconds: (Date.now() - started) / 1000,
 };
-writeFileSync('validation-report.json', JSON.stringify(report, null, 2));
+writeFileSync(tape ? 'validation-report-historical.json' : 'validation-report.json', JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 process.exit(violations.length ? 1 : 0);

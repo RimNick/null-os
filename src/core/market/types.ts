@@ -9,8 +9,12 @@ export type Quote = {
   tickVolume: number;
   /** Simulated USD depth resting within 1% of mid. */
   depth1Pct: number;
-  /** Market time in ms (simulated clock). */
+  /** Market time in ms (session clock). */
   time: number;
+  /** true when spread/depth are estimated from historical volume and volatility (no historical order book). */
+  estimated?: boolean;
+  /** Historical sessions: no trades recently, the quote is the last genuine price. */
+  stale?: boolean;
 };
 
 export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };

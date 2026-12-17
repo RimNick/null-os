@@ -21,11 +21,15 @@ export type Sector =
   | 'Gaming'
   | 'Infrastructure'
   | 'RWA'
-  | 'Emerging';
+  | 'Emerging'
+  /** Historical sessions only: no metadata classified this asset. */
+  | 'Unclassified';
 
 export const SECTORS: Sector[] = [
-  'Major', 'Layer 1', 'Layer 2', 'DeFi', 'Meme', 'AI & Compute', 'Gaming', 'Infrastructure', 'RWA', 'Emerging',
+  'Major', 'Layer 1', 'Layer 2', 'DeFi', 'Meme', 'AI & Compute', 'Gaming', 'Infrastructure', 'RWA', 'Emerging', 'Unclassified',
 ];
+/** Sectors used by the synthetic simulator (it never generates Unclassified assets). */
+export const SIM_SECTORS: Sector[] = SECTORS.filter((s) => s !== 'Unclassified');
 
 /** Liquidity tier: 1 = deepest market, 5 = thin microcap. */
 export type LiquidityTier = 1 | 2 | 3 | 4 | 5;
@@ -52,8 +56,10 @@ export type Asset = AssetSpec & {
   beta: number;
   /** Sensitivity to its sector factor. */
   sectorLoading: number;
-  /** Simulated days since listing. */
+  /** Days since listing (simulated in synthetic sessions; NaN when unknown in historical sessions). */
   listingAgeDays: number;
+  /** Historical sessions: quote currency of the source pair (e.g. USDT). */
+  quote?: string;
 };
 
 const S = (symbol: string, name: string, sector: Sector, tier: LiquidityTier, refPrice: number): AssetSpec => ({

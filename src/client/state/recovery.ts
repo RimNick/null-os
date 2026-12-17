@@ -1,5 +1,5 @@
 import { load, remove, save } from '../storage';
-import type { MatchFormat, PlayerAction } from '../../core/match/match';
+import type { MarketSourceRef, MatchFormat, PlayerAction } from '../../core/match/match';
 import type { MatchLengthPreset } from '../../core/config';
 
 /** Minimal state needed to rebuild a local match after a crash or reload (seed + action log). */
@@ -13,6 +13,8 @@ export type RecoverySnapshot = {
   actions: PlayerAction[];
   liveElapsedMs: number;
   savedAt: number;
+  /** Absent in snapshots written before 0.3.0 (synthetic). */
+  marketSource?: MarketSourceRef;
 };
 
 const KEY = 'null.recovery.v1';

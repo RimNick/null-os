@@ -159,13 +159,13 @@ export class PaperAccount {
         const cost = f.quantity * f.price * (1 + this.cfg.takerFeeRate);
         if (cost > this.cash + 1e-9) return this.reject(order, 'Insufficient available balance for this order including fees and slippage.');
         fills.push(this.applyFill(order, 'buy', f.quantity, f.price, 'taker', f.slippageCost, 'order'));
-        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient simulated liquidity.';
+        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient modelled liquidity.';
       } else {
         const held = this.position(req.symbol)?.quantity ?? 0;
         const qty = Math.min(req.quantity, held);
         const f = simulateTakerFill(quote, 'sell', qty, this.cfg);
         fills.push(this.applyFill(order, 'sell', f.quantity, f.price, 'taker', f.slippageCost, 'order'));
-        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient simulated liquidity.';
+        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient modelled liquidity.';
       }
       this.finishImmediate(order);
     } else if (req.type === 'limit') {
@@ -300,7 +300,7 @@ export class PaperAccount {
     else if (order.filledQty > QTY_EPS) order.status = 'partially_filled';
     else {
       order.status = 'cancelled';
-      order.reason = order.reason ?? 'Not filled: insufficient simulated liquidity.';
+      order.reason = order.reason ?? 'Not filled: insufficient modelled liquidity.';
     }
   }
 

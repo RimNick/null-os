@@ -139,7 +139,8 @@ export function OrderEntry({ match, symbol, version, notify }: { match: LocalMat
           <div><span className="faint">Est. price</span><span>{est ? fmtPrice(est.avgPrice) : fmtPrice(priceNum)}</span></div>
           <div><span className="faint">Fee ({type === 'limit' ? 'maker if resting' : 'taker'})</span><span>{usd(fee)}</span></div>
           {est && <div><span className="faint">Spread + impact</span><span>{est.slippageBps.toFixed(1)} bps</span></div>}
-          {est?.partial && <div className="warn">Order exceeds simulated liquidity: only part would fill.</div>}
+          {est?.partial && <div className="warn">Order exceeds {q.estimated ? 'estimated' : 'simulated'} liquidity: only part would fill.</div>}
+          {q.estimated && <div className="faint" data-testid="estimated-note">Prices are historical. Spread, liquidity and slippage are estimated: no historical order book is used.{q.stale ? ' No recent trades: quote is the last genuine price.' : ''}</div>}
           <div><span className="faint">Available</span><span>{usd(acct.cash)}</span></div>
           {pos && <div><span className="faint">Position</span><span>{fmtQty(pos.quantity)} {symbol}</span></div>}
         </div>

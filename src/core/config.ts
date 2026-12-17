@@ -75,6 +75,67 @@ export const DEFAULT_MATCH: MatchConfig = {
   execution: DEFAULT_EXECUTION,
 };
 
+/**
+ * HISTORICAL MARKET DATA (Binance Public Data replay). PROPOSED defaults.
+ * Prices, volumes and timing are genuine; spread, depth and slippage are
+ * ESTIMATED from genuine volume and volatility because no historical order book is used.
+ */
+export type HistoricalExecutionConfig = {
+  /** Spread never tighter than this (half-spread, bps). */
+  minHalfSpreadBps: number;
+  /** Spread never wider than this (half-spread, bps). */
+  maxHalfSpreadBps: number;
+  /** Liquidity term: coeff / sqrt(daily USD volume in $M). $1M/day -> coeff bps, $100M/day -> coeff/10. */
+  volumeSpreadCoeffBps: number;
+  /** Volatility term: factor x recent RMS tick return (bps). Widens spreads in crashes and spikes. */
+  volatilitySpreadFactor: number;
+  /** Ticks used for the recent-volatility estimate. */
+  volatilityWindowTicks: number;
+  /** No trades for this many ticks marks a quote stale and widens it. */
+  staleTicks: number;
+  staleSpreadMult: number;
+  /** Fraction of (blended) daily USD volume assumed to rest within 1% of mid. */
+  depthFactor: number;
+  /** Depth shrinks as recent volatility rises: depth / (1 + rmsBps / this). */
+  depthStressBps: number;
+  /** Weight of the trailing-hour volume (vs pre-session daily volume) in liquidity estimates. */
+  rollingWeight: number;
+};
+
+export const DEFAULT_HISTORICAL_EXECUTION: HistoricalExecutionConfig = {
+  minHalfSpreadBps: 0.5,
+  maxHalfSpreadBps: 150,
+  volumeSpreadCoeffBps: 8,
+  volatilitySpreadFactor: 0.35,
+  volatilityWindowTicks: 60,
+  staleTicks: 12,
+  staleSpreadMult: 1.5,
+  depthFactor: 0.01,
+  depthStressBps: 25,
+  rollingWeight: 0.5,
+};
+
+/** Binance spot public fee schedule, regular user (VIP 0) without BNB discount: 0.1% maker and taker. */
+export const HISTORICAL_FEES: Pick<ExecutionConfig, 'takerFeeRate' | 'makerFeeRate'> = { takerFeeRate: 0.001, makerFeeRate: 0.001 };
+
+export type HistoricalDataConfig = {
+  /** Pre-session history shown for preparation (seconds). Shorter than the synthetic default to keep packs small. */
+  historySeconds: number;
+  /** Tick resolution of a pack. Source data is 1-second candles; 5 s ticks keep 300+ assets light. 1 is supported. */
+  tickSeconds: number;
+  /** Earliest date offered for random historical sessions. */
+  earliestDate: string;
+  /** Days before today that are never used (archives are published with a delay). */
+  latestOffsetDays: number;
+};
+
+export const DEFAULT_HISTORICAL_DATA: HistoricalDataConfig = {
+  historySeconds: 3 * 60 * 60,
+  tickSeconds: 5,
+  earliestDate: '2021-01-01',
+  latestOffsetDays: 3,
+};
+
 /** Internal test presets. They keep the 2h market span and change acceleration. */
 export const MATCH_LENGTH_PRESETS = {
   standard: { label: 'Standard 15:00 (8×)', matchSeconds: 900, acceleration: 8, prepSeconds: 60 },
@@ -91,5 +152,15 @@ export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
     acceleration: p.acceleration,
     prepSeconds: p.prepSeconds,
     market: { ...DEFAULT_MARKET, sessionSeconds: p.matchSeconds * p.acceleration },
+  };
+}
+
+/** Match config for a historical-data match: same match length, acceleration and LP rules; Binance fee schedule. */
+export function historicalMatchConfigFor(preset: MatchLengthPreset, data: HistoricalDataConfig = DEFAULT_HISTORICAL_DATA): MatchConfig {
+  const base = matchConfigFor(preset);
+  return {
+    ...base,
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0 },
+    execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }

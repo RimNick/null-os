@@ -48,6 +48,8 @@ input, select { font: inherit; color: inherit; }
 .tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.72em; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line-strong); color: var(--text-dim); }
 .tag.sim { border-color: rgba(237, 202, 119, 0.45); color: var(--gold); }
 .tag.bot { border-color: rgba(181, 190, 185, 0.35); color: var(--silver); }
+.tag.hist { border-color: rgba(143, 199, 232, 0.5); color: var(--historical); }
+.tag.est { border-style: dashed; color: var(--text-dim); }
 .tag.na { border-color: rgba(189, 115, 123, 0.4); color: var(--crimson); }
 
 /* Panels: avoid heavy grey cards, use thin lines and subtle surface */

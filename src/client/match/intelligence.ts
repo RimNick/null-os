@@ -31,7 +31,7 @@ export function observe(match: LocalMatch, symbol: string): Observation[] {
   const btc = m.recentPrices('BTC', hour + 1);
   if (btc.length > 10) {
     const ch = btc[btc.length - 1] / btc[0] - 1;
-    out.push({ dept: 'ORACLE', role: 'Market trends', title: `BTC ${Math.abs(ch) < 0.003 ? 'range-bound' : ch > 0 ? 'higher' : 'lower'} over the last hour`, evidence: `BTC change over 60 simulated minutes: ${p(ch)}.`, explanation: 'Describes what has happened. It does not indicate what happens next.' });
+    out.push({ dept: 'ORACLE', role: 'Market trends', title: `BTC ${Math.abs(ch) < 0.003 ? 'range-bound' : ch > 0 ? 'higher' : 'lower'} over the last hour`, evidence: `BTC change over 60 market minutes: ${p(ch)}.`, explanation: 'Describes what has happened. It does not indicate what happens next.' });
   }
   const liquid = m.assets.filter((a) => a.tier <= 3);
   const moves = liquid.map((a) => ({ s: a.symbol, r: m.stats(a.symbol).change1h })).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).slice(0, 3);
@@ -69,7 +69,7 @@ export function observe(match: LocalMatch, symbol: string): Observation[] {
       let c = 0, vx = 0, vy = 0;
       for (let i = 0; i < n; i++) { c += (rx[i] - mx) * (ry[i] - my); vx += (rx[i] - mx) ** 2; vy += (ry[i] - my) ** 2; }
       const corr = c / Math.sqrt(vx * vy);
-      out.push({ dept: 'ATLAS', role: 'Market relationships', title: `${symbol} correlation with BTC: ${corr.toFixed(2)}`, evidence: `Computed from ${n} tick returns over the last simulated hour.`, explanation: 'High correlation means the asset has recently moved with the broad market.' });
+      out.push({ dept: 'ATLAS', role: 'Market relationships', title: `${symbol} correlation with BTC: ${corr.toFixed(2)}`, evidence: `Computed from ${n} tick returns over the last market hour.`, explanation: 'High correlation means the asset has recently moved with the broad market.' });
     }
   }
   return out;

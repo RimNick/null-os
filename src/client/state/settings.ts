@@ -11,6 +11,12 @@ export type Settings = {
   masterVolume: number;
   wireVolume: number;
   hasLaunchedBefore: boolean;
+  /** Market source for local matches: generated practice market or a prepared historical pack. */
+  marketSource: 'synthetic' | 'historical';
+  /** Prepared historical pack to play (desktop app only). */
+  historicalPackId: string | null;
+  /** Asset cap used when preparing a new pack (null = every eligible asset). */
+  historicalMaxAssets: number | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,6 +28,9 @@ export const DEFAULT_SETTINGS: Settings = {
   masterVolume: 0.8,
   wireVolume: 0.5,
   hasLaunchedBefore: false,
+  marketSource: 'synthetic',
+  historicalPackId: null,
+  historicalMaxAssets: 150,
 };
 
 const KEY = 'null.settings.v1';

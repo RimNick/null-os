@@ -1,3 +1,22 @@
 /// <reference types="vite/client" />
 declare const __APP_VERSION__: string;
-interface Window { nullDesktop?: { platform: string; toggleFullscreen: () => Promise<void> } }
+
+type NullPackSummary = {
+  id: string; providerName: string; market: string; assets: number; tickSeconds: number; sessionMinutes: number; historyMinutes: number;
+  sha256: string; bytes: number; licence: string; attribution: string; played: boolean;
+};
+type NullDataProgress = { stage: 'discover' | 'download' | 'verify' | 'parse' | 'build' | 'write' | 'done'; done: number; total: number; message?: string };
+type NullDataBridge = {
+  status(): Promise<{ packs: NullPackSummary[]; cacheBytes: number; rawBytes: number; busy: boolean; cacheDir: string }>;
+  prepare(req: { maxAssets: number | null; date?: string; time?: string; offline?: boolean }): Promise<{ summary: NullPackSummary; discovered: number; excluded: Record<string, number>; chosenDate: boolean }>;
+  cancel(): Promise<boolean>;
+  load(id: string): Promise<Uint8Array>;
+  reveal(id: string): Promise<{ startMs: number; openMs: number; endMs: number; dates: string[]; excluded: Record<string, number> }>;
+  remove(id: string): Promise<boolean>;
+  clearRaw(): Promise<boolean>;
+  onProgress(cb: (p: NullDataProgress) => void): () => void;
+};
+interface Window {
+  nullDesktop?: { platform: string; toggleFullscreen: () => Promise<void> };
+  nullData?: NullDataBridge;
+}

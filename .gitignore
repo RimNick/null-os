@@ -4,3 +4,5 @@ release
 validation-report.json
 *.log
 preview
+.market-data/
+desktop/generated/

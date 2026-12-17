@@ -36,6 +36,8 @@ export const BANNERS: Array<{ id: BannerId; name: string; unlock: string | null 
 
 export type MatchSummary = {
   at: string; format: string; seed: string; placement: number; competitors: number; netReturn: number; lp: number; victory: boolean; trades: number;
+  /** Absent before 0.3.0 (synthetic). */
+  market?: 'synthetic' | 'historical';
 };
 
 export type Profile = {
@@ -118,7 +120,7 @@ export function applyMatchResult(p: Profile, r: MatchResult): { profile: Profile
       worstReturn: p.lifetime.worstReturn === null ? ret : Math.min(p.lifetime.worstReturn, ret),
       tierCounts,
     },
-    history: [{ at: now, format: r.format, seed: r.seed, placement: pl.placement, competitors: r.competitors.length, netReturn: ret, lp: pl.lp.total, victory: r.victory, trades: pl.trades.length }, ...p.history].slice(0, 25),
+    history: [{ at: now, format: r.format, seed: r.seed, placement: pl.placement, competitors: r.competitors.length, netReturn: ret, lp: pl.lp.total, victory: r.victory, trades: pl.trades.length, market: r.provenance.kind }, ...p.history].slice(0, 25),
   };
   return { profile, newAchievements: earned, rankBefore: p.rank, promoted: lp.promoted, demoted: lp.demoted };
 }

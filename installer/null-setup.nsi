@@ -29,7 +29,7 @@ VIAddVersionKey "LegalCopyright" "NULL (development prototype)"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install NULL"
-!define MUI_WELCOMEPAGE_TEXT "NULL is a competitive crypto paper-trading game. No real money is used.$\r$\n$\r$\nThis is a development prototype: markets, news and opponents are simulated.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "NULL is a competitive crypto paper-trading game. No real money is used.$\r$\n$\r$\nThis is a development prototype. Opponents are simulated. Markets are either a synthetic practice simulator or replays of genuine historical Binance spot data (downloaded on request).$\r$\n$\r$\nClick Next to continue."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\NULL.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch NULL"
 

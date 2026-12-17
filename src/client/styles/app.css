@@ -305,3 +305,14 @@
   .lobby-side { display: none; }
   .topnav-side .nav-item { padding: 18px 8px; }
 }
+
+/* Settings > Market data (historical packs) */
+.market-data { grid-column: 1 / -1; }
+.market-data h4 { margin: 14px 0 6px; font-size: 0.8em; }
+.md-packs { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.md-pack { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.md-pack.on { border-color: rgba(143, 199, 232, 0.5); }
+.md-pack-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.md-progress { margin: 6px 0; }
+.loading-bar.static > div { animation: none; transition: width 0.2s var(--ease); }
+.session-source b { font-weight: 600; }

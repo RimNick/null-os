@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 (2026-12-16): Historical market data (Binance Public Data)
+### Added
+- Modular market data provider layer (`src/core/data`, `src/node/market-data`): `MarketDataProvider` / `MetadataProvider` interfaces,
+  shared tape builder that synchronises every asset onto one UTC window and tick grid, binary pack format, sealed reader.
+- Binance Public Data spot provider: automatic discovery of eligible pairs (414 on 2025-10-10), quote fallback, leveraged/stable/wrapped
+  exclusions with reasons, 1-second klines with aggTrades fallback, ms/µs timestamp handling, SHA-256 checksum verification, disk cache,
+  offline mode, polite HTTP (concurrency, retries, Retry-After, host fallback to the official bucket endpoint).
+- `HistoricalMarketSession`: genuine replay at the match's acceleration (standard 15:00 at 8×), future reads throw, open-time stats from
+  history only, date hidden until results, estimated spread/depth/slippage from genuine volume and volatility, Binance 0.1% fees.
+- CoinGecko supplementary metadata (names, sectors, supply) with cache and a curated offline fallback (255 assets).
+- Desktop: Settings → Market data (source switch, prepare/cancel with progress, packs, cache), main-process IPC, historical/synthetic labels
+  in lobby, loading, match header, order entry, Market Wire, results (date + attribution revealed after settlement) and profile history.
+- `npm run data` CLI, `validate:engine --pack`, `scripts/smoke-historical.mjs` (Electron end-to-end), 43 new tests + 4 opt-in live tests.
+- `docs/MARKET_DATA.md` (architecture, rules, licensing findings).
+### Changed
+- `LocalMatch` takes any `MarketSession` via `marketFactory`; results carry `provenance`, `marketSource`, `paperTrading`.
+- Bots no longer assume SOL/LINK/AVAX/ETH exist. Wording "simulated liquidity" → "modelled liquidity". Synthetic sessions are labelled
+  "Synthetic practice". Simulator output unchanged (60-match validation: 11,158 trades, 0 violations, identical to 0.2.0).
+
 ## 0.2.0 (2026-12-16): Windows release
 ### Added
 - `npm run dist:win` builds `NULL-Setup-0.2.0.exe` (per-user NSIS installer, shortcuts, uninstaller) and `NULL-0.2.0-portable.exe`,

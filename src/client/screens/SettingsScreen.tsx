@@ -1,5 +1,6 @@
 import type { Settings, DisplayMode } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
+import { MarketDataPanel } from './MarketDataPanel';
 
 export function toggleFullscreen() {
   if (window.nullDesktop) { void window.nullDesktop.toggleFullscreen(); return; }
@@ -43,12 +44,13 @@ export function SettingsScreen({ settings, setSettings, onResetProfile }: { sett
             <select value={settings.matchLength} onChange={(e) => set('matchLength', e.target.value as MatchLengthPreset)} data-testid="match-length">
               {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
             </select></label>
-          <p className="faint">All presets replay a 2-hour simulated market session. Shorter presets increase acceleration for internal testing only.</p>
+          <p className="faint">All presets replay 2 hours of market time (synthetic or historical). Standard is 15:00 at 8×; shorter presets increase acceleration for internal testing only.</p>
         </section>
+        <MarketDataPanel settings={settings} setSettings={setSettings} />
         <section className="panel pad">
           <h3 className="caps faint">About</h3>
           <div className="set-row"><span>Version</span><b className="mono">{__APP_VERSION__}{desktop ? ` · desktop (${window.nullDesktop!.platform})` : ' · browser'}</b></div>
-          <p className="faint">Development prototype. Markets, news, opponents and friends are simulated. No real money or market data is used.</p>
+          <p className="faint">Development prototype. Paper trading only: no real money, exchange accounts or wallets. Synthetic sessions use simulated prices and fictional news; historical sessions replay genuine Binance spot data with estimated execution. Opponents and friends are simulated.</p>
         </section>
         <section className="panel pad">
           <h3 className="caps faint">Data</h3>

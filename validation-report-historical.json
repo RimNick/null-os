@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-12-16T11:30:54.964Z",
+  "note": "Historical replay of pack 0309d5aadbfd (Binance Public Data, 80 assets, genuine prices/volumes; execution estimated). Trades are produced by local bot strategies through the real PaperAccount engine.",
+  "marketKind": "historical",
+  "matches": 24,
+  "ticksChecked": 34560,
+  "invariantChecks": 328320,
+  "completedTrades": 9399,
+  "completedTradesClosedBeforeSettlement": 8857,
+  "settlementTrades": 542,
+  "tradesUsingProtectiveOrders": 7785,
+  "fills": 18818,
+  "partiallyFilledOrders": 0,
+  "rejectedOrders": 0,
+  "tierCounts": {
+    "crimson": 5127,
+    "gold": 757,
+    "amethyst": 1241,
+    "emerald": 2160,
+    "silver": 114
+  },
+  "averageReturnByStrategy": {
+    "Technical breakout": "-1.693%",
+    "Passive holder": "-6.735%",
+    "Mean reversion": "20.178%",
+    "Risk-managed trend": "1.239%",
+    "Momentum": "-19.774%",
+    "Random (reckless)": "-20.627%",
+    "Speculative microcaps": "-21.535%"
+  },
+  "violations": [],
+  "violationCount": 0,
+  "passed": true,
+  "seconds": 3.408
+}

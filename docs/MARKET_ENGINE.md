@@ -3,9 +3,10 @@
 ## Status summary
 | Area | Status |
 |---|---|
-| Asset universe | 108 assets across 10 sectors (`market/assets.ts`). Real tickers, **all statistics simulated** |
-| Historical sessions | **Not available.** No licensed data in this environment. Simulated sessions stand in |
-| Simulated session | Implemented: deterministic, step-wise, seed-based (`market/session.ts`) |
+| Asset universe (synthetic) | 108 assets across 10 sectors (`market/assets.ts`). Real tickers, **all statistics simulated** |
+| Historical sessions | **Implemented in 0.3.0**: Binance Public Data spot replay, automatic discovery (414 assets on 2025-10-10). See `docs/MARKET_DATA.md` |
+| Simulated session | Implemented: deterministic, step-wise, seed-based (`market/session.ts`). Labelled "Synthetic practice" |
+| Market contract | `market/marketSession.ts`: both sessions implement it; match, accounts, bots and UI depend only on it |
 | Execution | Implemented simulation model (`trading/execution.ts`), documented below |
 | Accounting | Implemented and validated (`trading/account.ts`) |
 | Market Wire | Fictional neutral headlines tied to simulated events (`market/headlines.ts`) |
@@ -20,7 +21,8 @@
   Event classification is only exposed after settlement (`reviewAnnotations()`).
 - Identical conditions: the price path depends only on the seed, never on player or bot activity (tested).
 
-## Execution model (simulation: not real order-book data)
+## Execution model, synthetic sessions (simulation: not real order-book data)
+Historical sessions use an estimated model driven by genuine volume and volatility: see `docs/MARKET_DATA.md`.
 - Quotes: bid/ask = mid ∓ half-spread; half-spread from liquidity tier (0.5–70 bps) × event spread multiplier.
 - Depth within 1% of mid = daily volume × 0.001 (P) × event depth multiplier.
 - Taker impact: `1% × sqrt(notional / depth1%)` on top of the touch.
@@ -45,4 +47,9 @@ naive strategies; microcap churn averages -24%). Strategy-level balancing remain
 
 ## Integration boundary
 `src/core/integration/boundary.ts` defines `MarketFeed`, `TradingAccount`, `MatchAuthority`, `HistoricalSessionSource`. The original
-NULL engine or a licensed historical provider plugs in there. Session recognition/exploitation analysis is pending real data.
+NULL engine plugs in there. Historical data providers plug in through `MarketDataProvider` (`src/core/data/types.ts`) and reach the
+engine as a `MarketSession`. Session recognition risk: prices can hint at the period; mitigation is a pending decision (MARKET_DATA.md).
+
+### Historical validation (0.3.0)
+`npm run validate:engine -- 24 --pack <cache>` on a genuine 80-asset Binance pack covering the 10 Oct 2025 crash (BTC −12% intraday,
+DOGE −51% at the low): 34,560 ticks, 328,320 invariant checks, **9,399 completed trades, 0 violations** (`validation-report-historical.json`).
