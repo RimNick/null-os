@@ -56,7 +56,8 @@ try {
   await step('h08-outcome', async () => { await page.waitForSelector('[data-testid=outcome]', { timeout: 180000 }); await wait(1500); });
   await step('h09-results-revealed', async () => { await page.click('[data-testid=outcome]'); await page.waitForSelector('[data-testid=revealed-date]', { timeout: 10000 }); await wait(500); });
   const revealed = await text('[data-testid=revealed-date]');
-  await step('h10-highlights', async () => { await clickText('.results-tabs button', 'Highlights'); await wait(300); });
+  await step('h10-recap', async () => { await clickText('.results-tabs button', 'Trade recap'); await wait(600); });
+  await step('h10b-highlights', async () => { await clickText('.results-tabs button', 'Highlights'); await wait(300); });
   await step('h11-profile', async () => { await page.click('[data-testid=return-lobby]'); await wait(500); await clickText('.nav-item', 'Profile'); await wait(400); });
   console.log(JSON.stringify({ marketLabel: kind, estimatedNote: note, revealed, errors }, null, 2));
   if (errors.length) process.exitCode = 1;

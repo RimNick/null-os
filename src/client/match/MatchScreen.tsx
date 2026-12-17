@@ -168,7 +168,7 @@ export function MatchScreen(props: {
   const ret = equity / acct.startingCapital - 1;
   const fmt = FORMATS[match.setup.format];
 
-  // Live standings (placement by current return).
+  // Live standings (placement by current return). Re-ranked at most every 0.75 s so the slide animation stays readable.
   const standings = useMemo(() => {
     const rows = match.competitors.map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })).sort((a, b) => b.r - a.r || a.c.id.localeCompare(b.c.id));
     const teams = Array.from({ length: fmt.teams }, (_, t) => {
@@ -182,7 +182,7 @@ export function MatchScreen(props: {
           ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true })) : []),
         ]);
     return { rows, teams, lbRows, place: rows.findIndex((x) => x.c.isPlayer) + 1, teamPlace: teams.findIndex((x) => x.t === 0) + 1 };
-  }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [Math.floor(match.liveElapsedMs / 750), match.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Filter on static asset fields first so stats are only computed for rows that can be shown,
   // and recompute only when the market tick changes (not on every 250 ms timer render).

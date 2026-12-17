@@ -55,7 +55,8 @@ npm run desktop           # build + launch Electron shell
 - Every new randomness source: `createRng(seedLabel)`. Never `Math.random()` in core (the client may use it for cosmetics only).
 - Accounting changes must keep `PaperAccount.checkInvariants()` passing, and `npm run validate:engine` must report 0 violations.
 - Keep provisional art in `src/client/components/art.tsx` / `public/assets` so artists can replace it in one place.
-- Audio: emit named events through `src/client/audio/hooks.ts`; do not ship synthesized sounds.
+- Audio: emit named events through `src/client/audio/hooks.ts`. 0.3.1 ships owner-requested provisional tones (`audio/engine.ts`, Settings toggle);
+  replace them with commissioned files listed in `AUDIO_FILES` rather than adding more synthesized sounds.
 
 ## Documentation index
 `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/GAME_RULES.md`, `docs/LP_SYSTEM.md`, `docs/MARKET_ENGINE.md`,

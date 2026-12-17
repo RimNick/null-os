@@ -3,8 +3,8 @@ import { onAudio, type AudioEvent } from './hooks';
 /**
  * PROVISIONAL UI SOUND EFFECTS (0.3.1, requested by the owner for trade feedback).
  * Short, quiet Web Audio tones so trading has audible feedback before commissioned
- * audio exists. Replace by dropping files into public/assets/audio/<event>.ogg: a file
- * that exists always wins over the tone. Settings > Audio > "Provisional sound effects" turns this off.
+ * audio exists. Replace by dropping files into public/assets/audio/<event>.ogg and listing
+ * the event in AUDIO_FILES: a listed file always wins over the tone. Settings > Audio > "Provisional sound effects" turns this off.
  *
  * Market Wire uses one neutral cue for every headline (never positive/negative variants).
  * Win/loss cues follow trade TIER (quality), never a bullish/bearish market reading.
@@ -41,18 +41,17 @@ const WIRE: AudioEvent[] = ['wire.headline'];
 
 let ctx: AudioContext | null = null;
 let settings = { enabled: true, master: 0.8, wire: 0.5 };
-const fileOk = new Map<string, HTMLAudioElement | null>();
+/**
+ * Commissioned audio: put public/assets/audio/<event>.ogg in place and list the event here.
+ * Only listed files are requested, so a missing file never produces load errors.
+ */
+export const AUDIO_FILES: AudioEvent[] = [];
+const fileEls = new Map<AudioEvent, HTMLAudioElement>();
 
 function tryFile(e: AudioEvent, vol: number): boolean {
-  if (fileOk.get(e) === null) return false;
-  let el = fileOk.get(e);
-  if (!el) {
-    el = new Audio(`assets/audio/${e}.ogg`);
-    el.preload = 'auto';
-    el.onerror = () => fileOk.set(e, null);
-    fileOk.set(e, el);
-    return false; // first request only probes; tone plays meanwhile
-  }
+  if (!AUDIO_FILES.includes(e)) return false;
+  let el = fileEls.get(e);
+  if (!el) { el = new Audio(`assets/audio/${e}.ogg`); el.preload = 'auto'; fileEls.set(e, el); }
   try { const n = el.cloneNode() as HTMLAudioElement; n.volume = Math.min(1, vol); void n.play(); return true; } catch { return false; }
 }
 

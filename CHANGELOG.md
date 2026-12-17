@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.3.1 (2026-12-17): Polish, balance and a stronger trading screen
+### Changed (balance)
+- LP: a loss never earns LP. Positive placement points scale with net return (0 at break-even or a loss, full from +0.2%), capital
+  preservation needs a profit, and a net-loss match total is capped at 0 ("Net loss cap"), even after a team win. Closes the
+  "tiny loss places 1st for +32" issue. New config: `placement.fullRewardAtReturn`, `netLossMaxTotal`.
+### Added (trading screen)
+- Chart: B/S badges on every fill (SL/TP for protective exits, tier colours on exits), fill animation (rings, price sweep, BUY/SELL
+  label), live price pulse, average-entry / stop / target / limit lines, full crosshair with price and time labels, fill tooltips,
+  drag to pan + double-click / "Live" to return, candles or line/area style, hollow up-candles.
+- Live leaderboard: rows slide to their new place with ▲/▼ rank-change badges. Header equity/return flash green or red on change.
+- P&L ticker above the chart: allocation bar (cash vs positions), open P&L, one chip per position with flashing unrealised P&L.
+- Trade feedback: confetti burst on gold/amethyst trades or single wins of 1.5%+ of capital; provisional sound effects for orders,
+  fills, tiers, countdown and results (Settings > Audio, replaceable by commissioned files).
+- Favourites saved between matches (★ in the list, ★ button or F), search with match highlighting, Enter picks the first result.
+- Match timer progress bar; last 10 seconds turn red with a big fading countdown and per-second tick.
+- Keyboard shortcuts: B/S side, Enter submit, Q/W/E/R amount 10/25/50/Max, X close position, F favourite, / search, 1-3 timeframe,
+  C chart style, ↑/↓ asset, ? help. Toggle in Settings > Display.
+- Themes: NULL (default), Neon, Dark (OLED), Colourblind-safe (blue/orange). Presentation only.
+- Results: "Trade recap" tab with your best and worst trades on their charts (holding period shaded, entries/exits, factual notes).
+- Academy: "How to play" basics (match flow, orders, costs, LP, tiers, market data, shortcuts) built from live config values.
+### Fixed (market data and first run)
+- Assets whose download failed are retried once at the end instead of being dropped.
+- Clear error messages (offline, blocked network, rate limits, disk full, missing BTC, bad date) instead of raw errors.
+- Disk-space check before downloading; temp files left by a crash are cleaned up.
+- Leaving Settings (or a window reload) during preparation no longer loses track of it: the panel re-attaches with progress and Cancel.
+- A missing or damaged selected pack falls back to synthetic practice with an explanation instead of failing every Find Match.
+- Packs listed newest first. Lobby link "Play real historical markets" in the desktop app.
+### Performance
+- Historical asset stats are O(1) (rolling sums + per-tick memo); the market list filters before computing stats and refreshes per
+  tick, not per timer render. 450 assets: a full stats pass went from ~27 ms to under 6 ms, and repeat reads within a tick are free.
+### Tests
+- 21 new tests (107 total): execution-model properties, exact fees, 2,000-tick random order fuzzing with accounting identity,
+  no-future-data divergence (bots and fills identical before a crash/pump that happens later), LP fuzz (5,000 cases), rolling stats vs
+  brute force, download retry, temp sweep. Engine validation: 0 violations. Desktop smoke test with real Binance data: passed.
+
 ## 0.3.0 (2026-12-16): Historical market data (Binance Public Data)
 ### Added
 - Modular market data provider layer (`src/core/data`, `src/node/market-data`): `MarketDataProvider` / `MetadataProvider` interfaces,

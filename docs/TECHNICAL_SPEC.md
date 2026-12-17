@@ -59,3 +59,8 @@ UI re-renders on each revealed tick (≈ every 625 ms at 8×) plus a 250 ms time
 | D15 | Historical execution is estimated from genuine volume/volatility and labelled "Estimated fills" | Binance Public Data has no order book; never present estimates as historical book data |
 | D16 | No news in historical sessions | No licensed historical news; fictional headlines must not explain genuine moves |
 | D17 | Asset cap selection uses previous-day archive size, then pre-session volume | Selection must not use the session day's future activity |
+| D18 | LP: positive placement and preservation points require a net profit; a net-loss match total is capped at `netLossMaxTotal` (0) | Owner request for 0.3.1: placement must never reward a loss (closes the "tiny loss places 1st" exploit) |
+| D19 | Historical `stats()` uses rolling 1 h / 24 h sums updated in `advance()` plus a per-tick memo | O(1) per asset; the market list with 400+ assets no longer rescans history every render |
+| D20 | Chart animations (fill rings, labels, live pulse) are DOM overlays over a static canvas | Canvas redraws only when data changes; animation costs nothing per frame |
+| D21 | Themes are CSS custom-property overrides on `:root[data-theme]`; the chart reads the same variables | Presentation only (rule 6); one place to add themes |
+| D22 | Provisional Web Audio tones behind Settings > Audio, replaced per event by listed files in `public/assets/audio` | Owner asked for trade sounds in 0.3.1 before commissioned audio exists; deviates from the earlier "no synthesized sounds" rule until assets arrive |
