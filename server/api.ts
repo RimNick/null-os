@@ -55,7 +55,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
       if (route === 'me' && req.method === 'GET') {
         const a = authed(); const p = hub.store.get(a.playerId);
-        return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null });
+        return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null, rank: p?.rank ?? null, matches: p?.matches ?? 0 });
       }
       if (req.method !== 'POST') throw new AccountError('Not found.', 404);
       const b = await body(req);

@@ -17,6 +17,8 @@ export type PlayerRecord = {
   season: { id: string; bank: number; matches: number };
   /** Lifetime online matches (all seasons). */
   matches: number;
+  /** Last rank label the client reported (display only; LP is applied client-side in this prototype). */
+  rank?: string;
 };
 
 type FileShape = { version: 1; players: PlayerRecord[] };
@@ -76,9 +78,10 @@ export class PlayerStore {
     this.save();
   }
 
-  touch(p: PlayerRecord, name?: string) {
+  touch(p: PlayerRecord, name?: string, rank?: string) {
     p.lastSeen = new Date().toISOString();
     if (name) p.name = name;
+    if (rank) p.rank = rank;
     this.save();
   }
 

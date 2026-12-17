@@ -145,7 +145,7 @@ export class Hub {
       player = this.store.get(account.playerId) ?? null;
       if (!player) { player = this.store.createForAccount(account.callsign); account.playerId = player.id; this.accounts.save(); }
       name = account.callsign;
-      this.store.touch(player, name);
+      this.store.touch(player, name, typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined);
     } else if (this.cfg.accounts === 'required') {
       this.send(c, { t: 'error', code: 'account', message: msg.session ? 'Your sign-in has expired. Sign in again to play online.' : 'Sign in to play online. Create a free account in Settings > Online.' });
       c.ws.close(4001, 'account');
