@@ -217,9 +217,17 @@ export function Lobby(props: {
 
       <aside className="lobby-side">
         <section className="panel friends">
-          <div className="panel-h"><h3>Friends</h3><span className="tag sim">Demo</span></div>
+          <div className="panel-h"><h3>{props.online ? 'Players' : 'Friends'}</h3>{props.online ? <span className="faint">{(props.onlinePlayers?.length ?? 0)} online</span> : <span className="tag sim">Demo</span>}</div>
+          {props.online && (
+            <div className="online-list" data-testid="online-players">
+              {(props.onlinePlayers ?? []).length === 0
+                ? <div className="faint friends-empty">Nobody else is on this server right now. Queue anyway: simulated opponents fill empty seats, and anyone who joins in the next few seconds plays with you.</div>
+                : (props.onlinePlayers ?? []).map((o) => <div key={o.name} className="friend"><span className="friend-dot" aria-hidden="true" /><div className="friend-meta"><div>{o.name}</div><div className="faint">{o.rank ?? 'Online'}</div></div><b className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</b></div>)}
+              <div className="caps faint friends-sub">Practice partners (simulated)</div>
+            </div>
+          )}
           <div className="friends-list">
-            {DEMO_FRIENDS.map((f) => {
+            {DEMO_FRIENDS.slice(0, props.online ? 3 : DEMO_FRIENDS.length).map((f) => {
               const inParty = party.some((x) => x.id === f.id);
               return (
                 <div key={f.id} className="friend">
@@ -233,13 +241,7 @@ export function Lobby(props: {
               );
             })}
           </div>
-          {props.onlinePlayers && props.onlinePlayers.length > 0 && (
-            <div className="online-list">
-              <div className="caps faint">Online</div>
-              {props.onlinePlayers.map((o) => <div key={o.name} className="friend"><div className="friend-meta"><div>{o.name}</div><div className="faint">{o.rank ?? ''}</div></div><b className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</b></div>)}
-            </div>
-          )}
-          <div className="faint friends-note">Online presence and real invitations arrive with NULL Cloud (Phase 5).</div>
+          <div className="faint friends-note">{props.online ? 'Everyone on this server is listed above. Friend lists and invites arrive with hosted accounts.' : 'Switch to Online (bottom left) to see real players on a NULL server. Friend lists and invites arrive with hosted accounts.'}</div>
         </section>
         <section className="panel activity-panel">
           <div className="panel-h"><h3>Activity</h3><span className="faint">This device</span></div>

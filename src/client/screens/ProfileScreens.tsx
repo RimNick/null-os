@@ -22,7 +22,7 @@ export function titleCtx(profile: Profile): TitleCtx {
     drills: { played: a.drills.played, sound: Math.round((drillAccuracy(a) ?? 0) * a.drills.played) }, lifetimeTrades: profile.lifetime.trades, badges: profile.badges ?? [] };
 }
 
-export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile; clanName?: string; clanTag?: string }) {
+export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: Profile; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season') => void }) {
   const [card, setCard] = useState(false);
   const s = profile.season, l = profile.lifetime;
   const bank = seasonBank(profile);
@@ -64,7 +64,7 @@ export function ProfileScreen({ profile, clanName, clanTag }: { profile: Profile
             <div className="ss-bar big"><i style={{ width: `${(earned / ACHIEVEMENTS.length) * 100}%` }} /></div>
           </div>
         </div>
-        <ProfileCharts profile={profile} />
+        <ProfileCharts profile={profile} onGo={onGo} />
         <div className="profile-grid">
           <div className="panel pad">
             <div className="caps faint">{CURRENT_SEASON.name} (local)</div>

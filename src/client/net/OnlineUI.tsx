@@ -19,7 +19,7 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
           <button role="radio" aria-checked={!on} className={!on ? 'on' : ''} onClick={() => online.setPrefs({ enabled: false })} data-testid="mode-local">Local</button>
           <button role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => online.setPrefs({ enabled: true }, { name, rank })} data-testid="mode-online">Online</button>
         </div>
-        {on && <span className={`od-status st-${s.status}`} data-testid="online-status"><i />{statusLabel[s.status]}{s.status === 'online' && s.rttMs !== null ? <b className="mono"> {s.rttMs} ms</b> : null}</span>}
+        {on && <span className={`od-status st-${s.status}`} data-testid="online-status"><i />{s.needAccount && s.status === 'error' ? 'Sign-in needed' : statusLabel[s.status]}{s.status === 'online' && s.rttMs !== null ? <b className="mono"> {s.rttMs} ms</b> : null}</span>}
       </div>
       {on && s.status !== 'online' && (
         <div className="od-note">
@@ -135,7 +135,7 @@ export function OnlineSettings({ name, rank }: { name: string; rank?: string }) 
           <option value="synthetic">Synthetic practice</option>
           <option value="historical" disabled={s.status === 'online' && !s.markets.includes('historical')}>Historical (if the server has packs)</option>
         </select></label>
-      <div className="set-row"><span>Status</span><b className={`od-status st-${s.status}`}><i />{statusLabel[s.status]}{s.serverName ? ` · ${s.serverName}` : ''}</b></div>
+      <div className="set-row"><span>Status</span><b className={`od-status st-${s.status}`}><i />{s.needAccount && s.status === 'error' ? 'Sign-in needed' : statusLabel[s.status]}{s.serverName ? ` · ${s.serverName}` : ''}</b></div>
       {s.error && s.status !== 'online' && <p className="faint">{s.error}</p>}
       <AccountBox />
       <HostOnThisPc name={name} rank={rank} />

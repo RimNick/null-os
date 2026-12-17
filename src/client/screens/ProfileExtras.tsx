@@ -8,7 +8,7 @@ import { Emblem } from '../components/art';
 import { signedPct, signedUsd } from '../format';
 
 /** Profile stats charts (0.3.6): rank over time, return per match, and record by format. */
-export function ProfileCharts({ profile }: { profile: Profile }) {
+export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (where: 'play' | 'academy' | 'season') => void }) {
   const st = { ...EMPTY_STATS, ...(profile.stats ?? {}) };
   const hist = [...profile.history].reverse();
   const trail = st.rankTrail;
@@ -16,8 +16,21 @@ export function ProfileCharts({ profile }: { profile: Profile }) {
   const formats = (Object.keys(FORMATS) as MatchFormat[]).map((f) => ({ f, m: st.formatMatches[f] ?? 0, w: st.formatWins[f] ?? 0 }));
   const maxAbs = Math.max(0.01, ...hist.map((h) => Math.abs(h.netReturn)));
   const lo = trail.length ? Math.min(...trail) - 20 : 0, hi = trail.length ? Math.max(...trail) + 20 : 100;
+  const fresh = trail.length < 2 && hist.length === 0;
   return (
     <div className="pf-charts">
+      {fresh ? (
+        <section className="panel pad pf-start" data-testid="profile-start">
+          <svg className="pf-ghost" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,130 60,118 110,124 170,96 230,102 290,74 350,82 410,50 470,58 520,30" /></svg>
+          <div className="caps faint">Your story starts here</div>
+          <h3>Three steps to fill this page</h3>
+          <ol>
+            <li><b>Play a ranked match.</b> Your climb, return chart and record by format start drawing after it.<button className="link-btn" onClick={() => onGo?.('play')}>Play →</button></li>
+            <li><b>Take the first Academy lesson.</b> Three minutes on reading a candle chart, with a quiz.<button className="link-btn" onClick={() => onGo?.('academy')}>Academy →</button></li>
+            <li><b>Check today's challenges.</b> Three daily goals pay extra Season Track XP.<button className="link-btn" onClick={() => onGo?.('season')}>Season →</button></li>
+          </ol>
+        </section>
+      ) : <>
       <section className="panel pad">
         <div className="caps faint">Rank over time</div>
         {trail.length < 2 ? <p className="faint pf-empty">Play two ranked matches to draw your climb.</p> : (
@@ -36,6 +49,7 @@ export function ProfileCharts({ profile }: { profile: Profile }) {
           </svg>
         )}
       </section>
+      </>}
       <section className="panel pad">
         <div className="caps faint">Record by format (since 0.3.6)</div>
         <div className="pf-formats">
