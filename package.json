@@ -7,27 +7,33 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build -c vite.desktop.config.ts",
+    "build": "tsc --noEmit && vite build && vite build -c vite.desktop.config.ts && npm run build:server-desktop",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "validate:engine": "vite-node scripts/validate-engine.ts",
-    "desktop": "vite build && vite build -c vite.desktop.config.ts && electron .",
+    "desktop": "vite build && vite build -c vite.desktop.config.ts && npm run build:server-desktop && electron .",
     "desktop:dev": "electron . --dev",
     "dist:win": "node scripts/win/build-windows.mjs",
-    "dist:linux": "vite build && vite build -c vite.desktop.config.ts && electron-builder --linux AppImage",
+    "dist:linux": "vite build && vite build -c vite.desktop.config.ts && npm run build:server-desktop && electron-builder --linux AppImage",
     "verify:win": "node scripts/win/verify-release.mjs",
     "data": "vite-node scripts/market-data.ts --",
-    "build:desktop-data": "vite build -c vite.desktop.config.ts"
+    "build:desktop-data": "vite build -c vite.desktop.config.ts && npm run build:server-desktop",
+    "server": "vite-node server/main.ts",
+    "build:server": "esbuild server/main.ts --bundle --platform=node --target=node20 --format=esm --outfile=server-dist/null-server.mjs --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "sim:online": "vite-node scripts/online-sim.ts --",
+    "build:server-desktop": "esbuild server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/null-server.cjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.7.0",
     "electron": "^33.4.11",
     "electron-builder": "^25.1.8",
+    "esbuild": "^0.21.5",
     "jsdom": "^25.0.1",
     "pe-library": "^2.0.3",
     "puppeteer-core": "^26.2.0",
@@ -37,7 +43,8 @@
     "typescript": "^7.0.2",
     "vite": "^5.4.21",
     "vite-node": "^2.1.9",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "ws": "^8.23.3"
   },
   "author": "NULL",
   "build": {

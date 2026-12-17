@@ -1,0 +1,115 @@
+/**
+ * Online service for the renderer: owns the NetClient, keeps lobby/queue state for
+ * React (useOnline), and creates the RemoteMatch the moment the server starts a
+ * match so no tick is missed. All UI reads go through the snapshot below.
+ */
+import { useSyncExternalStore } from 'react';
+import { NetClient, localTokens, normaliseServerUrl, type NetStatus } from './connection';
+import { RemoteMatch } from './RemoteMatch';
+import type { LobbyPlayer, SeasonBank, ServerMsg } from '../../core/net/protocol';
+import type { MatchFormat } from '../../core/match/match';
+import type { MatchLengthPreset } from '../../core/config';
+
+export type OnlinePrefs = { enabled: boolean; server: string; market: 'synthetic' | 'historical' };
+const PREFS_KEY = 'null.online.prefs';
+export const DEFAULT_ONLINE: OnlinePrefs = { enabled: false, server: 'localhost:8787', market: 'synthetic' };
+
+export function loadOnlinePrefs(): OnlinePrefs {
+  try { const raw = localStorage.getItem(PREFS_KEY); return raw ? { ...DEFAULT_ONLINE, ...JSON.parse(raw) } : { ...DEFAULT_ONLINE }; } catch { return { ...DEFAULT_ONLINE }; }
+}
+export function saveOnlinePrefs(p: OnlinePrefs) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }
+
+export type OnlineSnapshot = {
+  prefs: OnlinePrefs;
+  status: NetStatus;
+  error: string | null;
+  url: string;
+  serverName: string | null;
+  markets: string[];
+  rttMs: number | null;
+  bank: SeasonBank | null;
+  players: LobbyPlayer[];
+  queues: Record<string, number>;
+  searching: Extract<ServerMsg, { t: 'queue'; state: 'searching' }> | null;
+  found: (Extract<ServerMsg, { t: 'matchFound' }> & { at: number; accepted: boolean }) | null;
+  notice: string | null;
+  match: RemoteMatch | null;
+};
+
+class OnlineService {
+  private net: NetClient | null = null;
+  private offs: Array<() => void> = [];
+  private listeners = new Set<() => void>();
+  snap: OnlineSnapshot;
+
+  constructor() {
+    const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null };
+  }
+
+  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
+  getSnapshot = () => this.snap;
+  private set(p: Partial<OnlineSnapshot>) { this.snap = { ...this.snap, ...p }; for (const l of this.listeners) l(); }
+
+  setPrefs(p: Partial<OnlinePrefs>, who?: { name: string; rank?: string }) {
+    const prefs = { ...this.snap.prefs, ...p };
+    saveOnlinePrefs(prefs);
+    this.set({ prefs });
+    if (!prefs.enabled) this.stop();
+    else if (who) this.start(who.name, who.rank, p.server !== undefined);
+  }
+
+  /** Connect (or keep the current connection) for this player. */
+  start(name: string, rank?: string, force = false) {
+    let url: string;
+    try { url = normaliseServerUrl(this.snap.prefs.server); } catch { this.set({ status: 'error', error: 'That server address is not valid.' }); return; }
+    if (!url) { this.set({ status: 'error', error: 'Enter a server address in Settings → Online.' }); return; }
+    if (this.net && this.net.url === url && !force) { this.net.name = name; this.net.rank = rank; if (!this.net.online) this.net.connect(); return; }
+    this.stop();
+    const net = new NetClient(url, { name, rank, version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : undefined, tokens: localTokens() });
+    this.net = net;
+    this.set({ url, error: null });
+    this.offs.push(
+      net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
+      net.on('welcome', (m) => this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets })),
+      net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues })),
+      net.on('pong', () => this.set({ rttMs: net.rttMs })),
+      net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null })),
+      net.on('matchFound', (m) => this.set({ searching: null, found: { ...m, at: Date.now(), accepted: false } })),
+      net.on('matchCancelled', (m) => this.set({ found: null, notice: m.reason })),
+      net.on('matchStart', (m) => {
+        if (this.snap.match && this.snap.match.matchId === m.matchId) return; // resync is handled by the match itself
+        this.snap.match?.dispose();
+        this.set({ found: null, searching: null, match: new RemoteMatch(net, m) });
+      }),
+      net.on('result', (m) => this.set({ bank: m.bank })),
+      net.on('error', (m) => this.set({ notice: m.message })),
+    );
+    net.connect();
+  }
+
+  stop() {
+    for (const o of this.offs) o();
+    this.offs = [];
+    this.net?.disconnect();
+    this.net = null;
+    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null });
+  }
+
+  get connected() { return this.snap.status === 'online'; }
+
+  queue(format: MatchFormat, preset: MatchLengthPreset) {
+    if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
+    this.set({ searching: { t: 'queue', state: 'searching', key: '', humans: 1, seats: 0, startsInMs: 0 }, notice: null });
+    return true;
+  }
+  unqueue() { this.net?.send({ t: 'unqueue' }); this.set({ searching: null }); }
+  accept() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'accept', matchId: f.matchId }); this.set({ found: { ...f, accepted: true } }); }
+  decline() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'decline', matchId: f.matchId }); this.set({ found: null }); }
+  clearNotice() { this.set({ notice: null }); }
+  /** The app took the finished match to the results screen. */
+  finishMatch() { this.snap.match?.dispose(); this.set({ match: null }); }
+}
+
+export const online = new OnlineService();
+export function useOnline(): OnlineSnapshot { return useSyncExternalStore(online.subscribe, online.getSnapshot, online.getSnapshot); }

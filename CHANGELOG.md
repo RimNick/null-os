@@ -26,8 +26,21 @@
   and disabled buttons look disabled. The "Planned" tags are gone because every area now does something.
 ### Fixed
 - Loading cards no longer show "100%" on a bar that is already full.
+### Online multiplayer
+- Real online play. A NULL server (`npm run server`, or Settings → Online → Start hosting in the desktop app) runs every match:
+  the market clock, every fill, balances, results and LP. Everyone in a match sees the same market at the same moment, and no
+  client ever receives a price before it happens.
+- Lobby: Local/Online switch, server status and ping, who is online, their rank and their Seasonal Bank.
+- Matchmaking per format and match length. The queue waits for real players (20 s by default), then bots fill the empty seats.
+  Humans are spread one per team first. Match found shows who is real and who is a bot; everyone accepts within 10 s.
+- In-match: "Ready" ends preparation once every connected player is ready. Orders preview instantly and the server confirms them.
+  The leaderboard shows everyone's live result. A status pill shows the connection and ping.
+- Reconnect: a dropped connection (or an app restart) puts you back in your seat with your positions; the match keeps running.
+- Seasonal Bank on the server: each online match adds your profit or loss; shown under names in the online lobby.
+- Deploy kit: `Dockerfile`, `fly.toml`, `server/README.md`. Tests: mirror, room and full socket tests, a load test script and
+  a real-browser playtest script.
 ### For developers
-- `LocalMatch` has a `mode` ('ranked' or 'personal'). Seasonal Bank is `profile.season.bank` via `seasonBank()`. Decisions D27 to D32.
+- `LocalMatch` has a `mode` ('ranked' or 'personal'). Seasonal Bank is `profile.season.bank` via `seasonBank()`. Decisions D27 to D32; online multiplayer D33 to D38.
 - New tests: Workshop backtests (7), Personal Trading mode and Seasonal Bank (4).
 
 ## 0.3.3 (2026-12-17): A post-match review worth watching

@@ -1,0 +1,103 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { SeasonBank } from '../src/core/net/protocol';
+
+/**
+ * Player records and the authoritative Seasonal Bank.
+ * Identity is a random token the server issues on first connect (no accounts yet);
+ * only its SHA-256 hash is stored. One JSON file, written atomically.
+ */
+export type PlayerRecord = {
+  id: string;
+  tokenHash: string;
+  name: string;
+  createdAt: string;
+  lastSeen: string;
+  season: { id: string; bank: number; matches: number };
+  /** Lifetime online matches (all seasons). */
+  matches: number;
+};
+
+type FileShape = { version: 1; players: PlayerRecord[] };
+const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+const round2 = (x: number) => Math.round(x * 100) / 100;
+
+export class PlayerStore {
+  private byId = new Map<string, PlayerRecord>();
+  private byToken = new Map<string, PlayerRecord>();
+  private file: string;
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(dir: string, private seasonId: string) {
+    mkdirSync(dir, { recursive: true });
+    this.file = join(dir, 'players.json');
+    if (existsSync(this.file)) {
+      const data = JSON.parse(readFileSync(this.file, 'utf8')) as FileShape;
+      for (const p of data.players) { this.byId.set(p.id, p); this.byToken.set(p.tokenHash, p); }
+    }
+  }
+
+  get size() { return this.byId.size; }
+
+  /** Existing player for a token, or null. Rolls the Seasonal Bank over when the season changed. */
+  find(token: string | undefined): PlayerRecord | null {
+    if (!token || typeof token !== 'string' || token.length > 200) return null;
+    const p = this.byToken.get(hash(token)) ?? null;
+    if (p) this.rollSeason(p);
+    return p;
+  }
+
+  create(name: string): { player: PlayerRecord; token: string } {
+    const token = randomBytes(24).toString('base64url');
+    const now = new Date().toISOString();
+    const player: PlayerRecord = { id: `p_${randomBytes(6).toString('hex')}`, tokenHash: hash(token), name, createdAt: now, lastSeen: now, season: { id: this.seasonId, bank: 0, matches: 0 }, matches: 0 };
+    this.byId.set(player.id, player);
+    this.byToken.set(player.tokenHash, player);
+    this.save();
+    return { player, token };
+  }
+
+  get(id: string) { return this.byId.get(id); }
+
+  touch(p: PlayerRecord, name?: string) {
+    p.lastSeen = new Date().toISOString();
+    if (name) p.name = name;
+    this.save();
+  }
+
+  bank(p: PlayerRecord): SeasonBank {
+    this.rollSeason(p);
+    return { seasonId: p.season.id, net: p.season.bank };
+  }
+
+  /** Apply one match's profit (final equity minus starting capital; can be negative). */
+  addProfit(id: string, profit: number): SeasonBank | null {
+    const p = this.byId.get(id);
+    if (!p || !Number.isFinite(profit)) return null;
+    this.rollSeason(p);
+    p.season.bank = round2(p.season.bank + profit);
+    p.season.matches++;
+    p.matches++;
+    this.save();
+    return this.bank(p);
+  }
+
+  private rollSeason(p: PlayerRecord) {
+    if (p.season.id !== this.seasonId) p.season = { id: this.seasonId, bank: 0, matches: 0 };
+  }
+
+  /** Debounced atomic write. */
+  save() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => { this.timer = null; this.flush(); }, 250);
+  }
+
+  flush() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    const data: FileShape = { version: 1, players: [...this.byId.values()] };
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(data));
+    renameSync(tmp, this.file);
+  }
+}

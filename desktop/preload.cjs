@@ -20,3 +20,9 @@ contextBridge.exposeInMainWorld('nullData', {
     return () => ipcRenderer.removeListener('null:data:progress', h);
   },
 });
+// Online play: host a NULL server on this PC (main process). No trading or account API.
+contextBridge.exposeInMainWorld('nullServer', {
+  status: () => ipcRenderer.invoke('null:server:status'),
+  start: (opts) => ipcRenderer.invoke('null:server:start', opts),
+  stop: () => ipcRenderer.invoke('null:server:stop'),
+});

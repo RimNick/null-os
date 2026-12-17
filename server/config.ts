@@ -1,0 +1,30 @@
+/** Server settings, all from environment variables (see server/README.md). */
+const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+
+export type ServerConfig = ReturnType<typeof loadConfig>;
+
+export function loadConfig(env: Record<string, string | undefined> = process.env) {
+  return {
+    port: num(env.PORT, 8787),
+    host: env.HOST ?? '0.0.0.0',
+    name: env.SERVER_NAME ?? 'NULL test server',
+    /** Player records + Seasonal Bank (JSON). Must be on a persistent disk in production. */
+    dataDir: env.DATA_DIR ?? './server-data',
+    /** Historical packs (the market-data cache used by `npm run data -- prepare --cache <dir>`). Empty = synthetic only. */
+    packsDir: env.PACKS_DIR ?? '',
+    /** Online historical matches keep at most this many assets (chosen by PRE-SESSION volume only). */
+    maxOnlineAssets: num(env.MAX_ONLINE_ASSETS, 80),
+    /** Seconds the queue waits for more humans before bots fill the empty seats. */
+    queueWaitSeconds: num(env.QUEUE_WAIT_SECONDS, 20),
+    acceptSeconds: num(env.ACCEPT_SECONDS, 10),
+    seasonId: env.SEASON_ID ?? 's0',
+    /** Match length presets clients may queue for. The dev presets help testing; remove them for a public server. */
+    presets: (env.PRESETS ?? 'standard,short,quick').split(',').map((s) => s.trim()).filter(Boolean),
+    maxClients: num(env.MAX_CLIENTS, 500),
+    /** How long a finished match's result waits for a disconnected player to come back. */
+    resultHoldMinutes: num(env.RESULT_HOLD_MINUTES, 60),
+    tickMs: num(env.LOOP_MS, 50),
+    /** TESTING ONLY: run match clocks faster than real time. Never set on a public server. */
+    timeScale: num(env.TIME_SCALE, 1),
+  };
+}

@@ -1,0 +1,63 @@
+# NULL online server
+
+The authoritative match server for online play. It runs the market clock, executes every
+order with the same engine as local play, fills empty seats with bots, settles matches,
+computes LP and keeps each player's **Seasonal Bank**. Clients only send intents and only
+ever receive revealed ticks.
+
+## Run it locally
+
+```
+npm install
+npm run server                 # ws://localhost:8787/ws, health at http://localhost:8787/health
+```
+
+In NULL: Settings → Online → server address `localhost:8787`, tick **Play online** (or use the
+Local/Online switch in the lobby). Every app window with its own profile is a separate player.
+
+The desktop app can also host: Settings → Online → **Start hosting**. Friends on the same network
+use the address it shows (for example `192.168.1.20:8787`). Windows asks once to allow it through
+the firewall. Over the internet, forward TCP port 8787 on the router or use a public host below.
+
+## Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` / `HOST` | 8787 / 0.0.0.0 | Listen address. |
+| `DATA_DIR` | ./server-data | Player records + Seasonal Bank (`players.json`). Must be a persistent disk. |
+| `SEASON_ID` | s0 | Changing it starts a new season: every bank resets to $0. Matches the client's `CURRENT_SEASON`. |
+| `QUEUE_WAIT_SECONDS` | 20 | How long the queue waits for more humans before bots fill the empty seats. |
+| `ACCEPT_SECONDS` | 10 | Time to accept a found match. |
+| `PRESETS` | standard,short,quick | Match lengths players may queue for. |
+| `PACKS_DIR` | (none) | Historical packs (a `npm run data -- prepare --cache <dir>` folder). Empty = synthetic only. |
+| `MAX_ONLINE_ASSETS` | 80 | Asset cap for online historical matches (picked by pre-session volume only). |
+| `MAX_CLIENTS` | 500 | Connection limit. |
+| `SERVER_NAME` | NULL test server | Shown in the lobby. |
+| `TIME_SCALE` | 1 | Testing only: run match clocks faster. Never on a public server. |
+
+Historical packs for the server: `npm run data -- prepare --random --max 80 --cache server-data/market-data`
+then `PACKS_DIR=server-data/market-data npm run server`.
+
+## Deploy
+
+`npm run build:server` makes one file, `server-dist/null-server.mjs` (needs only Node 20+).
+The `Dockerfile` builds a small image; `fly.toml` is ready for Fly.io (`fly launch --copy-config`,
+`fly volumes create null_data --size 1`, `fly deploy`). Players then use `your-app.fly.dev`
+as the server address (the client adds `wss://` and `/ws`).
+
+## Tests
+
+```
+npx vitest run tests/net-*.test.ts                                   # mirror, room and full socket tests
+npm run sim:online -- --url ws://localhost:8787/ws --clients 16      # load test with simulated players
+node scripts/online-playtest.mjs http://localhost:5173/ localhost:8787 2   # real browser windows
+```
+
+## Protocol and guarantees
+
+See `src/core/net/protocol.ts`. Every price a client receives comes from the server's
+reveal-only `MarketSession` API (`src/core/net/frames.ts`), so a tick that has not happened
+cannot be encoded. The sealed provenance (the real date of a historical pack) is never sent.
+Orders are shape-checked, rate-limited (60 per 10 s) and executed by the server's
+`PaperAccount`; the client's own preview never counts. Identity is a random token the server
+issues on first connect (stored hashed); there are no accounts or passwords yet.

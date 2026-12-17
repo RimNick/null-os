@@ -1,0 +1,214 @@
+/**
+ * RemoteMatch: an online match as seen by one client. It has the same members the
+ * match screen, order entry, recap and review read from LocalMatch, but every
+ * decision is the server's: the clock, prices, fills, balances and the result.
+ *
+ * Orders are previewed instantly on a mirrored PaperAccount (same engine, same
+ * revealed quote) and then replaced by the server's account state when it arrives.
+ */
+import { FORMATS, type Competitor, type MatchFormat, type MatchPhase, type MatchResult, type MatchSetup } from '../../core/match/match';
+import type { MatchConfig } from '../../core/config';
+import type { Headline } from '../../core/market/types';
+import { PaperAccount, type AccountState } from '../../core/trading/account';
+import type { ExecutionConfig } from '../../core/config';
+import type { MarketView } from '../../core/trading/account';
+import type { OrderRequest, SubmitResult } from '../../core/trading/types';
+import { MirrorMarketSession } from '../../core/net/mirror';
+import { applyAccountDelta, b64ToF32, unpackFrame, type MatchStart, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
+import type { NetClient } from './connection';
+
+/** Account of another seat: the server only shares its equity (for the live leaderboard). */
+class SeatAccount extends PaperAccount {
+  remoteEquity: number | null = null;
+  constructor(id: string, cap: number, m: MarketView, cfg: ExecutionConfig, private mine: boolean) { super(id, cap, m, cfg); }
+  override equity(): number { return this.mine || this.remoteEquity === null ? super.equity() : this.remoteEquity; }
+}
+
+export type RemoteCompetitor = Competitor & { human: boolean; connected?: boolean; rank?: string; seasonBank?: number };
+
+export class RemoteMatch {
+  readonly online = true as const;
+  readonly mode = 'ranked' as const;
+  readonly matchId: string;
+  readonly setup: MatchSetup & { preset: string };
+  readonly market: MirrorMarketSession;
+  readonly competitors: RemoteCompetitor[];
+  readonly player: RemoteCompetitor;
+  readonly actions: never[] = [];
+  readonly teamNames: string[];
+  phase: MatchPhase;
+  prepElapsedMs = 0;
+  liveElapsedMs: number;
+  result: MatchResult | null = null;
+  bank: SeasonBank | null = null;
+  profit: number | null = null;
+  readyIds = new Set<string>();
+  onHeadlines?: (h: Headline[]) => void;
+  onTick?: () => void;
+  /** Server messages worth showing the player (rejected orders, connection changes). */
+  onNotice?: (text: string, kind: 'error' | 'info') => void;
+  private prepRemaining: number;
+  private serverLiveMs: number;
+  private notifiedFills = new Set<string>();
+  private notifiedTrades = new Set<string>();
+  private offs: Array<() => void> = [];
+
+  constructor(readonly net: NetClient, start: MatchStart) {
+    this.matchId = start.matchId;
+    this.setup = { seed: start.seed, format: start.format, config: start.config, playerName: net.name, partyNames: [], marketSource: start.market.kind === 'historical' ? { kind: 'historical', packId: 'server' } : { kind: 'synthetic' }, preset: start.preset };
+    this.teamNames = start.teamNames;
+    this.market = new MirrorMarketSession(start.market, start.tickIndex, unpackFrame(start.frame));
+    this.market.applyBars(start.barsFrom, b64ToF32(start.bars));
+    this.market.setHeadlines(start.headlines, start.events);
+    this.market.onNeedHistory = (symbol) => { this.net.send({ t: 'history', symbol }); };
+    const cfg = start.config;
+    this.competitors = start.seats.map((s) => this.makeCompetitor(s, cfg, s.id === start.seatId));
+    this.player = this.competitors.find((c) => c.id === start.seatId)!;
+    this.phase = start.phase;
+    this.liveElapsedMs = this.serverLiveMs = start.liveElapsedMs;
+    this.prepRemaining = start.prepRemainingMs;
+    this.applyStart(start, true);
+    this.offs.push(
+      net.on('tick', (m) => this.onTickMsg(m)),
+      net.on('account', (m) => this.importAccount(m.state)),
+      net.on('accountDelta', (m) => { if (this.accountState) this.importAccount(applyAccountDelta(this.accountState, m.delta)); }),
+      net.on('phase', (m) => this.onPhase(m)),
+      net.on('history', (m) => this.market.applyBars(m.barsFrom, b64ToF32(m.bars), [m.symbol])),
+      net.on('matchStart', (m) => { if (m.matchId === this.matchId) this.applyStart(m, false); }),
+      net.on('result', (m) => this.onResult(m)),
+      net.on('orderAck', (m) => { if (!m.ok && m.error) this.onNotice?.(`Server rejected the order: ${m.error}`, 'error'); }),
+      net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) c.connected = m.connected; if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
+    );
+    const offStatus = net.onStatus((s) => {
+      if (s === 'reconnecting') this.onNotice?.('Connection lost. Reconnecting… the match keeps running on the server.', 'error');
+    });
+    this.offs.push(() => void offStatus());
+  }
+
+  private makeCompetitor(s: Seat, cfg: MatchConfig, mine: boolean): RemoteCompetitor {
+    const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine);
+    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, rank: s.rank, seasonBank: s.seasonBank, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
+  }
+
+  /** Full state from the server: first join, or resync after a reconnect. */
+  private applyStart(s: MatchStart, first: boolean) {
+    if (!first) {
+      this.market.applyFrame(s.tickIndex, unpackFrame(s.frame));
+      this.market.applyBars(s.barsFrom, b64ToF32(s.bars));
+      this.market.setHeadlines(s.headlines, s.events);
+      this.market.resetRequests();
+      this.onNotice?.('Reconnected. You are back in the match.', 'info');
+    }
+    s.seats.forEach((seat, i) => {
+      const c = this.competitors.find((x) => x.id === seat.id);
+      if (!c) return;
+      c.connected = seat.connected;
+      const eq = s.equity[i] ?? [];
+      if (s.equityFrom === 0 && eq.length) c.equityCurve.splice(0, c.equityCurve.length, ...eq);
+      else if (eq.length) c.equityCurve.splice(s.equityFrom, c.equityCurve.length, ...eq);
+      (c.account as SeatAccount).remoteEquity = eq.length ? eq[eq.length - 1] : null;
+    });
+    this.phase = s.phase;
+    this.serverLiveMs = this.liveElapsedMs = s.liveElapsedMs;
+    this.prepRemaining = s.prepRemainingMs;
+    this.readyIds = new Set(s.readyIds);
+    this.importAccount(s.account, first);
+  }
+
+  private accountState: AccountState | null = null;
+  private importAccount(state: AccountState, silent = false) {
+    this.accountState = state;
+    const a = this.player.account;
+    a.importState(state);
+    for (const f of a.fills) if (!this.notifiedFills.has(f.id)) { this.notifiedFills.add(f.id); if (!silent) a.onFill?.(f); }
+    for (const t of a.trades) if (!this.notifiedTrades.has(t.id)) { this.notifiedTrades.add(t.id); if (!silent) a.onTradeCompleted?.(t); }
+  }
+
+  private onTickMsg(m: Extract<ServerMsg, { t: 'tick' }>) {
+    this.market.applyFrame(m.tickIndex, unpackFrame(m.frame), m.headlines, m.events);
+    this.competitors.forEach((c, i) => {
+      const eq = m.equity[i];
+      if (eq === undefined) return;
+      (c.account as SeatAccount).remoteEquity = eq;
+      c.equityCurve.push(eq);
+      const mineEq = c.account.equity();
+      c.exposureCurve.push(c === this.player && mineEq > 0 ? c.account.positionValue() / mineEq : 0);
+    });
+    this.phase = m.phase;
+    this.serverLiveMs = this.liveElapsedMs = Math.max(this.liveElapsedMs, m.liveElapsedMs);
+    this.prepRemaining = m.prepRemainingMs;
+    if (m.headlines?.length) this.onHeadlines?.(m.headlines);
+    this.onTick?.();
+  }
+
+  private onPhase(m: Extract<ServerMsg, { t: 'phase' }>) {
+    if (m.phase !== 'settled') this.phase = m.phase; // 'settled' waits for the result message
+    this.serverLiveMs = this.liveElapsedMs = m.liveElapsedMs;
+    this.prepRemaining = m.prepRemainingMs;
+    this.readyIds = new Set(m.readyIds);
+  }
+
+  private onResult(m: Extract<ServerMsg, { t: 'result' }>) {
+    if (this.result) return;
+    this.result = m.result;
+    this.bank = m.bank;
+    this.profit = m.profit;
+    for (const c of this.competitors) { const curve = m.curves[c.id]; if (curve) c.equityCurve.splice(0, c.equityCurve.length, ...curve.slice(0, -1)); }
+    this.market.setAnnotations(m.result.events);
+    this.liveElapsedMs = this.config.matchSeconds * 1000;
+    this.phase = 'settled';
+    this.onTick?.();
+  }
+
+  // ---------------------------------------------------------------- LocalMatch-compatible surface
+  get config(): MatchConfig { return this.setup.config; }
+  get format(): MatchFormat { return this.setup.format; }
+  get prepRemainingMs() { return Math.max(0, this.prepRemaining); }
+  get liveRemainingMs() { return Math.max(0, this.config.matchSeconds * 1000 - this.liveElapsedMs); }
+  get inFinalPhase() { return this.phase === 'live' && this.liveRemainingMs <= this.config.finalPhaseSeconds * 1000; }
+  teamName(teamId: number) { return this.teamNames[teamId] ?? `Team ${teamId + 1}`; }
+  get teams() { return FORMATS[this.setup.format].teams; }
+
+  /** Local clock interpolation between server messages (the server stays authoritative). */
+  update(dtMs: number) {
+    if (this.phase === 'prep') this.prepRemaining = Math.max(0, this.prepRemaining - dtMs);
+    else if (this.phase === 'live') {
+      const tickMs = (this.market.config.tickSeconds * 1000) / this.config.acceleration;
+      this.liveElapsedMs = Math.min(this.config.matchSeconds * 1000, this.serverLiveMs + tickMs * 1.5, this.liveElapsedMs + dtMs);
+    }
+  }
+
+  /** "Ready" ends preparation early only when every connected human is ready. */
+  skipPrep() {
+    if (this.phase !== 'prep') return;
+    this.net.send({ t: 'ready' });
+    this.readyIds.add(this.player.id);
+    const humans = this.competitors.filter((c) => c.human && c.connected !== false);
+    if (humans.length > 1) this.onNotice?.(`Ready. Waiting for ${humans.filter((c) => !this.readyIds.has(c.id)).map((c) => c.name).join(', ') || 'the server'}…`, 'info');
+  }
+
+  submitOrder(req: OrderRequest): SubmitResult {
+    if (this.phase !== 'live') return { ok: false, error: this.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.' };
+    if (!this.net.online) return { ok: false, error: 'Not connected to the match server. Reconnecting…' };
+    const a = this.player.account;
+    const predicted = a.submit(req);
+    for (const f of a.fills) this.notifiedFills.add(f.id);
+    for (const t of a.trades) this.notifiedTrades.add(t.id);
+    this.net.send({ t: 'order', req });
+    return predicted;
+  }
+
+  cancelOrder(orderId: string): boolean {
+    if (this.phase !== 'live' || !this.net.online) return false;
+    const ok = this.player.account.cancel(orderId);
+    this.net.send({ t: 'cancel', orderId });
+    return ok;
+  }
+
+  settle(): MatchResult {
+    if (!this.result) throw new Error('The server has not sent the result yet.');
+    return this.result;
+  }
+
+  dispose() { for (const o of this.offs) o(); this.offs = []; }
+}

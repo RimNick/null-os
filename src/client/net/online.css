@@ -1,0 +1,37 @@
+/* Online play (multiplayer thread). Uses design tokens only. */
+.online-dock { position: fixed; right: 18px; bottom: 18px; width: 290px; max-height: min(58vh, 520px); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; z-index: 30; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
+.online-dock.is-on { border-color: color-mix(in srgb, var(--null-green) 35%, transparent); }
+.od-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.od-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px; }
+.od-switch button { background: none; border: 0; color: var(--text-dim); padding: 4px 12px; border-radius: 999px; font: inherit; font-size: 12px; letter-spacing: 0.06em; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.od-switch button.on { background: var(--null-green); color: var(--bg); font-weight: 600; }
+.od-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); font-weight: 500; }
+.od-status i, .online-hud i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); display: inline-block; }
+.st-online i { background: var(--null-green); box-shadow: 0 0 8px var(--glow); }
+.st-connecting i, .st-reconnecting i { background: var(--gold); animation: od-pulse 1s infinite; }
+.st-error i { background: var(--crimson); }
+@keyframes od-pulse { 50% { opacity: 0.3; } }
+.od-note p { margin: 0 0 6px; font-size: 12px; }
+.od-server { display: flex; justify-content: space-between; font-size: 11px; }
+.od-bank { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2); }
+.od-bank b { font-size: 18px; }
+.od-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.od-player { padding: 6px 8px; border-radius: var(--radius); border: 1px solid transparent; animation: od-in 0.35s var(--ease) both; }
+.od-player.you { border-color: var(--line-strong); background: var(--surface-2); }
+.od-name, .od-sub { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.od-sub { font-size: 11px; margin-top: 2px; }
+.od-pstatus { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); }
+.od-pstatus.ps-match { color: var(--amethyst); }
+.od-pstatus.ps-queue { color: var(--gold); }
+.up { color: var(--up); } .down { color: var(--down); }
+@keyframes od-in { from { opacity: 0; transform: translateY(4px); } }
+.od-input { background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); padding: 5px 8px; border-radius: var(--radius); width: 220px; }
+.of-seats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 4px; max-width: 520px; }
+.of-team { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); }
+.of-seat { font-size: 12px; padding: 3px 8px; border-radius: 4px; background: var(--surface-2); color: var(--text-faint); }
+.of-seat.human { color: var(--text); border: 1px solid var(--line-strong); }
+.online-hud { position: fixed; bottom: 8px; right: 12px; z-index: 60; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); color: var(--text-dim); pointer-events: auto; }
+.online-reconnect { position: fixed; top: 0; left: 0; right: 0; z-index: 70; padding: 8px; text-align: center; font-size: 13px; background: color-mix(in srgb, var(--gold) 22%, var(--bg)); color: var(--text); border-bottom: 1px solid var(--gold); }
+.online-toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.online-toast { font-size: 13px; padding: 8px 14px; border-radius: var(--radius); background: var(--surface-3); border: 1px solid var(--line-strong); animation: od-in 0.3s var(--ease) both; }
+.online-toast.error { border-color: var(--crimson); }

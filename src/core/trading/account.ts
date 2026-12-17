@@ -32,6 +32,14 @@ type Cycle = {
 
 const QTY_EPS = 1e-12;
 
+/** Serializable PaperAccount state (see exportState/importState). */
+export type AccountState = {
+  cash: number; reserved: number; realizedPnl: number; feesPaid: number; slippagePaid: number;
+  positions: Position[]; orders: Order[]; fills: Fill[]; trades: CompletedTrade[];
+  cycles: Array<[string, Record<string, number | boolean>]>;
+  seq: [number, number, number];
+};
+
 /**
  * Paper-trading account with spot-only (no leverage, no shorting) accounting.
  *
@@ -265,6 +273,37 @@ export class PaperAccount {
       this.applyFill(order, 'sell', f.quantity, f.price, 'taker', f.slippageCost, 'settlement');
       this.closeOrder(order, 'filled', 'Match settlement valuation');
     }
+  }
+
+  // ---------------------------------------------------------------- network sync
+  /**
+   * Full serializable state. Online matches: the server (authoritative) sends this to the
+   * owning player, whose client mirrors it into a local PaperAccount used for display and
+   * instant order previews. The client copy never decides fills, balances or results.
+   */
+  exportState(): AccountState {
+    return {
+      cash: this.cash, reserved: this.reserved, realizedPnl: this.realizedPnl, feesPaid: this.feesPaid, slippagePaid: this.slippagePaid,
+      positions: [...this.positions.values()].map((p) => ({ ...p })),
+      orders: this.orders.map((o) => ({ ...o })),
+      fills: this.fills.map((f) => ({ ...f })),
+      trades: this.trades.map((t) => ({ ...t })),
+      cycles: [...this.cycles.entries()].map(([k, c]) => [k, { ...c }] as [string, Record<string, number | boolean>]),
+      seq: [this.orderSeq, this.fillSeq, this.tradeSeq],
+    };
+  }
+
+  /** Replace this account's state with an exported one (client mirror of the server's account). */
+  importState(s: AccountState) {
+    this.cash = s.cash; this.reserved = s.reserved; this.realizedPnl = s.realizedPnl; this.feesPaid = s.feesPaid; this.slippagePaid = s.slippagePaid;
+    this.positions.clear();
+    for (const p of s.positions) this.positions.set(p.symbol, { ...p });
+    this.orders.splice(0, this.orders.length, ...s.orders.map((o) => ({ ...o })));
+    this.fills.splice(0, this.fills.length, ...s.fills.map((f) => ({ ...f })));
+    this.trades.splice(0, this.trades.length, ...s.trades.map((t) => ({ ...t })));
+    this.cycles = new Map(s.cycles.map(([k, c]) => [k, { ...(c as unknown as Cycle) }]));
+    for (const o of s.orders) this.seenClientIds.add(o.clientOrderId);
+    [this.orderSeq, this.fillSeq, this.tradeSeq] = s.seq;
   }
 
   // ---------------------------------------------------------------- internals

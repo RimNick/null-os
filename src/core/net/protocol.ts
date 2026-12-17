@@ -1,0 +1,172 @@
+/**
+ * NULL ONLINE PROTOCOL (v1): JSON messages over one WebSocket per client.
+ *
+ * The server is authoritative for the market clock, execution, balances, results,
+ * LP and the Seasonal Bank. Clients send intents (orders, cancels, ready) and receive
+ * only revealed market data: every number in a tick frame comes from the
+ * MarketSession's reveal-only API on the server, so future prices never leave it.
+ * Shared by server/ and src/client/net/. Pure TypeScript, no DOM, no Node APIs.
+ */
+import type { MatchConfig } from '../config';
+import type { Asset } from '../market/assets';
+import type { Headline, RevealedEvent } from '../market/types';
+import type { DataProvenance } from '../data/types';
+import type { AccountState } from '../trading/account';
+import type { OrderRequest } from '../trading/types';
+import type { MatchFormat, MatchResult } from '../match/match';
+import type { MatchLengthPreset } from '../config';
+
+export const PROTOCOL_VERSION = 1;
+/** Number of Float64 fields per asset in a tick frame (see FRAME_FIELDS). */
+export const FRAME_FIELDS = ['open', 'high', 'low', 'close', 'volume', 'bid', 'ask', 'halfSpreadBps', 'tickVolume', 'depth1Pct', 'flags', 'changeSession', 'change1h', 'volatility1h', 'volume24h', 'marketCap'] as const;
+export const FRAME_STRIDE = FRAME_FIELDS.length;
+/**
+ * Wire layout of a frame: fields the execution model reads (close = mid, bid, ask, tickVolume, depth1Pct)
+ * travel as Float64 so a client's order preview matches the server exactly; the rest as Float32.
+ */
+export const FRAME_EXACT = [3, 5, 6, 8, 9];
+export const FRAME_APPROX = Array.from({ length: FRAME_STRIDE }, (_, i) => i).filter((i) => !FRAME_EXACT.includes(i));
+export function packFrame(frame: Float64Array): string {
+  const n = frame.length / FRAME_STRIDE;
+  const buf = new ArrayBuffer(n * (FRAME_EXACT.length * 8 + FRAME_APPROX.length * 4));
+  const f64 = new Float64Array(buf, 0, n * FRAME_EXACT.length);
+  const f32 = new Float32Array(buf, n * FRAME_EXACT.length * 8, n * FRAME_APPROX.length);
+  for (let a = 0; a < n; a++) {
+    FRAME_EXACT.forEach((f, k) => { f64[a * FRAME_EXACT.length + k] = frame[a * FRAME_STRIDE + f]; });
+    FRAME_APPROX.forEach((f, k) => { f32[a * FRAME_APPROX.length + k] = frame[a * FRAME_STRIDE + f]; });
+  }
+  return toBase64(new Uint8Array(buf));
+}
+export function unpackFrame(b64: string): Float64Array {
+  const u = fromBase64(b64);
+  const per = FRAME_EXACT.length * 8 + FRAME_APPROX.length * 4;
+  const n = u.byteLength / per;
+  const buf = u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
+  const f64 = new Float64Array(buf, 0, n * FRAME_EXACT.length);
+  const f32 = new Float32Array(buf, n * FRAME_EXACT.length * 8, n * FRAME_APPROX.length);
+  const out = new Float64Array(n * FRAME_STRIDE);
+  for (let a = 0; a < n; a++) {
+    FRAME_EXACT.forEach((f, k) => { out[a * FRAME_STRIDE + f] = f64[a * FRAME_EXACT.length + k]; });
+    FRAME_APPROX.forEach((f, k) => { out[a * FRAME_STRIDE + f] = f32[a * FRAME_APPROX.length + k]; });
+  }
+  return out;
+}
+/** History bars: Float32 per asset per tick, [open, high, low, close, volume]. */
+export const BAR_STRIDE = 5;
+export const FLAG_ESTIMATED = 1;
+export const FLAG_STALE = 2;
+
+export type SeasonBank = { seasonId: string; net: number };
+export type AccountDelta = Omit<AccountState, 'orders' | 'fills' | 'trades'> & {
+  orders: AccountState['orders']; ordersLen: number;
+  fillsFrom: number; fills: AccountState['fills'];
+  tradesFrom: number; trades: AccountState['trades'];
+};
+
+/** Client side: apply a delta to the last full account state. */
+export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountState {
+  const orders = prev.orders.slice(0, d.ordersLen);
+  const idx = new Map(orders.map((o, i) => [o.id, i]));
+  for (const o of d.orders) { const i = idx.get(o.id); if (i === undefined) { idx.set(o.id, orders.length); orders.push(o); } else orders[i] = o; }
+  const { ordersLen: _l, fillsFrom, tradesFrom, ...rest } = d;
+  void _l;
+  return { ...rest, orders, fills: [...prev.fills.slice(0, fillsFrom), ...d.fills], trades: [...prev.trades.slice(0, tradesFrom), ...d.trades] };
+}
+
+export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean };
+
+export type MarketInit = {
+  kind: 'synthetic' | 'historical';
+  provenance: DataProvenance;
+  assets: Asset[];
+  historyTicks: number;
+  sessionTicks: number;
+  totalTicks: number;
+  sessionOpenTime: number;
+  marketConfig: MatchConfig['market'];
+};
+
+export type MatchStart = {
+  t: 'matchStart';
+  matchId: string;
+  seed: string;
+  format: MatchFormat;
+  preset: MatchLengthPreset;
+  config: MatchConfig;
+  seatId: string;
+  seats: Seat[];
+  teamNames: string[];
+  market: MarketInit;
+  /** First tick index covered by `bars`. */
+  barsFrom: number;
+  /** Base64 Float32 [asset][tick][BAR_STRIDE] for ticks barsFrom..tickIndex. */
+  bars: string;
+  tickIndex: number;
+  /** Packed frame for tickIndex (see packFrame). */
+  frame: string;
+  headlines: Headline[];
+  events: RevealedEvent[];
+  phase: 'prep' | 'live' | 'settled';
+  prepRemainingMs: number;
+  liveElapsedMs: number;
+  account: AccountState;
+  /** Equity per seat (same order as seats) for every tick from session open (or barsFrom) to now. */
+  equityFrom: number;
+  equity: number[][];
+  readyIds: string[];
+};
+
+export type ServerMsg =
+  | { t: 'welcome'; playerId: string; token: string; name: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
+  | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number }
+  | { t: 'queue'; state: 'searching'; key: string; humans: number; seats: number; startsInMs: number }
+  | { t: 'queue'; state: 'idle'; reason?: string }
+  | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical' }
+  | { t: 'matchCancelled'; reason: string; requeued: boolean }
+  | MatchStart
+  | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number }
+  | { t: 'phase'; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; readyIds: string[] }
+  | { t: 'account'; state: AccountState; tickIndex: number }
+  /** Incremental account update: fills/trades are append-only, orders are upserted by id. */
+  | { t: 'accountDelta'; delta: AccountDelta; tickIndex: number }
+  | { t: 'orderAck'; clientOrderId: string; ok: boolean; error?: string }
+  | { t: 'cancelAck'; orderId: string; ok: boolean }
+  | { t: 'history'; symbol: string; barsFrom: number; bars: string }
+  | { t: 'seat'; seatId: string; connected: boolean }
+  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number }
+  | { t: 'pong'; c: number; s: number }
+  | { t: 'error'; code: string; message: string };
+
+export type ClientMsg =
+  | { t: 'hello'; protocol: number; token?: string; name: string; rank?: string; version?: string }
+  | { t: 'queue'; format: MatchFormat; preset: MatchLengthPreset; market?: 'synthetic' | 'historical' }
+  | { t: 'unqueue' }
+  | { t: 'accept'; matchId: string }
+  | { t: 'decline'; matchId: string }
+  | { t: 'ready' }
+  | { t: 'order'; req: OrderRequest }
+  | { t: 'cancel'; orderId: string }
+  | { t: 'history'; symbol: string }
+  | { t: 'leave' }
+  | { t: 'ping'; c: number };
+
+// ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
+export function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CH)));
+  return btoa(s);
+}
+export function fromBase64(b64: string): Uint8Array {
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+export const f64ToB64 = (a: Float64Array) => toBase64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+export const f32ToB64 = (a: Float32Array) => toBase64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+export function b64ToF64(b64: string): Float64Array { const u = fromBase64(b64); return new Float64Array(u.buffer, u.byteOffset, u.byteLength / 8); }
+export function b64ToF32(b64: string): Float32Array { const u = fromBase64(b64); return new Float32Array(u.buffer, u.byteOffset, u.byteLength / 4); }
+
+export const queueKey = (format: MatchFormat, preset: MatchLengthPreset, market: 'synthetic' | 'historical' = 'synthetic') => `${format}:${preset}:${market}`;

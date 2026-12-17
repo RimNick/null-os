@@ -167,16 +167,46 @@ function registerMarketDataIpc() {
   ipcMain.handle('null:data:clear-raw', async () => { await marketData().cache.remove('binance/data'); return true; });
 }
 
+// ---------------------------------------------------------------------------
+// "Host on this PC": the NULL online server (bundled from server/) running in the
+// main process, so friends on the same network (or via port forwarding) can join.
+// ---------------------------------------------------------------------------
+let hosted = null;
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(require('node:os').networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
+  return out;
+}
+function hostStatus() { return hosted ? { running: true, port: hosted.port, addresses: lanAddresses() } : { running: false, port: null, addresses: lanAddresses() }; }
+function registerServerIpc() {
+  ipcMain.handle('null:server:status', () => hostStatus());
+  ipcMain.handle('null:server:start', async (_e, opts) => {
+    if (hosted) return hostStatus();
+    const m = require('./generated/null-server.cjs');
+    const port = Number(opts && opts.port) || 8787;
+    const name = String((opts && opts.name) || 'NULL').replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 20) || 'NULL';
+    hosted = await m.startServer({
+      PORT: String(port), HOST: '0.0.0.0', SERVER_NAME: `${name}'s PC`,
+      DATA_DIR: path.join(app.getPath('userData'), 'server'),
+      PACKS_DIR: path.join(app.getPath('userData'), 'market-data'),
+    }, (msg) => console.log(`[server] ${msg}`));
+    return hostStatus();
+  });
+  ipcMain.handle('null:server:stop', async () => { if (hosted) { const h = hosted; hosted = null; await h.close(); } return hostStatus(); });
+  app.on('before-quit', () => { if (hosted) void hosted.close(); });
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(() => {
     if (!isDev) {
       session.defaultSession.webRequest.onHeadersReceived((details, cb) => {
-        cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': ["default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'"] } });
+        cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': ["default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'"] } });
       });
     }
     registerMarketDataIpc();
+    registerServerIpc();
     ipcMain.handle('null:toggle-fullscreen', (e) => {
       const w = BrowserWindow.fromWebContents(e.sender);
       if (w) w.setFullScreen(!w.isFullScreen());

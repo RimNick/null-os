@@ -1,0 +1,304 @@
+import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
+import { STRATEGIES } from '../src/core/match/bots';
+import { historicalMatchConfigFor, matchConfigFor, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
+import type { Headline, RevealedEvent } from '../src/core/market/types';
+import type { OrderRequest } from '../src/core/trading/types';
+import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
+import type { AccountDelta, MatchStart, Seat, ServerMsg } from '../src/core/net/protocol';
+import type { AccountState } from '../src/core/trading/account';
+import type { HistoricalTape } from '../src/core/data/tape';
+import { historicalFactory } from './markets';
+
+/** How many tick bars a (re)joining client gets for every asset; older bars are fetched per symbol on demand. */
+export const START_BARS = 800;
+const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
+
+export type Sender = (msg: ServerMsg) => void;
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number };
+type HumanSeat = HumanEntry & { seatId: string; send: Sender | null; ready: boolean; lastAccount: string; orderTimes: number[]; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
+
+export type RoomOptions = {
+  id: string;
+  format: MatchFormat;
+  preset: MatchLengthPreset;
+  humans: HumanEntry[];
+  seed: string;
+  historical?: { packId: string; tape: HistoricalTape };
+  loopMs: number;
+  timeScale?: number;
+  /** Overrides the preset's match config (custom servers, tests). */
+  config?: MatchConfig;
+  onSettled: (room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) => void;
+  log?: (msg: string) => void;
+};
+
+/** Order of seats humans take: one per team first (so humans compete), then second slots, and so on. */
+export function humanSeatOrder(format: MatchFormat): string[] {
+  const f = FORMATS[format];
+  const out: string[] = [];
+  for (let slot = 0; slot < f.teamSize; slot++) for (let team = 0; team < f.teams; team++) out.push(team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`);
+  return out;
+}
+
+/**
+ * One authoritative online match. Runs the standard LocalMatch engine on the server:
+ * the server clock reveals ticks, every order executes here against the server's
+ * market, bots fill empty seats, and settlement/LP come from the same code as local play.
+ */
+export class Room {
+  readonly id: string;
+  readonly format: MatchFormat;
+  readonly preset: MatchLengthPreset;
+  readonly match: LocalMatch;
+  readonly seats = new Map<string, HumanSeat>();
+  readonly byPlayer = new Map<string, HumanSeat>();
+  private timer: NodeJS.Timeout | null = null;
+  private last = 0;
+  private pendingHeadlines: Headline[] = [];
+  private lastEvents = 0;
+  private lastPhase: string;
+  readonly startedAt = Date.now();
+  finished = false;
+
+  constructor(private opts: RoomOptions) {
+    this.id = opts.id;
+    this.format = opts.format;
+    this.preset = opts.preset;
+    const setup: MatchSetup = opts.historical
+      ? { seed: opts.seed, format: opts.format, config: opts.config ?? historicalMatchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape) }
+      : { seed: opts.seed, format: opts.format, config: opts.config ?? matchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'synthetic' } };
+    this.match = new LocalMatch(setup);
+    const order = humanSeatOrder(opts.format);
+    const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
+    const humanNames = new Set(opts.humans.map((h) => h.name.toLowerCase()));
+    // Seat 0 is a bot unless a human takes it.
+    const seat0 = this.match.competitors[0];
+    seat0.isPlayer = false; seat0.isBot = true; seat0.strategy = STRATEGIES[strategyKeys[Math.abs(hashStr(opts.seed)) % strategyKeys.length]];
+    seat0.name = 'Atlas';
+    opts.humans.forEach((h, i) => {
+      const c = this.match.competitors.find((x) => x.id === order[i])!;
+      c.name = h.name; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
+      const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
+      this.seats.set(c.id, seat);
+      this.byPlayer.set(h.playerId, seat);
+    });
+    // Bots never share a name with a human.
+    const used = new Set(humanNames);
+    for (const c of this.match.competitors) {
+      if (!c.isBot) continue;
+      let n = c.name, k = 2;
+      while (used.has(n.toLowerCase())) n = `${c.name} ${k++}`;
+      c.name = n; used.add(n.toLowerCase());
+    }
+    this.match.onHeadlines = (h) => this.pendingHeadlines.push(...h);
+    this.match.onTick = () => this.broadcastTick();
+    this.lastPhase = this.match.phase;
+  }
+
+  private log(m: string) { this.opts.log?.(`[room ${this.id}] ${m}`); }
+
+  start() {
+    this.last = performance.now();
+    this.timer = setInterval(() => this.loop(), this.opts.loopMs);
+    this.log(`started ${this.format}/${this.preset} with ${this.seats.size} human(s), market ${this.match.market.kind}`);
+  }
+
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
+
+  /** Advance by real time. Exposed for tests (pass dt to run faster than real time). */
+  loop(dtOverride?: number) {
+    if (this.finished) return;
+    const now = performance.now();
+    const dt = dtOverride ?? (now - this.last) * (this.opts.timeScale ?? 1);
+    this.last = now;
+    this.match.update(dt);
+    if (this.match.phase !== this.lastPhase) {
+      this.lastPhase = this.match.phase;
+      this.broadcastPhase();
+    }
+    if (this.match.phase === 'settled') this.finish();
+  }
+
+  private competitor(seatId: string): Competitor { return this.match.competitors.find((c) => c.id === seatId)!; }
+
+  seatList(forPlayer?: string): Seat[] {
+    return this.match.competitors.map((c) => {
+      const h = this.seats.get(c.id);
+      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined };
+    });
+  }
+
+  /** Connect (or reconnect) a player's socket and send them the full current state. */
+  attach(playerId: string, send: Sender) {
+    const seat = this.byPlayer.get(playerId);
+    if (!seat) return false;
+    seat.send = send;
+    seat.lastAccount = '';
+    const start = this.startMessage(seat);
+    send(start);
+    this.markSent(seat, start.account);
+    this.toHumans({ t: 'seat', seatId: seat.seatId, connected: true });
+    return true;
+  }
+
+  detach(playerId: string) {
+    const seat = this.byPlayer.get(playerId);
+    if (!seat || !seat.send) return;
+    seat.send = null;
+    this.toHumans({ t: 'seat', seatId: seat.seatId, connected: false });
+    this.maybeSkipPrep();
+  }
+
+  private startMessage(seat: HumanSeat): MatchStart {
+    const m = this.match;
+    const mk = m.market;
+    const bars = encodeBars(mk, mk.tickIndex - START_BARS + 1);
+    const curveStart = Math.max(0, m.competitors[0].equityCurve.length - 2000);
+    return {
+      t: 'matchStart', matchId: this.id, seed: m.setup.seed, format: this.format, preset: this.preset, config: m.config,
+      seatId: seat.seatId, seats: this.seatList(seat.playerId),
+      teamNames: Array.from({ length: FORMATS[this.format].teams }, (_, t) => m.teamName(t)),
+      market: { kind: mk.kind, provenance: mk.provenance, assets: mk.assets, historyTicks: mk.historyTicks, sessionTicks: mk.sessionTicks, totalTicks: mk.totalTicks, sessionOpenTime: mk.sessionOpenTime, marketConfig: mk.config },
+      barsFrom: bars.barsFrom, bars: bars.bars, tickIndex: mk.tickIndex, frame: encodeFrameB64(mk),
+      headlines: mk.headlines(), events: mk.revealedEvents(),
+      phase: m.phase, prepRemainingMs: m.prepRemainingMs, liveElapsedMs: m.liveElapsedMs,
+      account: this.competitor(seat.seatId).account.exportState(),
+      equityFrom: curveStart, equity: m.competitors.map((c) => c.equityCurve.slice(curveStart)),
+      readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
+    };
+  }
+
+  private toHumans(msg: ServerMsg) {
+    for (const s of this.seats.values()) s.send?.(msg);
+  }
+
+  private broadcastTick() {
+    const m = this.match;
+    const events = m.market.revealedEvents();
+    const newEvents = events.length > this.lastEvents ? events.slice(this.lastEvents) : undefined;
+    this.lastEvents = events.length;
+    const msg: ServerMsg = {
+      t: 'tick', tickIndex: m.market.tickIndex, frame: encodeFrameB64(m.market),
+      headlines: this.pendingHeadlines.length ? this.pendingHeadlines : undefined, events: newEvents as RevealedEvent[] | undefined,
+      equity: m.competitors.map((c) => c.equityCurve[c.equityCurve.length - 1]),
+      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs,
+    };
+    this.pendingHeadlines = [];
+    this.toHumans(msg);
+    for (const s of this.seats.values()) this.syncAccount(s);
+  }
+
+  private markSent(s: HumanSeat, state: AccountState) {
+    s.sentOrders = new Map(state.orders.map((o) => [o.id, JSON.stringify(o)]));
+    s.sentFills = state.fills.length;
+    s.sentTrades = state.trades.length;
+    s.lastAccount = scalarsKey(state);
+  }
+
+  /** Send the owner's account when it changed: scalars/positions/cycles in full, orders upserted, fills/trades appended. */
+  private syncAccount(s: HumanSeat) {
+    if (!s.send) return;
+    const state = this.competitor(s.seatId).account.exportState();
+    const orders = state.orders.filter((o) => s.sentOrders.get(o.id) !== JSON.stringify(o));
+    const key = scalarsKey(state);
+    if (key === s.lastAccount && !orders.length && state.fills.length === s.sentFills && state.trades.length === s.sentTrades) return;
+    const { orders: _o, fills, trades, ...rest } = state;
+    void _o;
+    const delta: AccountDelta = { ...rest, orders, ordersLen: state.orders.length, fillsFrom: s.sentFills, fills: fills.slice(s.sentFills), tradesFrom: s.sentTrades, trades: trades.slice(s.sentTrades) };
+    for (const o of orders) s.sentOrders.set(o.id, JSON.stringify(o));
+    s.sentFills = fills.length; s.sentTrades = trades.length; s.lastAccount = key;
+    s.send({ t: 'accountDelta', delta, tickIndex: this.match.market.tickIndex });
+  }
+
+  private broadcastPhase() {
+    const m = this.match;
+    this.toHumans({ t: 'phase', phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs, readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId) });
+  }
+
+  ready(playerId: string) {
+    const s = this.byPlayer.get(playerId);
+    if (!s || this.match.phase !== 'prep') return;
+    s.ready = true;
+    this.broadcastPhase();
+    this.maybeSkipPrep();
+  }
+
+  /** Preparation ends early once every connected human pressed Ready. */
+  private maybeSkipPrep() {
+    if (this.match.phase !== 'prep') return;
+    const connected = [...this.seats.values()].filter((s) => s.send);
+    if (connected.length && connected.every((s) => s.ready)) {
+      this.match.skipPrep();
+      this.lastPhase = this.match.phase;
+      this.broadcastPhase();
+    }
+  }
+
+  /** Server-side order validation and execution. The client's own preview never counts. */
+  order(playerId: string, req: unknown): { ok: boolean; error?: string; clientOrderId: string } {
+    const s = this.byPlayer.get(playerId);
+    const cid = typeof (req as OrderRequest)?.clientOrderId === 'string' ? (req as OrderRequest).clientOrderId.slice(0, 80) : '';
+    if (!s) return { ok: false, error: 'You are not in this match.', clientOrderId: cid };
+    const shapeErr = checkOrderShape(req);
+    if (shapeErr) return { ok: false, error: shapeErr, clientOrderId: cid };
+    if (this.match.phase !== 'live') return { ok: false, error: this.match.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.', clientOrderId: cid };
+    const now = Date.now();
+    s.orderTimes = s.orderTimes.filter((t) => now - t < 10_000);
+    if (s.orderTimes.length >= 60) return { ok: false, error: 'Too many orders. Slow down for a few seconds.', clientOrderId: cid };
+    s.orderTimes.push(now);
+    const r = this.competitor(s.seatId).account.submit(req as OrderRequest);
+    this.syncAccount(s);
+    return r.ok ? { ok: true, clientOrderId: cid } : { ok: false, error: r.error, clientOrderId: cid };
+  }
+
+  cancel(playerId: string, orderId: unknown): boolean {
+    const s = this.byPlayer.get(playerId);
+    if (!s || typeof orderId !== 'string' || this.match.phase !== 'live') return false;
+    const ok = this.competitor(s.seatId).account.cancel(orderId);
+    this.syncAccount(s);
+    return ok;
+  }
+
+  history(playerId: string, symbol: unknown) {
+    const s = this.byPlayer.get(playerId);
+    if (!s?.send || typeof symbol !== 'string' || !this.match.market.hasAsset(symbol)) return;
+    const b = encodeBars(this.match.market, 0, [symbol]);
+    s.send({ t: 'history', symbol, barsFrom: b.barsFrom, bars: b.bars });
+  }
+
+  private finish() {
+    if (this.finished) return;
+    this.finished = true;
+    this.stop();
+    const m = this.match;
+    m.settle();
+    const curves: Record<string, number[]> = {};
+    for (const c of m.competitors) curves[c.id] = [...c.equityCurve, c.account.equity()];
+    const results = [...this.seats.values()].map((s) => {
+      const result = m.resultFor(s.seatId);
+      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital, curves };
+    });
+    this.log(`settled: ${results.map((r) => `${this.byPlayer.get(r.playerId)?.name} #${r.result.player.placement} ${r.profit.toFixed(2)}`).join(', ')}`);
+    this.opts.onSettled(this, results);
+  }
+}
+
+export function checkOrderShape(req: unknown): string | null {
+  if (!req || typeof req !== 'object') return 'Malformed order.';
+  const r = req as Record<string, unknown>;
+  if (typeof r.clientOrderId !== 'string' || !r.clientOrderId || r.clientOrderId.length > 80) return 'Missing client order id.';
+  if (typeof r.symbol !== 'string' || r.symbol.length > 20) return 'Unknown asset.';
+  if (r.side !== 'buy' && r.side !== 'sell') return 'Side must be buy or sell.';
+  if (typeof r.type !== 'string' || !ORDER_TYPES.has(r.type)) return 'Unknown order type.';
+  if (typeof r.quantity !== 'number' || !Number.isFinite(r.quantity) || r.quantity <= 0) return 'Quantity must be a positive number.';
+  for (const k of ['limitPrice', 'triggerPrice']) if (r[k] !== undefined && (typeof r[k] !== 'number' || !Number.isFinite(r[k] as number))) return 'Prices must be numbers.';
+  const allowed = new Set(['clientOrderId', 'symbol', 'side', 'type', 'quantity', 'limitPrice', 'triggerPrice']);
+  for (const k of Object.keys(r)) if (!allowed.has(k)) return `Unexpected field ${k}.`;
+  return null;
+}
+
+function hashStr(s: string) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+
+function scalarsKey(s: AccountState) {
+  return JSON.stringify([s.cash, s.reserved, s.realizedPnl, s.feesPaid, s.slippagePaid, s.positions, s.cycles, s.seq]);
+}

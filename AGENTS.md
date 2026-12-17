@@ -30,6 +30,9 @@ src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execut
   scoring/         Metrics, trade tiers, LP calculation, rank ladder.
   match/           LocalMatch controller and local simulated opponents (bots).
   integration/     Interfaces where the original engine or NULL Cloud plugs in.
+src/core/net/      Online protocol, revealed-data frames, MirrorMarketSession (shared by server and client).
+src/client/net/    Online client: connection + reconnect, RemoteMatch (LocalMatch stand-in), online service, lobby dock/HUD/settings.
+server/            Authoritative online match server (Node + ws): lobby, matchmaking, rooms, Seasonal Bank. See server/README.md.
 src/node/market-data/  Node-only services (Electron main/CLI): Binance provider, HTTP, zip, disk cache, CoinGecko, packs. Never in the renderer.
 src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
 desktop/           Electron shell (window, recovery, CSP).
@@ -48,6 +51,8 @@ npm run validate:engine   # Phase 3 accounting validation over full simulated ma
 npm run build && npm run preview   # production build at http://localhost:4173
 node scripts/smoke-ui.mjs http://localhost:4173/ /path/to/chrome   # full playable-loop browser check
 npm run desktop           # build + launch Electron shell
+npm run server            # online match server on ws://localhost:8787/ws (server/README.md)
+npm run sim:online -- --clients 16   # load test with simulated online players
 ```
 
 ## Working agreements

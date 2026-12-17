@@ -1,4 +1,4 @@
-import type { LocalMatch } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 
 /**
  * Intelligence Network (subset). Observations computed ONLY from revealed data.
@@ -24,7 +24,7 @@ export const DEPARTMENTS: Array<{ dept: string; role: string; implemented: boole
 
 const p = (x: number) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(2)}%`;
 
-export function observe(match: LocalMatch, symbol: string): Observation[] {
+export function observe(match: MatchView, symbol: string): Observation[] {
   const m = match.market;
   const out: Observation[] = [];
   const hour = Math.round(3600 / m.config.tickSeconds);

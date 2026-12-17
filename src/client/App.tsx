@@ -24,12 +24,16 @@ import { buildRecap, type RecapEntry } from './match/recap';
 import { buildReview, type ReviewData } from './match/review';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
 import { emitAudio } from './audio/hooks';
-import type { Rank } from '../core/scoring/ranks';
+import { rankLabel, type Rank } from '../core/scoring/ranks';
+import { online, useOnline } from './net/online';
+import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings } from './net/OnlineUI';
+import { RemoteMatch } from './net/RemoteMatch';
+import { withServerBank } from './net/view';
 
 type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
-  | { name: 'match'; match: LocalMatch }
+  | { name: 'match'; match: LocalMatch | RemoteMatch }
   | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number };
 
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
@@ -52,6 +56,8 @@ export function App() {
   const setClan = (c: Clan | null) => { setClanState(c); saveClan(c); };
   const returning = useRef(settings.hasLaunchedBefore);
   const reduced = prefersReducedMotion(settings);
+  const net = useOnline();
+  const playOnline = net.prefs.enabled;
 
   const setSettings = (s: Settings) => { setSettingsState(s); saveSettings(s); };
   const setProfile = (p: Profile) => { setProfileState(p); saveProfile(p); };
@@ -64,6 +70,19 @@ export function App() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []);
+
+  // Online: connect when enabled, and open the match screen as soon as the server starts a match
+  // (also after an app restart mid-match: the server gives the seat back).
+  useEffect(() => { if (playOnline) online.start(profile.name, rankLabel(profile.rank)); }, [playOnline, profile.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (net.match && !(screen.name === 'match' && screen.match === net.match) && screen.name !== 'startup' && screen.name !== 'results') { setQueue(null); setScreen({ name: 'match', match: net.match }); }
+  }, [net.match, screen]);
+
+  // The server's Seasonal Bank is authoritative whenever you play online.
+  useEffect(() => {
+    if (!playOnline || !net.bank) return;
+    if (seasonBank(profile) !== net.bank.net) setProfile(withServerBank(profile, net.bank));
+  }, [playOnline, net.bank]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startupDone = () => {
     if (!settings.hasLaunchedBefore) setSettings({ ...settings, hasLaunchedBefore: true });
@@ -93,6 +112,7 @@ export function App() {
   // Queue flow: searching -> match found (ready confirmation) -> loading -> preparation.
   const findMatch = () => {
     emitAudio('lobby.find_match');
+    if (playOnline) { online.queue(format, settings.matchLength); return; }
     setQueue({ stage: 'searching' });
   };
   useEffect(() => {
@@ -136,7 +156,8 @@ export function App() {
     setQueue({ stage: 'loading', match });
   };
 
-  const persist = useCallback((m: LocalMatch) => {
+  const persist = useCallback((m: LocalMatch | RemoteMatch) => {
+    if (m instanceof RemoteMatch) return; // online matches live on the server; reconnecting restores them
     saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, mode: m.mode, preset: presetOf.current[m.setup.seed] ?? settings.matchLength, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
   }, [settings.matchLength]);
 
@@ -157,7 +178,8 @@ export function App() {
     }
   };
 
-  const settled = (m: LocalMatch) => {
+  const settled = (m: LocalMatch | RemoteMatch) => {
+    if (m instanceof RemoteMatch) return settledOnline(m);
     clearRecovery();
     const result = m.settle();
     if (m.mode === 'personal') {
@@ -181,6 +203,21 @@ export function App() {
     setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, bankBefore: seasonBank(profile) });
   };
 
+  /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
+  const settledOnline = (m: RemoteMatch) => {
+    const result = m.settle();
+    const applied = applyMatchResult(profile, result);
+    const bankBefore = m.bank && m.profit !== null ? Math.round((m.bank.net - m.profit) * 100) / 100 : seasonBank(profile);
+    const nextProfile = m.bank ? withServerBank(applied.profile, m.bank) : applied.profile;
+    setProfile(nextProfile);
+    online.finishMatch();
+    let recap: RecapEntry[] = [];
+    try { recap = buildRecap(m, result); } catch { recap = []; }
+    let review: ReviewData | null = null;
+    try { review = buildReview(m, result); } catch { review = null; }
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, bankBefore });
+  };
+
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); setScreen({ name: 'nav', target: t }); };
 
   if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} onDone={startupDone} />;
@@ -192,11 +229,12 @@ export function App() {
           <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
-            {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} />}
+            {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
+            {screen.target === 'play' && <OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />}
             {screen.target === 'academy' && <AcademyScreen onPlay={() => nav('play')} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
@@ -210,6 +248,8 @@ export function App() {
           prefs={{ chartStyle: settings.chartStyle, favorites: settings.favorites, shortcuts: settings.shortcuts, theme: settings.theme, advancedTrade: settings.advancedTrade, walkthroughDone: settings.walkthroughDone }}
           setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })} />
       )}
+      {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} />}
+      {screen.name === 'nav' && playOnline && <OnlineModals />}
       {screen.name === 'results' && (
         <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}

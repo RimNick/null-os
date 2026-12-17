@@ -1,0 +1,37 @@
+# Fly.io config for the NULL online server. Replace `app` with the name you pick in `fly launch`.
+app = "null-server-CHANGE-ME"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SERVER_NAME = "NULL Season 0"
+  SEASON_ID = "s0"
+  QUEUE_WAIT_SECONDS = "20"
+  # Dev presets are handy for testing; set PRESETS = "standard" for a public season.
+  PRESETS = "standard,short,quick"
+
+# The Seasonal Bank and player records live here; it survives restarts and deploys.
+[mounts]
+  source = "null_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # Matches run on the server clock, so keep one machine running at all times.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "30s"
+  method = "GET"
+  path = "/health"
+  timeout = "3s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

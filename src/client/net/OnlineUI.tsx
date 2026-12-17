@@ -1,0 +1,176 @@
+import { useEffect, useState } from 'react';
+import { online, useOnline } from './online';
+import { FORMATS } from '../../core/match/match';
+import { normaliseServerUrl } from './connection';
+import type { RemoteMatch } from './RemoteMatch';
+import './online.css';
+
+export const money = (x: number) => `${x >= 0 ? '+' : '−'}$${Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+const statusLabel: Record<string, string> = { offline: 'Offline', connecting: 'Connecting…', online: 'Online', reconnecting: 'Reconnecting…', error: 'Cannot connect' };
+
+/** Lobby dock: Local/Online switch, server status, who is online and their Seasonal Bank. */
+export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?: string; onOpenSettings: () => void }) {
+  const s = useOnline();
+  const on = s.prefs.enabled;
+  return (
+    <aside className={`online-dock panel ${on ? 'is-on' : ''}`} data-testid="online-dock">
+      <div className="od-head">
+        <div className="od-switch" role="radiogroup" aria-label="Play mode">
+          <button role="radio" aria-checked={!on} className={!on ? 'on' : ''} onClick={() => online.setPrefs({ enabled: false })} data-testid="mode-local">Local</button>
+          <button role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => online.setPrefs({ enabled: true }, { name, rank })} data-testid="mode-online">Online</button>
+        </div>
+        {on && <span className={`od-status st-${s.status}`} data-testid="online-status"><i />{statusLabel[s.status]}{s.status === 'online' && s.rttMs !== null ? <b className="mono"> {s.rttMs} ms</b> : null}</span>}
+      </div>
+      {!on && <p className="faint od-note">Local plays against simulated opponents on this PC. Switch to Online to play real people on a NULL server; empty seats are filled by bots.</p>}
+      {on && s.status !== 'online' && (
+        <div className="od-note">
+          <p className="dim">{s.status === 'error' ? (s.error ?? 'The server did not answer.') : `Connecting to ${s.url || s.prefs.server}…`}</p>
+          <button className="link-btn" onClick={onOpenSettings}>Server address in Settings →</button>
+        </div>
+      )}
+      {on && s.status === 'online' && (
+        <>
+          <div className="od-server"><span className="caps faint">{s.serverName}</span><span className="faint">{s.players.length} online</span></div>
+          {s.bank && <div className="od-bank" title="Your net profit across all online matches this season, beyond each match's $10,000 start."><span className="caps faint">Your Seasonal Bank</span><b className={`mono ${s.bank.net >= 0 ? 'up' : 'down'}`}>{money(s.bank.net)}</b></div>}
+        </>
+      )}
+    </aside>
+  );
+}
+
+/** Queue, match-found and notice modals for online play. */
+export function OnlineModals() {
+  const s = useOnline();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!s.searching && !s.found) return; const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, [s.searching, s.found]);
+  if (s.found) {
+    const left = Math.max(0, Math.ceil((s.found.at + s.found.deadlineMs - now) / 1000));
+    const teams = FORMATS[s.found.format].teams;
+    return (
+      <div className="modal-back"><div className="modal panel queue found online-found" data-testid="online-match-found">
+        <div className="caps faint">Online · {FORMATS[s.found.format].label} · {s.found.market === 'historical' ? 'Historical market' : 'Synthetic market'}</div>
+        <h2>Match found</h2>
+        <div className="accept-ring mono">{left}</div>
+        <div className="of-seats">
+          {Array.from({ length: teams }, (_, t) => (
+            <div key={t} className="of-team">{s.found!.seats.filter((x) => x.teamId === t).map((x) => (
+              <span key={x.id} className={`of-seat ${x.human ? 'human' : 'bot'}`}>{x.human ? x.name : 'Bot'}</span>
+            ))}</div>
+          ))}
+        </div>
+        <div className="queue-btns">
+          {s.found.accepted
+            ? <span className="dim">Accepted. Waiting for the other players…</span>
+            : <><button className="btn primary" onClick={() => online.accept()} data-testid="online-accept">Accept</button><button className="btn" onClick={() => online.decline()}>Decline</button></>}
+        </div>
+      </div></div>
+    );
+  }
+  if (s.searching) {
+    const secs = Math.ceil(s.searching.startsInMs / 1000);
+    return (
+      <div className="modal-back"><div className="modal panel queue" data-testid="online-searching">
+        <div className="spinner" aria-hidden />
+        <h2>Finding players</h2>
+        <p className="dim">{s.searching.seats ? `${s.searching.humans} of ${s.searching.seats} seats taken by real players` : 'Joining the queue…'}</p>
+        {s.searching.seats > 0 && <p className="faint">{secs > 0 ? `Bots fill the empty seats in ${secs}s.` : 'Starting…'}</p>}
+        <button className="btn ghost" onClick={() => online.unqueue()}>Cancel</button>
+      </div></div>
+    );
+  }
+  if (s.notice && !s.match) {
+    return (
+      <div className="modal-back"><div className="modal panel" data-testid="online-notice">
+        <h2>Online</h2>
+        <p className="dim">{s.notice}</p>
+        <div className="queue-btns"><button className="btn primary" onClick={() => online.clearNotice()}>OK</button></div>
+      </div></div>
+    );
+  }
+  return null;
+}
+
+/** In-match overlay: connection state, ping and server notices. Presentation only. */
+export function OnlineMatchHud({ match }: { match: RemoteMatch }) {
+  const s = useOnline();
+  const [toasts, setToasts] = useState<Array<{ id: number; text: string; kind: 'error' | 'info' }>>([]);
+  useEffect(() => {
+    let n = 0;
+    match.onNotice = (text, kind) => {
+      const id = ++n + Date.now();
+      setToasts((t) => [...t.slice(-2), { id, text, kind }]);
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    };
+    return () => { match.onNotice = undefined; };
+  }, [match]);
+  const humans = match.competitors.filter((c) => c.human).length;
+  return (
+    <>
+      <div className={`online-hud st-${s.status}`} data-testid="online-hud" title={`${humans} real player${humans === 1 ? '' : 's'} · server authoritative`}>
+        <i />{s.status === 'online' ? <>Online{s.rttMs !== null && <b className="mono"> {s.rttMs} ms</b>}</> : statusLabel[s.status]}
+        <span className="faint"> · {humans} human{humans === 1 ? '' : 's'}</span>
+      </div>
+      {s.status === 'reconnecting' && <div className="online-reconnect" role="status">Connection lost. Reconnecting… The match keeps running on the server and your positions stay open.</div>}
+      <div className="online-toasts">{toasts.map((t) => <div key={t.id} className={`online-toast ${t.kind}`}>{t.text}</div>)}</div>
+    </>
+  );
+}
+
+/** Settings → Online. */
+export function OnlineSettings({ name, rank }: { name: string; rank?: string }) {
+  const s = useOnline();
+  const [addr, setAddr] = useState(s.prefs.server);
+  let valid = true;
+  try { normaliseServerUrl(addr); } catch { valid = false; }
+  return (
+    <section className="panel pad" data-testid="online-settings">
+      <h3 className="caps faint">Online</h3>
+      <label className="set-row"><span>Play online</span>
+        <input type="checkbox" checked={s.prefs.enabled} onChange={(e) => online.setPrefs({ enabled: e.target.checked }, { name, rank })} data-testid="online-enabled" /></label>
+      <label className="set-row"><span>Server address</span>
+        <input className="od-input mono" value={addr} spellCheck={false} onChange={(e) => setAddr(e.target.value)} onBlur={() => valid && addr !== s.prefs.server && online.setPrefs({ server: addr }, s.prefs.enabled ? { name, rank } : undefined)} placeholder="localhost:8787" data-testid="online-server" /></label>
+      {!valid && <p className="down">That address is not valid.</p>}
+      <label className="set-row"><span>Online market</span>
+        <select value={s.prefs.market} onChange={(e) => online.setPrefs({ market: e.target.value as 'synthetic' | 'historical' })}>
+          <option value="synthetic">Synthetic practice</option>
+          <option value="historical" disabled={s.status === 'online' && !s.markets.includes('historical')}>Historical (if the server has packs)</option>
+        </select></label>
+      <div className="set-row"><span>Status</span><b className={`od-status st-${s.status}`}><i />{statusLabel[s.status]}{s.serverName ? ` · ${s.serverName}` : ''}</b></div>
+      {s.error && s.status !== 'online' && <p className="faint">{s.error}</p>}
+      <HostOnThisPc name={name} rank={rank} />
+      <p className="faint">The server runs the market clock, fills every order and keeps the Seasonal Bank, so everyone sees the same prices and nobody can see ahead. Match length comes from Local match below. </p>
+    </section>
+  );
+}
+
+/** Desktop only: run the NULL server inside this app so friends can join. */
+function HostOnThisPc({ name, rank }: { name: string; rank?: string }) {
+  const bridge = typeof window !== 'undefined' ? window.nullServer : undefined;
+  const [st, setSt] = useState<NullHostStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void bridge?.status().then(setSt); }, [bridge]);
+  if (!bridge) return null;
+  const toggle = async () => {
+    setBusy(true); setErr(null);
+    try {
+      if (st?.running) setSt(await bridge.stop());
+      else {
+        const r = await bridge.start({ port: 8787, name });
+        setSt(r);
+        online.setPrefs({ enabled: true, server: `localhost:${r.port}` }, { name, rank });
+      }
+    } catch (e) { setErr((e as Error).message.replace(/^Error invoking remote method '[^']+':\s*/, '')); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div className="set-row"><span>Host a server on this PC</span>
+        <button className="btn small" disabled={busy} onClick={() => void toggle()} data-testid="host-toggle">{st?.running ? 'Stop hosting' : 'Start hosting'}</button></div>
+      {st?.running && (
+        <p className="dim">Hosting on port <b className="mono">{st.port}</b>. Friends on your network type <b className="mono">{st.addresses.map((a) => `${a}:${st.port}`).join(' or ') || `your-ip:${st.port}`}</b> as their server address. Over the internet they need your router to forward port {st.port} (or a public server). Keep NULL open while others play.</p>
+      )}
+      {err && <p className="down">{/EADDRINUSE/.test(err) ? 'Port 8787 is already in use (is another server running?).' : err}</p>}
+    </>
+  );
+}

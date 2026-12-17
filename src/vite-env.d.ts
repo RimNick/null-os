@@ -16,7 +16,9 @@ type NullDataBridge = {
   clearRaw(): Promise<boolean>;
   onProgress(cb: (p: NullDataProgress) => void): () => void;
 };
+type NullHostStatus = { running: boolean; port: number | null; addresses: string[] };
 interface Window {
+  nullServer?: { status(): Promise<NullHostStatus>; start(opts: { port?: number; name?: string }): Promise<NullHostStatus>; stop(): Promise<NullHostStatus> };
   nullDesktop?: { platform: string; toggleFullscreen: () => Promise<void> };
   nullData?: NullDataBridge;
 }

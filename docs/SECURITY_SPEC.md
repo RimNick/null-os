@@ -18,6 +18,17 @@ This is acceptable for Phase 2–4 prototyping and must not be used for real ran
 | Desktop hardening | Context isolation, sandbox, no node integration, CSP, blocked navigation/new windows |
 | Monetisation abuse | None possible: no payments exist |
 
+## Online play (server/, first version)
+| Safeguard | Status |
+|---|---|
+| Server-authoritative clock, execution, balances, settlement, LP and Seasonal Bank | Implemented: the server runs the match; clients send intents only |
+| Future data | Clients only receive frames encoded from the server's reveal-only API; the historical seal (real date) is never sent; tested |
+| Order validation | Shape check (fields, types, finite numbers, no extra fields) + full engine validation on the server; 60 orders / 10 s per player |
+| Message abuse | 16 KB max message, token-bucket rate limit per socket, connection cap, heartbeat drops dead sockets |
+| Disconnects | Seat, positions and resting protective orders stay on the server; reconnect restores the seat; results are held for 60 min |
+| Identity | Random server-issued token, stored as SHA-256. Not an account: anyone with the token is that player. Proper sign-in is a pending decision |
+| Not yet | Accounts/auth, TLS termination (use the host's HTTPS, e.g. Fly.io), audit log export, collusion detection, admin tools |
+
 ## Required before competitive deployment (Phase 5+)
 Server-authoritative market streaming, execution, balances, settlement, outcomes and LP; secure account authentication; server-side
 protective orders that keep working while disconnected; persistent match state; reconnection; competitive audit logs (the action log format
@@ -26,5 +37,6 @@ recognition mitigation (masking dates/prices, session rotation, normalised price
 
 ## Privacy
 Local data only (settings, profile, recovery) in browser storage / Electron userData. No telemetry.
+Online play (opt-in): the chosen server receives your display name, rank label, orders and a random player token; it stores name, token hash and Seasonal Bank.
 Network calls happen only when the player presses "Download and prepare": public archive files from data.binance.vision (or its S3 bucket)
 and public metadata from api.coingecko.com. No identifiers, cookies or credentials are sent.

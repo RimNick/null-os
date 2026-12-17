@@ -17,6 +17,7 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit'
 rmSync(resolve(root, 'release'), { recursive: true, force: true });
 run('npx', ['vite', 'build']);
 run('npx', ['vite', 'build', '-c', 'vite.desktop.config.ts']); // market data services for the main process
+run('npm', ['run', 'build:server-desktop']); // online server for "Host on this PC"
 run('npx', ['electron-builder', '--win', 'dir', '--x64']);
 run('npx', ['electron-builder', '--win', 'portable', '--x64', '--prepackaged', 'release/win-unpacked']);
 const out = resolve(root, 'release', `NULL-Setup-${version}.exe`);

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { PageHead } from '../components/Spark';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
@@ -8,13 +9,14 @@ export function toggleFullscreen() {
   (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
 }
 
-export function SettingsScreen({ settings, setSettings, onResetProfile }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void }) {
+export function SettingsScreen({ settings, setSettings, onResetProfile, extra }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void; extra?: ReactNode }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings({ ...settings, [k]: v });
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   return (
     <div className="page settings-page">
       <PageHead eyebrow="Settings" title="Settings" sub="Display, sound and market data. Changes save straight away on this device." />
       <div className="settings-grid">
+        {extra}
         <section className="panel pad">
           <h3 className="caps faint">Display</h3>
           <label className="set-row"><span>Interface scale <b className="mono">{Math.round(settings.uiScale * 100)}%</b></span>

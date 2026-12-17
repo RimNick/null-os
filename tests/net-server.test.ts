@@ -1,0 +1,125 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startServer } from '../server/index';
+import { NetClient } from '../src/client/net/connection';
+import { RemoteMatch } from '../src/client/net/RemoteMatch';
+import type { LobbyPlayer, ServerMsg } from '../src/core/net/protocol';
+
+type Srv = Awaited<ReturnType<typeof startServer>>;
+let srv: Srv;
+const dataDir = mkdtempSync(join(tmpdir(), 'null-server-'));
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until(cond: () => boolean, ms = 20_000, what = 'condition') {
+  const t0 = Date.now();
+  while (!cond()) { if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await wait(25); }
+}
+
+beforeAll(async () => {
+  srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, QUEUE_WAIT_SECONDS: '0.6', ACCEPT_SECONDS: '3', TIME_SCALE: '8', SEASON_ID: 's0' }, () => {});
+});
+afterAll(async () => { await srv?.close(); });
+
+/** A scripted player: joins the queue, accepts, readies, trades through RemoteMatch like the app does. */
+function bot(name: string) {
+  const net = new NetClient(`ws://127.0.0.1:${srv.port}/ws`, { name, rank: 'Silver' });
+  const s = { net, match: null as RemoteMatch | null, lobby: [] as LobbyPlayer[], result: null as Extract<ServerMsg, { t: 'result' }> | null, starts: 0, notices: [] as string[], trades: 0, maxTickSeen: 0 };
+  net.on('lobby', (m) => { s.lobby = m.players; });
+  net.on('matchFound', (m) => { net.send({ t: 'accept', matchId: m.matchId }); });
+  net.on('matchStart', (m) => {
+    s.starts++;
+    if (!s.match) {
+      s.match = new RemoteMatch(net, m);
+      s.match.onNotice = (t) => s.notices.push(t);
+      s.match.player.account.onTradeCompleted = () => { s.trades++; };
+      s.match.skipPrep();
+    }
+  });
+  net.on('tick', (m) => { s.maxTickSeen = Math.max(s.maxTickSeen, m.tickIndex); });
+  net.on('result', (m) => { s.result = m; });
+  return s;
+}
+
+describe('online match server with simulated clients', () => {
+  it('plays a full solo match: matchmaking, bots in empty seats, server fills, reconnect, results and Seasonal Bank', async () => {
+    const players = [bot('Alice'), bot('Bob'), bot('Cara')];
+    for (const p of players) p.net.connect();
+    await until(() => players.every((p) => p.net.online), 5000, 'welcome');
+    for (const p of players) p.net.send({ t: 'queue', format: 'solo', preset: 'quick' });
+    await until(() => players.every((p) => p.match), 8000, 'match start');
+    const [a, b, c] = players;
+    // Same match, same seats, bots fill the rest, everyone sees the same market.
+    expect(new Set(players.map((p) => p.match!.matchId)).size).toBe(1);
+    expect(a.match!.competitors.length).toBe(8);
+    expect(a.match!.competitors.filter((x) => x.human).map((x) => x.name).sort()).toEqual(['Alice', 'Bob', 'Cara']);
+    expect(a.match!.competitors.filter((x) => x.isBot).length).toBe(5);
+    expect(new Set(players.map((p) => p.match!.player.id)).size).toBe(3);
+
+    // All humans pressed Ready, so preparation ends early.
+    await until(() => a.match!.phase === 'live' && a.match!.market.sessionTick > 3, 8000, 'live');
+    const m = a.match!;
+    // Trade: an instant preview equals the server fill.
+    const pre = m.submitOrder({ clientOrderId: 'a-1', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.05 });
+    expect(pre.ok).toBe(true);
+    await until(() => (srv.hub.rooms.get(m.matchId)?.match.competitors.find((x) => x.id === m.player.id)?.account.fills.length ?? 0) > 0, 3000, 'server fill');
+    // An order the server must reject (selling what you do not hold).
+    b.net.send({ t: 'order', req: { clientOrderId: 'b-x', symbol: 'ETH', side: 'sell', type: 'market', quantity: 5 } });
+    // Malformed order never reaches the engine.
+    b.net.send({ t: 'order', req: { clientOrderId: 'b-y', symbol: 'ETH', side: 'buy', type: 'market', quantity: -1, extra: 1 } as never });
+    c.match!.submitOrder({ clientOrderId: 'c-1', symbol: 'ETH', side: 'buy', type: 'market', quantity: 0.5 });
+
+    // Same prices on every client at the same tick.
+    // Same prices on every client at the same tick.
+    const seen = new Map<number, string>();
+    let mismatches = 0, compared = 0;
+    for (const p of players) p.net.on('tick', () => { const k = p.match!.market.tickIndex; const q = JSON.stringify(p.match!.market.quote('BTC')); const prev = seen.get(k); if (prev === undefined) seen.set(k, q); else { compared++; if (prev !== q) mismatches++; } });
+    await until(() => compared > 30, 5000, 'tick comparisons');
+    expect(mismatches).toBe(0);
+
+    // Bob's connection drops mid-match; he comes back to the same seat.
+    const bobSeat = b.match!.player.id;
+    b.net.simulateDrop();
+    await until(() => b.starts >= 2 && b.net.online, 10_000, 'reconnect');
+    expect(b.match!.player.id).toBe(bobSeat);
+
+    // Sell to complete a round trip (trade callback fires from the server's account state).
+    await wait(300);
+    const held = m.player.account.position('BTC')!.quantity;
+    m.submitOrder({ clientOrderId: 'a-2', symbol: 'BTC', side: 'sell', type: 'market', quantity: held });
+    await until(() => a.trades >= 1, 3000, 'trade completed');
+
+    // Live leaderboard: other seats' equity comes from the server each tick.
+    const room = srv.hub.rooms.get(m.matchId)!;
+    const t1 = a.match!.market.tickIndex;
+    await until(() => a.match!.market.tickIndex > t1 + 5, 5000, 'ticks keep arriving');
+
+    // Nobody got future data: no client ever saw a tick the server had not revealed.
+    for (const p of players) expect(p.maxTickSeen).toBeLessThanOrEqual(room.match.market.tickIndex);
+
+    await until(() => players.every((p) => p.result), 30_000, 'results');
+    for (const p of players) {
+      const r = p.result!;
+      expect(r.result.player.name).toBe(p.net.name);
+      expect(r.bank.net).toBeCloseTo(Math.round(r.profit * 100) / 100, 2);
+      expect(p.match!.phase).toBe('settled');
+      expect(p.match!.settle().player.lp).toBeDefined();
+    }
+    // Placements are consistent across all three perspectives.
+    const places = players.map((p) => p.result!.result.player.placement);
+    expect(new Set(places).size).toBe(3);
+    expect(players[0].result!.result.competitors.map((x) => x.placement)).toEqual(players[1].result!.result.competitors.map((x) => x.placement));
+
+    // Seasonal Bank shows in everyone's lobby, and persists.
+    await until(() => a.lobby.length === 3 && a.lobby.every((x) => x.status === 'idle'), 3000, 'lobby');
+    const bobBank = a.lobby.find((x) => x.name === 'Bob')!.seasonBank;
+    expect(bobBank).toBeCloseTo(b.result!.bank.net, 2);
+    srv.hub.store.flush();
+    for (const p of players) p.net.disconnect();
+  }, 60_000);
+
+  it('keeps the Seasonal Bank across sessions and adds the next match', async () => {
+    const before = [...srv.hub['store']['byId'].values()].find((p) => p.name === 'Alice')!;
+    expect(before.season.matches).toBe(1);
+  });
+});

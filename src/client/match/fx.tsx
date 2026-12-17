@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { LocalMatch } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 import { price as fmtPrice, signedPct, signedUsd, usd } from '../format';
 
 /** Number that flashes green/red (theme up/down colours) when its value moves. */
@@ -91,7 +91,7 @@ export function Leaderboard({ rows, reducedMotion }: { rows: Row[]; reducedMotio
 }
 
 /** P&L ticker + portfolio allocation strip above the chart. */
-export function PnlTicker({ match, onSymbol, reducedMotion }: { match: LocalMatch; onSymbol: (s: string) => void; reducedMotion?: boolean }) {
+export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView; onSymbol: (s: string) => void; reducedMotion?: boolean }) {
   const acct = match.player.account;
   const m = match.market;
   const equity = acct.equity();

@@ -1,0 +1,301 @@
+import { randomBytes } from 'node:crypto';
+import type { WebSocket } from 'ws';
+import { FORMATS, type MatchFormat, type MatchResult } from '../src/core/match/match';
+import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
+import { createRng } from '../src/core/rng';
+import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LobbyPlayer, type Seat, type ServerMsg } from '../src/core/net/protocol';
+import type { ServerConfig } from './config';
+import { PlayerStore, type PlayerRecord } from './store';
+import { Room, humanSeatOrder, type HumanEntry } from './room';
+import type { HistoricalSource } from './markets';
+
+export const SERVER_VERSION = '0.1.0';
+
+type Conn = { ws: WebSocket; player: PlayerRecord | null; rank?: string; bucket: number; bucketAt: number; alive: boolean };
+type QueueEntry = { playerId: string; joinedAt: number };
+type Queue = { key: string; format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; entries: QueueEntry[]; formAt: number | null };
+type Pending = { id: string; queue: Queue; players: string[]; accepted: Set<string>; declined: Set<string>; deadline: number; timer: NodeJS.Timeout };
+type HeldResult = { msg: ServerMsg; until: number };
+
+const NAME_RE = /[^\p{L}\p{N} _.\-]/gu;
+export const cleanName = (n: unknown) => (typeof n === 'string' ? n.replace(NAME_RE, '').trim().slice(0, 20) : '') || 'Trader';
+
+/** Lobby, matchmaking, rooms and the Seasonal Bank. One instance per server process. */
+export class Hub {
+  readonly store: PlayerStore;
+  private conns = new Set<Conn>();
+  private online = new Map<string, Conn>();
+  private queues = new Map<string, Queue>();
+  private pending = new Map<string, Pending>();
+  readonly rooms = new Map<string, Room>();
+  private inRoom = new Map<string, string>();
+  private held = new Map<string, HeldResult>();
+  private lobbyDirty = false;
+  private timers: NodeJS.Timeout[] = [];
+  private rng = createRng(`hub:${Date.now()}`);
+
+  constructor(readonly cfg: ServerConfig, readonly historical: HistoricalSource | null, readonly log: (m: string) => void = console.log) {
+    this.store = new PlayerStore(cfg.dataDir, cfg.seasonId);
+    this.timers.push(setInterval(() => this.tickQueues(), 500));
+    this.timers.push(setInterval(() => { if (this.lobbyDirty) { this.lobbyDirty = false; this.broadcastLobby(); } }, 500));
+  }
+
+  shutdown() {
+    for (const t of this.timers) clearInterval(t);
+    for (const r of this.rooms.values()) r.stop();
+    for (const p of this.pending.values()) clearTimeout(p.timer);
+    this.store.flush();
+  }
+
+  stats() {
+    return { online: this.online.size, connections: this.conns.size, rooms: this.rooms.size, queued: [...this.queues.values()].reduce((a, q) => a + q.entries.length, 0), players: this.store.size };
+  }
+
+  // ---------------------------------------------------------------- connections
+  connect(ws: WebSocket) {
+    if (this.conns.size >= this.cfg.maxClients) { ws.close(1013, 'Server full'); return; }
+    const c: Conn = { ws, player: null, bucket: 40, bucketAt: Date.now(), alive: true };
+    this.conns.add(c);
+    ws.on('pong', () => { c.alive = true; });
+    ws.on('message', (data, isBinary) => {
+      if (isBinary) return;
+      if (!this.allow(c)) { this.send(c, { t: 'error', code: 'rate', message: 'Too many messages.' }); return; }
+      let msg: ClientMsg;
+      try { msg = JSON.parse(data.toString()); } catch { return; }
+      if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+      try { this.handle(c, msg); } catch (e) { this.log(`handler error: ${(e as Error).stack}`); }
+    });
+    ws.on('close', () => this.disconnect(c));
+    ws.on('error', () => {});
+  }
+
+  /** Heartbeat: drop sockets that stopped answering pings. */
+  heartbeat() {
+    for (const c of this.conns) {
+      if (!c.alive) { c.ws.terminate(); continue; }
+      c.alive = false;
+      try { c.ws.ping(); } catch { /* closed */ }
+    }
+  }
+
+  private allow(c: Conn) {
+    const now = Date.now();
+    c.bucket = Math.min(40, c.bucket + ((now - c.bucketAt) / 1000) * 20);
+    c.bucketAt = now;
+    if (c.bucket < 1) return false;
+    c.bucket -= 1;
+    return true;
+  }
+
+  private send(c: Conn, msg: ServerMsg) {
+    if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg));
+  }
+
+  private sendTo(playerId: string, msg: ServerMsg) {
+    const c = this.online.get(playerId);
+    if (c) this.send(c, msg);
+  }
+
+  private disconnect(c: Conn) {
+    this.conns.delete(c);
+    const p = c.player;
+    if (!p || this.online.get(p.id) !== c) return;
+    this.online.delete(p.id);
+    this.leaveQueue(p.id);
+    const roomId = this.inRoom.get(p.id);
+    if (roomId) this.rooms.get(roomId)?.detach(p.id);
+    this.lobbyDirty = true;
+  }
+
+  // ---------------------------------------------------------------- messages
+  private handle(c: Conn, msg: ClientMsg) {
+    if (msg.t === 'hello') return this.hello(c, msg);
+    if (msg.t === 'ping') return this.send(c, { t: 'pong', c: Number(msg.c) || 0, s: Date.now() });
+    const p = c.player;
+    if (!p) return this.send(c, { t: 'error', code: 'hello', message: 'Say hello first.' });
+    const room = this.rooms.get(this.inRoom.get(p.id) ?? '');
+    switch (msg.t) {
+      case 'queue': return this.joinQueue(c, msg);
+      case 'unqueue': this.leaveQueue(p.id); this.send(c, { t: 'queue', state: 'idle' }); return;
+      case 'accept': case 'decline': return this.respond(p.id, String(msg.matchId), msg.t === 'accept');
+      case 'ready': return room?.ready(p.id);
+      case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
+      case 'cancel': { const ok = room?.cancel(p.id, msg.orderId) ?? false; return this.send(c, { t: 'cancelAck', orderId: String(msg.orderId).slice(0, 80), ok }); }
+      case 'history': return room?.history(p.id, msg.symbol);
+      case 'leave': return; // Seats are kept: positions stay open and the player may rejoin until settlement.
+    }
+  }
+
+  private hello(c: Conn, msg: Extract<ClientMsg, { t: 'hello' }>) {
+    if (msg.protocol !== PROTOCOL_VERSION) {
+      this.send(c, { t: 'error', code: 'protocol', message: `This server speaks protocol ${PROTOCOL_VERSION}; update NULL to play online.` });
+      c.ws.close(1008, 'protocol');
+      return;
+    }
+    const name = cleanName(msg.name);
+    let player = this.store.find(msg.token);
+    let token = msg.token ?? '';
+    if (!player) ({ player, token } = this.store.create(name));
+    else this.store.touch(player, name);
+    // One live connection per player: a new one takes over (e.g. after a crash or on another PC).
+    const prev = this.online.get(player.id);
+    if (prev && prev !== c) { prev.player = null; prev.ws.close(4000, 'Signed in elsewhere'); }
+    c.player = player;
+    c.rank = typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined;
+    this.online.set(player.id, c);
+    const markets = ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
+    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
+    const roomId = this.inRoom.get(player.id);
+    const room = roomId ? this.rooms.get(roomId) : undefined;
+    if (room && !room.finished) room.attach(player.id, (m) => this.sendTo(player!.id, m));
+    const held = this.held.get(player.id);
+    if (held) { this.send(c, held.msg); this.held.delete(player.id); }
+    this.lobbyDirty = true;
+    this.broadcastLobby();
+  }
+
+  // ---------------------------------------------------------------- lobby
+  private lobbyPlayers(): LobbyPlayer[] {
+    return [...this.online.values()].filter((c) => c.player).map((c) => {
+      const p = c.player!;
+      const status = this.inRoom.has(p.id) ? 'match' : [...this.queues.values()].some((q) => q.entries.some((e) => e.playerId === p.id)) ? 'queue' : 'idle';
+      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, status } as LobbyPlayer;
+    }).sort((a, b) => b.seasonBank - a.seasonBank || a.name.localeCompare(b.name));
+  }
+
+  broadcastLobby() {
+    const players = this.lobbyPlayers();
+    const queues: Record<string, number> = {};
+    for (const q of this.queues.values()) if (q.entries.length) queues[q.key] = q.entries.length;
+    for (const c of this.online.values()) this.send(c, { t: 'lobby', players: players.map((p) => ({ ...p, you: p.id === c.player?.id })), queues, online: players.length });
+  }
+
+  // ---------------------------------------------------------------- matchmaking
+  private joinQueue(c: Conn, msg: Extract<ClientMsg, { t: 'queue' }>) {
+    const p = c.player!;
+    if (this.inRoom.has(p.id)) return this.send(c, { t: 'queue', state: 'idle', reason: 'You are already in a match.' });
+    if (!(msg.format in FORMATS)) return this.send(c, { t: 'queue', state: 'idle', reason: 'Unknown format.' });
+    if (!(msg.preset in MATCH_LENGTH_PRESETS) || !this.cfg.presets.includes(msg.preset)) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server does not offer that match length.' });
+    const market = msg.market === 'historical' ? 'historical' : 'synthetic';
+    if (market === 'historical' && !this.historical?.available) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
+    this.leaveQueue(p.id);
+    const key = queueKey(msg.format, msg.preset, market);
+    let q = this.queues.get(key);
+    if (!q) this.queues.set(key, (q = { key, format: msg.format, preset: msg.preset, market, entries: [], formAt: null }));
+    q.entries.push({ playerId: p.id, joinedAt: Date.now() });
+    if (q.formAt === null) q.formAt = Date.now() + this.cfg.queueWaitSeconds * 1000;
+    this.lobbyDirty = true;
+    this.tickQueues();
+  }
+
+  private leaveQueue(playerId: string) {
+    for (const q of this.queues.values()) {
+      const n = q.entries.length;
+      q.entries = q.entries.filter((e) => e.playerId !== playerId);
+      if (q.entries.length !== n) this.lobbyDirty = true;
+      if (!q.entries.length) q.formAt = null;
+    }
+  }
+
+  private seatsFor(format: MatchFormat) { const f = FORMATS[format]; return f.teams * f.teamSize; }
+
+  private tickQueues() {
+    const now = Date.now();
+    for (const q of this.queues.values()) {
+      q.entries = q.entries.filter((e) => this.online.has(e.playerId));
+      if (!q.entries.length) { q.formAt = null; continue; }
+      const seats = this.seatsFor(q.format);
+      if (q.entries.length >= seats || (q.formAt !== null && now >= q.formAt)) {
+        const take = q.entries.splice(0, seats);
+        q.formAt = q.entries.length ? now + this.cfg.queueWaitSeconds * 1000 : null;
+        this.propose(q, take.map((e) => e.playerId));
+        this.lobbyDirty = true;
+        continue;
+      }
+      for (const e of q.entries) this.sendTo(e.playerId, { t: 'queue', state: 'searching', key: q.key, humans: q.entries.length, seats, startsInMs: Math.max(0, (q.formAt ?? now) - now) });
+    }
+  }
+
+  private previewSeats(format: MatchFormat, players: string[]): Seat[] {
+    const order = humanSeatOrder(format);
+    const f = FORMATS[format];
+    const out: Seat[] = [];
+    for (let team = 0; team < f.teams; team++) for (let slot = 0; slot < f.teamSize; slot++) {
+      const id = team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`;
+      const i = order.indexOf(id);
+      const pid = players[i];
+      const p = pid ? this.store.get(pid) : undefined;
+      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined });
+    }
+    return out;
+  }
+
+  private propose(q: Queue, players: string[]) {
+    const id = `m_${randomBytes(5).toString('hex')}`;
+    const deadline = Date.now() + this.cfg.acceptSeconds * 1000;
+    const pend: Pending = { id, queue: q, players, accepted: new Set(), declined: new Set(), deadline, timer: setTimeout(() => this.resolvePending(id), this.cfg.acceptSeconds * 1000 + 50) };
+    this.pending.set(id, pend);
+    const seats = this.previewSeats(q.format, players);
+    for (const pid of players) this.sendTo(pid, { t: 'matchFound', matchId: id, format: q.format, seats: seats.map((s) => ({ ...s, you: s.human && s.name === this.store.get(pid)?.name })), deadlineMs: this.cfg.acceptSeconds * 1000, market: q.market });
+  }
+
+  private respond(playerId: string, matchId: string, accept: boolean) {
+    const p = this.pending.get(matchId);
+    if (!p || !p.players.includes(playerId)) return;
+    (accept ? p.accepted : p.declined).add(playerId);
+    if (!accept) this.sendTo(playerId, { t: 'queue', state: 'idle', reason: 'Match declined.' });
+    if (p.accepted.size + p.declined.size === p.players.length) this.resolvePending(matchId);
+  }
+
+  private async resolvePending(id: string) {
+    const p = this.pending.get(id);
+    if (!p) return;
+    this.pending.delete(id);
+    clearTimeout(p.timer);
+    const going = p.players.filter((pid) => p.accepted.has(pid) && this.online.has(pid));
+    for (const pid of p.players) if (!p.accepted.has(pid) && !p.declined.has(pid)) this.sendTo(pid, { t: 'matchCancelled', reason: 'You did not accept in time.', requeued: false });
+    if (!going.length) return;
+    try {
+      await this.startRoom(p.queue, going, id);
+    } catch (e) {
+      this.log(`room start failed: ${(e as Error).message}`);
+      for (const pid of going) this.sendTo(pid, { t: 'matchCancelled', reason: `The server could not start the match: ${(e as Error).message}`, requeued: false });
+    }
+  }
+
+  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'>, players: string[], id = `m_${randomBytes(5).toString('hex')}`) {
+    const humans: HumanEntry[] = players.map((pid) => {
+      const rec = this.store.get(pid)!;
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net };
+    });
+    // Two humans with the same name get a suffix inside the match.
+    const seen = new Map<string, number>();
+    for (const h of humans) { const k = h.name.toLowerCase(); const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); if (n > 1) h.name = `${h.name} #${n}`; }
+    const historical = q.market === 'historical' && this.historical ? await this.historical.pick(() => this.rng.next()) : undefined;
+    const room = new Room({
+      id, format: q.format, preset: q.preset, humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
+      seed: `online-${id}`,
+      onSettled: (r, results) => this.settled(r, results),
+      log: this.log,
+    });
+    this.rooms.set(id, room);
+    for (const h of humans) this.inRoom.set(h.playerId, id);
+    for (const h of humans) if (this.online.has(h.playerId)) room.attach(h.playerId, (m) => this.sendTo(h.playerId, m));
+    room.start();
+    this.lobbyDirty = true;
+    return room;
+  }
+
+  private settled(room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) {
+    for (const r of results) {
+      const bank = this.store.addProfit(r.playerId, r.profit) ?? { seasonId: this.cfg.seasonId, net: 0 };
+      const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
+      this.inRoom.delete(r.playerId);
+      if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
+      else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
+    }
+    this.rooms.delete(room.id);
+    for (const [k, h] of this.held) if (h.until < Date.now()) this.held.delete(k);
+    this.lobbyDirty = true;
+  }
+}

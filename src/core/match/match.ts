@@ -249,6 +249,8 @@ export class LocalMatch {
     return ok;
   }
 
+  private settledBase: { results: CompetitorResult[]; teams: TeamResult[] } | null = null;
+
   /** Deterministic settlement. */
   settle(): MatchResult {
     if (this.result) return this.result;
@@ -272,14 +274,30 @@ export class LocalMatch {
       teams.push({ teamId: t, name: this.teamName(t), memberIds: members.map((m) => m.id), score: members.reduce((a, m) => a + m.metrics.netReturn, 0) / members.length, placement: 0 });
     }
     [...teams].sort((a, b) => b.score - a.score || a.teamId - b.teamId).forEach((t, i) => (t.placement = i + 1));
-    const p = results[0];
+    this.settledBase = { results, teams };
+    this.phase = 'settled';
+    this.result = this.resultFor(this.player.id);
+    return this.result;
+  }
+
+  /**
+   * The settled result from one competitor's point of view (their LP, placement, victory, curves).
+   * Local play uses the player's seat; the online server builds one per human seat.
+   */
+  resultFor(competitorId: string): MatchResult {
+    if (!this.settledBase) this.settle();
+    const { results: base, teams } = this.settledBase!;
+    const results = base.map((r) => ({ ...r, isPlayer: r.id === competitorId }));
+    const p = results.find((r) => r.id === competitorId);
+    const comp = this.competitors.find((c) => c.id === competitorId);
+    if (!p || !comp) throw new Error(`Unknown competitor ${competitorId}`);
     const isSolo = this.setup.format === 'solo';
-    const teamPlacement = isSolo ? null : teams[0].placement;
+    const myTeam = teams.find((t) => t.teamId === p.teamId)!;
+    const teamPlacement = isSolo ? null : myTeam.placement;
     const lp = calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
-    this.phase = 'settled';
-    this.result = {
+    return {
       seed: this.setup.seed,
       format: this.setup.format,
       mode: this.mode,
@@ -291,13 +309,12 @@ export class LocalMatch {
       teams,
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
-      victory: this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : teams[0].placement === 1,
-      playerEquityCurve: [...this.player.equityCurve, this.player.account.equity()],
-      playerExposureCurve: [...this.player.exposureCurve],
+      victory: this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
+      playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
+      playerExposureCurve: [...comp.exposureCurve],
       events: this.market.reviewAnnotations().filter((e) => e.tickIndex >= this.market.historyTicks).map((e) => ({ ...e, title: titles.get(e.headlineId) ?? '' })),
       settledTick: this.market.tickIndex,
     };
-    return this.result;
   }
 
   /** Rebuild a match from its seed and player action log up to a live elapsed time (crash recovery). */

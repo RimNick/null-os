@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { LocalMatch } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel } from '../../core/scoring/ranks';
 import { BannerArt, Emblem } from '../components/art';
@@ -23,7 +23,7 @@ const SIM_EMBLEMS: EmblemId[] = ['monolith', 'orbit', 'ledger', 'candle-crown', 
 const SIM_BANNERS: BannerId[] = ['obsidian', 'meridian', 'verdant', 'ember', 'aurora'];
 
 /** Build loading-screen groups for a local match. */
-export function loadingGroupsFor(match: LocalMatch, profile: Profile, clanTag?: string): LoadingGroup[] {
+export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: string): LoadingGroup[] {
   const fmt = FORMATS[match.setup.format];
   const nTeams = match.mode === 'personal' ? 1 : fmt.teams;
   return Array.from({ length: nTeams }, (_, t) => ({
@@ -120,7 +120,7 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
 }
 
 /** Loading screen for a local match. */
-export function LoadingScreen({ match, profile, clanTag, reducedMotion }: { match: LocalMatch; profile: Profile; clanTag?: string; reducedMotion: boolean }) {
+export function LoadingScreen({ match, profile, clanTag, reducedMotion }: { match: MatchView; profile: Profile; clanTag?: string; reducedMotion: boolean }) {
   const groups = useMemo(() => loadingGroupsFor(match, profile, clanTag), [match]); // eslint-disable-line react-hooks/exhaustive-deps
   const hist = match.market.kind === 'historical';
   const title = match.mode === 'personal' ? 'Personal Trading' : `Ranked Arena · ${FORMATS[match.setup.format].label}`;

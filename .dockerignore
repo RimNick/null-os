@@ -1,0 +1,11 @@
+node_modules
+dist
+release
+desktop
+docs
+tests
+preview
+.git
+server-data
+server-dist
+*.log

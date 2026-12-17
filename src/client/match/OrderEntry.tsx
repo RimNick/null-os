@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LocalMatch } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 import type { OrderType, Side } from '../../core/trading/types';
 import { price as fmtPrice, qty as fmtQty, signedUsd, upDown, usd } from '../format';
 import { emitAudio } from '../audio/hooks';
@@ -18,7 +18,7 @@ const TYPE_LABEL: Record<OrderType, string> = { market: 'Now (market)', limit: '
  * Duplicate protection: one idempotency key per order "intent"; the button is locked while submitting.
  */
 export function OrderEntry({ match, symbol, version, notify, command, advanced, setAdvanced }: {
-  match: LocalMatch; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void;
+  match: MatchView; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void;
   command?: OrderCommand | null; advanced: boolean; setAdvanced: (v: boolean) => void;
 }) {
   const acct = match.player.account;

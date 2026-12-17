@@ -1,4 +1,5 @@
-import type { LocalMatch, MatchResult } from '../../core/match/match';
+import type { MatchResult } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 
 /** One competitor's line in "The race" chart (return since the start, downsampled). */
 export type RaceLine = { id: string; name: string; isPlayer: boolean; placement: number; returns: number[]; /** Settled net return (what the standings show). */ final: number };
@@ -29,7 +30,7 @@ function downsample(values: number[], n = MAX_POINTS) {
   return out;
 }
 
-export function buildReview(match: LocalMatch, result: MatchResult): ReviewData {
+export function buildReview(match: MatchView, result: MatchResult): ReviewData {
   const m = match.market;
   const placement = new Map(result.competitors.map((c) => [c.id, c.placement]));
   const finals = new Map(result.competitors.map((c) => [c.id, c.metrics.netReturn]));

@@ -1,4 +1,5 @@
-import type { LocalMatch, MatchResult } from '../../core/match/match';
+import type { MatchResult } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 import type { Candle } from '../../core/market/types';
 import { classifyTrade } from '../../core/scoring/tiers';
 import { markersFromFills, type ChartMarker } from './Chart';
@@ -16,7 +17,7 @@ export type RecapEntry = {
  * End-of-match recap: your best and worst completed trades shown on the chart of their asset.
  * Built after settlement, so the whole session is already revealed (nothing from the future of a live match).
  */
-export function buildRecap(match: LocalMatch, result: MatchResult): RecapEntry[] {
+export function buildRecap(match: MatchView, result: MatchResult): RecapEntry[] {
   const trades = result.player.trades;
   if (!trades.length) return [];
   const sorted = [...trades].sort((a, b) => b.netPnl - a.netPnl);

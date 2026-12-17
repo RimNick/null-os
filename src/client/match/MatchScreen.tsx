@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { LocalMatch } from '../../core/match/match';
+import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { SECTORS, type Sector } from '../../core/market/assets';
 import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
@@ -23,7 +23,7 @@ type SortKey = 'watch' | 'mcap' | 'volume' | 'volatility' | 'spread' | 'age' | '
 type Toast = { id: number; text: string; kind: 'info' | 'error' | TradeTier };
 
 export function MatchScreen(props: {
-  match: LocalMatch;
+  match: MatchView;
   mode: DisplayMode;
   setMode: (m: DisplayMode) => void;
   reducedMotion: boolean;
