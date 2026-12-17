@@ -177,7 +177,13 @@ function lanAddresses() {
   for (const list of Object.values(require('node:os').networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
   return out;
 }
-function hostStatus() { return hosted ? { running: true, port: hosted.port, addresses: lanAddresses() } : { running: false, port: null, addresses: lanAddresses() }; }
+let tunnel = null; // { url, stop, child }
+let tunnelState = { sharing: false, publicUrl: null, progress: null, error: null };
+function hostStatus() {
+  const base = hosted ? { running: true, port: hosted.port, addresses: lanAddresses() } : { running: false, port: null, addresses: lanAddresses() };
+  return { ...base, ...tunnelState };
+}
+function stopTunnel() { if (tunnel) { try { tunnel.stop(); } catch { /* already gone */ } tunnel = null; } tunnelState = { sharing: false, publicUrl: null, progress: null, error: null }; }
 function registerServerIpc() {
   ipcMain.handle('null:server:status', () => hostStatus());
   ipcMain.handle('null:server:start', async (_e, opts) => {
@@ -192,8 +198,29 @@ function registerServerIpc() {
     }, (msg) => console.log(`[server] ${msg}`));
     return hostStatus();
   });
-  ipcMain.handle('null:server:stop', async () => { if (hosted) { const h = hosted; hosted = null; await h.close(); } return hostStatus(); });
-  app.on('before-quit', () => { if (hosted) void hosted.close(); });
+  ipcMain.handle('null:server:stop', async () => { stopTunnel(); if (hosted) { const h = hosted; hosted = null; await h.close(); } return hostStatus(); });
+  // Internet sharing through a free Cloudflare Quick Tunnel (desktop/relay.cjs). Needs hosting to be running.
+  ipcMain.handle('null:server:share', async (e) => {
+    if (!hosted) throw new Error('Start hosting first.');
+    if (tunnel) return hostStatus();
+    const relay = require('./relay.cjs');
+    tunnelState = { sharing: true, publicUrl: null, progress: 0, error: null };
+    const send = () => { try { e.sender.send('null:server:status-changed', hostStatus()); } catch { /* window closed */ } };
+    try {
+      const bin = await relay.ensureCloudflared(path.join(app.getPath('userData'), 'bin'), (p) => { tunnelState.progress = p; send(); });
+      tunnelState.progress = null; send();
+      tunnel = await relay.startTunnel(bin, hosted.port, (m) => console.log(`[relay] ${m}`));
+      tunnel.child.on('exit', () => { if (tunnel) { tunnel = null; tunnelState = { sharing: false, publicUrl: null, progress: null, error: 'The relay closed. Press Share again for a new address.' }; send(); } });
+      tunnelState = { sharing: true, publicUrl: tunnel.url, progress: null, error: null };
+    } catch (err) {
+      stopTunnel();
+      tunnelState.error = err && err.message ? err.message : String(err);
+    }
+    send();
+    return hostStatus();
+  });
+  ipcMain.handle('null:server:unshare', async () => { stopTunnel(); return hostStatus(); });
+  app.on('before-quit', () => { stopTunnel(); if (hosted) void hosted.close(); });
 }
 
 if (!app.requestSingleInstanceLock()) {

@@ -148,8 +148,15 @@ function HostOnThisPc({ name, rank }: { name: string; rank?: string }) {
   const [st, setSt] = useState<NullHostStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { void bridge?.status().then(setSt); }, [bridge]);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { void bridge?.status().then(setSt); return bridge?.onStatus?.(setSt); }, [bridge]);
   if (!bridge) return null;
+  const share = async () => {
+    setBusy(true); setErr(null);
+    try { setSt(await (st?.publicUrl || st?.sharing ? bridge.unshare!() : bridge.share!())); } catch (e) { setErr((e as Error).message.replace(/^Error invoking remote method '[^']+':\s*/, '')); }
+    setBusy(false);
+  };
+  const publicAddr = st?.publicUrl ? st.publicUrl.replace(/^https:\/\//, '') : null;
   const toggle = async () => {
     setBusy(true); setErr(null);
     try {
@@ -167,7 +174,20 @@ function HostOnThisPc({ name, rank }: { name: string; rank?: string }) {
       <div className="set-row"><span>Host a server on this PC</span>
         <button className="btn small" disabled={busy} onClick={() => void toggle()} data-testid="host-toggle">{st?.running ? 'Stop hosting' : 'Start hosting'}</button></div>
       {st?.running && (
-        <p className="dim">Hosting on port <b className="mono">{st.port}</b>. Friends on your network type <b className="mono">{st.addresses.map((a) => `${a}:${st.port}`).join(' or ') || `your-ip:${st.port}`}</b> as their server address. Over the internet they need your router to forward port {st.port} (or a public server). Keep NULL open while others play.</p>
+        <p className="dim">Hosting on port <b className="mono">{st.port}</b>. Friends on your network type <b className="mono">{st.addresses.map((a) => `${a}:${st.port}`).join(' or ') || `your-ip:${st.port}`}</b> as their server address. Keep NULL open while others play.</p>
+      )}
+      {st?.running && bridge.share && (
+        <div className="relay-box" data-testid="relay">
+          <div className="set-row"><span><b>Play over the internet</b><br /><span className="faint">Free relay, no router setup. Friends anywhere can join.</span></span>
+            <button className="btn small primary" disabled={busy || (st.sharing && !st.publicUrl)} onClick={() => void share()} data-testid="share-toggle">{st.publicUrl ? 'Stop sharing' : st.sharing ? (st.progress != null ? `Downloading relay ${Math.round(st.progress * 100)}%` : 'Connecting…') : 'Share over the internet'}</button></div>
+          {publicAddr && <div className="relay-addr">
+            <span className="caps faint">Friends type this as their server address</span>
+            <div className="relay-row"><b className="mono" data-testid="relay-url">{publicAddr}</b><button className="btn small" onClick={() => { void navigator.clipboard?.writeText(publicAddr); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy'}</button></div>
+            <span className="faint">The address changes each time you share. It goes through Cloudflare's free Quick Tunnel relay, which has no uptime guarantee.</span>
+          </div>}
+          {!st.sharing && !st.publicUrl && <p className="faint">The first time, NULL downloads Cloudflare's free relay tool (about 60 MB, from Cloudflare's official GitHub releases).</p>}
+          {st.error && <p className="down">{st.error}</p>}
+        </div>
       )}
       {err && <p className="down">{/EADDRINUSE/.test(err) ? 'Port 8787 is already in use (is another server running?).' : err}</p>}
     </>

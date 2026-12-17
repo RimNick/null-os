@@ -25,4 +25,12 @@ contextBridge.exposeInMainWorld('nullServer', {
   status: () => ipcRenderer.invoke('null:server:status'),
   start: (opts) => ipcRenderer.invoke('null:server:start', opts),
   stop: () => ipcRenderer.invoke('null:server:stop'),
+  // 0.3.6: share over the internet through a free relay (Cloudflare Quick Tunnel). No account or router setup.
+  share: () => ipcRenderer.invoke('null:server:share'),
+  unshare: () => ipcRenderer.invoke('null:server:unshare'),
+  onStatus: (cb) => {
+    const h = (_e, s) => cb(s);
+    ipcRenderer.on('null:server:status-changed', h);
+    return () => ipcRenderer.removeListener('null:server:status-changed', h);
+  },
 });

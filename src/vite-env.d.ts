@@ -16,9 +16,9 @@ type NullDataBridge = {
   clearRaw(): Promise<boolean>;
   onProgress(cb: (p: NullDataProgress) => void): () => void;
 };
-type NullHostStatus = { running: boolean; port: number | null; addresses: string[] };
+type NullHostStatus = { running: boolean; port: number | null; addresses: string[]; sharing?: boolean; publicUrl?: string | null; progress?: number | null; error?: string | null };
 interface Window {
-  nullServer?: { status(): Promise<NullHostStatus>; start(opts: { port?: number; name?: string }): Promise<NullHostStatus>; stop(): Promise<NullHostStatus> };
+  nullServer?: { status(): Promise<NullHostStatus>; start(opts: { port?: number; name?: string }): Promise<NullHostStatus>; stop(): Promise<NullHostStatus>; share?(): Promise<NullHostStatus>; unshare?(): Promise<NullHostStatus>; onStatus?(cb: (s: NullHostStatus) => void): () => void };
   nullDesktop?: { platform: string; toggleFullscreen: () => Promise<void> };
   nullData?: NullDataBridge;
 }
