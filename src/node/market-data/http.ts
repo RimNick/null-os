@@ -40,7 +40,7 @@ export class HttpClient {
       concurrency: opts.concurrency ?? 6,
       retries: opts.retries ?? 3,
       timeoutMs: opts.timeoutMs ?? 60_000,
-      userAgent: opts.userAgent ?? 'NULL-OS-prototype/0.3.5 (paper-trading game; historical data cache)',
+      userAgent: opts.userAgent ?? 'NULL-OS-prototype/0.3.6 (paper-trading game; historical data cache)',
       sleep: opts.sleep ?? defaultSleep,
     };
   }

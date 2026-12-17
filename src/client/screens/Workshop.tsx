@@ -114,7 +114,14 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
           </section>
         ) : (
           <section className="panel ws-edit ws-empty rise" style={{ ['--i' as string]: 1 }}>
-            <div className="pad"><h2>Build your first strategy</h2><p className="dim">Pick a template on the left. You can change every rule, then backtest it to see how it would have done.</p></div>
+            <div className="pad"><h2>Build your first strategy</h2><p className="dim">Pick a template on the left. You can change every rule, then backtest it to see how it would have done.</p>
+              <ol className="v36-steps">
+                <li><span className="v36-step-n mono">1</span><div><b>Entry rule</b><p className="faint">When to buy, e.g. “price is 3% above its 30-minute low and volume is rising”.</p></div></li>
+                <li><span className="v36-step-n mono">2</span><div><b>Exit rules</b><p className="faint">A stop-loss to cap the loss, a target to bank the gain, and a time limit.</p></div></li>
+                <li><span className="v36-step-n mono">3</span><div><b>Backtest</b><p className="faint">Run it on the same simulated sessions every time, so a change in the result comes from your change in the rules.</p></div></li>
+                <li><span className="v36-step-n mono">4</span><div><b>Read the result</b><p className="faint">Look at win rate and the worst drawdown, not just the total. The Academy lessons on stops, position size and taking profit cover this.</p></div></li>
+              </ol>
+            </div>
           </section>
         )}
 

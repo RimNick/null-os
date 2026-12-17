@@ -1,4 +1,13 @@
 import { useState } from 'react';
+
+/** One practice focus per session, rotating with the journal length (tied to Academy lessons). */
+const FOCUS = [
+  { title: 'Only buy with two signals', text: 'Before every entry, name two reasons (trend up, bounce off support, RSI turning up, volume rising). No second reason, no trade.', lesson: 'When to buy: stacking signals' },
+  { title: 'Set the stop first', text: 'Decide where you are wrong before you click Buy. Size the position so that stop costs no more than 1% of your capital.', lesson: 'Stops and position size' },
+  { title: 'Take half at 2R', text: 'When a trade reaches twice what you risked, sell half and move the stop to your entry price. Let the rest run.', lesson: 'Taking profit' },
+  { title: 'Three trades, no more', text: 'Pick your three best setups of the session and skip everything else. Fewer, better trades usually beat many.', lesson: 'Trading psychology' },
+  { title: 'Trade the reaction, not the headline', text: 'When news hits, wait for the next two candles to show which way the market actually goes before acting.', lesson: 'News and volatility' },
+];
 import { MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
 import { PageHead } from '../components/Spark';
 import { signedUsd, upDown, usd, pct } from '../format';
@@ -57,6 +66,12 @@ export function PersonalScreen(props: {
             <div><span className="caps faint">Average</span><b className={`mono ${avg && avg > 0 ? 'up' : avg && avg < 0 ? 'down' : ''}`}>{avg === null ? '—' : upDown(avg)}</b></div>
             <div><span className="caps faint">Best session</span><b className="mono">{best === null ? '—' : upDown(best)}</b></div>
             <div><span className="caps faint">Practice total</span><b className={`mono ${total > 0 ? 'up' : total < 0 ? 'down' : ''}`}>{j.length ? signedUsd(total) : '—'}</b></div>
+          </div>
+          <div className="v36-focus">
+            <div className="caps faint">Focus for your next session</div>
+            <b>{FOCUS[j.length % FOCUS.length].title}</b>
+            <p className="dim">{FOCUS[j.length % FOCUS.length].text}</p>
+            <span className="faint">Academy: {FOCUS[j.length % FOCUS.length].lesson}</span>
           </div>
           <ul className="pt-tips faint">
             <li>Press <kbd>Space</kbd> or the Pause button to stop the clock and think.</li>

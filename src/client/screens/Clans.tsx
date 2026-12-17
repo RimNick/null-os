@@ -60,6 +60,12 @@ function FoundClan({ profile, onCreate }: { profile: Profile; onCreate: (c: Clan
           <div className="cl-na"><span className="tag na">Needs online service</span> Joining someone else's clan and inviting friends arrive with online multiplayer.</div>
         </section>
       </div>
+      <div className="v36-strip rise" style={{ ['--i' as string]: 2 }}>
+        <div className="v36-strip-card"><span className="v36-strip-n mono">01</span><b>Clan XP</b><p className="dim">Every match you play earns XP for the clan. The clan levels up as XP builds.</p></div>
+        <div className="v36-strip-card"><span className="v36-strip-n mono">02</span><b>Weekly goals</b><p className="dim">Targets like playing 3 ranked matches, winning one, or finishing 3 in profit. They reset every Monday.</p></div>
+        <div className="v36-strip-card"><span className="v36-strip-n mono">03</span><b>Clan War</b><p className="dim">A {CLAN_WAR_RULES.durationDays}-day war. Members who play {CLAN_WAR_RULES.minMatches}+ matches take part; the losing side hands over {Math.round(CLAN_WAR_RULES.spoilsShare * 100)}% of each positive Seasonal Bank (max ${CLAN_WAR_RULES.spoilsCap.toLocaleString()}) to the winners.</p></div>
+        <div className="v36-strip-card"><span className="v36-strip-n mono">04</span><b>Paper money only</b><p className="dim">Spoils move the game's Seasonal Bank score. Nothing here is real money, and a bank at zero or below never gives anything.</p></div>
+      </div>
     </div>
   );
 }
