@@ -4,13 +4,15 @@ import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xp
 import { PageHead } from '../components/Spark';
 import { BannerArt } from '../components/art';
 import { rankLabel } from '../../core/scoring/ranks';
-import { signedPct, signedUsd } from '../format';
+import { signedPct, signedUsd, usd } from '../format';
+import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
+import { loadAcademy } from '../state/academy';
 
 /**
  * Season (0.3.6): the free Season Track, season countdown, badges and past-season recaps.
  * Every level is earned by playing ranked matches (Personal Trading adds a little). Nothing is for sale.
  */
-export function SeasonScreen({ profile, onRecap }: { profile: Profile; onRecap: (r: SeasonRecap) => void }) {
+export function SeasonScreen({ profile, onRecap, challenges, onClaim }: { profile: Profile; onRecap: (r: SeasonRecap) => void; challenges?: ChallengeState; onClaim?: (id: string) => void }) {
   const xp = seasonXp(profile);
   const level = seasonLevel(profile);
   const into = xpIntoLevel(xp);
@@ -37,6 +39,7 @@ export function SeasonScreen({ profile, onRecap }: { profile: Profile; onRecap: 
           <div><b className="mono">40</b> per Personal Trading session</div>
         </div>
       </section>
+      {challenges && <Challenges state={challenges} onClaim={(id) => onClaim?.(id)} />}
       <div className="st-track">
         {Array.from({ length: TRACK_LEVELS }, (_, i) => i + 1).map((lv) => {
           const reward = SEASON_TRACK.find((r) => r.level === lv);
@@ -117,3 +120,43 @@ export function RecapModal({ recap, onClose, live }: { recap: SeasonRecap; onClo
 }
 
 export const PATTERN_NAMES = Object.fromEntries(PATTERNS.map((p) => [p.id, p.name]));
+
+const left = (t: Date) => {
+  const ms = Math.max(0, t.getTime() - Date.now());
+  const h = Math.floor(ms / 3_600_000);
+  return h >= 48 ? `${Math.floor(h / 24)} days` : h >= 1 ? `${h}h ${Math.floor((ms % 3_600_000) / 60_000)}m` : `${Math.ceil(ms / 60_000)}m`;
+};
+
+/** Daily and weekly challenges (0.3.7): free goals that pay Season Track XP. */
+function Challenges({ state, onClaim }: { state: ChallengeState; onClaim: (id: string) => void }) {
+  const rows = view(state, loadAcademy());
+  const r = resetsAt(new Date());
+  const col = (period: 'daily' | 'weekly', title: string, reset: Date) => (
+    <div className="ch-col">
+      <div className="ch-col-h"><b>{title}</b><span className="faint">Resets in {left(reset)}</span></div>
+      {rows.filter((x) => x.period === period).map((x) => <ChallengeRow key={x.id} c={x} onClaim={() => onClaim(x.id)} />)}
+    </div>
+  );
+  return (
+    <section className="panel pad ch-panel rise" style={{ ['--i' as string]: 1 }} data-testid="challenges">
+      <div className="ch-head"><h3 className="caps faint">Challenges</h3><span className="faint">Free goals for extra Season Track XP. Everyone gets the same ones each day.</span></div>
+      <div className="ch-cols">{col('daily', 'Daily', r.day)}{col('weekly', 'Weekly', r.week)}</div>
+    </section>
+  );
+}
+function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void }) {
+  const have = Math.max(0, Math.min(c.have, c.need));
+  const fmt = (n: number) => (c.money ? usd(n, 0) : String(Math.floor(n)));
+  return (
+    <div className={`ch-row ${c.done ? 'done' : ''} ${c.claimed ? 'claimed' : ''}`} data-testid={`challenge-${c.id}`}>
+      <div className="ch-main">
+        <span className="ch-text">{c.text}</span>
+        <div className="ch-bar"><i style={{ width: `${(have / c.need) * 100}%` }} /></div>
+        <span className="mono faint ch-count">{fmt(have)} / {fmt(c.need)}</span>
+      </div>
+      {c.claimed ? <span className="ch-xp claimed mono">✓ +{c.xp} XP</span>
+        : c.done ? <button className="btn small primary" onClick={onClaim} data-testid={`claim-${c.id}`}>Claim +{c.xp} XP</button>
+        : <span className="ch-xp mono faint">+{c.xp} XP</span>}
+    </div>
+  );
+}

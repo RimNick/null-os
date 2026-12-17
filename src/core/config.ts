@@ -177,8 +177,8 @@ export const MAJOR_EVENT_RULES = {
 export const MATCH_LENGTH_PRESETS = {
   standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true, majorEvents: 1 },
   blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2 },
-  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false },
-  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false },
+  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1 },
+  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
 export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;

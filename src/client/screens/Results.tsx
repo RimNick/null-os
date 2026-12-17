@@ -68,6 +68,8 @@ export function Results(props: {
   chartStyle?: ChartStyle;
   /** Coach review (0.3.6). */
   coach?: CoachData | null;
+  /** Challenges this match completed (0.3.7). */
+  challenges?: string[];
   /** Market Event recaps (0.3.7). */
   events?: Array<{ title: string; body: string }>;
   onLesson?: (title: string) => void;
@@ -125,7 +127,7 @@ export function Results(props: {
           <HeroStat i={0} label={<Term k="placement" side="bottom">Place</Term>} value={ordinal(pl.placement)} sub={`of ${r.competitors.length}${pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)} of ${r.teams.length}` : ''}`} />
           <HeroStat i={1} label={<Term k="return" side="bottom">Profit</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
           {custom ? <HeroStat i={2} label="League Points" value="Unranked" sub="custom lobby: no LP" /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />}
-          {props.bankAfter !== undefined && !custom !== undefined && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
+          {props.bankAfter !== undefined && !custom && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
         </div>
         )}
         <div className="rh-rank">
@@ -134,6 +136,7 @@ export function Results(props: {
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
           <button className="btn primary rh-lobby" onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : 'Return to lobby'}</button>
         </div>
+        {!!props.challenges?.length && <div className="res-chal" data-testid="res-challenges"><span className="faint">Challenge complete:</span>{props.challenges.map((c) => <span key={c} className="tag">✓ {c}</span>)}<span className="faint">Claim the XP on the Season page.</span></div>}
       </header>
       <SlidingTabs tabs={order.map((t) => [t, `tab-${t}`] as [Tab, string])} value={tab} onChange={go} label={(t) => TAB_LABEL[t]} />
       <div className={`results-body tab-anim ${dir}`} key={tab}>

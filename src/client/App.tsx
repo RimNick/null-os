@@ -25,6 +25,8 @@ import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
 import { configureAudio, setMusic } from './audio/engine';
+import { loadAcademy } from './state/academy';
+import { claim, claimable, loadChallenges, recordMatch, saveChallenges, type ChallengeState, type MatchContext } from './state/challenges';
 import { buildRecap, type RecapEntry } from './match/recap';
 import { buildReview, type ReviewData } from './match/review';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
@@ -39,7 +41,7 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch | RemoteMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; coach?: CoachData | null; events?: MarketEventRecap[] };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; coach?: CoachData | null; events?: MarketEventRecap[]; challenges?: string[] };
 
 type MarketEventRecap = { title: string; body: string };
 /** 0.3.7: recaps of the Market Events that ran this match (already-public headlines). */
@@ -53,6 +55,17 @@ export function App() {
   const [settings, setSettingsState] = useState<Settings>(loadSettings);
   const [profile, setProfileState] = useState<Profile>(loadProfile);
   const [screen, setScreen] = useState<Screen>({ name: 'startup' });
+  const [chal, setChal] = useState<ChallengeState>(loadChallenges);
+  useEffect(() => { saveChallenges(chal); }, [chal]);
+  /** 0.3.7: count a finished match towards daily/weekly challenges; returns the ones it completed. */
+  const trackChallenges = (mode: 'ranked' | 'personal' | 'custom', result: MatchResult, blitz: boolean): string[] => {
+    const pl = result.player;
+    const ctx: MatchContext = { mode, victory: result.victory, placement: pl.placement, competitors: result.competitors.length, netReturn: pl.metrics.netReturn,
+      profit: pl.metrics.finalEquity - pl.metrics.startingCapital, maxDrawdown: pl.metrics.maxDrawdown, tiers: pl.trades.map((t) => t.tier), pnls: pl.trades.map((t) => t.netPnl), symbols: pl.trades.map((t) => t.symbol), blitz };
+    const r = recordMatch(chal, ctx, new Date());
+    setChal(r.state);
+    return r.completed;
+  };
   const [format, setFormat] = useState<MatchFormat>('solo');
   const [party, setParty] = useState<PartyMember[]>([]);
   const [queue, setQueue] = useState<Queue>(null);
@@ -213,6 +226,7 @@ export function App() {
     if (m instanceof RemoteMatch) return settledOnline(m);
     clearRecovery();
     const result = m.settle();
+    const done = trackChallenges(m.mode, result, isBlitz(m.config));
     if (m.mode === 'custom') {
       let review: ReviewData | null = null;
       try { review = buildReview(m, result); } catch { review = null; }
@@ -221,7 +235,7 @@ export function App() {
       let recap: RecapEntry[] = [];
       try { recap = buildRecap(m, result); } catch { recap = []; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m) });
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
       return;
     }
     if (m.mode === 'personal') {
@@ -236,7 +250,7 @@ export function App() {
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m) });
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
       return;
     }
     const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
@@ -247,12 +261,13 @@ export function App() {
     try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m) });
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
   };
 
   /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
   const settledOnline = (m: RemoteMatch) => {
     const result = m.settle();
+    const done = trackChallenges('ranked', result, isBlitz(m.config));
     const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
     const bankBefore = m.bank && m.profit !== null ? Math.round((m.bank.net - m.profit) * 100) / 100 : seasonBank(profile);
     const nextProfile = m.bank ? withServerBank(applied.profile, m.bank) : applied.profile;
@@ -264,7 +279,7 @@ export function App() {
     try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore, events: eventsOf(m) });
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore, events: eventsOf(m), challenges: done });
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
@@ -275,13 +290,13 @@ export function App() {
     <div className={`app ${reduced ? 'reduced-motion' : ''}`}>
       {screen.name === 'nav' && (
         <>
-          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} />
+          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} />
           <div className="app-body">
             {screen.target === 'play' && (
               <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} />}
-            {screen.target === 'season' && <SeasonScreen profile={profile} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
+            {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'play' && <OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />}
@@ -303,7 +318,7 @@ export function App() {
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (

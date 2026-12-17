@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.7 (2026-12-18): Market Events and challenges
+### New
+- **Market Events**: rare, bigger moments in practice-market matches: a flash crash, a short squeeze in one coin, a sector rotation
+  (money moving from one group of coins to another) or a volatility storm. One per Standard match, two in Blitz, set by the News option in
+  custom lobbies. They are announced on the Market Wire with a neutral headline that never says which way prices will go. Once an event
+  ends, a recap names it and says what actually happened, and the Coach tab lists every event of the match.
+- **Daily and weekly challenges** on the Season page: 3 daily goals (+100 XP each) and 3 weekly goals (+350 XP each), the same for every
+  player on a given day, counted from your matches and Academy drills. Claim the XP when a goal is done; the Season tab shows a count
+  when something is ready. Free, nothing to buy.
+### Fixed
+- Custom lobby results no longer show a Seasonal Bank figure (custom matches never change it).
+
 ## 0.3.6 (2026-12-18): Learn, seasons and new ways to play
 ### New
 - **Blitz**: a 5-minute mode where the market runs 6× faster than Standard (4 hours of market in 5 minutes), with livelier practice

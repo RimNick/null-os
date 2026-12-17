@@ -8,11 +8,12 @@ export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
-export function TopNav({ active, profile, onNav, clanTag }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string }) {
+export function TopNav({ active, profile, onNav, clanTag, badges }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>> }) {
   const item = (t: NavTarget, label: string) => (
     <button key={t} className={`nav-item ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`} onClick={() => onNav(t)} title={PLANNED[t] ? 'Planned for a later phase' : undefined}>
       {label}
       {PLANNED[t] && <span className="nav-soon">Planned</span>}
+      {!!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to claim`}>{badges[t]}</span>}
     </button>
   );
   return (
