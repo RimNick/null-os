@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateLp, DEFAULT_LP_CONFIG, describeWeights } from '../src/core/scoring/lp';
 import { computeMetrics, maxDrawdown } from '../src/core/scoring/metrics';
+import { createRng } from '../src/core/rng';
 import { classifyTrade } from '../src/core/scoring/tiers';
 import { applyLp, STARTING_RANK, rankLabel } from '../src/core/scoring/ranks';
 import type { CompletedTrade } from '../src/core/trading/types';
@@ -92,6 +93,63 @@ describe('LP calculation', () => {
     expect(a).toEqual(b);
     expect(a.total).toBe(5);
     expect(a.clamped).toBe(true);
+  });
+});
+
+describe('LP never rewards a net loss', () => {
+  const lossMetrics = (finalEquity: number, curve = [10_000, finalEquity]) =>
+    metrics({ equityCurve: curve, finalEquity, exposureCurve: [0.5, 0.5] });
+
+  it('first place with a small loss earns no placement LP (the 0.3.0 "tiny loss wins +32" exploit)', () => {
+    const lp = calculateLp({ metrics: lossMetrics(9_990), trades: [], placement: 1, competitors: 8, teamPlacement: null, teams: null });
+    expect(lp.modifiers.find((x) => x.key === 'placement')!.points).toBe(0);
+    expect(lp.modifiers.find((x) => x.key === 'preservation')).toBeUndefined();
+    expect(lp.total).toBeLessThanOrEqual(0);
+  });
+
+  it('doing nothing while everyone else loses earns nothing', () => {
+    const idle = metrics({ equityCurve: [10_000], finalEquity: 10_000, exposureCurve: [0, 0] });
+    const lp = calculateLp({ metrics: idle, trades: [], placement: 1, competitors: 8, teamPlacement: null, teams: null });
+    expect(lp.total).toBe(0);
+  });
+
+  it('a team victory softens but never turns a personal loss into LP gain', () => {
+    const lp = calculateLp({ metrics: lossMetrics(9_950), trades: [], placement: 3, competitors: 10, teamPlacement: 1, teams: 2 });
+    expect(lp.modifiers.find((x) => x.key === 'team')!.points).toBe(10);
+    expect(lp.total).toBe(0);
+    expect(lp.modifiers.find((x) => x.key === 'netloss')).toBeDefined();
+  });
+
+  it('a small profit earns scaled placement LP; full LP from the configured return', () => {
+    const small = calculateLp({ metrics: lossMetrics(10_010), trades: [], placement: 1, competitors: 8, teamPlacement: null, teams: null });
+    const full = calculateLp({ metrics: lossMetrics(10_020), trades: [], placement: 1, competitors: 8, teamPlacement: null, teams: null });
+    expect(small.modifiers.find((x) => x.key === 'placement')!.points).toBe(16);
+    expect(full.modifiers.find((x) => x.key === 'placement')!.points).toBe(32);
+  });
+
+  it('low placements still lose LP whatever the return', () => {
+    const lp = calculateLp({ metrics: lossMetrics(10_500), trades: [], placement: 8, competitors: 8, teamPlacement: null, teams: null });
+    expect(lp.modifiers.find((x) => x.key === 'placement')!.points).toBe(-16);
+  });
+
+  it('fuzz: 5,000 random results never give LP for a net loss, and better placement never gives fewer placement points', () => {
+    const rng = createRng('lp-fuzz');
+    for (let i = 0; i < 5_000; i++) {
+      const competitors = 2 + Math.floor(rng.next() * 9);
+      const placement = 1 + Math.floor(rng.next() * competitors);
+      const teams = rng.next() < 0.5 ? null : 2 + Math.floor(rng.next() * 3);
+      const teamPlacement = teams === null ? null : 1 + Math.floor(rng.next() * teams);
+      const finalEquity = 10_000 * (1 + (rng.next() - 0.55) * 0.2);
+      const peak = Math.max(10_000, finalEquity) * (1 + rng.next() * 0.05);
+      const m = metrics({ equityCurve: [10_000, peak, finalEquity], finalEquity, exposureCurve: [rng.next(), rng.next()], feesPaid: rng.next() * 200, slippagePaid: rng.next() * 100 });
+      const trades = Array.from({ length: Math.floor(rng.next() * 4) }, () => trade({ netPnl: (rng.next() - 0.6) * 800 }));
+      const lp = calculateLp({ metrics: m, trades, placement, competitors, teamPlacement, teams });
+      if (m.netReturn < 0) expect(lp.total).toBeLessThanOrEqual(0);
+      if (placement > 1) {
+        const better = calculateLp({ metrics: m, trades, placement: placement - 1, competitors, teamPlacement, teams });
+        expect(better.modifiers[0].points).toBeGreaterThanOrEqual(lp.modifiers[0].points);
+      }
+    }
   });
 });
 

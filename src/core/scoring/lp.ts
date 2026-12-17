@@ -14,29 +14,38 @@ import type { PerformanceMetrics } from './metrics';
  *  - No per-trade bonuses (cannot be farmed by trading frequency).
  *  - Each modifier is capped; the match total is clamped.
  *  - Trade tiers do not award LP.
+ *  - A net loss never earns LP: positive placement and preservation points need a positive
+ *    net return, and a losing match total is capped at netLossMaxTotal (0).
  */
 export type LpConfig = {
   personalWeight: number;
   teamWeight: number;
-  placement: { best: number; worst: number };
+  /**
+   * fullRewardAtReturn: positive placement points are scaled by net return, reaching full value at this return.
+   * A net loss (or break-even) earns no positive placement points, however well it placed.
+   */
+  placement: { best: number; worst: number; fullRewardAtReturn: number };
   capitalPreservation: { maxPoints: number; fullBelowDrawdown: number; zeroAtDrawdown: number; minAvgExposure: number };
   severeDrawdown: { threshold: number; pointsPerPct: number; maxPenalty: number };
   oversizedLosses: { maxLossShareOfCapital: number; pointsEach: number; maxPenalty: number };
   executionCosts: { freeShareOfCapital: number; pointsPerPct: number; maxPenalty: number };
   team: { best: number; worst: number };
   clamp: { min: number; max: number };
+  /** Highest match total allowed when net return is negative. 0 = a losing match can never gain LP. */
+  netLossMaxTotal: number;
 };
 
 export const DEFAULT_LP_CONFIG: LpConfig = {
   personalWeight: 0.8,
   teamWeight: 0.2,
-  placement: { best: 32, worst: -16 },
+  placement: { best: 32, worst: -16, fullRewardAtReturn: 0.002 },
   capitalPreservation: { maxPoints: 6, fullBelowDrawdown: 0.02, zeroAtDrawdown: 0.08, minAvgExposure: 0.1 },
   severeDrawdown: { threshold: 0.15, pointsPerPct: -0.5, maxPenalty: -8 },
   oversizedLosses: { maxLossShareOfCapital: 0.03, pointsEach: -2, maxPenalty: -6 },
   executionCosts: { freeShareOfCapital: 0.006, pointsPerPct: -3, maxPenalty: -4 },
   team: { best: 10, worst: -10 },
   clamp: { min: -40, max: 45 },
+  netLossMaxTotal: 0,
 };
 
 export type LpModifier = { key: string; label: string; points: number; category: 'personal' | 'team'; detail: string };
@@ -63,16 +72,24 @@ export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): 
   // 1. Placement on net portfolio return among all competitors.
   const span = Math.max(1, input.competitors - 1);
   const frac = (input.placement - 1) / span;
-  const placementPts = Math.round(cfg.placement.best + (cfg.placement.worst - cfg.placement.best) * frac);
+  const basePlacement = cfg.placement.best + (cfg.placement.worst - cfg.placement.best) * frac;
+  // Relative placement alone must not reward a loss: positive points scale with net return.
+  const returnScale = cfg.placement.fullRewardAtReturn > 0
+    ? Math.max(0, Math.min(1, m.netReturn / cfg.placement.fullRewardAtReturn))
+    : (m.netReturn > 0 ? 1 : 0);
+  const placementPts = Math.round(basePlacement > 0 ? basePlacement * returnScale : basePlacement);
+  const scaledNote = basePlacement > 0 && returnScale < 1
+    ? (m.netReturn <= 0 ? ' No placement LP without a net profit.' : ` Scaled down: full placement LP needs ${pct(cfg.placement.fullRewardAtReturn)} net return.`)
+    : '';
   mods.push({
     key: 'placement', category: 'personal', points: placementPts,
     label: input.placement === 1 ? 'Best net return in match' : `Net return placement #${input.placement}`,
-    detail: `Net return ${pct(m.netReturn)} placed #${input.placement} of ${input.competitors}.`,
+    detail: `Net return ${pct(m.netReturn)} placed #${input.placement} of ${input.competitors}.${scaledNote}`,
   });
 
-  // 2. Capital preservation (requires genuine market participation; idle capital earns nothing).
+  // 2. Capital preservation (requires genuine market participation and a net profit; idle or losing capital earns nothing).
   const cp = cfg.capitalPreservation;
-  if (m.avgExposure >= cp.minAvgExposure && m.maxDrawdown < cp.zeroAtDrawdown) {
+  if (m.netReturn > 0 && m.avgExposure >= cp.minAvgExposure && m.maxDrawdown < cp.zeroAtDrawdown) {
     const k = m.maxDrawdown <= cp.fullBelowDrawdown ? 1 : (cp.zeroAtDrawdown - m.maxDrawdown) / (cp.zeroAtDrawdown - cp.fullBelowDrawdown);
     const pts = Math.round(cp.maxPoints * k);
     if (pts !== 0) mods.push({ key: 'preservation', category: 'personal', points: pts, label: 'Capital preservation', detail: `Max drawdown ${pct(m.maxDrawdown)} with ${pct(m.avgExposure)} average exposure.` });
@@ -108,7 +125,12 @@ export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): 
   }
 
   const raw = mods.reduce((a, b) => a + b.points, 0);
-  const total = Math.max(cfg.clamp.min, Math.min(cfg.clamp.max, raw));
+  let total = Math.max(cfg.clamp.min, Math.min(cfg.clamp.max, raw));
+  if (m.netReturn < 0 && total > cfg.netLossMaxTotal) {
+    const cut = cfg.netLossMaxTotal - total;
+    mods.push({ key: 'netloss', category: 'personal', points: cut, label: 'Net loss cap', detail: `A match that ends at a net loss (${pct(m.netReturn)}) cannot gain LP.` });
+    total = cfg.netLossMaxTotal;
+  }
   return { modifiers: mods.map((x) => ({ ...x, points: r1(x.points) })), total, clamped: total !== raw };
 }
 
