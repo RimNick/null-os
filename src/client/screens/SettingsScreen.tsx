@@ -54,9 +54,13 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra }:
         </section>
         <section className="panel pad">
           <h3 className="caps faint">Audio</h3>
-          <label className="set-row"><span>Provisional sound effects</span>
+          <label className="set-row"><span>Sound effects</span>
             <input type="checkbox" checked={settings.sfx} onChange={(e) => set('sfx', e.target.checked)} data-testid="sfx" /></label>
-          <p className="faint">Short placeholder tones for orders, fills, trade tiers and match moments until commissioned audio arrives. Market Wire always uses one neutral cue.</p>
+          <p className="faint">Rendered effects for orders, fills, trade tiers and match moments. Trade cues follow trade quality, never market direction, and Market Wire always uses one neutral cue.</p>
+          <label className="set-row"><span>Music</span>
+            <input type="checkbox" checked={settings.music ?? true} onChange={(e) => set('music', e.target.checked)} data-testid="music" /></label>
+          <label className="set-row"><span>Music volume <b className="mono">{Math.round((settings.musicVolume ?? 0.35) * 100)}</b></span>
+            <input type="range" min={0} max={1} step={0.05} value={settings.musicVolume ?? 0.35} onChange={(e) => set('musicVolume', Number(e.target.value))} disabled={settings.music === false} /></label>
           <label className="set-row"><span>Master volume <b className="mono">{Math.round(settings.masterVolume * 100)}</b></span>
             <input type="range" min={0} max={1} step={0.05} value={settings.masterVolume} onChange={(e) => set('masterVolume', Number(e.target.value))} /></label>
           <label className="set-row"><span>Market Wire notifications <b className="mono">{Math.round(settings.wireVolume * 100)}</b></span>

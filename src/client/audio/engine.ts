@@ -51,18 +51,39 @@ const WIRE: AudioEvent[] = ['wire.headline'];
 let ctx: AudioContext | null = null;
 let settings = { enabled: true, master: 0.8, wire: 0.5 };
 /**
- * Commissioned audio: put public/assets/audio/<event>.ogg in place and list the event here.
- * Only listed files are requested, so a missing file never produces load errors.
+ * 0.3.6: every event ships a rendered file in public/assets/audio/<event>.ogg (scripts/audio/render_audio.py).
+ * Only listed files are requested, so a missing file never produces load errors. Commissioned audio replaces
+ * a file one-for-one under the same name. The TONES above remain the fallback if a file cannot play.
  */
-export const AUDIO_FILES: AudioEvent[] = [];
+export const AUDIO_FILES: AudioEvent[] = [
+  'startup.flicker', 'startup.glow', 'startup.wordmark',
+  'ui.navigate', 'ui.confirm', 'ui.error',
+  'lobby.party.join', 'lobby.ready', 'lobby.find_match', 'match.found', 'match.accept',
+  'match.prep.start', 'match.live.start', 'match.final_minute', 'match.countdown', 'match.end',
+  'order.submitted', 'order.filled', 'order.rejected', 'order.cancelled',
+  'trade.entry', 'trade.exit.crimson', 'trade.exit.silver', 'trade.exit.emerald', 'trade.exit.amethyst', 'trade.exit.gold',
+  'wire.headline',
+  'results.victory', 'results.defeat', 'results.lp.modifier', 'results.lp.total', 'results.promotion',
+  'moment.streak', 'moment.high', 'moment.stop', 'moment.target', 'moment.rank_up', 'moment.lead', 'moment.rank_down', 'moment.close',
+];
+/** Music loops (0.3.6). Played by setMusic(); one track at a time with a short crossfade. */
+export type MusicTrack = 'lobby' | 'match' | 'results';
+export const MUSIC_FILES: MusicTrack[] = ['lobby', 'match', 'results'];
 const fileEls = new Map<AudioEvent, HTMLAudioElement>();
 
 function tryFile(e: AudioEvent, vol: number): boolean {
   if (!AUDIO_FILES.includes(e)) return false;
   let el = fileEls.get(e);
   if (!el) { el = new Audio(`assets/audio/${e}.ogg`); el.preload = 'auto'; fileEls.set(e, el); }
-  try { const n = el.cloneNode() as HTMLAudioElement; n.volume = Math.min(1, vol); void n.play(); return true; } catch { return false; }
+  try {
+    const n = el.cloneNode() as HTMLAudioElement; n.volume = Math.min(1, vol);
+    const p = n.play();
+    // If the file fails (missing codec, autoplay block), fall back to the tone once.
+    if (p && typeof p.catch === 'function') p.catch(() => { fileFailed.add(e); });
+    return !fileFailed.has(e);
+  } catch { return false; }
 }
+const fileFailed = new Set<AudioEvent>();
 
 function play(e: AudioEvent) {
   if (!settings.enabled) return;
@@ -93,7 +114,48 @@ function play(e: AudioEvent) {
 }
 
 let unsub: (() => void) | null = null;
-export function configureAudio(s: { enabled: boolean; master: number; wire: number }) {
-  settings = s;
+export function configureAudio(s: { enabled: boolean; master: number; wire: number; music?: boolean; musicVolume?: number }) {
+  settings = { enabled: s.enabled, master: s.master, wire: s.wire };
+  musicCfg = { on: s.music ?? true, vol: s.musicVolume ?? 0.35 };
   unsub ??= onAudio((e) => play(e)) as () => void;
+  applyMusic();
+}
+
+// ---------------- Music ----------------
+let musicCfg = { on: true, vol: 0.35 };
+let wanted: MusicTrack | null = null;
+let current: { track: MusicTrack; el: HTMLAudioElement } | null = null;
+const FADE_MS = 900;
+function fade(el: HTMLAudioElement, to: number, done?: () => void) {
+  const from = el.volume; const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / FADE_MS);
+    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+    if (k < 1) requestAnimationFrame(step); else done?.();
+  };
+  requestAnimationFrame(step);
+}
+function musicVolume() { return musicCfg.on ? Math.min(1, musicCfg.vol * settings.master) : 0; }
+function applyMusic() {
+  if (typeof Audio === 'undefined') return;
+  const vol = musicVolume();
+  const target = vol > 0 ? wanted : null;
+  if (current && current.track === target) { current.el.volume = vol; if (current.el.paused) void current.el.play().catch(() => undefined); return; }
+  if (current) { const old = current.el; fade(old, 0, () => old.pause()); current = null; }
+  if (!target || !MUSIC_FILES.includes(target)) return;
+  const el = new Audio(`assets/audio/music.${target}.ogg`);
+  el.loop = true; el.volume = 0;
+  current = { track: target, el };
+  // Browsers block autoplay until the first user gesture; retry on the next click/key.
+  el.play().then(() => fade(el, vol)).catch(() => {
+    const retry = () => { if (current?.el === el) el.play().then(() => fade(el, musicVolume())).catch(() => undefined); };
+    window.addEventListener('pointerdown', retry, { once: true });
+    window.addEventListener('keydown', retry, { once: true });
+  });
+}
+/** Choose the music for the current screen (null = silence). */
+export function setMusic(track: MusicTrack | null) {
+  if (wanted === track) return;
+  wanted = track;
+  applyMusic();
 }

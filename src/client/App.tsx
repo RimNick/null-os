@@ -24,7 +24,7 @@ import { historicalAvailable, historicalFactory, loadTape } from './data/histori
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
-import { configureAudio } from './audio/engine';
+import { configureAudio, setMusic } from './audio/engine';
 import { buildRecap, type RecapEntry } from './match/recap';
 import { buildReview, type ReviewData } from './match/review';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
@@ -72,7 +72,8 @@ export function App() {
 
   useEffect(() => { document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale)); }, [settings.uiScale]);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
-  useEffect(() => { configureAudio({ enabled: settings.sfx, master: settings.masterVolume, wire: settings.wireVolume }); }, [settings.sfx, settings.masterVolume, settings.wireVolume]);
+  useEffect(() => { configureAudio({ enabled: settings.sfx, master: settings.masterVolume, wire: settings.wireVolume, music: settings.music, musicVolume: settings.musicVolume }); }, [settings.sfx, settings.masterVolume, settings.wireVolume, settings.music, settings.musicVolume]);
+  useEffect(() => { setMusic(screen.name === 'startup' ? null : screen.name === 'match' ? 'match' : screen.name === 'results' ? 'results' : 'lobby'); }, [screen.name]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); } };
     window.addEventListener('keydown', k);

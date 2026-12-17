@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""
+NULL audio pack renderer (0.3.6).
+
+Renders every UI/match sound effect and three music loops offline (numpy), then encodes them to Ogg Vorbis with ffmpeg
+into public/assets/audio/. Deterministic (fixed seeds), so re-running gives identical files.
+
+These are original, studio-style rendered sounds made for NULL: layered transients, FM bells, filtered noise, a small
+algorithmic reverb, and composed chord loops. They replace the 0.3.1 single-oscillator tones. They are still
+in-house placeholders: commissioned or licensed audio can replace any file one-for-one (same name).
+
+Rules kept (AGENTS.md / AUDIO_SPEC): Market Wire has ONE neutral cue; trade cues follow trade quality (tier), never a
+bullish/bearish market reading.
+
+Usage: python3 -I scripts/audio/render_audio.py [out_dir]
+"""
+import os, subprocess, sys, tempfile, wave
+import numpy as np
+
+SR = 44100
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'assets', 'audio')
+rng = np.random.default_rng(36)
+
+def t(d): return np.arange(int(d * SR)) / SR
+def env(n, a=0.004, d=0.2, curve=4.0):
+    x = np.arange(n) / SR
+    att = np.clip(x / max(a, 1e-4), 0, 1)
+    dec = np.exp(-np.maximum(x - a, 0) * curve / max(d, 1e-4))
+    return att * dec
+def note(m): return 440.0 * 2 ** ((m - 69) / 12)
+def sine(f, d, ph=0): return np.sin(2 * np.pi * f * t(d) + ph)
+def fm_bell(f, d, ratio=3.5, index=2.2, decay=0.9):
+    tt = t(d)
+    mod = np.sin(2 * np.pi * f * ratio * tt) * index * np.exp(-tt * 6)
+    return np.sin(2 * np.pi * f * tt + mod) * env(len(tt), 0.002, decay, 3.0)
+def pluck(f, d, bright=0.6):
+    tt = t(d)
+    s = sum((1 / k ** (1.6 - bright)) * np.sin(2 * np.pi * f * k * tt) * np.exp(-tt * (3 + k * 2.5)) for k in range(1, 7))
+    return s * env(len(tt), 0.002, d, 2.5)
+def noise(d): return rng.standard_normal(int(d * SR))
+def onepole_lp(x, fc):
+    a = np.exp(-2 * np.pi * fc / SR); y = np.zeros_like(x); acc = 0.0
+    for i in range(len(x)): acc = (1 - a) * x[i] + a * acc; y[i] = acc
+    return y
+def lp_fast(x, fc):
+    # FFT brick-ish low-pass with soft knee (fast for long buffers).
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    X *= 1 / (1 + (f / fc) ** 4)
+    return np.fft.irfft(X, len(x))
+def hp_fast(x, fc):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    X *= 1 - 1 / (1 + (f / max(fc, 1)) ** 4)
+    return np.fft.irfft(X, len(x))
+def reverb(x, size=1.2, mix=0.25, damp=5000):
+    ir_len = int(size * SR)
+    ir = rng.standard_normal(ir_len) * np.exp(-np.arange(ir_len) / SR * (6.9 / size))
+    ir = lp_fast(ir, damp)
+    n = len(x) + ir_len
+    y = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n)
+    y = y / (np.max(np.abs(y)) + 1e-9) * np.max(np.abs(x))
+    out = np.zeros(n); out[:len(x)] += x * (1 - mix); out += y * mix
+    return out
+def place(buf, sig, at):
+    i = int(at * SR); j = min(len(buf), i + len(sig)); buf[i:j] += sig[: j - i]; return buf
+def click(d=0.03, fc=6000, gain=0.6):
+    n = noise(d) * env(int(d * SR), 0.0005, d * 0.5, 6)
+    return hp_fast(n, fc) * gain
+def norm(x, peak=0.8):
+    m = np.max(np.abs(x)) + 1e-9; return x / m * peak
+def mix(*xs):
+    n = max(len(x) for x in xs); out = np.zeros(n)
+    for x in xs: out[:len(x)] += x
+    return out
+def tail(x, d=0.02):
+    n = int(d * SR); x = x.copy(); x[-n:] *= np.linspace(1, 0, n); return x
+
+def write(name, x, stereo=False, peak=0.8, q='5'):
+    os.makedirs(OUT, exist_ok=True)
+    x = norm(np.asarray(x, dtype=np.float64), peak)
+    if stereo and x.ndim == 1: x = np.stack([x, x], 1)
+    data = (np.clip(x, -1, 1) * 32767).astype('<i2')
+    with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: tmp = f.name
+    with wave.open(tmp, 'wb') as w:
+        w.setnchannels(2 if data.ndim == 2 else 1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(data.tobytes())
+    out = os.path.join(OUT, f'{name}.ogg')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'libvorbis', '-q:a', q, out], check=True)
+    os.unlink(tmp)
+    print('wrote', out)
+
+def chime(notes, step=0.07, d=0.9, ratio=3.5, index=1.6, rv=0.22, gain=1.0):
+    buf = np.zeros(int((len(notes) * step + d + 0.6) * SR))
+    for i, m in enumerate(notes): place(buf, fm_bell(note(m), d, ratio, index) * (0.85 ** i) * gain, i * step)
+    return tail(reverb(buf, 1.0, rv))
+
+# ---------------- UI ----------------
+def sfx():
+    write('ui.navigate', tail(mix(click(0.025, 3500, 0.5), 0.25 * sine(1800, 0.025) * env(int(0.025 * SR), 0.001, 0.01, 5))), peak=0.35)
+    write('ui.confirm', chime([79, 86], 0.05, 0.4, 2.0, 0.8, 0.15), peak=0.5)
+    e = np.concatenate([pluck(note(50), 0.12, 0.2), pluck(note(49), 0.18, 0.2)])
+    write('ui.error', tail(lp_fast(e, 1800)), peak=0.5)
+    # Lobby / queue
+    write('lobby.party.join', chime([72, 79], 0.06, 0.6, 2.0, 1.0, 0.2), peak=0.55)
+    write('lobby.ready', chime([76, 83], 0.05, 0.5, 2.0, 0.9, 0.2), peak=0.55)
+    sw = noise(0.5) * env(int(0.5 * SR), 0.25, 0.25, 3)
+    write('lobby.find_match', tail(reverb(lp_fast(sw, 2500) * 0.5 + np.concatenate([np.zeros(int(0.3 * SR)), fm_bell(note(84), 0.6, 2.0, 1.0)])[: len(sw)], 0.8, 0.3)), peak=0.55)
+    write('match.found', chime([72, 76, 79, 84], 0.085, 1.2, 3.0, 1.4, 0.3), peak=0.75)
+    write('match.accept', chime([84, 91], 0.05, 0.6, 2.0, 1.0, 0.2), peak=0.6)
+    # Match flow
+    boom = sine(55, 1.2) * env(int(1.2 * SR), 0.002, 0.8, 3) + 0.4 * lp_fast(noise(1.2), 300) * env(int(1.2 * SR), 0.001, 0.3, 4)
+    write('match.prep.start', tail(reverb(boom + 0.5 * np.pad(chime([60, 67], 0.1, 0.9, 2.0, 0.8, 0.0), (0, 0))[: len(boom)], 1.6, 0.3)), peak=0.7)
+    rise = noise(1.0) * np.linspace(0, 1, SR) ** 2
+    hit = np.zeros(int(1.8 * SR)); place(hit, lp_fast(rise, 3000) * 0.4, 0); place(hit, chime([67, 72, 79, 84], 0.04, 1.2, 3.0, 1.6, 0.0), 0.95); place(hit, sine(65.4, 0.8) * env(int(0.8 * SR), 0.002, 0.5, 3), 0.95)
+    write('match.live.start', tail(reverb(hit, 1.4, 0.25)), peak=0.8)
+    pulse = np.zeros(int(0.9 * SR))
+    for i in range(2): place(pulse, sine(440, 0.12) * env(int(0.12 * SR), 0.003, 0.1, 3) + 0.3 * sine(880, 0.12) * env(int(0.12 * SR), 0.003, 0.08, 3), i * 0.22)
+    write('match.final_minute', tail(reverb(pulse, 0.8, 0.2)), peak=0.55)
+    write('match.countdown', tail(mix(click(0.02, 2000, 0.4), sine(1046, 0.08) * env(int(0.08 * SR), 0.001, 0.05, 4))), peak=0.45)
+    write('match.end', tail(reverb(np.concatenate([fm_bell(note(72), 0.25, 2.0, 1.0), fm_bell(note(67), 0.25, 2.0, 1.0), fm_bell(note(60), 1.2, 2.0, 1.0)]), 1.6, 0.3)), peak=0.7)
+    # Orders (neutral)
+    write('order.submitted', tail(mix(click(0.02, 4000, 0.5), 0.4 * sine(1480, 0.05) * env(int(0.05 * SR), 0.001, 0.03, 4))), peak=0.4)
+    f = np.zeros(int(0.35 * SR)); place(f, click(0.015, 5000, 0.6), 0); place(f, fm_bell(note(88), 0.3, 1.0, 0.4) * 0.6, 0.01); place(f, fm_bell(note(95), 0.25, 1.0, 0.4) * 0.4, 0.05)
+    write('order.filled', tail(reverb(f, 0.5, 0.15)), peak=0.5)
+    write('order.rejected', tail(lp_fast(np.concatenate([pluck(note(41), 0.09, 0.1), pluck(note(41), 0.16, 0.1)]), 1200)), peak=0.45)
+    write('order.cancelled', tail(lp_fast(np.concatenate([pluck(note(74), 0.06), pluck(note(69), 0.12)]), 4000)), peak=0.35)
+    write('trade.entry', tail(mix(click(0.015, 3000, 0.4), 0.5 * pluck(note(76), 0.15))), peak=0.35)
+    # Trade exits by TIER (quality of execution), not market direction
+    write('trade.exit.crimson', tail(reverb(lp_fast(np.concatenate([pluck(note(57), 0.12, 0.2), pluck(note(53), 0.4, 0.2)]), 2500), 0.6, 0.15)), peak=0.45)
+    write('trade.exit.silver', tail(reverb(pluck(note(74), 0.5, 0.5), 0.6, 0.15)), peak=0.45)
+    write('trade.exit.emerald', chime([74, 79], 0.07, 0.6, 2.0, 0.9, 0.18), peak=0.55)
+    write('trade.exit.amethyst', chime([74, 79, 83], 0.06, 0.8, 3.0, 1.2, 0.22), peak=0.6)
+    gold = chime([79, 83, 86, 91], 0.055, 1.2, 3.5, 1.8, 0.28)
+    sh = hp_fast(noise(len(gold) / SR), 7000) * env(len(gold), 0.01, 0.9, 3) * 0.08
+    write('trade.exit.gold', tail(gold + sh), peak=0.7)
+    # Market Wire: ONE neutral cue for every headline
+    w = np.zeros(int(0.45 * SR)); place(w, sine(1200, 0.06) * env(int(0.06 * SR), 0.002, 0.04, 4), 0); place(w, sine(1200, 0.06) * env(int(0.06 * SR), 0.002, 0.04, 4), 0.09)
+    write('wire.headline', tail(reverb(w, 0.5, 0.2)), peak=0.35)
+    # Results
+    write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([72, 76, 79, 84, 88], 0.08, 1.8, 3.0, 1.6, 0.0)]), 1.8, 0.3)), peak=0.8)
+    write('results.defeat', tail(reverb(lp_fast(np.concatenate([pluck(note(64), 0.35, 0.3), pluck(note(60), 0.35, 0.3), pluck(note(55), 1.2, 0.3)]), 2500), 1.6, 0.3)), peak=0.6)
+    write('results.lp.modifier', tail(mix(click(0.012, 5000, 0.4), 0.4 * sine(1760, 0.04) * env(int(0.04 * SR), 0.001, 0.02, 4))), peak=0.3)
+    write('results.lp.total', chime([79, 84], 0.07, 0.7, 2.0, 1.0, 0.2), peak=0.55)
+    write('results.promotion', chime([72, 76, 79, 84, 88, 91], 0.07, 1.8, 3.5, 1.8, 0.3), peak=0.8)
+    # Moments
+    write('moment.streak', chime([76, 81, 86], 0.05, 0.7, 3.0, 1.2, 0.2), peak=0.55)
+    write('moment.high', chime([81, 88], 0.08, 0.8, 2.0, 1.0, 0.25), peak=0.55)
+    write('moment.stop', tail(reverb(lp_fast(pluck(note(55), 0.5, 0.2), 2000), 0.6, 0.15)), peak=0.45)
+    write('moment.target', chime([79, 86], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.55)
+    write('moment.rank_up', chime([76, 79, 84], 0.06, 0.8, 2.0, 1.0, 0.22), peak=0.55)
+    write('moment.lead', chime([72, 79, 84], 0.07, 0.9, 3.0, 1.4, 0.25), peak=0.6)
+    write('moment.rank_down', tail(reverb(lp_fast(np.concatenate([pluck(note(67), 0.1), pluck(note(62), 0.35)]), 3000), 0.6, 0.15)), peak=0.4)
+    write('moment.close', tail(reverb(np.concatenate([sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3), np.zeros(int(0.08 * SR)), sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3)]), 0.6, 0.2)), peak=0.45)
+    # Startup
+    write('startup.flicker', tail(hp_fast(noise(0.25), 3000) * (rng.random(int(0.25 * SR)) > 0.7) * 0.4), peak=0.3)
+    write('startup.glow', tail(reverb(lp_fast(noise(1.2), 600) * env(int(1.2 * SR), 0.6, 0.6, 3) + 0.4 * sine(110, 1.2) * env(int(1.2 * SR), 0.6, 0.6, 3), 1.5, 0.3)), peak=0.5)
+    write('startup.wordmark', chime([60, 67, 72, 79], 0.09, 1.6, 2.0, 1.2, 0.35), peak=0.7)
+
+# ---------------- Music ----------------
+def saw(f, d, voices=3, detune=0.008):
+    tt = t(d); s = np.zeros_like(tt)
+    for v in range(voices):
+        ff = f * (1 + detune * (v - (voices - 1) / 2))
+        ph = rng.random()
+        s += 2 * ((tt * ff + ph) % 1.0) - 1
+    return s / voices
+def pad_chord(ms, d, fc=1200):
+    s = sum(saw(note(m), d) for m in ms)
+    s = lp_fast(s, fc)
+    n = len(s); a = int(0.6 * SR); r = int(0.8 * SR)
+    e = np.ones(n); e[:a] = np.linspace(0, 1, a); e[-r:] = np.linspace(1, 0, r)
+    return s * e
+def kick(d=0.45):
+    tt = t(d); f = 120 * np.exp(-tt * 18) + 45
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(tt), 0.001, 0.3, 4)
+def hat(d=0.06): return hp_fast(noise(d), 8000) * env(int(d * SR), 0.0005, d * 0.6, 6)
+def loop(bars, bpm, chords, arp=True, drums=True, fc=1400, name='', bass=True, swing=0.0):
+    beat = 60 / bpm; bar = beat * 4; L = int(bars * bar * SR)
+    L2 = L + int(2 * SR)
+    mixL = np.zeros(L2); mixR = np.zeros(L2)
+    for i in range(bars):
+        ch = chords[i % len(chords)]
+        p = pad_chord(ch, bar + 0.8, fc) * 0.22
+        place(mixL, p, i * bar); place(mixR, np.roll(p, 220), i * bar)
+        if bass:
+            for b in range(4 if drums else 2):
+                bl = pluck(note(ch[0] - 12), beat * (1 if drums else 2) * 0.95, 0.3) * 0.35
+                at = i * bar + b * beat * (1 if drums else 2)
+                place(mixL, bl, at); place(mixR, bl, at)
+        if arp:
+            seq = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 24, ch[2] + 12, ch[1] + 12, ch[0] + 24, ch[2] + 12]
+            for k in range(8):
+                at = i * bar + k * beat / 2 + (swing * beat / 2 if k % 2 else 0)
+                pl = pluck(note(seq[k]), 0.35, 0.7) * 0.12
+                (place(mixL, pl * 1.0, at), place(mixR, pl * 0.6, at)) if k % 2 == 0 else (place(mixL, pl * 0.6, at), place(mixR, pl * 1.0, at))
+        if drums:
+            for b in range(4):
+                place(mixL, kick() * 0.5, i * bar + b * beat); place(mixR, kick() * 0.5, i * bar + b * beat)
+                hh = hat() * 0.12
+                place(mixL, hh, i * bar + b * beat + beat / 2); place(mixR, hh * 0.8, i * bar + b * beat + beat / 2)
+    # Wrap the tail into the start so the loop is seamless.
+    mixL[: L2 - L] += mixL[L:]; mixR[: L2 - L] += mixR[L:]
+    mixL = mixL[:L]; mixR = mixR[:L]
+    wetL = reverb(mixL, 2.2, 0.28)[:L]; wetR = reverb(mixR, 2.3, 0.28)[:L]
+    st = np.stack([wetL, wetR], 1)
+    write(name, st, peak=0.7, q='4')
+
+def music():
+    # Lobby: calm, spacious (A minor-ish, 84 bpm, no drums).
+    loop(8, 84, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], arp=True, drums=False, fc=1000, name='music.lobby', swing=0.1)
+    # Match: focused pulse (D minor, 104 bpm).
+    loop(8, 104, [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], arp=True, drums=True, fc=1500, name='music.match')
+    # Results: warm, resolved (C major, 76 bpm).
+    loop(4, 76, [[48, 52, 55], [53, 57, 60], [45, 48, 52], [55, 59, 62]], arp=True, drums=False, fc=1200, name='music.results')
+
+if __name__ == '__main__':
+    what = os.environ.get('NULL_AUDIO', 'all')
+    if what in ('all', 'sfx'): sfx()
+    if what in ('all', 'music'): music()

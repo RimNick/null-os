@@ -60,8 +60,9 @@ npm run sim:online -- --clients 16   # load test with simulated online players
 - Every new randomness source: `createRng(seedLabel)`. Never `Math.random()` in core (the client may use it for cosmetics only).
 - Accounting changes must keep `PaperAccount.checkInvariants()` passing, and `npm run validate:engine` must report 0 violations.
 - Keep provisional art in `src/client/components/art.tsx` / `public/assets` so artists can replace it in one place.
-- Audio: emit named events through `src/client/audio/hooks.ts`. 0.3.1 ships owner-requested provisional tones (`audio/engine.ts`, Settings toggle);
-  replace them with commissioned files listed in `AUDIO_FILES` rather than adding more synthesized sounds.
+- Audio: emit named events through `src/client/audio/hooks.ts`. 0.3.6 ships rendered files for every event plus three music loops
+  (`public/assets/audio`, built by `scripts/audio/render_audio.py`, all listed in `AUDIO_FILES`/`MUSIC_FILES`). Commissioned audio
+  replaces a file one-for-one under the same name; the old tones stay only as a fallback. Keep trade cues tied to tier, never direction.
 
 ## Documentation index
 `docs/PRODUCT_SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/GAME_RULES.md`, `docs/LP_SYSTEM.md`, `docs/MARKET_ENGINE.md`,

@@ -40,6 +40,9 @@ export type Settings = {
   walkthroughDone: boolean;
   /** 0.3.6: practice markets include stocks, forex and metals alongside crypto (synthetic local matches only). */
   multiAsset?: boolean;
+  /** 0.3.6: background music on/off and its volume (scaled by master). */
+  music?: boolean;
+  musicVolume?: number;
   /** 0.3.6: last custom-lobby rules. */
   customRules?: CustomRules & { coinSet: CoinSet };
 };
