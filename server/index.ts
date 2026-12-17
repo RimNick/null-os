@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { loadConfig } from './config';
 import { Hub, SERVER_VERSION } from './hub';
+import { handleApi } from './api';
 import { HistoricalSource } from './markets';
 import { PROTOCOL_VERSION } from '../src/core/net/protocol';
 
@@ -17,9 +18,10 @@ export async function startServer(env: Record<string, string | undefined> = proc
   if (historical) { const packs = await historical.refresh(); log(`historical packs: ${packs.length} in ${cfg.packsDir}`); }
   const hub = new Hub(cfg, historical, log);
   const http = createServer((req, res) => {
+    if (handleApi(hub, req, res, cfg.corsOrigin)) return;
     if (req.url === '/health' || req.url === '/') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, name: cfg.name, version: SERVER_VERSION, protocol: PROTOCOL_VERSION, ...hub.stats() }));
+      res.end(JSON.stringify({ ok: true, name: cfg.name, version: SERVER_VERSION, protocol: PROTOCOL_VERSION, accounts: cfg.accounts, ...hub.stats() }));
       return;
     }
     res.writeHead(404).end();

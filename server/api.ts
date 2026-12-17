@@ -1,0 +1,80 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { AccountError, publicAccount, type Account } from './accounts';
+import type { Hub } from './hub';
+
+/**
+ * ACCOUNT API (0.3.9), used by the program and the website.
+ *   POST /api/auth/signup   { email, callsign, password }  -> { account, token }
+ *   POST /api/auth/login    { id, password }               -> { account, token }   (id = email or callsign)
+ *   GET  /api/auth/me       Authorization: Bearer <token>  -> { account, bank }
+ *   POST /api/auth/password { old, password }  (Bearer)    -> { ok }
+ *   POST /api/auth/logout   (Bearer)                       -> { ok }
+ *   POST /api/auth/delete   (Bearer)                       -> { ok }
+ * Tokens travel in the Authorization header (no cookies), so CORS can allow the website's origin safely.
+ */
+const LIMIT = { windowMs: 60_000, max: 12 };
+const hits = new Map<string, number[]>();
+function limited(ip: string) {
+  const now = Date.now();
+  const xs = (hits.get(ip) ?? []).filter((t) => now - t < LIMIT.windowMs);
+  xs.push(now);
+  hits.set(ip, xs);
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < LIMIT.windowMs)) hits.delete(k);
+  return xs.length > LIMIT.max;
+}
+
+function body(req: IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => { size += c.length; if (size > 8192) { reject(new AccountError('Request too large.', 413)); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { const t = Buffer.concat(chunks).toString('utf8'); resolve(t ? JSON.parse(t) : {}); } catch { reject(new AccountError('Bad request.')); } });
+    req.on('error', reject);
+  });
+}
+
+export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
+  const url = (req.url ?? '').split('?')[0];
+  if (!url.startsWith('/api/auth/')) return false;
+  const origin = req.headers.origin;
+  const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
+  const send = (status: number, data: unknown) => {
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(allow ? { 'access-control-allow-origin': allow, vary: 'Origin' } : {}) });
+    res.end(JSON.stringify(data));
+  };
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { ...(allow ? { 'access-control-allow-origin': allow, vary: 'Origin' } : {}), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600' });
+    res.end();
+    return true;
+  }
+  const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+  const authed = (): Account => { const a = hub.accounts.session(bearer); if (!a) throw new AccountError('Please sign in again.', 401); return a; };
+  const ip = (req.socket.remoteAddress ?? '?');
+  void (async () => {
+    try {
+      const route = url.slice('/api/auth/'.length);
+      if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
+      if (route === 'me' && req.method === 'GET') {
+        const a = authed(); const p = hub.store.get(a.playerId);
+        return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null });
+      }
+      if (req.method !== 'POST') throw new AccountError('Not found.', 404);
+      const b = await body(req);
+      switch (route) {
+        case 'signup': {
+          const { account, token } = hub.accounts.signup(b.email, b.callsign, b.password, (cs) => hub.store.createForAccount(cs).id);
+          hub.log(`account created: ${account.callsign}`);
+          return send(201, { account: publicAccount(account), token });
+        }
+        case 'login': { const { account, token } = hub.accounts.login(b.id, b.password); return send(200, { account: publicAccount(account), token }); }
+        case 'password': { hub.accounts.changePassword(authed(), b.old, b.password); return send(200, { ok: true }); }
+        case 'logout': { hub.accounts.logout(bearer); return send(200, { ok: true }); }
+        case 'delete': { const a = authed(); hub.store.remove(hub.accounts.remove(a)); hub.log(`account deleted: ${a.callsign}`); return send(200, { ok: true }); }
+        default: throw new AccountError('Not found.', 404);
+      }
+    } catch (e) {
+      if (e instanceof AccountError) send(e.status, { error: e.message });
+      else { hub.log(`account api error: ${String(e)}`); send(500, { error: 'Something went wrong on the server.' }); }
+    }
+  })();
+  return true;
+}

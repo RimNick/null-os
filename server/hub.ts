@@ -5,6 +5,7 @@ import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config
 import { createRng } from '../src/core/rng';
 import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LobbyPlayer, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
+import { AccountStore } from './accounts';
 import { PlayerStore, type PlayerRecord } from './store';
 import { Room, humanSeatOrder, type HumanEntry } from './room';
 import type { HistoricalSource } from './markets';
@@ -23,6 +24,7 @@ export const cleanName = (n: unknown) => (typeof n === 'string' ? n.replace(NAME
 /** Lobby, matchmaking, rooms and the Seasonal Bank. One instance per server process. */
 export class Hub {
   readonly store: PlayerStore;
+  readonly accounts: AccountStore;
   private conns = new Set<Conn>();
   private online = new Map<string, Conn>();
   private queues = new Map<string, Queue>();
@@ -36,6 +38,7 @@ export class Hub {
 
   constructor(readonly cfg: ServerConfig, readonly historical: HistoricalSource | null, readonly log: (m: string) => void = console.log) {
     this.store = new PlayerStore(cfg.dataDir, cfg.seasonId);
+    this.accounts = new AccountStore(cfg.dataDir);
     this.timers.push(setInterval(() => this.tickQueues(), 500));
     this.timers.push(setInterval(() => { if (this.lobbyDirty) { this.lobbyDirty = false; this.broadcastLobby(); } }, 500));
   }
@@ -45,6 +48,7 @@ export class Hub {
     for (const r of this.rooms.values()) r.stop();
     for (const p of this.pending.values()) clearTimeout(p.timer);
     this.store.flush();
+    this.accounts.flush();
   }
 
   stats() {
@@ -132,11 +136,26 @@ export class Hub {
       c.ws.close(1008, 'protocol');
       return;
     }
-    const name = cleanName(msg.name);
-    let player = this.store.find(msg.token);
-    let token = msg.token ?? '';
-    if (!player) ({ player, token } = this.store.create(name));
-    else this.store.touch(player, name);
+    let name = cleanName(msg.name);
+    let player: PlayerRecord | null = null;
+    let token = '';
+    const account = this.accounts.session(msg.session);
+    if (account) {
+      // Signed in: the account's player record, under the account callsign.
+      player = this.store.get(account.playerId) ?? null;
+      if (!player) { player = this.store.createForAccount(account.callsign); account.playerId = player.id; this.accounts.save(); }
+      name = account.callsign;
+      this.store.touch(player, name);
+    } else if (this.cfg.accounts === 'required') {
+      this.send(c, { t: 'error', code: 'account', message: msg.session ? 'Your sign-in has expired. Sign in again to play online.' : 'Sign in to play online. Create a free account in Settings > Online.' });
+      c.ws.close(4001, 'account');
+      return;
+    } else {
+      player = this.store.find(msg.token);
+      token = msg.token ?? '';
+      if (!player) ({ player, token } = this.store.create(name));
+      else this.store.touch(player, name);
+    }
     // One live connection per player: a new one takes over (e.g. after a crash or on another PC).
     const prev = this.online.get(player.id);
     if (prev && prev !== c) { prev.player = null; prev.ws.close(4000, 'Signed in elsewhere'); }

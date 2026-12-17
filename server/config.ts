@@ -24,6 +24,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     /** How long a finished match's result waits for a disconnected player to come back. */
     resultHoldMinutes: num(env.RESULT_HOLD_MINUTES, 60),
     tickMs: num(env.LOOP_MS, 50),
+    /** Player accounts (0.3.9): 'required' = sign in to play online (default); 'optional' = guests may play too. */
+    accounts: (env.ACCOUNTS === 'optional' ? 'optional' : 'required') as 'required' | 'optional',
+    /** Allowed origins for the account API (the website). '*' allows any (no cookies are used; tokens go in a header). */
+    corsOrigin: env.CORS_ORIGIN ?? '*',
     /** TESTING ONLY: run match clocks faster than real time. Never set on a public server. */
     timeScale: num(env.TIME_SCALE, 1),
   };

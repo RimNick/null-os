@@ -17,7 +17,7 @@ async function until(cond: () => boolean, ms = 20_000, what = 'condition') {
 }
 
 beforeAll(async () => {
-  srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, QUEUE_WAIT_SECONDS: '0.6', ACCEPT_SECONDS: '3', TIME_SCALE: '8', SEASON_ID: 's0' }, () => {});
+  srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, QUEUE_WAIT_SECONDS: '0.6', ACCEPT_SECONDS: '3', TIME_SCALE: '8', SEASON_ID: 's0', ACCOUNTS: 'optional' }, () => {});
 });
 afterAll(async () => { await srv?.close(); });
 

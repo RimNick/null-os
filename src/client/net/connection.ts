@@ -43,13 +43,16 @@ export class NetClient {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private wanted = false;
 
-  constructor(readonly url: string, opts: { name: string; rank?: string; version?: string; tokens?: TokenStore }, private tokens: TokenStore = opts.tokens ?? memoryTokens()) {
+  constructor(readonly url: string, opts: { name: string; rank?: string; version?: string; tokens?: TokenStore; session?: string }, private tokens: TokenStore = opts.tokens ?? memoryTokens()) {
     this.name = opts.name;
+    this.session = opts.session;
     this.rank = opts.rank;
     this.version = opts.version;
   }
   rank?: string;
   version?: string;
+  /** 0.3.9: account session token for this server (required when the server requires accounts). */
+  session?: string;
 
   get online() { return this.status === 'online'; }
 
@@ -75,7 +78,7 @@ export class NetClient {
     try { ws = new WebSocket(this.url); } catch (e) { this.lastError = (e as Error).message; this.setStatus('error'); this.wanted = false; return; }
     this.ws = ws;
     ws.onopen = () => {
-      this.send({ t: 'hello', protocol: PROTOCOL_VERSION, token: this.tokens.get(this.url) ?? undefined, name: this.name, rank: this.rank, version: this.version });
+      this.send({ t: 'hello', protocol: PROTOCOL_VERSION, token: this.tokens.get(this.url) ?? undefined, name: this.name, rank: this.rank, version: this.version, session: this.session });
     };
     ws.onmessage = (ev) => {
       let msg: ServerMsg;
@@ -89,7 +92,7 @@ export class NetClient {
         this.startPing();
       } else if (msg.t === 'pong') this.rttMs = Date.now() - msg.c;
       else if (msg.t === 'result') this.bank = msg.bank;
-      else if (msg.t === 'error') { this.lastError = msg.message; if (msg.code === 'protocol') this.wanted = false; }
+      else if (msg.t === 'error') { this.lastError = msg.message; if (msg.code === 'protocol' || msg.code === 'account') this.wanted = false; }
       const set = this.handlers.get(msg.t);
       if (set) for (const f of [...set]) f(msg);
     };

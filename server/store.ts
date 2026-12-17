@@ -34,7 +34,7 @@ export class PlayerStore {
     this.file = join(dir, 'players.json');
     if (existsSync(this.file)) {
       const data = JSON.parse(readFileSync(this.file, 'utf8')) as FileShape;
-      for (const p of data.players) { this.byId.set(p.id, p); this.byToken.set(p.tokenHash, p); }
+      for (const p of data.players) { this.byId.set(p.id, p); if (p.tokenHash) this.byToken.set(p.tokenHash, p); }
     }
   }
 
@@ -59,6 +59,22 @@ export class PlayerStore {
   }
 
   get(id: string) { return this.byId.get(id); }
+
+  /** Account-linked record: no client token (the account session is the credential). */
+  createForAccount(name: string): PlayerRecord {
+    const { player } = this.create(name);
+    this.byToken.delete(player.tokenHash);
+    player.tokenHash = '';
+    return player;
+  }
+
+  remove(id: string) {
+    const p = this.byId.get(id);
+    if (!p) return;
+    this.byId.delete(id);
+    if (p.tokenHash) this.byToken.delete(p.tokenHash);
+    this.save();
+  }
 
   touch(p: PlayerRecord, name?: string) {
     p.lastSeen = new Date().toISOString();

@@ -139,7 +139,7 @@ export type ServerMsg =
   | { t: 'error'; code: string; message: string };
 
 export type ClientMsg =
-  | { t: 'hello'; protocol: number; token?: string; name: string; rank?: string; version?: string }
+  | { t: 'hello'; protocol: number; token?: string; name: string; rank?: string; version?: string; /** 0.3.9 account session token. */ session?: string }
   | { t: 'queue'; format: MatchFormat; preset: MatchLengthPreset; market?: 'synthetic' | 'historical' }
   | { t: 'unqueue' }
   | { t: 'accept'; matchId: string }
