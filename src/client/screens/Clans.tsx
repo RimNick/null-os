@@ -5,6 +5,7 @@ import { rankLabel } from '../../core/scoring/ranks';
 import { PageHead } from '../components/Spark';
 import { signedUsd } from '../format';
 import type { Clan } from '../state/local';
+import { CLAN_WAR_RULES, settleClanWar, type WarParticipant } from '../../core/clans/war';
 import { seasonBank, type Profile } from '../state/profile';
 
 const COLORS = ['#baff86', '#edca77', '#b48cff', '#6fc3ff', '#ff8a7a', '#5fe0b5'];
@@ -25,7 +26,7 @@ function weekStart() {
 
 /**
  * Clans (first version, local). Found a clan on this device; other members are simulated stand-ins until the
- * online service exists. Clan Wars needs real players, so it is shown as unavailable.
+ * online service exists. Clan Wars (0.3.6) runs as a practice war against a simulated clan until clans go online.
  */
 export function ClansScreen({ profile, clan, setClan }: { profile: Profile; clan: Clan | null; setClan: (c: Clan | null) => void }) {
   if (!clan) return <FoundClan profile={profile} onCreate={setClan} />;
@@ -40,7 +41,7 @@ function FoundClan({ profile, onCreate }: { profile: Profile; onCreate: (c: Clan
   const ok = name.trim().length >= 3 && /^[A-Z0-9]{2,4}$/.test(tag);
   return (
     <div className="page clans" data-testid="clans">
-      <PageHead eyebrow="Clans · first version" title="Clans" sub="Found a clan, earn clan XP from your matches and complete weekly goals together. Clan Wars (10v10) arrives with online multiplayer." />
+      <PageHead eyebrow="Clans · first version" title="Clans" sub="Found a clan, earn clan XP from your matches, complete weekly goals and fight a weekly Clan War for a share of the losing side's Seasonal Bank." />
       <div className="cl-found">
         <section className="panel pad cl-form rise" style={{ ['--i' as string]: 0 }}>
           <h2>Found a clan</h2>
@@ -132,14 +133,62 @@ function ClanHome({ profile, clan, onLeave }: { profile: Profile; clan: Clan; on
           </div>
           <p className="faint pad">Simulated members fill the roster until online multiplayer exists. They have no rank or earnings.</p>
         </section>
-        <section className="panel pad cl-wars rise" style={{ ['--i' as string]: 4 }}>
-          <span className="tag na">Needs online multiplayer</span>
-          <h2>Clan Wars</h2>
-          <p className="dim">10 against 10, clan against clan, over a season. This needs real players on both sides, so it switches on with online multiplayer.</p>
-          <button className="btn" disabled>Find a Clan War</button>
-        </section>
+        <ClanWarPanel profile={profile} clan={clan} />
       </div>
       <p className="faint small-note">Your clan lives on this device. Goals and XP use your local match history.</p>
     </div>
+  );
+}
+
+const RIVALS = ['Bank of Mordor', 'Kevin & Associates', 'The Grand Exchange', 'Adeptus Economus', 'Bank of Noxus', 'Signal Room', 'Candle Cult', 'Margin of Error'];
+
+/**
+ * Clan War (0.3.6). The rules and the Seasonal Bank spoils are real code (core/clans/war.ts); the opponent here is a
+ * simulated practice clan, so this week's war shows the outcome but moves no Seasonal Bank. Real wars with spoils need
+ * clans on the online server.
+ */
+function ClanWarPanel({ profile, clan }: { profile: Profile; clan: Clan }) {
+  const since = weekStart();
+  const weekNo = Math.floor(Date.parse(since) / (7 * 86_400_000));
+  const rng = createRng(`war:${clan.seed}:${weekNo}`);
+  const rival = { name: RIVALS[rng.int(0, RIVALS.length - 1)], tag: ['MRDR', 'KEV', 'GEX', 'ADEP', 'NOX', 'SIG', 'CULT', 'MOE'][rng.int(0, 7)] };
+  const elapsed = Math.min(1, (Date.now() - Date.parse(since)) / (CLAN_WAR_RULES.durationDays * 86_400_000));
+  const rivalPace = rng.range(150, 900); // simulated practice clan's profit per day
+  const rivalScore = Math.round(rivalPace * CLAN_WAR_RULES.durationDays * elapsed * 100) / 100;
+  const mine = profile.history.filter((h) => h.at >= since);
+  const myProfit = Math.round(mine.reduce((a, h) => a + (h.profit ?? 0), 0) * 100) / 100;
+  const parts: WarParticipant[] = [
+    { id: 'me', name: profile.name, clan: 'a', matches: mine.length, warProfit: myProfit, bank: seasonBank(profile) },
+    { id: 'rival', name: rival.name, clan: 'b', matches: 5, warProfit: rivalScore, bank: Math.round(rng.range(1500, 9000)) },
+  ];
+  const res = settleClanWar(parts);
+  const myDelta = res.transfers.find((t) => t.id === 'me')?.delta ?? 0;
+  const lead = res.scoreA - res.scoreB;
+  const daysLeft = Math.max(0, Math.ceil((1 - elapsed) * CLAN_WAR_RULES.durationDays));
+  const total = Math.max(1, Math.abs(res.scoreA) + Math.abs(res.scoreB));
+  return (
+    <section className="panel pad cl-wars war rise" style={{ ['--i' as string]: 4 }} data-testid="clan-war">
+      <div className="war-head"><span className="tag sim">Practice war · simulated rival</span><span className="faint">{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left this week</span></div>
+      <h2>Clan War</h2>
+      <div className="war-vs">
+        <div className="war-side"><div className="cl-crest"><span className="mono">{clan.tag}</span></div><b>{clan.name}</b><span className={`mono war-score ${res.scoreA >= 0 ? 'up' : 'down'}`}>{signedUsd(res.scoreA)}</span><span className="faint">{mine.length < CLAN_WAR_RULES.minMatches ? `Play ${CLAN_WAR_RULES.minMatches - mine.length} more ranked ${CLAN_WAR_RULES.minMatches - mine.length === 1 ? 'match' : 'matches'} to count` : `${mine.length} matches this week`}</span></div>
+        <div className="war-mid mono">VS</div>
+        <div className="war-side"><div className="cl-crest rival"><span className="mono">{rival.tag}</span></div><b>{rival.name}</b><span className="mono war-score">{signedUsd(res.scoreB)}</span><span className="faint">Simulated practice clan</span></div>
+      </div>
+      <div className="war-bar"><i style={{ width: `${(Math.max(0, res.scoreA) / total) * 100}%` }} /></div>
+      <p className="war-status">{res.winner === 'draw' ? 'Dead level.' : lead > 0 ? `You lead by ${signedUsd(lead).replace('+', '')}.` : `You trail by ${signedUsd(-lead).replace('+', '')}.`}
+        {' '}{myDelta > 0 ? `If it ended now your clan would take ${signedUsd(res.pool).replace('+', '')} of spoils; your share ${signedUsd(myDelta)}.` : myDelta < 0 ? `If it ended now you would hand over ${signedUsd(-myDelta).replace('+', '')} of your Seasonal Bank.` : ''}</p>
+      <details className="war-rules">
+        <summary>How Clan Wars work</summary>
+        <ul>
+          <li>A war lasts {CLAN_WAR_RULES.durationDays} days. Each clan's score is its players' total profit from ranked matches in that time.</li>
+          <li>Players who play at least {CLAN_WAR_RULES.minMatches} ranked matches take part.</li>
+          <li>The losing clan's players each give {Math.round(CLAN_WAR_RULES.spoilsShare * 100)}% of their Seasonal Bank (if it is positive, at most ${CLAN_WAR_RULES.spoilsCap.toLocaleString()}). A bank at zero or below gives nothing.</li>
+          <li>The winning clan splits it: {Math.round(CLAN_WAR_RULES.participationShare * 100)}% equally among everyone who took part, the rest by how much each player earned in the war.</li>
+          <li>It is all paper money: only the Seasonal Bank score moves.</li>
+        </ul>
+        <p className="faint">This week's opponent is simulated practice, so no Seasonal Bank changes. Real wars with real spoils switch on when clans move to the online server.</p>
+      </details>
+    </section>
   );
 }

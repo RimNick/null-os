@@ -233,3 +233,17 @@
 .cl-actions { display: flex; gap: 10px; align-items: center; }
 .mode-chip.markets.on { border-color: var(--historical); }
 .mode-chip.markets.on b { color: var(--historical); }
+
+/* Clan War */
+.war-head { display: flex; justify-content: space-between; align-items: center; }
+.war h2 { margin: 8px 0 12px; }
+.war-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.war-side { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.war-score { font-size: 24px; }
+.war-mid { font-size: 20px; color: var(--text-faint); letter-spacing: 0.2em; }
+.cl-crest.rival { --clan: var(--crimson); }
+.war-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--crimson) 40%, transparent); overflow: hidden; margin: 14px 0 8px; }
+.war-bar i { display: block; height: 100%; background: var(--clan, var(--null-green)); transition: width 0.8s var(--ease); }
+.war-status { margin: 6px 0; }
+.war-rules summary { cursor: pointer; color: var(--text-dim); }
+.war-rules ul { padding-left: 18px; margin: 8px 0; } .war-rules li { margin: 4px 0; font-size: 14px; }
