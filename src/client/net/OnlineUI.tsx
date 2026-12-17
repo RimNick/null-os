@@ -15,13 +15,12 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
   return (
     <aside className={`online-dock panel ${on ? 'is-on' : ''}`} data-testid="online-dock">
       <div className="od-head">
-        <div className="od-switch" role="radiogroup" aria-label="Play mode">
+        <div className="od-switch" role="radiogroup" aria-label="Play mode" title={on ? undefined : 'Local plays against simulated opponents on this PC. Switch to Online to play real people on a NULL server; empty seats are filled by bots.'}>
           <button role="radio" aria-checked={!on} className={!on ? 'on' : ''} onClick={() => online.setPrefs({ enabled: false })} data-testid="mode-local">Local</button>
           <button role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => online.setPrefs({ enabled: true }, { name, rank })} data-testid="mode-online">Online</button>
         </div>
         {on && <span className={`od-status st-${s.status}`} data-testid="online-status"><i />{statusLabel[s.status]}{s.status === 'online' && s.rttMs !== null ? <b className="mono"> {s.rttMs} ms</b> : null}</span>}
       </div>
-      {!on && <p className="faint od-note">Local plays against simulated opponents on this PC. Switch to Online to play real people on a NULL server; empty seats are filled by bots.</p>}
       {on && s.status !== 'online' && (
         <div className="od-note">
           <p className="dim">{s.status === 'error' ? (s.error ?? 'The server did not answer.') : `Connecting to ${s.url || s.prefs.server}…`}</p>
