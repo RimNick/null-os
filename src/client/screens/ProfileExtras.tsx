@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { seasonBank, seasonLevel, CURRENT_SEASON, type Profile } from '../state/profile';
 import { ACCENTS, EMPTY_STATS, titleName } from '../state/progression';
@@ -52,6 +52,7 @@ export function ProfileCharts({ profile }: { profile: Profile }) {
 
 /** Shareable profile card (an SVG you can save as a PNG). */
 export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profile; clanTag?: string; onClose: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const ref = useRef<SVGSVGElement>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const accent = ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color ?? '#baff86';

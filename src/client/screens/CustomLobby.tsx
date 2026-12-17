@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { CUSTOM_LIMITS, DEFAULT_CUSTOM_RULES, customMatchConfig, type CustomRules } from '../../core/config';
 import type { CoinSet } from '../../core/market/assets';
@@ -20,6 +20,8 @@ const CAPITAL = [1_000, 5_000, 10_000, 50_000, 100_000, 1_000_000];
  * leverage and short selling are not offered.
  */
 export function CustomLobbyModal(props: { format: MatchFormat; initial?: CustomSetup; multiAsset: boolean; onStart: (r: CustomSetup, multiAsset: boolean) => void; onClose: () => void }) {
+  const onCloseRef = props.onClose;
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onCloseRef]);
   const [r, setR] = useState<CustomSetup>(props.initial ?? { ...DEFAULT_CUSTOM_RULES, coinSet: 'all' });
   const [multi, setMulti] = useState(props.multiAsset);
   const set = <K extends keyof CustomSetup>(k: K, v: CustomSetup[K]) => setR({ ...r, [k]: v });
