@@ -163,3 +163,38 @@ describe('LocalMatch on historical data', () => {
     expect(m.result!.provenance.kind).toBe('synthetic');
   });
 });
+
+describe('HistoricalMarketSession performance paths (0.3.1)', () => {
+  it('rolling O(1) stats match a brute-force recomputation from history at every tick', () => {
+    const tape = fixtureTape({ sessionPath: (i) => 1 + 0.2 * Math.sin(i / 200) });
+    const m = session(tape);
+    const H = m.historyTicks, hour = 3600 / m.config.tickSeconds;
+    let checked = 0;
+    while (!m.isFinished) {
+      m.advance();
+      if (m.tickIndex % 17) continue;
+      const t = m.tickIndex;
+      tape.header.assets.forEach((a, i) => {
+        const c = tape.columns[i];
+        let sum = 0, sum2 = 0, n = 0;
+        for (let k = Math.max(1, t - hour + 1); k <= t; k++) { const x = Math.log(c.close[k] / c.close[k - 1]); sum += x; sum2 += x * x; n++; }
+        let vol = 0;
+        for (let k = 0; k <= t; k++) vol += c.quoteVolume[k];
+        const st = m.stats(a.symbol);
+        expect(st.price).toBe(c.close[t]);
+        expect(st.changeSession).toBeCloseTo(c.close[t] / c.close[H - 1] - 1, 12);
+        expect(st.volatility1h).toBeCloseTo(Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2) * hour), 9);
+        expect(st.volume24h / ((vol * 17280) / (t + 1))).toBeCloseTo(1, 9);
+        checked++;
+      });
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+
+  it('stats() results are copies: mutating one cannot corrupt the next read', () => {
+    const m = session(fixtureTape());
+    const a = m.stats('ETH');
+    a.price = -1;
+    expect(m.stats('ETH').price).toBeGreaterThan(0);
+  });
+});

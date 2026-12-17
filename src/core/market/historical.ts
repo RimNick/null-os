@@ -41,7 +41,7 @@ export function estimateDepth1Pct(dailyUsd: number, rmsTickReturnBps: number, cf
   return (cfg.depthFactor * dailyUsd) / (1 + rmsTickReturnBps / cfg.depthStressBps);
 }
 
-type Roll = { volHour: number; sq: number; lastTradeTick: number };
+type Roll = { volHour: number; sq: number; lastTradeTick: number; /** Rolling 1h log-return sums and 24h volume for O(1) stats() with hundreds of assets. */ hSum: number; hSum2: number; hN: number; dayVol: number };
 
 /**
  * Replays a HistoricalTape through the standard MarketSession contract.
@@ -73,6 +73,10 @@ export class HistoricalMarketSession implements MarketSession {
   private bySymbol = new Map<string, number>();
   private rolls: Roll[];
   private hourTicks: number;
+  private dayTicks: number;
+  /** stats() memo for the current tick (the UI asks for every asset several times per tick). */
+  private statsMemo = new Map<number, AssetStats>();
+  private statsMemoTick = -1;
   private openDaily: number[];
   private increments: number[];
   private supplies: Array<number | undefined>;
@@ -101,6 +105,7 @@ export class HistoricalMarketSession implements MarketSession {
     this.reader = sealed.reader;
     this.revealNext = sealed.revealNext;
     this.hourTicks = Math.round(3600 / ts);
+    this.dayTicks = Math.round(86400 / ts);
     const H = h.historyTicks;
     const r = this.reader;
     const ticksPerYear = SECONDS_PER_YEAR / ts;
@@ -150,7 +155,12 @@ export class HistoricalMarketSession implements MarketSession {
       for (let t = Math.max(0, H - this.hourTicks); t < H; t++) volHour += r.quoteVolume(i, t);
       for (let t = Math.max(1, H - model.volatilityWindowTicks); t < H; t++) sq += Math.log(r.close(i, t) / r.close(i, t - 1)) ** 2;
       for (let t = H - 1; t >= 0; t--) if (r.trades(i, t) > 0) { lastTradeTick = t; break; }
-      return { volHour, sq, lastTradeTick };
+      const t = H - 1;
+      let hSum = 0, hSum2 = 0, hN = 0;
+      for (let k = Math.max(1, t - this.hourTicks + 1); k <= t; k++) { const x = Math.log(r.close(i, k) / r.close(i, k - 1)); hSum += x; hSum2 += x * x; hN++; }
+      let dayVol = 0;
+      for (let k = Math.max(0, t - this.dayTicks + 1); k <= t; k++) dayVol += r.quoteVolume(i, k);
+      return { volHour, sq, lastTradeTick, hSum, hSum2, hN, dayVol };
     });
     this.assets.forEach((a, i) => { a.baseSpreadBps = this.quoteAt(i).halfSpreadBps; });
   }
@@ -174,6 +184,12 @@ export class HistoricalMarketSession implements MarketSession {
       if (t - W >= 1) roll.sq -= Math.log(r.close(i, t - W) / r.close(i, t - W - 1)) ** 2;
       if (roll.sq < 0) roll.sq = 0; // floating-point guard
       if (r.trades(i, t) > 0) roll.lastTradeTick = t;
+      const x = Math.log(r.close(i, t) / r.close(i, t - 1));
+      roll.hSum += x; roll.hSum2 += x * x; roll.hN++;
+      const drop = t - this.hourTicks;
+      if (drop >= 1) { const y = Math.log(r.close(i, drop) / r.close(i, drop - 1)); roll.hSum -= y; roll.hSum2 -= y * y; roll.hN--; }
+      roll.dayVol += r.quoteVolume(i, t);
+      if (t - this.dayTicks >= 0) roll.dayVol -= r.quoteVolume(i, t - this.dayTicks);
     }
     return [];
   }
@@ -260,30 +276,29 @@ export class HistoricalMarketSession implements MarketSession {
     const i = this.idx(symbol);
     const r = this.reader;
     const t = r.limit;
+    if (this.statsMemoTick !== t) { this.statsMemo.clear(); this.statsMemoTick = t; }
+    const memo = this.statsMemo.get(i);
+    if (memo) return { ...memo };
+    const roll = this.rolls[i];
     const price = r.close(i, t);
     const open = r.close(i, this.historyTicks - 1);
     const p1h = r.close(i, Math.max(0, t - this.hourTicks));
-    let sum = 0, sum2 = 0, n = 0;
-    for (let k = Math.max(1, t - this.hourTicks + 1); k <= t; k++) {
-      const x = Math.log(r.close(i, k) / r.close(i, k - 1));
-      sum += x; sum2 += x * x; n++;
-    }
-    const variance = n > 1 ? sum2 / n - (sum / n) ** 2 : 0;
-    const dayTicks = Math.round(86400 / this.config.tickSeconds);
-    const avail = Math.min(t + 1, dayTicks);
-    let vol = 0;
-    for (let k = t - avail + 1; k <= t; k++) vol += r.quoteVolume(i, k);
+    const n = roll.hN;
+    const variance = n > 1 ? roll.hSum2 / n - (roll.hSum / n) ** 2 : 0;
+    const avail = Math.min(t + 1, this.dayTicks);
     const supply = this.supplies[i];
-    return {
+    const out: AssetStats = {
       symbol,
       price,
       changeSession: price / open - 1,
       change1h: price / p1h - 1,
       volatility1h: Math.sqrt(Math.max(0, variance) * this.hourTicks),
-      volume24h: (vol * dayTicks) / avail,
+      volume24h: (Math.max(0, roll.dayVol) * this.dayTicks) / avail,
       marketCap: supply ? supply * price : 0,
       halfSpreadBps: this.quoteAt(i).halfSpreadBps,
     };
+    this.statsMemo.set(i, out);
+    return { ...out };
   }
 
   headlines(): Headline[] { return []; }

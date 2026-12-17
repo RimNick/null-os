@@ -108,19 +108,23 @@ export function MatchScreen(props: {
     return { rows, teams, place: rows.findIndex((x) => x.c.isPlayer) + 1, teamPlace: teams.findIndex((x) => x.t === 0) + 1 };
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Filter on static asset fields first so stats are only computed for rows that can be shown,
+  // and recompute only when the market tick changes (not on every 250 ms timer render).
+  const tickKey = m.tickIndex;
   const market = useMemo(() => {
-    let list = m.assets.map((a) => ({ a, s: m.stats(a.symbol) }));
+    let assets = m.assets;
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter((x) => x.a.symbol.toLowerCase().includes(q) || x.a.name.toLowerCase().includes(q));
-    } else if (sort === 'watch') list = list.filter((x) => watch.includes(x.a.symbol));
-    if (sector !== 'all') list = list.filter((x) => x.a.sector === sector);
+      assets = assets.filter((a) => a.symbol.toLowerCase().includes(q) || a.name.toLowerCase().includes(q));
+    } else if (sort === 'watch') assets = assets.filter((a) => watch.includes(a.symbol));
+    if (sector !== 'all') assets = assets.filter((a) => a.sector === sector);
+    const list = assets.map((a) => ({ a, s: m.stats(a.symbol) }));
     const by: Record<SortKey, (x: (typeof list)[number]) => number> = {
       watch: (x) => -watch.indexOf(x.a.symbol), mcap: (x) => x.s.marketCap, volume: (x) => x.s.volume24h, volatility: (x) => x.s.volatility1h,
       spread: (x) => -x.s.halfSpreadBps, age: (x) => (Number.isFinite(x.a.listingAgeDays) ? -x.a.listingAgeDays : -Infinity), gainers: (x) => x.s.changeSession, losers: (x) => -x.s.changeSession,
     };
     return list.sort((x, y) => by[sort](y) - by[sort](x));
-  }, [version, search, sort, sector, watch]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tickKey, search, sort, sector, watch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const candles = useMemo(() => m.candles(symbol, tf, 400), [version, symbol, tf]); // eslint-disable-line react-hooks/exhaustive-deps
   const tierByExit = useMemo(() => new Map(acct.trades.filter((t) => t.symbol === symbol).map((t) => [t.closedTime, classifyTrade(t)])), [version, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
