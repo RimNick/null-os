@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.3 (2026-12-17): A post-match review worth watching
+### Changed (results)
+- New reveal sequence after every match: the outcome, then your place (counting down to it), then your profit (counting up),
+  then your League Points with the rank bar filling (it fills, flashes and restarts on a promotion). Click or any key skips ahead.
+- New review header: place, profit and LP at a glance, the animated rank bar and Return to lobby.
+- Overview rebuilt: "Your match" draws your money over time with every trade marked (green won, red lost, sized by how much,
+  hollow dots where you bought), your high and low points labelled, and hover details for any moment or trade.
+- "The race": return over time for the top three and you.
+- Highlight cards: best trade, toughest trade, the market's biggest move (and whether you traded it), your high point.
+- "By the numbers" in plain words, and final standings with return bars growing from zero.
+- Tabs slide their underline and the content slides in the direction you moved. LP rows, standings and trade rows animate in.
+  Reduced motion turns every animation off.
+- Tabs renamed: Overview, Trades on the chart, LP breakdown, All trades, Highlights.
+### Install
+- HOW-TO-INSTALL.txt now gives the `copy /b` command to join the parts, so no .bat download is needed.
+
 ## 0.3.2 (2026-12-17): A clearer, roomier trading screen
 ### Changed (trade panel)
 - The trade panel starts simple: big Buy and Sell buttons, "How much?" in dollars (buys) or coins (sells), a slider plus 25%, 50%

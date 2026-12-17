@@ -15,6 +15,7 @@ import { applyMatchResult, DEFAULT_PROFILE, loadProfile, saveProfile, type Profi
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
 import { configureAudio } from './audio/engine';
 import { buildRecap, type RecapEntry } from './match/recap';
+import { buildReview, type ReviewData } from './match/review';
 import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from './state/recovery';
 import { emitAudio } from './audio/hooks';
 import { Emblem } from './components/art';
@@ -24,7 +25,7 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[] };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null };
 
 type Queue = null | { stage: 'searching' } | { stage: 'found'; deadline: number } | { stage: 'loading'; match: LocalMatch };
 
@@ -139,7 +140,9 @@ export function App() {
     setProfile(applied.profile);
     let recap: RecapEntry[] = [];
     try { recap = buildRecap(m, result); } catch { recap = []; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap });
+    let review: ReviewData | null = null;
+    try { review = buildReview(m, result); } catch { review = null; }
+    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review });
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); setScreen({ name: 'nav', target: t }); };
@@ -169,7 +172,7 @@ export function App() {
           setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })} />
       )}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav('play')} recap={screen.recap} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav('play')} recap={screen.recap} review={screen.review} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (
