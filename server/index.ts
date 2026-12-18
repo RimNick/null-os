@@ -11,6 +11,7 @@ import { loadConfig } from './config';
 import { Hub, SERVER_VERSION } from './hub';
 import { handleApi } from './api';
 import { handleUpdates } from './updates';
+import { APP_VERSION, FEATURES } from './version';
 import { PRIVACY_PAGE, TERMS_PAGE } from './legal-pages';
 import { ADMIN_PAGE } from './admin-page';
 import { HistoricalSource } from './markets';
@@ -46,7 +47,7 @@ export async function startServer(env: Record<string, string | undefined> = proc
     }
     if (req.url === '/health' || req.url === '/') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, name: cfg.name, version: SERVER_VERSION, protocol: PROTOCOL_VERSION, accounts: cfg.accounts, ...hub.stats() }));
+      res.end(JSON.stringify({ ok: true, name: cfg.name, version: SERVER_VERSION, app: APP_VERSION, features: FEATURES, protocol: PROTOCOL_VERSION, accounts: cfg.accounts, ...hub.stats() }));
       return;
     }
     res.writeHead(404).end();
