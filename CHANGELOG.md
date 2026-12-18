@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.20): stronger Autopilot models that learn
+## 0.3.20 (2026-12-18): stronger Autopilot models that learn (fourth PC auto-update)
 
 ### Much stronger premade models
 - **The four Autopilot models were rebuilt.** The old ones reused the opponents' simple strategies and **lost money on average** in testing (60 Casual Standard matches each: Conservative −0.2%, Balanced −0.6%, Aggressive −4.1%, Speculative −3.7%), mostly by trading noise about 30 times a match with tight stops.
