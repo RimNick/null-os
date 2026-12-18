@@ -1,5 +1,18 @@
 # Changelog
 
+## NULL Mobile 0.4.0 (2026-12-18): a real phone app
+### New
+- **Mobile interface** (Android app, and any phone browser): portrait, one-handed, built for touch instead of the scaled
+  desktop layout. Bottom tabs for Play, Learn, Season, Profile and More. Play has format chips, Standard or Blitz and a big
+  Find match button. The match screen has the clock, money, profit and place up top, swipeable coin chips, a full-width chart
+  with 1m/5m/15m, My coins / Leaderboard / News tabs, and Buy and Sell buttons that open an amount sheet (slider, 10/25/50%,
+  Max or All). Phone-sized results, the 12 Academy lessons with their quizzes, the Season Track and challenges with Claim,
+  and your profile and match history. Same engine, rules, bots, LP and challenges as the PC build.
+- **App icon and splash** from the NULL logo (adaptive icon on Android 8+).
+- `?desktop` / `?mobile` in a browser force either layout.
+### Notes
+- Online play (accounts, friends, parties, watching) is PC-only for now; it comes to mobile next.
+
 ## 0.3.11 (2026-12-18): Parties
 ### New
 - **Party queue**: invite anyone online (Invite in the lobby's Players list, or next to an online friend in Settings > Online).

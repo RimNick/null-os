@@ -1,6 +1,7 @@
 import { StrictMode, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { isMobileDevice } from './mobile/Mobile';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
@@ -37,9 +38,13 @@ function fitStage() {
   const s = Math.min(w / 1600, h / 900);
   root.style.transform = `translate(${(w - 1600 * s) / 2}px, ${(h - 900 * s) / 2}px) scale(${s})`;
 }
-fitStage();
-window.addEventListener('resize', fitStage);
-window.visualViewport?.addEventListener('resize', fitStage);
+// 0.4.0: phones get the real mobile interface instead of the scaled desktop stage.
+if (isMobileDevice()) document.documentElement.classList.add('mobile');
+else {
+  fitStage();
+  window.addEventListener('resize', fitStage);
+  window.visualViewport?.addEventListener('resize', fitStage);
+}
 
 createRoot(root).render(
   <StrictMode><Boundary><App /></Boundary></StrictMode>,

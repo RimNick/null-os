@@ -36,6 +36,7 @@ import { online, useOnline } from './net/online';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings } from './net/OnlineUI';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
+import { isMobileDevice, MobileLearn, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
 
 type Screen =
   | { name: 'startup' }
@@ -82,7 +83,10 @@ export function App() {
   const returning = useRef(settings.hasLaunchedBefore);
   const reduced = prefersReducedMotion(settings);
   const net = useOnline();
-  const playOnline = net.prefs.enabled;
+  /** 0.4.0: phones get the mobile interface (local play; online comes to mobile later). */
+  const mobile = useRef(isMobileDevice()).current;
+  const [mobileTab, setMobileTab] = useState<MobileTab>('play');
+  const playOnline = net.prefs.enabled && !mobile;
 
   const setSettings = (s: Settings) => { setSettingsState(s); saveSettings(s); };
   const setProfile = (p: Profile) => { setProfileState(p); saveProfile(p); };
@@ -294,6 +298,36 @@ export function App() {
   };
 
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
+
+  if (mobile) {
+    if (screen.name === 'startup') { setTimeout(startupDone, 0); return <div className="m-app" />; }
+    const claimIt = (id: string) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } };
+    return (
+      <>
+        {screen.name === 'nav' && (
+          <MobileShell tab={mobileTab} setTab={setMobileTab} profile={profile} badge={claimable(chal, loadAcademy())}>
+            {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)} />}
+            {mobileTab === 'learn' && <MobileLearn />}
+            {mobileTab === 'season' && <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />}
+            {mobileTab === 'profile' && <MobileProfile profile={profile} />}
+            {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} />}
+          </MobileShell>
+        )}
+        {screen.name === 'match' && !(screen.match instanceof RemoteMatch) && <MobileMatch key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
+        {screen.name === 'results' && <MobileResults result={screen.result} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} onDone={() => setScreen({ name: 'nav', target: 'play' })} />}
+        {queue && <MobileQueue stage={queue.stage} format={format} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => setQueue(null)} />}
+        {recovery && screen.name === 'nav' && !queue && (
+          <div className="m-over"><div className="m-card">
+            <h2>Resume your match?</h2>
+            <p>A {FORMATS[recovery.format].label} match was interrupted. It can be rebuilt exactly where you left it.</p>
+            <button className="m-find" onClick={() => void resume()}>Resume</button>
+            <button className="m-ghost" onClick={() => { clearRecovery(); setRecovery(null); }}>Abandon (no LP change)</button>
+          </div></div>
+        )}
+        {loadError && <div className="m-over"><div className="m-card"><h2>Couldn't start</h2><p>{loadError}</p><button className="m-find" onClick={() => setLoadError(null)}>OK</button></div></div>}
+      </>
+    );
+  }
 
   if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} onDone={startupDone} />;
 
