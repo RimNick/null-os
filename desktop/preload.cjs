@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('nullServer', {
   // 0.3.6: share over the internet through a free relay (Cloudflare Quick Tunnel). No account or router setup.
   share: () => ipcRenderer.invoke('null:server:share'),
   unshare: () => ipcRenderer.invoke('null:server:unshare'),
+  // 0.3.14: open the developer panel of the server hosted here (the admin key is made and kept in the main process).
+  openAdmin: () => ipcRenderer.invoke('null:server:admin'),
   onStatus: (cb) => {
     const h = (_e, s) => cb(s);
     ipcRenderer.on('null:server:status-changed', h);

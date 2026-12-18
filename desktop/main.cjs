@@ -190,6 +190,17 @@ function hostStatus() {
   return { ...base, ...tunnelState };
 }
 function stopTunnel() { if (tunnel) { try { tunnel.stop(); } catch { /* already gone */ } tunnel = null; } tunnelState = { sharing: false, publicUrl: null, progress: null, error: null }; }
+// 0.3.14: the hosted server's developer panel key. Made once per PC (32 random bytes), kept in the app's data folder,
+// and only ever handed to the system browser for this PC's own panel.
+function adminKey() {
+  const dir = path.join(app.getPath('userData'), 'server');
+  const file = path.join(dir, 'admin-key.txt');
+  try { const k = fs.readFileSync(file, 'utf8').trim(); if (/^[0-9a-f]{64}$/.test(k)) return k; } catch { /* first run */ }
+  const k = require('node:crypto').randomBytes(32).toString('hex');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, k, { mode: 0o600 });
+  return k;
+}
 function registerServerIpc() {
   ipcMain.handle('null:server:status', () => hostStatus());
   ipcMain.handle('null:server:start', async (_e, opts) => {
@@ -201,6 +212,7 @@ function registerServerIpc() {
       PORT: String(port), HOST: '0.0.0.0', SERVER_NAME: `${name}'s PC`,
       DATA_DIR: path.join(app.getPath('userData'), 'server'),
       PACKS_DIR: path.join(app.getPath('userData'), 'market-data'),
+      ADMIN_TOKEN: adminKey(),
     }, (msg) => console.log(`[server] ${msg}`));
     return hostStatus();
   });
@@ -224,6 +236,11 @@ function registerServerIpc() {
     }
     send();
     return hostStatus();
+  });
+  ipcMain.handle('null:server:admin', async () => {
+    if (!hosted) throw new Error('Start hosting first.');
+    await shell.openExternal(`http://localhost:${hosted.port}/admin#key=${adminKey()}`);
+    return true;
   });
   ipcMain.handle('null:server:unshare', async () => { stopTunnel(); return hostStatus(); });
   app.on('before-quit', () => { stopTunnel(); if (hosted) void hosted.close(); });

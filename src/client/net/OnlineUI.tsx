@@ -298,6 +298,10 @@ function HostOnThisPc({ name, rank }: { name: string; rank?: string }) {
       {st?.running && (
         <p className="dim">Hosting on port <b className="mono">{st.port}</b>. Friends on your network type <b className="mono">{st.addresses.map((a) => `${a}:${st.port}`).join(' or ') || `your-ip:${st.port}`}</b> as their server address. Keep NULL open while others play.</p>
       )}
+      {st?.running && bridge.openAdmin && (
+        <div className="set-row"><span><b>Developer panel</b><br /><span className="faint">Players, money, messages, bans and cup dates for this server. Opens in your browser.</span></span>
+          <button className="btn small" disabled={busy} onClick={() => { setErr(null); void bridge.openAdmin!().catch((e: Error) => setErr(e.message.replace(/^Error invoking remote method '[^']+':\s*/, ''))); }} data-testid="open-admin">Open developer panel</button></div>
+      )}
       {st?.running && bridge.share && (
         <div className="relay-box" data-testid="relay">
           <div className="set-row"><span><b>Play over the internet</b><br /><span className="faint">Free relay, no router setup. Friends anywhere can join.</span></span>

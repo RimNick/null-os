@@ -8,6 +8,7 @@
 - **Continue with Google, Discord or Microsoft** (program and website). Standard OAuth with PKCE. The program opens the provider in your normal browser and signs in when you finish there; the website returns to the account page. A new provider account links to an existing NULL account with the same email, otherwise a new account is made with a callsign from the profile name. Buttons stay disabled for providers the server has no keys for.
 - **New sign-in page** (program and website, website V46): full-height split layout with the form, provider tiles, "Stay signed in" and a big arrow button on the left, and animated NULL art on the right. The program shows it at startup when you are not signed in (skippable: "Play offline as a guest", or "Don't show this at startup").
 - Banned players cannot sign in or join matches.
+- **PC app:** Settings → Online → Host on this PC now has **Open developer panel**. NULL makes a private admin key for this PC the first time (kept in the app's data folder) and opens the panel in your browser already signed in.
 - Tests: 7 new (billing webhook signature and state, admin API, OAuth flows).
 
 ## 0.3.13 (2026-12-18): ranked plays real history by default

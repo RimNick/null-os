@@ -56,7 +56,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
 <div id="toast" class="toast hidden"></div>
 <script>
 const $=(s)=>document.querySelector(s);const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let KEY=sessionStorage.getItem('null.admin')||'';
+let KEY=sessionStorage.getItem('null.admin')||'';{const m=/[#&]key=([0-9a-f]{16,128})/.exec(location.hash);if(m){KEY=m[1];sessionStorage.setItem('null.admin',KEY);history.replaceState(null,'',location.pathname)}}
 const money=(n)=>(n<0?'-':n>0?'+':'')+'$'+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const when=(s)=>s?new Date(s).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
 function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='toast'+(bad?' bad':'');clearTimeout(e._t);e._t=setTimeout(()=>e.className='toast hidden',4500)}
