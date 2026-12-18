@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.22 (2026-12-18): Autopilot starts trading within the first minute (sixth PC auto-update)
+
+- **Fixed: on real history a model could wait several minutes, or a whole match, before its first trade.** In testing on 21 real Binance sessions, 0.3.21 took about 3.5 minutes of a 15-minute match to trade at all, and up to 5 of 21 sessions had no trade for a model.
+- **Patience** (`EdgeConfig.patience`, real history): if a model has bought nothing 4 market minutes in (30 seconds of a Standard match), its surge bar drops a little each market minute until its first trade, and it says so in its feed. After that first trade it goes back to its normal bar (lowering it every time cost too much in fees in testing).
+- Result on the same 21 sessions: first trade after about 1 minute of the match (median; at most about 4), and every model trades in every session. Cost: average results moved from −0.21/−0.30/−0.44/−0.24% to −0.22/−0.40/−0.54/−0.54% a session (Conservative/Balanced/Aggressive/Speculative), the price of trading on smaller moves. Practice market unchanged.
+- Tests: 1 new (every model trades in a real market with no surge, and patience lowers the bar).
+
 ## 0.3.21 (2026-12-18): Autopilot trades on real market history again (fifth PC auto-update)
 
 - **Fixed: Autopilot models hardly bought anything on real history.** 0.3.19 made real Binance history the default in Personal Trading and custom lobbies, but the 0.3.20 models were tuned only on the practice market. On real prices their trigger (a 15-second market surge of 3.5 to 4 times normal) almost never fired: on one test session Balanced made 0 trades all match.

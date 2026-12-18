@@ -61,6 +61,12 @@ export type EdgeConfig = {
    * (big surges are rarer, 15-second jumps usually reverse, laggards catch up), so the same model is tuned separately for them.
    */
   real?: Partial<Omit<EdgeConfig, 'real' | 'label'>>;
+  /**
+   * 0.3.22: patience. If it has bought nothing `after` market minutes into its run, the surge bar drops by
+   * `perMinute` each further market minute, down to `floor`, until its first trade, so a quiet market never leaves
+   * the model idle. After that first trade it goes back to its normal bar (lowering it every time it waited cost fees).
+   */
+  patience?: { after: number; perMinute: number; floor: number };
 };
 
 export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze';
@@ -228,6 +234,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
   let coolUntil = -1;
   let lastScan = -1e9;
   let lastImpulse = -1e9;
+  let lastBuy = -1, relaxSaid = 0, everBought = false;
   let reboundArmed = -1e9;
   return {
     key: `edge:${base.label}`, label: base.label,
@@ -298,6 +305,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         const trail = Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
         const hold = Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
         held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold });
+        lastBuy = t; relaxSaid = 0; everBought = true;
         kindOf.set(s, kind);
         const sizeNote = Math.abs(tr.mult - 1) >= 0.05 ? ` Bet sized at ${Math.round(tr.mult * 100)}% of normal from what ${SIGNAL_LABEL[kind]} have earned me so far.` : '';
         say(ctx, `${name}: ${why} Bought ${s} for about $${Math.round(qty * q.ask).toLocaleString('en-US')}, trailing stop ${fp(-trail, 1)} from its best price.${sizeNote}`, 'buy');
@@ -374,7 +382,17 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       }
 
       // 5. Market impulse: ride the coins reacting hardest.
-      if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > 6 && held.size < cfg.maxPositions) {
+      // Patience: the longer it has sat idle in cash, the lower its bar for a surge.
+      if (lastBuy < 0) lastBuy = t;
+      let relax = 0;
+      const pat = cfg.patience;
+      if (pat && held.size === 0 && !everBought) {
+        const idle = (t - lastBuy) / tpm;
+        if (idle > pat.after) relax = Math.min(Math.max(0, cfg.zUp - pat.floor), (idle - pat.after) * pat.perMinute);
+        if (relax >= relaxSaid + 0.5) { relaxSaid = relax; say(ctx, `${name}: nothing has met my bar for ${Math.round(idle)} market minutes. Lowering it to ${(cfg.zUp - relax).toFixed(1)} times normal so I don't sit out the match.`, 'idea'); }
+      }
+      const need = Math.max(pat?.floor ?? 0, cfg.zUp + moodZ + trust(live('impulse')).strict - relax);
+      if (sh.z > need && t - lastImpulse > 6 && held.size < cfg.maxPositions) {
         const lag = cfg.pick === 'laggards';
         const react = lag ? laggards(m, tradable.map((x) => x.symbol), sh.w) : rank(m, tradable.map((x) => x.symbol), sh.w, 'up');
         let bought = 0;
@@ -426,7 +444,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       if (t - lastScan >= 12 * 4) {
         lastScan = t;
         const open = [...held.entries()].map(([s, h]) => `${s} ${fp(m.quote(s).bid / h.peak - 1, 1)} from its best`);
-        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${cfg.zUp} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : 'No strong move yet. Waiting rather than paying fees on noise.'}`);
+        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${need.toFixed(1)} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : 'No strong move yet. Waiting rather than paying fees on noise.'}`);
       }
     },
   };

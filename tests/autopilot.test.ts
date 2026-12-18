@@ -223,4 +223,23 @@ describe('Autopilot on real market history (0.3.21)', () => {
       expect(m.player.account.checkInvariants()).toEqual([]);
     }
   }, 60000);
+
+  it('never sits out a quiet real market: patience lowers its bar until the first trade (0.3.22)', async () => {
+    const { fixtureTape } = await import('./fixtures/binance');
+    const { HistoricalMarketSession } = await import('../src/core/market/historical');
+    const { historicalMatchConfigFor } = await import('../src/core/config');
+    // No surge at all: a small, steady drift up that never reaches a model's normal bar.
+    const tape = fixtureTape({ sessionPath: () => 1 });
+    const base = historicalMatchConfigFor('standard');
+    const config = { ...base, matchSeconds: 1800 / 8, acceleration: 8, prepSeconds: 5 };
+    let lowered = 0;
+    for (const key of AUTOPILOT_ORDER) {
+      const m = new LocalMatch({ seed: 'real-quiet', format: 'solo', mode: 'personal', config, playerName: 'P', marketSource: { kind: 'historical', packId: 'fixture1' },
+        marketFactory: (c) => new HistoricalMarketSession(tape, c.market, c.execution, c.matchSeconds * c.acceleration) });
+      m.setAutopilot(key); m.skipPrep(); play(m); m.settle();
+      expect(m.player.account.fills.length, key).toBeGreaterThan(0);
+      lowered += m.thoughts.some((t) => /Lowering it to/.test(t.text)) ? 1 : 0;
+    }
+    expect(lowered).toBeGreaterThan(0);
+  }, 60000);
 });
