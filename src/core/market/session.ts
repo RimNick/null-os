@@ -23,6 +23,8 @@ type Effect = {
   depthMult: number;
   volumeMult: number;
   then?: Omit<Effect, 'then'>;
+  /** Per-coin strength of the drift for market and sector effects: news moves every coin, but not by the same amount. */
+  react?: Float64Array;
 };
 
 /** A Market Event in progress (private until its recap is published at endTick). */
@@ -37,7 +39,24 @@ type AssetState = {
   prices: Float64Array;
   volumes: Float64Array;
   lastTickVolume: number;
+  /** Each coin's own story this session (private): a slow trend of its own, its own calm and busy spells, momentum or mean reversion, and rare jumps. */
+  trendZ: number;
+  volState: number;
+  phi: number;
+  prevIdio: number;
+  jumpProb: number;
 };
+
+/** How much of a coin's move it shares with the whole market and with its sector. Kept low enough that coins tell different stories. */
+const MARKET_WEIGHT = { Major: 0.6, other: 0.36 };
+const SECTOR_WEIGHT = 0.36;
+const MIN_IDIO_VAR = 0.3;
+/** Own trend: AR(1) in units of the coin's tick volatility (half-life ≈ 350 ticks). */
+const TREND_PERSIST = 0.998;
+const TREND_SCALE = 0.025;
+/** Rare idiosyncratic jumps per tick, by liquidity tier, sized in tick sigmas. */
+const JUMP_PROB: Record<number, number> = { 1: 0.0005, 2: 0.0009, 3: 0.0014, 4: 0.002, 5: 0.0028 };
+const JUMP_SIGMAS = 7;
 
 /**
  * Deterministic, step-wise simulated market session.
@@ -63,6 +82,8 @@ export class SimulatedMarketSession implements MarketSession {
   private states: AssetState[];
   private bySymbol = new Map<string, AssetState>();
   private rng: Rng;
+  /** Per-coin behaviour has its own seeded stream so the shared market, event and scenario streams keep their sequences. */
+  private coinRng: Rng;
   private eventRng: Rng;
   private regime = 0;
   private effects: Effect[] = [];
@@ -92,6 +113,7 @@ export class SimulatedMarketSession implements MarketSession {
     this.sessionTicks = Math.round(config.sessionSeconds / config.tickSeconds);
     this.totalTicks = this.historyTicks + this.sessionTicks;
     this.rng = createRng(`market:${seed}`);
+    this.coinRng = createRng(`coin:${seed}`);
     this.eventRng = createRng(`events:${seed}`);
     this.majorRng = createRng(`major:${seed}`);
     const ticksPerYear = SECONDS_PER_YEAR / config.tickSeconds;
@@ -108,6 +130,11 @@ export class SimulatedMarketSession implements MarketSession {
         prices: new Float64Array(this.totalTicks + 1),
         volumes: new Float64Array(this.totalTicks + 1),
         lastTickVolume: 0,
+        trendZ: this.coinRng.normal(),
+        volState: this.coinRng.normal() * 0.3,
+        phi: asset.assetClass ? this.coinRng.range(-0.05, 0.05) : this.coinRng.range(-0.15, 0.2),
+        prevIdio: 0,
+        jumpProb: asset.assetClass ? 0.0002 : JUMP_PROB[asset.tier] ?? 0.001,
       };
       this.bySymbol.set(asset.symbol, s);
       return s;
@@ -351,14 +378,27 @@ export class SimulatedMarketSession implements MarketSession {
     const zSector = this.sectors.map(() => rng.normal());
 
     const ticksPerDay = 86400 / this.config.tickSeconds;
+    const cr = this.coinRng;
+    for (const e of this.effects) {
+      if (e.react || e.target.kind === 'asset') continue;
+      const wide = e.target.kind === 'market';
+      e.react = Float64Array.from(this.states, (st) => (st.asset.sector === 'Major' ? cr.range(0.75, 1.2) : wide ? cr.range(0.05, 1.7) : cr.range(0.45, 1.55)));
+    }
+    const trendShock = Math.sqrt(1 - TREND_PERSIST * TREND_PERSIST);
     for (const s of this.states) {
       const fx = this.effectFor(s);
-      const sigma = s.sigmaTick * regimeMult * fx.volMult;
-      const wm = 0.62 * s.asset.beta;
-      const ws = 0.45 * s.asset.sectorLoading;
-      const wi = Math.sqrt(Math.max(0.15, 1 - 0.62 * 0.62 - ws * ws));
-      const z = wm * zMarket + ws * zSector[s.sectorIdx] + wi * rng.normal();
-      const drift = fx.drift * (s.asset.sector === 'Major' ? 1 : s.asset.beta);
+      s.volState = 0.995 * s.volState + 0.06 * cr.normal();
+      s.trendZ = TREND_PERSIST * s.trendZ + trendShock * cr.normal();
+      const ownVol = Math.exp(Math.max(-0.5, Math.min(0.7, s.volState)));
+      const sigma = s.sigmaTick * regimeMult * ownVol * fx.volMult;
+      const wm = (s.asset.sector === 'Major' ? MARKET_WEIGHT.Major : MARKET_WEIGHT.other) * s.asset.beta;
+      const ws = SECTOR_WEIGHT * s.asset.sectorLoading;
+      const wi = Math.sqrt(Math.max(MIN_IDIO_VAR, 1 - wm * wm - ws * ws));
+      const idio = rng.normal() + s.phi * s.prevIdio;
+      s.prevIdio = idio;
+      const jump = cr.next() < s.jumpProb ? cr.normal() * JUMP_SIGMAS : 0;
+      const z = wm * zMarket + ws * zSector[s.sectorIdx] + wi * idio + jump;
+      const drift = fx.drift * (s.asset.sector === 'Major' ? 1 : s.asset.beta) + TREND_SCALE * s.sigmaTick * s.trendZ;
       const r = sigma * z + drift - 0.5 * sigma * sigma;
       s.logPrice += r;
       const vol =
@@ -385,7 +425,7 @@ export class SimulatedMarketSession implements MarketSession {
         (e.target.kind === 'sector' && e.target.sector === s.asset.sector) ||
         (e.target.kind === 'asset' && e.target.symbol === s.asset.symbol);
       if (!hit) continue;
-      drift += e.driftPerTick;
+      drift += e.driftPerTick * (e.react ? e.react[s.idx] : 1);
       volMult *= e.volMult;
       spreadMult *= e.spreadMult;
       depthMult *= e.depthMult;
