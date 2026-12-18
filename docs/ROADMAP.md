@@ -1,18 +1,27 @@
 # Roadmap
 
-| Phase | Scope | Status |
-|---|---|---|
-| 1 Audit | Inspect repo/engine, dependencies, branch, instructions, plan | **Partially done**: no repo, website or engine was supplied, so only the brief was audited. Instructions (AGENTS.md) and plan written |
-| 2 Desktop foundation | Shell, lobby, navigation, profiles, settings, trading interface | **Done (prototype)**. Windows installer and portable exe built (unsigned, not yet run on Windows). Missing: draggable panels, saved layouts, multi-monitor, code signing, auto-update |
-| 3 Engine validation | Accounting, execution, playback, costs, positions, recovery, ≥1,000 verified trades | **Done on simulated data**: 11,213 trades, 0 violations. Historical playback blocked on data |
-| 4 Local Ranked Arena | Sessions, timers, discovery, Wire, settlement, LP, victory/defeat, reviews | **Done (simulated)**. Needs licensed historical sessions and news |
-| 5 Multiplayer foundation | Accounts, presence, parties, matchmaking, authoritative sessions/execution, reconnection, verified results | Not started |
-| 6 Competitive validation | Strategy sweeps across conditions; tune LP to reward skill | Harness exists (`validate:engine`); first finding: market mix is negatively skewed |
-| 7 Expanded platform | Clan Wars, Boss Battles, Workshop, Academy, community, customisation, seasons | Not started |
+Last updated 18 December 2026 (program 0.3.15, NULL Mobile 0.4.2, website V46).
 
-## Suggested next milestone
-1. Owner supplies the original repository / NULL V38 website / engine → audit and map onto `core/integration/boundary.ts`.
-2. Choose historical data source + licence; implement `HistoricalSessionSource`; recognition-risk study.
-3. Balance the simulated session (event skew, vol) and run Phase 6 sweeps; revisit placement-only LP.
-4. Test the installer on Windows 10/11; code-signing certificate; auto-update; saved workspace layouts, resizable panels.
-5. Personal Trading v1 (separate portfolio, same engine), clearly isolated from competitive capital.
+## Done
+- **Desktop app (Windows):** lobby, trading screen (Simple / Standard / Advanced), settings, League-style sign-in page, Windows installer and portable exe. **Auto-updates** from the official server (0.3.15).
+- **Trading engine:** accounting, execution, fees and slippage, positions; validated on 11,213 simulated trades with 0 violations.
+- **Ranked play:** LP, ranks, Seasonal Bank, Standard and Blitz, Solo / 1v1 / 2v2 / Duo / Trio / 5v5 formats, results, Coach.
+- **Real historical charts:** ranked matches replay random windows of genuine Binance spot history by default, date hidden until results (0.3.13). Practice modes stay on the labelled synthetic market.
+- **Online multiplayer:** authoritative server, accounts, friends, parties, spectating, custom lobbies, Host on this PC with internet sharing.
+- **Official server** on Render (always on): website, game server, Google sign-in (Discord and Microsoft ready once keys are added), developer panel at /admin, privacy and terms pages.
+- **Developer panel:** players, money adjustments, messages, Supporter, bans, cups and championship, audit log.
+- **Clans:** clans, Clan War (against a simulated rival), Clan Cups for Supporters, Monthly Clan Championship (admin-run, cash prize, free entry route).
+- **Supporter subscription:** Stripe checkout and portal built; switches on when Stripe keys are added.
+- **Learning:** Academy, chart drills, Coach; Workshop; Season Track; profiles, titles and banners; Personal Trading.
+- **Android app:** landscape phone UI with the NULL loader (0.4.2).
+
+## In progress
+- **Autopilot:** trading models (Conservative / Balanced / Aggressive / Speculative) that trade automatically in casual modes, with a live "thinking" feed. Built on its own branch (PR #1), not yet merged; ships in the next auto-update once merged.
+
+## Not started
+- Boss Battles.
+- Clans and Clan War played online against real clans (today's Clan War rival is simulated).
+- Stripe keys and Discord / Microsoft sign-in keys on the official server (code is ready).
+- Code signing for the Windows installer, and a full test of the installer and auto-update on real Windows machines.
+- Phone app: online play and the new sign-in page.
+- A licensed data source for news alongside historical matches (historical matches show no news today, on purpose).
