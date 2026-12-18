@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { startServer } from '../server/index';
 
 const dir = mkdtempSync(join(tmpdir(), 'null-cups-demo-'));
-const srv = await startServer({ PORT: '8787', HOST: '127.0.0.1', DATA_DIR: dir, ADMIN_TOKEN: 'demo-admin', ACCOUNTS: 'optional' }, () => {});
+const srv = await startServer({ PORT: '8787', HOST: '127.0.0.1', DATA_DIR: dir, ADMIN_TOKEN: 'demo-admin', ACCOUNTS: 'optional', SERVER_URL: 'http://127.0.0.1:8787', PUBLIC_URL: 'http://localhost:4173', GOOGLE_CLIENT_ID: 'demo', GOOGLE_CLIENT_SECRET: 'demo', DISCORD_CLIENT_ID: 'demo', DISCORD_CLIENT_SECRET: 'demo', MICROSOFT_CLIENT_ID: 'demo', MICROSOFT_CLIENT_SECRET: 'demo' }, () => {});
 const base = `http://127.0.0.1:${srv.port}`;
 const post = async (path: string, body: unknown, token?: string, admin = false) => {
   const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(admin ? { 'x-admin-token': 'demo-admin' } : {}) }, body: JSON.stringify(body) });

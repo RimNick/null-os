@@ -9,6 +9,7 @@ import { AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
 import { CupStore } from './cups';
 import { AuditLog } from './admin';
+import { OAuthService } from './oauth';
 import { Room, seatPlan, type HumanEntry } from './room';
 import type { HistoricalSource } from './markets';
 
@@ -33,6 +34,8 @@ export class Hub {
   readonly cups: CupStore;
   /** 0.3.14 developer panel audit log. */
   readonly audit: AuditLog;
+  /** 0.3.14 sign in with Google / Discord / Microsoft. */
+  readonly oauth: OAuthService;
   private conns = new Set<Conn>();
   private online = new Map<string, Conn>();
   private queues = new Map<string, Queue>();
@@ -54,6 +57,7 @@ export class Hub {
     this.accounts = new AccountStore(cfg.dataDir);
     this.cups = new CupStore(cfg.dataDir);
     this.audit = new AuditLog(cfg.dataDir);
+    this.oauth = new OAuthService(cfg.oauth, this.accounts, (cs) => this.store.createForAccount(cs).id);
     this.timers.push(setInterval(() => this.tickCups(), 30_000));
     this.timers.push(setInterval(() => this.tickQueues(), 500));
     this.timers.push(setInterval(() => { if (this.lobbyDirty) { this.lobbyDirty = false; this.broadcastLobby(); } }, 500));

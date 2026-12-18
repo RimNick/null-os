@@ -34,7 +34,13 @@ the firewall. Over the internet, forward TCP port 8787 on the router or use a pu
 | `MAX_CLIENTS` | 500 | Connection limit. |
 | `SERVER_NAME` | NULL test server | Shown in the lobby. |
 | `RANKED_MARKET` | historical | 0.3.13: `historical` = ranked replays real history whenever `PACKS_DIR` has packs (prepare several with `--random` so windows vary); `player` = clients choose. |
-| `ADMIN_TOKEN` | (empty) | 0.3.12: secret for the admin routes (Supporter grants, championship, payouts). Empty = off. |
+| `ADMIN_TOKEN` | (empty) | Secret for the admin routes and the developer panel at `/admin`. Empty = off. |
+| `PUBLIC_URL` | (empty) | 0.3.14: the website's address (Stripe return pages, OAuth return pages must be on it). |
+| `SERVER_URL` | (empty) | 0.3.14: this server's public https address, used for OAuth redirect URIs. |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_ID` | (empty) | 0.3.14: Supporter billing. All three plus `PUBLIC_URL` turn it on. Webhook URL: `${SERVER_URL}/api/billing/webhook` (events: checkout.session.completed, customer.subscription.*). |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | (empty) | 0.3.14: Continue with Google. Redirect URI `${SERVER_URL}/api/oauth/google/callback`. |
+| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | (empty) | Same, `/api/oauth/discord/callback`. |
+| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | (empty) | Same, `/api/oauth/microsoft/callback` (multi-tenant + personal accounts). |
 | `TIME_SCALE` | 1 | Testing only: run match clocks faster. Never on a public server. |
 
 Historical packs for the server: `npm run data -- prepare --random --max 80 --cache server-data/market-data`

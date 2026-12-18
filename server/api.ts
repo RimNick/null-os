@@ -4,6 +4,7 @@ import { AccountError, isSupporter, publicAccount, type Account } from './accoun
 import { CHAMPIONSHIP_RULES, CUP_RULES } from '../src/core/clans/cup';
 import { publicCup } from './cups';
 import { adminApi } from './admin';
+import { donePage, enabledProviders } from './oauth';
 import { isBanned } from './store';
 import { applyEvent, billingEnabled, checkoutUrl, portalUrl, verifySignature } from './billing';
 import type { Hub } from './hub';
@@ -28,6 +29,12 @@ import type { Hub } from './hub';
  *   POST /api/billing/checkout (Bearer) -> { url }   hosted Checkout
  *   POST /api/billing/portal   (Bearer) -> { url }   Customer Portal (manage, cancel)
  *   POST /api/billing/webhook  Stripe-Signature header, raw JSON body
+ * 0.3.14 Continue with Google / Discord / Microsoft (each on when its keys and SERVER_URL are set):
+ *   GET  /api/oauth/providers                          -> { providers: [{ id, label }] }
+ *   GET  /api/oauth/<id>/start?return=<website url>    (website)  or ?poll=<secret id> (program) -> 302 to provider
+ *   GET  /api/oauth/<id>/callback                      provider returns here
+ *   POST /api/oauth/redeem { code }                    website swaps the one-time code -> { account, token }
+ *   POST /api/oauth/poll   { poll }                    program asks if sign-in finished -> { pending } or { account, token }
  * Tokens travel in the Authorization header (no cookies), so CORS can allow the website's origin safely.
  */
 const LIMIT = { windowMs: 60_000, max: 12 };
@@ -70,7 +77,7 @@ function friendList(hub: Hub, a: Account) {
 
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
-  if (!url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/')) return false;
+  if (!url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
   const origin = req.headers.origin;
   const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
   const send = (status: number, data: unknown) => {
@@ -90,6 +97,33 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
   const admin = () => {
     const tok = String(req.headers['x-admin-token'] ?? '');
     if (!hub.cfg.adminToken || tok.length !== hub.cfg.adminToken.length || !timingSafeEqual(Buffer.from(tok), Buffer.from(hub.cfg.adminToken))) throw new AccountError('Not found.', 404);
+  };
+  const signedIn = (r: { account: Account; token: string }) => {
+    const p = hub.store.get(r.account.playerId);
+    if (isBanned(p)) { hub.accounts.logout(r.token); throw new AccountError(`This account is banned: ${p!.banned!.reason}`, 403); }
+    return { account: publicAccount(r.account), token: r.token };
+  };
+  const oauthApi = async (u: string) => {
+    const q = new URLSearchParams((req.url ?? '').split('?')[1] ?? '');
+    if (u === '/api/oauth/providers' && req.method === 'GET') return send(200, { providers: enabledProviders(hub.cfg.oauth) });
+    const m = /^\/api\/oauth\/(google|discord|microsoft)\/(start|callback)$/.exec(u);
+    if (m && req.method === 'GET') {
+      if (m[2] === 'start') {
+        if (limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
+        const to = hub.oauth.start(m[1], q.get('return'), q.get('poll'));
+        res.writeHead(302, { location: to, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(); return;
+      }
+      const r = await hub.oauth.callback(m[1], q.get('code'), q.get('state'), q.get('error'));
+      if (r.done) hub.log(`oauth sign-in via ${m[1]}`);
+      if (r.redirect) { res.writeHead(302, { location: r.redirect, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(); return; }
+      res.writeHead(r.done ? 200 : 400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" });
+      res.end(donePage(r.message, r.done)); return;
+    }
+    if (req.method !== 'POST') throw new AccountError('Not found.', 404);
+    const b = await body(req);
+    if (u === '/api/oauth/redeem') return send(200, signedIn(hub.oauth.redeem(b.code)));
+    if (u === '/api/oauth/poll') { const r = hub.oauth.poll(b.poll); return send(200, r ? signedIn(r) : { pending: true }); }
+    throw new AccountError('Not found.', 404);
   };
   const billingApi = async (u: string) => {
     const bc = hub.cfg.billing;
@@ -142,6 +176,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
   void (async () => {
     try {
       if (url.startsWith('/api/billing/')) return await billingApi(url);
+      if (url.startsWith('/api/oauth/')) return await oauthApi(url);
       if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
       const route = url.slice('/api/auth/'.length);
       if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);

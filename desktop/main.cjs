@@ -62,6 +62,8 @@ function createWindow() {
   // 0.3.14: only Stripe's hosted Checkout and Customer Portal may open, and only in the system browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) void shell.openExternal(url);
+    // 0.3.14 "Continue with…": the provider sign-in must run in the real browser (providers block embedded windows).
+    else if (/^https?:\/\/[^/]+\/api\/oauth\/(google|discord|microsoft)\/start\?poll=[A-Za-z0-9_-]+$/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());

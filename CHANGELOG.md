@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.14 (2026-12-18): developer panel, Supporter billing and one-click sign-in
+
+- **Developer panel** at `https://<server>/admin` (on only when `ADMIN_TOKEN` is set; the key is asked once per browser tab). Overview (players, online now, live rooms, cups), Players (search by callsign or email, filters for online / supporters / banned; per player: add or remove virtual bank money with a reason, send a message, grant or remove Supporter, ban with reason and length, unban, kick from a live match, reset password to a temporary one, rename, delete with the callsign typed to confirm), Cups & Championship (create, change dates, size, prize and terms while open, cancel, remove a clan, mark payouts paid), Messages (to everyone or one callsign; delivered live, or on next sign-in from an inbox of 50) and an Audit log of every admin action (`admin-log.jsonl`). Changes apply to the running server straight away.
+- **Team messages** in the program: a banner shows developer announcements; dismissable.
+- **Supporter billing (Stripe).** With `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` and `PUBLIC_URL` set, "Become a Supporter" opens Stripe Checkout and "Manage subscription" opens the Stripe portal. The signed webhook (`/api/billing/webhook`) keeps the Supporter end date in step with the subscription (2-day grace; a longer manual grant is kept). No card details touch NULL. Without the keys the button still says "coming soon".
+- **Continue with Google, Discord or Microsoft** (program and website). Standard OAuth with PKCE. The program opens the provider in your normal browser and signs in when you finish there; the website returns to the account page. A new provider account links to an existing NULL account with the same email, otherwise a new account is made with a callsign from the profile name. Buttons stay disabled for providers the server has no keys for.
+- **New sign-in page** (program and website, website V46): full-height split layout with the form, provider tiles, "Stay signed in" and a big arrow button on the left, and animated NULL art on the right. The program shows it at startup when you are not signed in (skippable: "Play offline as a guest", or "Don't show this at startup").
+- Banned players cannot sign in or join matches.
+- Tests: 7 new (billing webhook signature and state, admin API, OAuth flows).
+
 ## 0.3.13 (2026-12-18): ranked plays real history by default
 
 - **Online:** ranked queues replay a random window of genuine Binance history whenever the server has packs, whatever the client picked (`RANKED_MARKET=player` restores the old choice). The date stays hidden until results. Servers without packs fall back to the labelled practice market. Clan Cups and the Monthly Championship therefore run on real history too.

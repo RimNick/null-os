@@ -162,10 +162,40 @@ class OnlineService {
     catch { throw new Error('Could not reach the server. Check the address and that it is running.'); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`);
+    this.adopt(base, j);
+  }
+
+  /** Keep a session the server issued (password sign-in, or 0.3.14 "Continue with…") and go online with it. */
+  adopt(base: string, j: { token: string; account: { callsign: string; email: string } }) {
     const sess: AccountSession = { token: j.token, callsign: j.account.callsign, email: j.account.email };
     saveSession(base, sess);
     this.set({ account: sess, needAccount: false, error: null });
-    if (this.snap.prefs.enabled) this.start(this.who?.name ?? sess.callsign, this.who?.rank, true);
+    if (!this.snap.prefs.enabled) this.setPrefs({ enabled: true }, { name: this.who?.name ?? sess.callsign, rank: this.who?.rank });
+    else this.start(this.who?.name ?? sess.callsign, this.who?.rank, true);
+  }
+
+  /** 0.3.14: the current server's HTTP base, or '' when the address is invalid. */
+  base(): string { try { return httpBase(normaliseServerUrl(this.snap.prefs.server)); } catch { return ''; } }
+
+  /**
+   * 0.3.14 "Continue with Google / Discord / Microsoft" from the program: open the provider in the system browser and
+   * poll the server until the sign-in finishes (10 minutes at most). Resolves true when signed in.
+   */
+  async continueWith(provider: string, signal?: AbortSignal): Promise<boolean> {
+    const base = this.base();
+    if (!base) throw new Error('Set a server address first.');
+    const bytes = new Uint8Array(32); crypto.getRandomValues(bytes);
+    const poll = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    window.open(`${base}/api/oauth/${provider}/start?poll=${poll}`, '_blank', 'noopener');
+    const until = Date.now() + 10 * 60_000;
+    while (Date.now() < until && !signal?.aborted) {
+      await new Promise((r) => setTimeout(r, 2000));
+      let j: any;
+      try { const r = await fetch(`${base}/api/oauth/poll`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ poll }) }); j = await r.json(); if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`); }
+      catch (e) { if (e instanceof Error && /banned/i.test(e.message)) throw e; continue; }
+      if (j.token) { this.adopt(base, j); return true; }
+    }
+    return false;
   }
   async signOut() {
     let base = '';

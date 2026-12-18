@@ -42,6 +42,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       publicUrl: env.PUBLIC_URL ?? '',
       apiBase: env.STRIPE_API_BASE ?? 'https://api.stripe.com',
     },
+    /** 0.3.14 "Continue with…": SERVER_URL is this server's public https address (providers redirect back to it). */
+    oauth: {
+      serverUrl: env.SERVER_URL ?? '',
+      publicUrl: env.PUBLIC_URL ?? '',
+      clients: {
+        google: { id: env.GOOGLE_CLIENT_ID ?? '', secret: env.GOOGLE_CLIENT_SECRET ?? '' },
+        discord: { id: env.DISCORD_CLIENT_ID ?? '', secret: env.DISCORD_CLIENT_SECRET ?? '' },
+        microsoft: { id: env.MICROSOFT_CLIENT_ID ?? '', secret: env.MICROSOFT_CLIENT_SECRET ?? '' },
+      },
+    },
     /** 0.3.12: secret for POST /api/admin/supporter (grant a Supporter subscription by hand). Empty = admin API off. */
     adminToken: env.ADMIN_TOKEN ?? '',
     /** TESTING ONLY: run match clocks faster than real time. Never set on a public server. */

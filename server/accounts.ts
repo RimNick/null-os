@@ -25,6 +25,8 @@ export type Account = {
   supporter?: { until: string; source: SupporterSource };
   /** 0.3.14: Stripe ids only (never card details). */
   stripe?: { customerId: string; subscriptionId?: string };
+  /** 0.3.14: linked sign-in providers (provider user ids only). */
+  oauth?: Partial<Record<'google' | 'discord' | 'microsoft', string>>;
 };
 export type SupporterSource = 'manual' | 'google-play' | 'stripe';
 type Session = { tokenHash: string; accountId: string; expires: string };
@@ -150,6 +152,30 @@ export class AccountStore {
   }
 
   get(id: string): Account | undefined { return this.byId.get(id); }
+
+  // ---------------------------------------------------------------- 0.3.14 sign in with a provider
+  byOAuth(provider: string, sub: string): Account | undefined {
+    for (const a of this.byId.values()) if (a.oauth?.[provider as 'google'] === sub) return a;
+    return undefined;
+  }
+  byEmail(email: string): Account | undefined {
+    const k = email.trim().toLowerCase();
+    for (const a of this.byId.values()) if (a.email.toLowerCase() === k) return a;
+    return undefined;
+  }
+  linkOAuth(a: Account, provider: 'google' | 'discord' | 'microsoft', sub: string) { a.oauth = { ...(a.oauth ?? {}), [provider]: sub }; this.save(); }
+  sessionFor(a: Account) { return this.newSession(a); }
+  /** New account from a provider: callsign from their name (made unique), no usable password until they set one. */
+  createOAuth(provider: 'google' | 'discord' | 'microsoft', sub: string, email: string | null, name: string, makePlayer: (callsign: string) => string): { account: Account; token: string } {
+    const base = (name.normalize('NFKD').replace(/[^A-Za-z0-9_]/g, '').slice(0, 12) || 'Trader').padEnd(3, '0');
+    const taken = (cs: string) => [...this.byId.values()].some((a) => a.callsign.toLowerCase() === cs.toLowerCase());
+    let cs = base; for (let i = 0; taken(cs); i++) cs = `${base.slice(0, 12)}${Math.floor(100 + Math.random() * 9900)}`.slice(0, 16);
+    const em = email && EMAIL.test(email) && !this.byEmail(email) ? email.trim() : `${provider}-${sub}@oauth.invalid`;
+    const salt = randomBytes(16).toString('hex');
+    const account: Account = { id: `a_${randomBytes(8).toString('hex')}`, email: em, callsign: cs, salt, hash: randomBytes(32).toString('hex'), createdAt: new Date().toISOString(), playerId: makePlayer(cs), oauth: { [provider]: sub } };
+    this.byId.set(account.id, account);
+    return { account, token: this.newSession(account) };
+  }
 
   byStripeCustomer(customerId: string): Account | undefined {
     if (!customerId) return undefined;

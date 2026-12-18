@@ -35,6 +35,7 @@ import { emitAudio } from './audio/hooks';
 import { rankIndex, rankLabel, type Rank } from '../core/scoring/ranks';
 import { online, useOnline } from './net/online';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
+import { SignInScreen, signInSkipped, STAY_KEY } from './screens/SignIn';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
 import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
@@ -115,10 +116,17 @@ export function App() {
     if (seasonBank(profile) !== net.bank.net) setProfile(withServerBank(profile, net.bank));
   }, [playOnline, net.bank]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** 0.3.14: sign-in page after startup on the desktop program when nobody is signed in. */
+  const [signIn, setSignIn] = useState(false);
   const startupDone = () => {
     if (!settings.hasLaunchedBefore) setSettings({ ...settings, hasLaunchedBefore: true });
     setRecovery(loadRecovery());
     setScreen({ name: 'nav', target: 'play' });
+    if (!mobile) {
+      let stay = true; try { stay = localStorage.getItem(STAY_KEY) !== '0'; } catch { /* storage unavailable */ }
+      if (!stay && online.getSnapshot().account) void online.signOut();
+      if ((!stay || !online.getSnapshot().account) && !signInSkipped()) setSignIn(true);
+    }
   };
 
   const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = 'ranked'): MatchSetup =>
@@ -370,6 +378,7 @@ export function App() {
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
       {playOnline && <TeamMessages />}
+      {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
