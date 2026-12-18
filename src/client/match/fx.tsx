@@ -53,7 +53,7 @@ type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: strin
 const ROW_H = 34;
 
 /** Live leaderboard: rows slide to their new place and show a rank-change badge. */
-export function Leaderboard({ rows, reducedMotion }: { rows: Row[]; reducedMotion?: boolean }) {
+export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; reducedMotion?: boolean; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {
   const prevRank = useRef(new Map<string, number>());
   const [deltas, setDeltas] = useState<Map<string, { d: number; at: number }>>(new Map());
   const order = rows.map((r) => r.id).join('|');
@@ -78,7 +78,8 @@ export function Leaderboard({ rows, reducedMotion }: { rows: Row[]; reducedMotio
         if (!r.sub) place++;
         const dl = deltas.get(r.id);
         return (
-          <div key={r.id} className={`lb-row ${r.isPlayer ? 'me' : ''} ${r.sub ? 'sub' : ''} ${dl ? (dl.d > 0 ? 'rose' : 'fell') : ''}`} style={{ transform: `translateY(${i * ROW_H}px)` }}>
+          <div key={r.id} className={`lb-row ${r.isPlayer ? 'me' : ''} ${r.sub ? 'sub' : ''} ${dl ? (dl.d > 0 ? 'rose' : 'fell') : ''} ${onPick && !r.id.startsWith('team-') ? 'pick' : ''}`} style={{ transform: `translateY(${i * ROW_H}px)` }}
+            onClick={onPick && !r.id.startsWith('team-') && !r.isPlayer ? () => onPick(r.id) : undefined} title={onPick && !r.id.startsWith('team-') && !r.isPlayer ? `Follow ${r.name}` : undefined}>
             <span className="mono faint lb-place">{r.sub ? '' : place}</span>
             <span className="nm">{r.name}{r.tag && <span className="tag bot">{r.tag}</span>}</span>
             {dl && <span className={`lb-delta ${dl.d > 0 ? 'up' : 'down'}`}>{dl.d > 0 ? '▲' : '▼'}{Math.abs(dl.d)}</span>}

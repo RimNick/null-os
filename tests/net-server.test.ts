@@ -137,7 +137,8 @@ describe('online match server with simulated clients', () => {
     let end: Extract<ServerMsg, { t: 'spectateEnd' }> | null = null;
     let gotResult = false;
     watcherNet.on('lobby', (m) => { live = m.live ?? []; });
-    watcherNet.on('matchStart', (m) => { if (!watched) watched = new RemoteMatch(watcherNet, m); });
+    const followed: string[] = [];
+    watcherNet.on('matchStart', (m) => { followed.push(m.seatId); if (!watched) watched = new RemoteMatch(watcherNet, m); });
     watcherNet.on('spectateEnd', (m) => { end = m; });
     watcherNet.on('result', () => { gotResult = true; });
     watcherNet.connect();
@@ -156,6 +157,13 @@ describe('online match server with simulated clients', () => {
     watcherNet.send({ t: 'order', req: { clientOrderId: 'e-2', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.01 } });
     await until(() => !!ack, 3000, 'order ack');
     expect(ack!.ok).toBe(false);
+    // Following another seat sends a fresh start for that seat.
+    const botSeat = w.competitors.find((c) => c.isBot)!.id;
+    watcherNet.send({ t: 'spectate', matchId: w.matchId, seatId: botSeat });
+    await until(() => followed.length === 2, 3000, 'follow seat');
+    expect(followed[1]).toBe(botSeat);
+    watcherNet.send({ t: 'spectate', matchId: w.matchId, seatId: w.player.id });
+    await until(() => followed.length === 3, 3000, 'follow back');
     // The watcher sees the player's own trades and the same prices.
     p1.match!.submitOrder({ clientOrderId: 'd-1', symbol: 'BTC', side: 'buy', type: 'market', quantity: 0.05 });
     await until(() => w.player.account.fills.length > 0, 5000, 'watcher sees the fill');

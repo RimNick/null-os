@@ -6,6 +6,7 @@
   follow one live and read-only: the same chart, Market Wire and leaderboard the players see, with the leading human's money,
   place, coins and fills. Orders are off for watchers (the server refuses them too), and nothing about a watched match touches
   your rank, LP, challenges or Seasonal Bank. "Stop watching" returns you to the lobby; when the match ends you get the top three.
+- While watching, click anyone on the leaderboard to follow them instead: their money, place, coins and fills.
 - Servers allow up to 20 watchers per match (`SPECTATOR_RULES`).
 - **Friends**: signed-in players can add friends by callsign in Settings > Online. The list shows who is online, looking for a
   match or in one, with their rank, and a Watch button for friends in a match. The online dock lists friends who are online.

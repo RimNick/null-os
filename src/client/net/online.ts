@@ -97,7 +97,8 @@ class OnlineService {
       net.on('matchFound', (m) => this.set({ searching: null, found: { ...m, at: Date.now(), accepted: false } })),
       net.on('matchCancelled', (m) => this.set({ found: null, notice: m.reason })),
       net.on('matchStart', (m) => {
-        if (this.snap.match && this.snap.match.matchId === m.matchId) return; // resync is handled by the match itself
+        // Resync is handled by the match itself, except when a watcher switches to another seat.
+        if (this.snap.match && this.snap.match.matchId === m.matchId && !(m.spectator && this.snap.match.player.id !== m.seatId)) return;
         this.snap.match?.dispose();
         this.set({ found: null, searching: null, match: new RemoteMatch(net, m) });
       }),
@@ -174,8 +175,8 @@ class OnlineService {
   accept() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'accept', matchId: f.matchId }); this.set({ found: { ...f, accepted: true } }); }
   decline() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'decline', matchId: f.matchId }); this.set({ found: null }); }
   /** 0.3.10: watch a live match read-only (no id: the busiest). The server answers with a matchStart. */
-  spectate(matchId?: string) {
-    if (!this.net?.send({ t: 'spectate', matchId })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
+  spectate(matchId?: string, seatId?: string) {
+    if (!this.net?.send({ t: 'spectate', matchId, seatId })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
     this.set({ notice: null });
     return true;
   }

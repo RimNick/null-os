@@ -157,7 +157,7 @@ export type ClientMsg =
   | { t: 'history'; symbol: string }
   | { t: 'leave' }
   /** 0.3.10: watch a live match read-only (no matchId: the busiest one). */
-  | { t: 'spectate'; matchId?: string }
+  | { t: 'spectate'; matchId?: string; /** Follow this seat (default: the best-placed human). */ seatId?: string }
   | { t: 'unspectate' }
   | { t: 'ping'; c: number };
 

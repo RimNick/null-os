@@ -124,7 +124,7 @@ export class Hub {
     else room.spectators.delete(playerId);
   }
 
-  private spectate(c: Conn, matchId?: string) {
+  private spectate(c: Conn, matchId?: string, seatId?: string) {
     const p = c.player!;
     const fail = (message: string) => this.send(c, { t: 'error', code: 'spectate', message });
     if (this.inRoom.has(p.id)) return fail('Finish your own match first.');
@@ -133,7 +133,7 @@ export class Hub {
     if (!room || room.finished) return fail(matchId ? 'That match has ended.' : 'No online matches are running right now.');
     this.leaveQueue(p.id);
     if (this.watching.get(p.id) !== room.id) this.stopWatching(p.id, false);
-    const err = room.spectate(p.id, (m) => this.sendTo(p.id, m));
+    const err = room.spectate(p.id, (m) => this.sendTo(p.id, m), seatId);
     if (err) return fail(err);
     this.watching.set(p.id, room.id);
     this.lobbyDirty = true;
@@ -171,7 +171,7 @@ export class Hub {
       case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
       case 'cancel': { const ok = room?.cancel(p.id, msg.orderId) ?? false; return this.send(c, { t: 'cancelAck', orderId: String(msg.orderId).slice(0, 80), ok }); }
       case 'history': return room?.history(p.id, msg.symbol);
-      case 'spectate': return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined);
+      case 'spectate': return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined, typeof msg.seatId === 'string' ? msg.seatId.slice(0, 20) : undefined);
       case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
       case 'leave': return; // Seats are kept: positions stay open and the player may rejoin until settlement.
     }

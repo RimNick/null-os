@@ -187,11 +187,12 @@ export class Room {
   }
 
   /** Start watching. Returns an error message, or null. */
-  spectate(playerId: string, send: Sender): string | null {
+  spectate(playerId: string, send: Sender, seatId?: string): string | null {
     if (this.finished) return 'That match has just ended.';
     if (this.byPlayer.has(playerId)) return 'You are playing in this match.';
     if (!this.spectators.has(playerId) && this.spectators.size >= SPECTATOR_RULES.maxPerRoom) return 'That match already has the most watchers it allows.';
-    const sp: Spectator = { playerId, seatId: this.watchSeat(), send, lastAccount: '', sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
+    const follow = seatId && this.match.competitors.some((c) => c.id === seatId) ? seatId : this.watchSeat();
+    const sp: Spectator = { playerId, seatId: follow, send, lastAccount: '', sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
     this.spectators.set(playerId, sp);
     const start = this.startMessage(sp, true);
     send(start);

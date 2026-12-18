@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { online } from '../net/online';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { SECTORS, type Sector } from '../../core/market/assets';
@@ -426,7 +427,7 @@ export function MatchScreen(props: {
           <section className="panel standings" data-tour="leaderboard">
             <div className="panel-h"><h3>{fmt.teamSize === 1 ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>
             <div className="stand-list">
-              <Leaderboard rows={standings.lbRows} reducedMotion={props.reducedMotion} />
+              <Leaderboard rows={standings.lbRows} reducedMotion={props.reducedMotion} onPick={watching && 'matchId' in match ? (id) => online.spectate(String(match.matchId), id) : undefined} />
             </div>
           </section>
         )}
@@ -466,7 +467,7 @@ export function MatchScreen(props: {
 
       <aside className="m-right">
         {watching
-          ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b>{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s, and the board shows every seat.</p></div>
+          ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b>{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s. Click anyone on the leaderboard to follow them instead.</p></div>
           : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} advanced={advanced} setAdvanced={setAdvanced} />}
         {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
       </aside>
