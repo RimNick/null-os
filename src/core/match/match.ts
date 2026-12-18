@@ -109,6 +109,8 @@ export type MatchResult = {
   playerExposureCurve: number[];
   events: Array<RevealedEvent & { type: MarketEventType; title: string }>;
   settledTick: number;
+  /** The player left the match early from the in-game menu (always a defeat, last place). */
+  forfeited?: true;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
   boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
@@ -336,6 +338,24 @@ export class LocalMatch {
   private settledBase: { results: CompetitorResult[]; teams: TeamResult[] } | null = null;
 
   /** Deterministic settlement. */
+  /** true once the player left the match from the in-game menu (Escape → Leave match). */
+  forfeited = false;
+
+  /**
+   * Leave the match (in-game menu). The player's orders are cancelled and positions closed at the current price.
+   * Alone on the market (Personal Trading, Boss Battles without a rival) the session simply ends now.
+   * With opponents the rest of the match plays out for them, and a forfeit always places last and is never a victory
+   * (PROPOSED rule, so leaving can't dodge a loss).
+   */
+  forfeit(): MatchResult {
+    if (this.result) return this.result;
+    this.forfeited = true;
+    if (this.phase === 'prep') { this.prepElapsedMs = this.config.prepSeconds * 1000; this.phase = 'live'; }
+    this.player.account.settle();
+    if (this.competitors.length > 1) while (!this.market.isFinished) this.stepTick();
+    return this.settle();
+  }
+
   settle(): MatchResult {
     if (this.result) return this.result;
     for (const c of this.competitors) c.account.settle();
@@ -349,7 +369,7 @@ export class LocalMatch {
         feesPaid: c.account.feesPaid, slippagePaid: c.account.slippagePaid, finalEquity: c.account.equity(),
       }),
     }));
-    const order = [...results].sort((a, b) => b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
+    const order = [...results].sort((a, b) => (this.forfeited ? Number(a.id === this.player.id) - Number(b.id === this.player.id) : 0) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
     order.forEach((r, i) => (r.placement = i + 1));
     const teams: TeamResult[] = [];
     for (let t = 0; t < this.teamCount; t++) {
@@ -396,12 +416,13 @@ export class LocalMatch {
       teams,
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
-      victory: judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
+      forfeited: this.forfeited && competitorId === this.player.id ? true : undefined,
+      victory: this.forfeited && competitorId === this.player.id ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
       playerExposureCurve: [...comp.exposureCurve],
       events: this.market.reviewAnnotations().filter((e) => e.tickIndex >= this.market.historyTicks).map((e) => ({ ...e, title: titles.get(e.headlineId) ?? '' })),
       settledTick: this.market.tickIndex,
-      ...(bossDef && judged ? { boss: { id: bossDef.id, name: bossDef.name, trophy: bossDef.trophy, won: judged.won, checks: judged.results } } : {}),
+      ...(bossDef && judged ? { boss: { id: bossDef.id, name: bossDef.name, trophy: bossDef.trophy, won: judged.won && !this.forfeited, checks: judged.results } } : {}),
     };
   }
 

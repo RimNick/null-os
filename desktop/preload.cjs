@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('nullDesktop', {
   platform: process.platform,
   toggleFullscreen: () => ipcRenderer.invoke('null:toggle-fullscreen'),
+  quit: () => ipcRenderer.invoke('null:quit'),
 });
 // Historical market data: download/cache happens in the main process. Paper trading only:
 // there is no trading, account, wallet or credential API anywhere in this bridge.

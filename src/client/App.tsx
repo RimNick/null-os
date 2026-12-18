@@ -12,6 +12,7 @@ import { RecapModal, SeasonScreen } from './screens/Season';
 import { universeFor, type CoinSet } from '../core/market/assets';
 import type { SeasonRecap } from './state/progression';
 import { PersonalScreen } from './screens/Personal';
+import { GameMenu } from './components/GameMenu';
 import { BossesScreen } from './screens/Bosses';
 import { bossMatchConfig, type BossDef } from '../core/boss/bosses';
 import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } from './state/bosses';
@@ -66,6 +67,7 @@ export function App() {
   useEffect(() => { saveChallenges(chal); }, [chal]);
   /** 0.3.7: count a finished match towards daily/weekly challenges; returns the ones it completed. */
   const trackChallenges = (mode: MatchMode, result: MatchResult, blitz: boolean): string[] => {
+    if (result.forfeited) return []; // leaving early never completes a challenge
     const pl = result.player;
     const ctx: MatchContext = { mode, victory: result.victory, placement: pl.placement, competitors: result.competitors.length, netReturn: pl.metrics.netReturn,
       profit: pl.metrics.finalEquity - pl.metrics.startingCapital, maxDrawdown: pl.metrics.maxDrawdown, tiers: pl.trades.map((t) => t.tier), pnls: pl.trades.map((t) => t.netPnl), symbols: pl.trades.map((t) => t.symbol), blitz };
@@ -344,6 +346,22 @@ export function App() {
     setScreen({ name: 'nav', target: 'play' });
   };
 
+  // Escape on the menus (lobby, profile, ...) opens the game menu too, unless something else is open.
+  const [navMenu, setNavMenu] = useState(false);
+  useEffect(() => {
+    if (screen.name !== 'nav' || mobile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
+      if (queue || signIn || recapView || profile.pendingRecap || loadError || recovery) return;
+      if (document.querySelector('[aria-modal="true"], .modal-back, .modal')) return;
+      setNavMenu(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
 
   if (mobile) {
@@ -404,10 +422,12 @@ export function App() {
       {screen.name === 'match' && (
         <MatchScreen key={`${screen.match.setup.seed}:${screen.match.player.id}`} match={screen.match} mode={settings.displayMode} setMode={(d) => setSettings({ ...settings, displayMode: d })} reducedMotion={reduced} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)}
           prefs={{ chartStyle: settings.chartStyle, favorites: settings.favorites, shortcuts: settings.shortcuts, theme: settings.theme, advancedTrade: settings.advancedTrade, walkthroughDone: settings.walkthroughDone }}
-          setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })} />
+          setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })}
+          settings={settings} setSettings={setSettings} onStopWatching={screen.match instanceof RemoteMatch && screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />
       )}
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
+      {screen.name === 'nav' && navMenu && <GameMenu title="NULL" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}

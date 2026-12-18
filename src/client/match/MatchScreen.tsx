@@ -15,7 +15,8 @@ import { clock, compact, ordinal, pct, price as fmtPrice, qty as fmtQty, signedP
 import { Term } from '../components/Term';
 import { Walkthrough } from './Walkthrough';
 import { MomentLayer, useMoments } from './moments';
-import type { DisplayMode } from '../state/settings';
+import type { DisplayMode, Settings } from '../state/settings';
+import { GameMenu, type MenuLeave } from '../components/GameMenu';
 import { emitAudio } from '../audio/hooks';
 import { NullMark } from '../components/Logo';
 import { AutopilotCard, AutopilotPanel, hasAutopilot } from './Autopilot';
@@ -35,6 +36,10 @@ export function MatchScreen(props: {
   onSettled: () => void;
   prefs?: Prefs;
   setPrefs?: (p: Partial<Pick<Prefs, 'chartStyle' | 'favorites' | 'advancedTrade' | 'walkthroughDone'>>) => void;
+  /** In-game menu (Escape): settings it can change, and leaving a watched match. */
+  settings?: Settings;
+  setSettings?: (s: Settings) => void;
+  onStopWatching?: () => void;
 }) {
   const { match, mode } = props;
   const watching = 'spectating' in match && !!match.spectating;
@@ -80,6 +85,20 @@ export function MatchScreen(props: {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [flash, setFlash] = useState<{ time: number; tier: TradeTier } | null>(null);
   const [settling, setSettling] = useState(false);
+  // In-game menu (Escape). Personal Trading pauses while it is open; matches with opponents keep running.
+  const [menu, setMenuState] = useState(false);
+  const menuRef = useRef(false);
+  menuRef.current = menu;
+  const pausedBeforeMenu = useRef(false);
+  const setMenu = (open: boolean) => {
+    if (open === menuRef.current) return;
+    if (personal) {
+      if (open) { pausedBeforeMenu.current = pausedRef.current; setPaused(true); }
+      else setPaused(pausedBeforeMenu.current);
+    }
+    setMenuState(open);
+  };
+  const overlaysRef = useRef({ chartMenu: false, help: false });
   const finalAnnounced = useRef(false);
   const toastId = useRef(0);
 
@@ -158,6 +177,22 @@ export function MatchScreen(props: {
 
   const m = match.market;
   const acct = match.player.account;
+
+  // Escape opens the in-game menu (whether or not trading shortcuts are on). The walkthrough, the chart menu,
+  // the shortcut help and the coin search take Escape first; the menu itself closes on Escape (GameMenu).
+  overlaysRef.current = { chartMenu, help };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || menuRef.current || tourRef.current || settling) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
+      if (overlaysRef.current.chartMenu || overlaysRef.current.help) return;
+      e.preventDefault();
+      setMenu(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [settling]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard shortcuts (see fx.tsx SHORTCUTS). Ignored while typing, except Enter/Escape handled by fields.
   const kb = useRef({ symbol, list: [] as string[] });
@@ -348,8 +383,35 @@ export function MatchScreen(props: {
     return px.length ? m.quote(sym).mid / px[0] - 1 : null;
   };
 
+  // What "leave" means here (see LocalMatch.forfeit): ranked and custom count as last place; Personal Trading ends the
+  // session; a boss fight is lost. Online seats are kept by the server, so an online match can't be left from here.
+  const local = 'forfeit' in match;
+  const bossName = match.mode === 'boss' ? match.setup.boss?.name ?? 'the boss' : '';
+  const leaveNow = () => { if ('forfeit' in match) (match as unknown as { forfeit: () => void }).forfeit(); };
+  const leave: MenuLeave = watching
+    ? { label: 'Stop watching', confirmTitle: 'Stop watching?', confirmText: 'You go back to the lobby. The match carries on without you watching.', confirmLabel: 'Stop watching', onConfirm: () => props.onStopWatching?.() }
+    : !local
+      ? { label: 'Leave match', disabled: "Online matches can't be left: your seat and positions stay yours until the match ends." }
+      : match.mode === 'personal'
+        ? { label: 'End session', confirmTitle: 'End this session?', confirmText: <p>Your open orders are cancelled and your coins are sold at today's prices. The session is saved to your journal as it stands.</p>, confirmLabel: 'End session', onConfirm: leaveNow }
+        : match.mode === 'boss'
+          ? { label: 'Give up', confirmTitle: `Give up against ${bossName}?`, confirmText: <p>Your coins are sold at current prices and this fight counts as a loss. No trophy. Boss Battles never change your rank.</p>, confirmLabel: 'Give up', onConfirm: leaveNow }
+          : match.mode === 'custom'
+            ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: <p>Your coins are sold at current prices and you finish last. Custom lobbies never change your LP or rank.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
+            : { label: 'Forfeit match', confirmTitle: 'Forfeit this ranked match?', confirmText: <><p>Your coins are sold at current prices and the match counts as a <b>defeat in last place</b>: you lose LP as if you finished last.</p><p className="faint">Want a break instead? Quit to desktop keeps the match: you can resume it next time you open NULL.</p></>, confirmLabel: 'Forfeit', onConfirm: leaveNow };
+  const resumable = local && (match.mode === 'ranked' || match.mode === 'personal') && !match.setup.universe;
+  const quitNote = !local
+    ? (watching ? 'NULL will close.' : 'NULL will close. Your seat is kept until the match ends: open NULL again to rejoin.')
+    : resumable ? 'NULL will close. This match is saved: next time you open NULL you can resume it where you left off.' : `NULL will close. This ${match.mode === 'boss' ? 'boss fight' : 'match'} can't be resumed and will be lost.`;
+
   return (
     <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''} ${personal ? 'personal' : ''}`} data-testid="match-screen">
+      {menu && props.settings && props.setSettings && (
+        <GameMenu title={match.mode === 'boss' ? bossName : match.mode === 'personal' ? 'Personal Trading' : watching ? 'Watching a match' : `${FORMATS[match.setup.format].label} match`}
+          subtitle={match.phase === 'prep' ? 'Preparation' : personal ? 'Paused while the menu is open' : 'The match keeps running while the menu is open'}
+          onClose={() => setMenu(false)} settings={props.settings} setSettings={props.setSettings}
+          displayMode={mode} setDisplayMode={props.setMode} onHowToPlay={() => setTour(true)} leave={leave} quitNote={quitNote} />
+      )}
       {flashHeadline && <NewsFlash headline={flashHeadline} onSymbol={(s) => { setSymbol(s); setFlashNews(null); }} onClose={() => setFlashNews(null)} />}
       <header className="m-top">
         <div className="m-brand"><NullMark size={24} />
@@ -388,6 +450,7 @@ export function MatchScreen(props: {
           {mode === 'advanced' && <div className="m-conn" title="Local simulation. No server connection is used in this build."><span className="dot" /> Local · offline</div>}
           {personal && <button className={`btn small ${paused ? 'primary' : ''}`} onClick={() => setPaused((p) => !p)} data-testid="pause" title="Pause or resume (Space)">{paused ? '▶ Resume' : '❚❚ Pause'}</button>}
           <button className="btn small ghost" onClick={() => setTour(true)} data-testid="tour-open" title="Show the walkthrough again">How to play</button>
+          {props.settings && <button className="btn small ghost" onClick={() => setMenu(true)} data-testid="menu-open" title="Menu (Esc)">☰ Menu</button>}
           {prefs.shortcuts && <button className="btn small ghost m-keys" onClick={() => setHelp(true)} title="Keyboard shortcuts (?)">⌨</button>}
           <div className="seg m-modes" role="radiogroup" aria-label="Display mode" title="How much detail to show. Every mode has the same tools.">
             {(['focus', 'essential', 'advanced'] as DisplayMode[]).map((d) => <button key={d} className={mode === d ? 'on' : ''} onClick={() => props.setMode(d)}>{d === 'focus' ? 'Simple' : d === 'essential' ? 'Standard' : 'Advanced'}</button>)}
