@@ -43,6 +43,8 @@ export function Lobby(props: {
   setMultiAsset?: (v: boolean) => void;
   customRules?: CustomSetup;
   onCustom?: (r: CustomSetup, multiAsset: boolean) => void;
+  /** 0.3.19: a real-history pack is ready, so custom lobbies can replay real history. */
+  historyReady?: boolean;
   /** true when the next match replays a prepared historical pack. */
   historical?: boolean;
   reducedMotion: boolean;
@@ -283,7 +285,7 @@ export function Lobby(props: {
         </section>
       </aside>
 
-      {customOpen && props.onCustom && <CustomLobbyModal format={format} initial={props.customRules} multiAsset={!!props.multiAsset} onClose={() => setCustomOpen(false)} onStart={(r, m) => { setCustomOpen(false); props.onCustom!(r, m); }} />}
+      {customOpen && props.onCustom && <CustomLobbyModal format={format} initial={props.customRules} historyReady={!!props.historyReady} multiAsset={!!props.multiAsset} onClose={() => setCustomOpen(false)} onStart={(r, m) => { setCustomOpen(false); props.onCustom!(r, m); }} />}
       {inviting && (
         <div className="modal-back" onClick={() => setInviting(false)}>
           <div className="modal panel" onClick={(e) => e.stopPropagation()}>

@@ -44,7 +44,8 @@ export type Settings = {
   music?: boolean;
   musicVolume?: number;
   /** 0.3.6: last custom-lobby rules. */
-  customRules?: CustomRules & { coinSet: CoinSet };
+  /** 0.3.19: `market` picks real history (default when a pack is ready) or the practice market. */
+  customRules?: CustomRules & { coinSet: CoinSet; market?: 'historical' | 'practice' };
   /** 0.3.13: set once when ranked switched to real history by default (moves earlier saved 'synthetic' defaults over). */
   historyDefault?: boolean;
 };

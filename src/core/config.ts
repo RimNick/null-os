@@ -257,6 +257,20 @@ export function customMatchConfig(r: CustomRules): MatchConfig {
   };
 }
 
+/**
+ * 0.3.19: a custom lobby on real history. Same cash, length, speed and preparation as `customMatchConfig`, on a
+ * historical pack: 5-second ticks, the pack's pre-session history, no news or Market Events (NULL never attaches
+ * fictional headlines to genuine moves) and the historical fee schedule. News and volatility settings do not apply.
+ */
+export function customHistoricalMatchConfig(r: CustomRules, data: HistoricalDataConfig = DEFAULT_HISTORICAL_DATA): MatchConfig {
+  const base = customMatchConfig(r);
+  return {
+    ...base,
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0 },
+    execution: { ...base.execution, ...HISTORICAL_FEES },
+  };
+}
+
 /** 0.3.8: simulated-opponent skill by the player's ladder position (0 = lowest rank). Iron plays loose bots, top ranks play disciplined ones. */
 export const BOT_SKILL_BY_RANK = { min: 0.25, max: 0.9 };
 export function botSkillFor(rankIdx: number, maxIdx: number) {

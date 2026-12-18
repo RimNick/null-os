@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.19 (2026-12-18): real historical charts in Personal Trading and custom lobbies
+
+- **Personal Trading plays real history by default.** "Historical market" is now selected whenever a real-history pack is ready, using the same rotating packs as ranked (no need to pin one in Settings any more). A Binance price chart from a random past window, date hidden until the session ends; the journal and results say which market you played. The practice market is still one click away.
+- **Custom lobbies can replay real history**, and do by default once a pack is ready: a new **Market** row offers Real history or Practice market. On real history your cash, match length, market time (up to 4 market hours, the length of every pack) and preparation apply; coin sets, extra markets, news and volatility don't (the coins come from the real window, and NULL never attaches fictional headlines to genuine moves), so those buttons are switched off.
+- If no pack is long enough yet, the session says so and uses the practice market while NULL fetches one in the background.
+- Playing either mode counts as a use of that pack, so the rotation fetches fresh windows sooner.
+- **Unchanged:** ranked and Casual (already real history), Boss Battles (scripted practice markets), Academy lessons, the phone app and browsers (no pack store, so they stay on the labelled practice market). Fills on real history are still estimated from volume and volatility, and labelled so.
+- Tests: 4 new (`tests/history-modes.test.ts`) and a desktop smoke test, `scripts/smoke-history-modes.mjs`, which plays a Personal Trading session and opens a custom lobby on a real Binance pack.
+
 ## 0.3.18 (2026-12-18): Casual mode and a tidier lobby (third PC auto-update)
 
 ### Casual mode, with trading models and your Workshop strategies
