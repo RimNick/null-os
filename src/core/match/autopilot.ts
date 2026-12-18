@@ -81,10 +81,10 @@ export const HYPE = { minTier: 3, lookback: 24, minMove: 0.025, maxHalfSpreadBps
  * money on average as player tools. Balancing proposals (AGENTS.md rule 9).
  */
 export const EDGE_MODELS: Record<AutopilotModelKey, EdgeConfig> = {
-  conservative: { label: 'Conservative', maxTier: 1, squeezeMinTier: 9, maxHalfSpreadBps: 6, zUp: 3.5, zDown: 2.5, picks: 4, size: 0.3, maxPositions: 4, trailSigmas: 0.6, trailMin: 0.008, trailMax: 0.025, hardStop: 0.05, holdMinutes: 4, coolMinutes: 5, sector: false, rebound: true, squeeze: false },
-  balanced: { label: 'Balanced', maxTier: 2, squeezeMinTier: 9, maxHalfSpreadBps: 8, zUp: 4, zDown: 3.5, picks: 3, size: 0.4, maxPositions: 5, trailSigmas: 1, trailMin: 0.01, trailMax: 0.03, hardStop: 0.06, holdMinutes: 4, coolMinutes: 5, sector: true, rebound: false, squeeze: false },
-  aggressive: { label: 'Aggressive', maxTier: 2, squeezeMinTier: 2, maxHalfSpreadBps: 14, zUp: 4, zDown: 3.5, picks: 3, size: 0.4, maxPositions: 5, trailSigmas: 0.6, trailMin: 0.012, trailMax: 0.04, hardStop: 0.08, holdMinutes: 6, coolMinutes: 5, sector: false, rebound: true, squeeze: true },
-  speculative: { label: 'Speculative', maxTier: 3, squeezeMinTier: 3, maxHalfSpreadBps: 35, zUp: 3.5, zDown: 3, picks: 6, size: 0.15, maxPositions: 10, trailSigmas: 0.8, trailMin: 0.02, trailMax: 0.06, hardStop: 0.1, holdMinutes: 8, coolMinutes: 5, sector: true, rebound: true, squeeze: true },
+  conservative: { label: 'Conservative', maxTier: 1, squeezeMinTier: 9, maxHalfSpreadBps: 6, zUp: 3.5, zDown: 2.5, picks: 4, size: 0.3, maxPositions: 4, trailSigmas: 0.6, trailMin: 0.008, trailMax: 0.025, hardStop: 0.05, holdMinutes: 4, coolMinutes: 5, sector: false, rebound: true, squeeze: false, real: { windows: [6, 12], zUp: 3, zDown: 3.5, pick: 'laggards', picks: 1, maxPositions: 2, size: 0.15 } },
+  balanced: { label: 'Balanced', maxTier: 2, squeezeMinTier: 9, maxHalfSpreadBps: 8, zUp: 4, zDown: 3.5, picks: 3, size: 0.4, maxPositions: 5, trailSigmas: 1, trailMin: 0.01, trailMax: 0.03, hardStop: 0.06, holdMinutes: 4, coolMinutes: 5, sector: true, rebound: false, squeeze: false, real: { zUp: 3.5, pick: 'laggards', size: 0.15, holdMinutes: 8 } },
+  aggressive: { label: 'Aggressive', maxTier: 2, squeezeMinTier: 2, maxHalfSpreadBps: 14, zUp: 4, zDown: 3.5, picks: 3, size: 0.4, maxPositions: 5, trailSigmas: 0.6, trailMin: 0.012, trailMax: 0.04, hardStop: 0.08, holdMinutes: 6, coolMinutes: 5, sector: false, rebound: true, squeeze: true, real: { windows: [6, 12], zUp: 3, zDown: 2.5, pick: 'laggards', picks: 4, size: 0.15, holdMinutes: 15, squeeze: false } },
+  speculative: { label: 'Speculative', maxTier: 3, squeezeMinTier: 3, maxHalfSpreadBps: 35, zUp: 3.5, zDown: 3, picks: 6, size: 0.15, maxPositions: 10, trailSigmas: 0.8, trailMin: 0.02, trailMax: 0.06, hardStop: 0.1, holdMinutes: 8, coolMinutes: 5, sector: true, rebound: true, squeeze: true, real: { windows: [6, 12], zDown: 2.5, holdMinutes: 60, maxTier: 4 } },
 };
 
 /**
@@ -98,24 +98,28 @@ export const AUTOPILOT_LEARNED: Record<AutopilotModelKey, string[]> = {
     'It only buys the very biggest, cheapest-to-trade coins, spreads each surge across up to 4 of the ones reacting hardest, and sells each one the moment it gives back a small slice of its best price, or after 4 minutes at most. Short holds won more often than long ones.',
     'Its crash shield is the most sensitive of the four: a sharp market-wide drop sends it to cash for 5 minutes. After a deep, fast drop that has clearly turned back up, it buys the rebound.',
     'In simulated practice matches it never saw during tuning, it averaged about +2.5% in a Standard match and +6.3% in Blitz, with the smallest dips of any model (about 0.5% on average). The old Conservative model averaged −0.2%.',
+    'On real market history (0.3.21) it uses separate settings: 30 to 60 second surges of 3 times normal, one small bet at a time, on the coin lagging the surge. In testing on 21 real Binance sessions it traded about 5 times a session and lost about 0.2% a session on average, mostly fees, while holding Bitcoin over the same sessions lost about 0.4%.',
   ],
   balanced: [
     'Learned in testing: the moves worth trading are the rare moments when the whole market, or one whole sector, jumps far beyond its normal noise. It waits for a market surge of 4 times normal, then buys the 3 large coins reacting hardest, holding up to 5 at once.',
     'It also watches each sector (Layer 1, DeFi, Meme and the rest). When one sector moves together while the rest of the market does not, money is usually flowing into it, so it buys that sector\'s leaders.',
     'Every trade has a trailing stop sized to how much that coin normally moves, and a 4-minute limit. Testing showed surges fade fast, so it takes the move and leaves. It skipped crash rebounds: in its tuning they did not pay for this style.',
     'In simulated practice matches it never saw during tuning, it averaged about +2.8% in a Standard match and +8.3% in Blitz. The old Balanced model averaged −0.6% and made about 31 trades a match, many of them on noise.',
+    'On real market history (0.3.21) it uses separate settings: it buys the large coins lagging behind a surge (on real prices they tended to catch up, while the leaders tended to give back) with small bets. In testing on 21 real Binance sessions it traded about 8 times a session and lost about 0.3% a session on average, mostly fees.',
   ],
   aggressive: [
     'Learned in testing: it does best with big bets on the clearest moves, not with many small bets. It needs a market surge of 4 times normal, then puts large bets on the 3 coins reacting hardest (up to 5 at once).',
     'It buys crash rebounds: after a deep, fast market drop that turns back up, the coins that fell hardest often bounce hardest. It also rides squeezes, when one coin climbs step after step for minutes on heavy volume, and it ignores one-off spikes, which usually give the gain straight back.',
     'Its trailing stops are tight (testing showed holding through a pullback rarely paid), with a 6-minute limit per trade. Bigger bets mean bigger swings than Balanced.',
     'In simulated practice matches it never saw during tuning, it averaged about +3.0% in a Standard match and +7.5% in Blitz. The old Aggressive model averaged −4.1% and once fell 24% in a match.',
+    'On real market history (0.3.21) it uses separate settings: 30 to 60 second surges of 3 times normal, spread over the 4 coins lagging furthest behind, held up to 15 minutes. In testing on 21 real Binance sessions it traded about 11 times a session and lost about 0.4% a session on average (0.3.20 lost about 0.9%).',
   ],
   speculative: [
     'Learned in testing: chasing tiny, thinly traded coins loses to their wide spreads, so it now stops at mid-sized coins and skips any coin whose spread is too wide. Instead of one big bet, it spreads small bets across up to 6 coins per move and can hold 10 at once.',
     'It uses every signal: market surges, sector surges, crash rebounds and squeezes, with wider trailing stops than the other models so that its bets have room to move.',
     'It is still the riskiest model: the most trades, the widest swings and the most fees, and sector surges were only around break-even for it in testing.',
     'In simulated practice matches it never saw during tuning, it averaged about +2.2% in a Standard match and +7.5% in Blitz. The old Speculative model averaged −3.7% and lost money in 52 of 60 matches.',
+    'On real market history (0.3.21) it reads 30 to 60 second surges instead of 15-second jumps, which usually reversed on real prices, and lets trades run up to an hour. In testing on 21 real Binance sessions it traded about 12 times a session and lost about 0.2% a session on average (0.3.20 lost about 0.9%).',
   ],
 };
 

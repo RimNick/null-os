@@ -203,3 +203,24 @@ describe('Autopilot (0.3.16)', () => {
     }, 60000);
   });
 });
+
+describe('Autopilot on real market history (0.3.21)', () => {
+  it('switches to its real-market settings and buys on a real-style surge', async () => {
+    const { fixtureTape } = await import('./fixtures/binance');
+    const { HistoricalMarketSession } = await import('../src/core/market/historical');
+    const { historicalMatchConfigFor } = await import('../src/core/config');
+    // Quiet market, then every coin climbs 2.5% over 30 seconds about 10 minutes into the session.
+    const tape = fixtureTape({ sessionPath: (i) => (i < 600 ? 1 : i < 630 ? 1 + 0.025 * ((i - 600) / 30) : 1.025) });
+    const base = historicalMatchConfigFor('standard');
+    const config = { ...base, matchSeconds: 1800 / 8, acceleration: 8, prepSeconds: 5 };
+    for (const key of AUTOPILOT_ORDER) {
+      const m = new LocalMatch({ seed: 'real-ap', format: 'solo', mode: 'personal', config, playerName: 'P', marketSource: { kind: 'historical', packId: 'fixture1' },
+        marketFactory: (c) => new HistoricalMarketSession(tape, c.market, c.execution, c.matchSeconds * c.acceleration) });
+      expect(m.setAutopilot(key)).toBe(true);
+      m.skipPrep(); play(m); m.settle();
+      expect(m.thoughts.some((t) => /real market history/.test(t.text))).toBe(true);
+      expect(m.player.account.fills.length, key).toBeGreaterThan(0);
+      expect(m.player.account.checkInvariants()).toEqual([]);
+    }
+  }, 60000);
+});

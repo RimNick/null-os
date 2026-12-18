@@ -52,6 +52,15 @@ export type EdgeConfig = {
   sector: boolean;
   rebound: boolean;
   squeeze: boolean;
+  /** Shock windows in ticks (default EDGE.windows). */
+  windows?: number[];
+  /** On a surge, buy the coins reacting hardest (leaders) or the ones lagging behind (laggards, which tend to catch up on real markets). */
+  pick?: 'leaders' | 'laggards';
+  /**
+   * 0.3.21: settings used instead on real-history markets. Real prices behave differently from the practice market
+   * (big surges are rarer, 15-second jumps usually reverse, laggards catch up), so the same model is tuned separately for them.
+   */
+  real?: Partial<Omit<EdgeConfig, 'real' | 'label'>>;
 };
 
 export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze';
@@ -162,9 +171,12 @@ function stdev(xs: number[]) {
 }
 
 /** Equal-weight log index of the given coins over the last n+1 ticks (oldest first). */
-function indexSeries(m: MarketSession, syms: string[], n: number): number[] {
-  const series = syms.map((s) => m.recentPrices(s, n + 1)).filter((p) => p.length === n + 1);
-  if (!series.length) return [];
+function indexSeries(m: MarketSession, syms: string[], want: number): number[] {
+  // Uses as much history as every coin has, up to `want` ticks (real-history sessions can carry less history than the practice market).
+  const raw = syms.map((s) => m.recentPrices(s, want + 1)).filter((p) => p.length >= 2);
+  if (!raw.length) return [];
+  const n = Math.min(...raw.map((p) => p.length)) - 1;
+  const series = raw.map((p) => p.slice(p.length - n - 1));
   const out = new Array<number>(n + 1).fill(0);
   for (const p of series) { const b = ln(p[0]); for (let i = 0; i <= n; i++) out[i] += (ln(p[i]) - b) / series.length; }
   return out;
@@ -180,18 +192,22 @@ function noiseOf(ix: number[]): number {
 }
 
 /** Largest shock z-score (signed by the larger magnitude) across the shock windows, and the matching window. */
-function shockZ(ix: number[], sig: number): { z: number; w: number } {
+function shockZ(ix: number[], sig: number, windows: readonly number[]): { z: number; w: number } {
   const n = ix.length - 1;
-  if (!(sig > 0) || n < Math.max(...EDGE.windows)) return { z: 0, w: 0 };
+  if (!(sig > 0) || n < Math.max(...windows)) return { z: 0, w: 0 };
   let best = { z: 0, w: 0 };
-  for (const w of EDGE.windows) {
+  for (const w of windows) {
     const z = (ix[n] - ix[n - w]) / (sig * Math.sqrt(w));
     if (Math.abs(z) > Math.abs(best.z)) best = { z, w };
   }
   return best;
 }
 
-export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory()): EdgeStrategy {
+export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory()): EdgeStrategy {
+  /** The settings for the market it is trading (practice or real history), chosen on its first tick. */
+  let cfg: EdgeConfig = base;
+  let windows: readonly number[] = base.windows ?? EDGE.windows;
+  let chosen = false;
   const start = sanitizeMemory(memory) ?? emptyMemory();
   const record = emptyMemory().signals;
   /** Live view: the starting memory plus this match's trades so far (no decay inside a match). */
@@ -206,7 +222,7 @@ export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory(
     let c = noise.get(key);
     if (!c || t - c.t >= EDGE.noiseRefresh) noise.set(key, (c = { t, sig: noiseOf(indexSeries(m, syms, EDGE.noiseTicks)) }));
     const ix = indexSeries(m, syms, need);
-    return { ix, ...shockZ(ix, c.sig) };
+    return { ix, ...shockZ(ix, c.sig, windows) };
   };
   let mood: Mood = 'calm', moodAt = -1e9, lastRival = '';
   let coolUntil = -1;
@@ -214,11 +230,17 @@ export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory(
   let lastImpulse = -1e9;
   let reboundArmed = -1e9;
   return {
-    key: `edge:${cfg.label}`, label: cfg.label,
+    key: `edge:${base.label}`, label: base.label,
     matchRecord: () => JSON.parse(JSON.stringify(record)),
     learned: () => mergeMemory(start, record),
     act(ctx: BotContext) {
       const { market: m, account: a } = ctx;
+      if (!chosen) {
+        chosen = true;
+        cfg = m.kind === 'historical' && base.real ? { ...base, ...base.real } : base;
+        windows = cfg.windows ?? EDGE.windows;
+        if (m.kind === 'historical') say(ctx, `${base.label}: this is real market history. Real prices rarely surge like the practice market, so I use my real-market settings: I act on moves of ${cfg.zUp} times normal over ${windows.map((w) => w * m.config.tickSeconds).join(' or ')} seconds${cfg.pick === 'laggards' ? ', and buy coins that are lagging behind, which tend to catch up' : ''}.`, 'scan');
+      }
       // Learn from every trade of ours that closed since the last tick (trailing stop, time limit, stop order or by hand).
       if (seenTrades < 0) seenTrades = a.trades.length;
       for (; seenTrades < a.trades.length; seenTrades++) {
@@ -234,7 +256,13 @@ export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory(
       const t = m.tickIndex;
       const tpm = 60 / m.config.tickSeconds;
       const crypto = m.assets.filter((x) => !x.assetClass);
-      const tradable = crypto.filter((x) => x.tier <= cfg.maxTier && m.quote(x.symbol).halfSpreadBps <= cfg.maxHalfSpreadBps);
+      let tradable = crypto.filter((x) => x.tier <= cfg.maxTier && m.quote(x.symbol).halfSpreadBps <= cfg.maxHalfSpreadBps);
+      // 0.3.21: a market can have no coin in its usual tiers (real history ranks tiers by genuine volume), and then the
+      // model used to sit out the whole match. Fall back to the cheapest coins to trade instead.
+      if (tradable.length < cfg.picks) {
+        const have = new Set(tradable.map((x) => x.symbol));
+        tradable = [...tradable, ...[...crypto].filter((x) => !have.has(x.symbol)).sort((x, y) => m.quote(x.symbol).halfSpreadBps - m.quote(y.symbol).halfSpreadBps).slice(0, cfg.picks - tradable.length)];
+      }
       const majors = crypto.filter((x) => x.tier <= 2).map((x) => x.symbol);
       const name = cfg.label;
 
@@ -285,7 +313,7 @@ export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory(
       }
 
       // 2. Read the whole market.
-      const sh = read(m, 'market', majors, Math.max(EDGE.reboundTicks, EDGE.squeezeTicks));
+      const sh = read(m, 'market', majors, Math.max(EDGE.reboundTicks, EDGE.squeezeTicks, ...windows));
       const ix = sh.ix;
       const n = ix.length - 1;
       if (n < EDGE.reboundTicks) return;
@@ -347,10 +375,12 @@ export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory(
 
       // 5. Market impulse: ride the coins reacting hardest.
       if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > 6 && held.size < cfg.maxPositions) {
-        const react = rank(m, tradable.map((x) => x.symbol), sh.w, 'up');
+        const lag = cfg.pick === 'laggards';
+        const react = lag ? laggards(m, tradable.map((x) => x.symbol), sh.w) : rank(m, tradable.map((x) => x.symbol), sh.w, 'up');
         let bought = 0;
         const picks = react.slice(0, cfg.picks);
-        for (const s of picks) if (buy(s, cfg.size, 'impulse', bought ? `${s} is also reacting hard, spreading the bet.` : `the whole market jumped ${fp(Math.expm1(ix[n] - ix[n - sh.w]))} in ${sh.w * m.config.tickSeconds} seconds, ${sh.z.toFixed(1)} times its normal move. Moves like that usually keep going for a while. Buying the ${picks.length > 1 ? `${picks.length} coins` : 'coin'} reacting hardest, starting with ${s}.`)) bought++;
+        const which = lag ? 'lagging furthest behind (they tend to catch up)' : 'reacting hardest';
+        for (const s of picks) if (buy(s, cfg.size, 'impulse', bought ? `${s} is also ${lag ? 'lagging' : 'reacting hard'}, spreading the bet.` : `the whole market jumped ${fp(Math.expm1(ix[n] - ix[n - sh.w]))} in ${sh.w * m.config.tickSeconds} seconds, ${sh.z.toFixed(1)} times its normal move. Moves like that usually keep going for a while. Buying the ${picks.length > 1 ? `${picks.length} coins` : 'coin'} ${which}, starting with ${s}.`)) bought++;
         if (bought) lastImpulse = t;
       }
 
@@ -360,7 +390,7 @@ export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory(
         for (const x of crypto) if (x.tier <= 3 && x.sector !== 'Major') bySector.set(x.sector, [...(bySector.get(x.sector) ?? []), x.symbol]);
         for (const [sec, syms] of bySector) {
           if (syms.length < 3) continue;
-          const z = read(m, sec, syms, Math.max(...EDGE.windows));
+          const z = read(m, sec, syms, Math.max(...windows));
           if (z.z > cfg.zUp + 0.5 + moodZ + trust(live('sector')).strict && z.z > sh.z + 2) {
             const pick = rank(m, syms.filter((s) => tradable.some((x) => x.symbol === s)), z.w, 'up').slice(0, Math.max(1, cfg.picks - 1));
             let bought = 0;
@@ -408,6 +438,14 @@ function median(xs: number[]) {
   if (!xs.length) return 0;
   const s = [...xs].sort((a, b) => a - b);
   return s[s.length >> 1];
+}
+
+/** Coins ordered by how little they moved over the last w ticks (least first). */
+function laggards(m: MarketSession, syms: string[], w: number): string[] {
+  return syms
+    .map((s) => { const p = m.recentPrices(s, w + 1); return { s, r: p.length > 1 ? p[p.length - 1] / p[0] - 1 : 0 }; })
+    .sort((x, y) => x.r - y.r)
+    .map((x) => x.s);
 }
 
 /** Coins ordered by how hard they moved over the last w ticks (most first), in the given direction. */
