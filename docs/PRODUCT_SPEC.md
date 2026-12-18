@@ -11,7 +11,7 @@ professional tools and education. Players never risk real money. The desktop mul
 |---|---|---|
 | Ranked Arena | 15-min matches, 60s prep, $10,000 virtual capital, Solo (8), 1v1, Duo (4×2), Trio (4×3), 5v5 | **Local prototype implemented** with simulated market and simulated opponents |
 | Clan Wars | 10v10, clans up to 50, HQ, research, recruitment, seasons | **Clans first version (0.3.4)**: found a local clan, crest, XP and levels, weekly goals, roster with labelled simulated members. Clan Wars itself needs online multiplayer (Phase 7) |
-| Boss Battles | Bear, Bull, Whale, Phantom, Mirage, Hydra, Black Swan, Kevin | Not implemented (Phase 7) |
+| Boss Battles | Bear, Bull, Whale, Phantom, Mirage, Hydra, Black Swan, Kevin | **First version (unreleased)**: all eight bosses, solo against a scripted practice market (Kevin trades alongside you), objectives, trophies kept on the device. No LP. Desktop only; online/co-op bosses not built |
 | Personal Trading | Independent paper trading, automation, journals, replay, backtesting | **First version (0.3.4)**: solo pausable sessions with a journal (Personal Trading) and rule-based strategies with backtests (Workshop). No LP, no Seasonal Bank. Replay not yet |
 
 ## Platform (approved)

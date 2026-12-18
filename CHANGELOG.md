@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: Boss Battles
+
+- **Boss Battles**, the third of the four approved game modes, is now playable (Boss Battles in the top bar, or from the lobby). Eight bosses from the website: **The Bear** (a deep decline with brief relief rallies), **The Bull** (a strong rally with violent shakeouts), **The Whale** (thin books, wide spreads and one wallet pushing coins around), **The Phantom** (fake breakouts), **The Mirage** (headlines and price disagree), **The Hydra** (three coins break at once, ETH among them), **The Black Swan** (calm, then a sudden vertical drop) and **Kevin** (he buys BTC and ETH at the open and never sells; beat his return).
+- Each boss is a scripted condition on the labelled practice market (simulated prices, fictional news) with a clear objective, for example "finish within 1% of where you started, biggest dip under 6%, at least 3 finished trades". The match screen shows the objective live ("Beat The Bear · so far"), and the results say which parts you met. Timings shift a little each fight, so a boss can't be memorised.
+- Meet every objective to earn the boss's trophy (Hibernation, Eight Seconds, Deep Water, Ghost Hunter, Clear Sight, Cut Three, Still Standing, Sorry Kevin). Attempts, wins and best return are kept on this device. Standard 15:00 or Blitz 5:00.
+- Boss Battles never change LP, rank or the Seasonal Bank. They give the same Season XP as a Personal Trading session and count towards general challenges.
+- Not yet: Boss Battles on the phone app, online or co-op boss fights, and rebuilding an interrupted boss fight after a crash (an interrupted fight is simply lost).
+- All boss numbers (moves, timings, thresholds) are proposals for playtesting, in `src/core/boss/bosses.ts`.
+- Tests: 9 new (determinism, scenario direction, headlines only public once revealed, Kevin never sells, objective judging, local records).
+
 ## 0.3.15 (2026-12-18): the official server, PC auto-updates and fixes
 
 - **Official server.** NULL now runs online at null-server-8t37.onrender.com (Render, always on), which also serves the website, the developer panel (/admin), and /privacy and /terms pages. New installs point at it by default. The server can serve the website itself (`SITE_FILE`), and on Render its public address is picked up automatically (`RENDER_EXTERNAL_URL`). `render.yaml` is the setup file; `docs/ORACLE-SETUP.md` and `deploy/oracle/` cover self-hosting on a VM.

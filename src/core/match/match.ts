@@ -10,6 +10,8 @@ import type { CompletedTrade, OrderRequest, SubmitResult } from '../trading/type
 import { computeMetrics, type PerformanceMetrics } from '../scoring/metrics';
 import { calculateLp, DEFAULT_LP_CONFIG, type LpConfig, type LpResult } from '../scoring/lp';
 import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } from '../scoring/tiers';
+import type { BossDef } from '../boss/bosses';
+import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
@@ -66,10 +68,12 @@ export type MatchSetup = {
    * 'personal': Personal Trading, the player alone on the market. Never affects LP or rank.
    */
   mode?: MatchMode;
+  /** Boss Battles (mode 'boss'): the boss's scripted market, objective and optional rival. Synthetic market only. */
+  boss?: BossDef;
 };
 
 /** 'custom' (0.3.6): a custom-lobby match. Plays exactly like ranked but never touches LP, rank or the Seasonal Bank. */
-export type MatchMode = 'ranked' | 'personal' | 'custom';
+export type MatchMode = 'ranked' | 'personal' | 'custom' | 'boss';
 
 /** Serializable reference to where a match's market comes from. */
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
@@ -100,6 +104,8 @@ export type MatchResult = {
   playerExposureCurve: number[];
   events: Array<RevealedEvent & { type: MarketEventType; title: string }>;
   settledTick: number;
+  /** Boss Battles only: which boss, whether it was beaten, and each objective. */
+  boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
 
 export const TEAM_NAMES = ['Team Null', 'Kevin & Associates', 'Bank of Mordor', 'The Grand Exchange', 'Adeptus Economus', 'Bank of Noxus', "Kevin's Former Employees", 'Signal Room'];
@@ -134,7 +140,7 @@ export class LocalMatch {
     const cfg = setup.config;
     this.market = setup.marketFactory
       ? setup.marketFactory(cfg)
-      : new SimulatedMarketSession(setup.seed, setup.universe ?? buildUniverse(), cfg.market, cfg.execution);
+      : new SimulatedMarketSession(setup.seed, setup.universe ?? buildUniverse(), cfg.market, cfg.execution, setup.boss?.scenario);
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
     const fmt = FORMATS[setup.format];
     const rng = createRng(`roster:${setup.seed}`);
@@ -148,7 +154,7 @@ export class LocalMatch {
     this.competitors = [];
     let rosterIdx = 0;
     const party = setup.partyNames ?? [];
-    const personal = setup.mode === 'personal';
+    const personal = setup.mode === 'personal' || setup.mode === 'boss';
     for (let team = 0; team < (personal ? 1 : fmt.teams); team++) {
       for (let slot = 0; slot < (personal ? 1 : fmt.teamSize); slot++) {
         const isPlayer = team === 0 && slot === 0;
@@ -166,7 +172,19 @@ export class LocalMatch {
         if (!isPlayer) this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
       }
     }
+    // Boss Battles: a rival (Kevin) trades his own $10,000 on his own team.
+    if (setup.mode === 'boss' && setup.boss?.rival) {
+      const id = 'boss';
+      const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution);
+      this.competitors.push({ id, name: setup.boss.rival.name, isPlayer: false, isBot: true, strategy: setup.boss.rival.strategy, teamId: 1, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] });
+      this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
+    }
     this.player = this.competitors[0];
+  }
+
+  /** Number of teams actually seated (personal and boss modes seat fewer than the format's full count). */
+  get teamCount() {
+    return this.mode === 'personal' ? 1 : this.mode === 'boss' ? new Set(this.competitors.map((c) => c.teamId)).size : FORMATS[this.setup.format].teams;
   }
 
   get config() {
@@ -224,7 +242,7 @@ export class LocalMatch {
       if (!persona) this.personas.set(c.id, (persona = makePersona(createRng(`persona:${this.setup.seed}:${c.id}`), this.setup.botSkill ?? 0.5)));
       const ctx = { market: this.market, account: c.account, rng, persona, tick, nextId: () => `${c.id}-b${++this.botSeq}` };
       c.strategy.act(ctx);
-      if (c.strategy.key !== 'idle' && c.strategy.key !== 'passive') {
+      if (c.strategy.key !== 'idle' && c.strategy.key !== 'passive' && c.strategy.key !== 'kevin') {
         let b = this.banked.get(c.id);
         if (!b) this.banked.set(c.id, (b = new Set()));
         applySkill(ctx, b);
@@ -279,9 +297,8 @@ export class LocalMatch {
     }));
     const order = [...results].sort((a, b) => b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
     order.forEach((r, i) => (r.placement = i + 1));
-    const fmt = FORMATS[this.setup.format];
     const teams: TeamResult[] = [];
-    for (let t = 0; t < (this.mode === 'personal' ? 1 : fmt.teams); t++) {
+    for (let t = 0; t < this.teamCount; t++) {
       const members = results.filter((r) => r.teamId === t);
       teams.push({ teamId: t, name: this.teamName(t), memberIds: members.map((m) => m.id), score: members.reduce((a, m) => a + m.metrics.netReturn, 0) / members.length, placement: 0 });
     }
@@ -309,6 +326,9 @@ export class LocalMatch {
     const lp = calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
+    const bossDef = this.mode === 'boss' ? this.setup.boss : undefined;
+    const rival = bossDef?.rival ? results.find((r) => r.id === 'boss') : undefined;
+    const judged = bossDef ? judgeBoss(bossDef.checks, { ...p.metrics, rivalReturn: rival?.metrics.netReturn }) : null;
     return {
       seed: this.setup.seed,
       format: this.setup.format,
@@ -321,11 +341,12 @@ export class LocalMatch {
       teams,
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
-      victory: this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
+      victory: judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
       playerExposureCurve: [...comp.exposureCurve],
       events: this.market.reviewAnnotations().filter((e) => e.tickIndex >= this.market.historyTicks).map((e) => ({ ...e, title: titles.get(e.headlineId) ?? '' })),
       settledTick: this.market.tickIndex,
+      ...(bossDef && judged ? { boss: { id: bossDef.id, name: bossDef.name, trophy: bossDef.trophy, won: judged.won, checks: judged.results } } : {}),
     };
   }
 

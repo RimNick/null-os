@@ -18,6 +18,8 @@ import { MomentLayer, useMoments } from './moments';
 import type { DisplayMode } from '../state/settings';
 import { emitAudio } from '../audio/hooks';
 import { NullMark } from '../components/Logo';
+import { BossGoal } from './BossGoal';
+import '../screens/bosses.css';
 
 type Prefs = { chartStyle: ChartStyle; favorites: string[]; shortcuts: boolean; theme: string; advancedTrade: boolean; walkthroughDone: boolean };
 type SortKey = 'watch' | 'mcap' | 'volume' | 'volatility' | 'spread' | 'age' | 'gainers' | 'losers';
@@ -49,6 +51,7 @@ export function MatchScreen(props: {
   const endTour = () => { setTour(false); props.setPrefs?.({ walkthroughDone: true }); };
   const [chartMenu, setChartMenu] = useState(false);
   const personal = match.mode === 'personal';
+  const boss = match.mode === 'boss' ? match.setup.boss : undefined;
   // Personal Trading can pause (there are no opponents to wait for). Ranked matches never pause.
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
@@ -207,7 +210,7 @@ export function MatchScreen(props: {
   // Live standings (placement by current return). Re-ranked at most every 0.75 s so the slide animation stays readable.
   const standings = useMemo(() => {
     const rows = match.competitors.map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })).sort((a, b) => b.r - a.r || a.c.id.localeCompare(b.c.id));
-    const teams = Array.from({ length: match.mode === 'personal' ? 1 : fmt.teams }, (_, t) => {
+    const teams = Array.from({ length: match.mode === 'personal' ? 1 : match.mode === 'boss' ? new Set(match.competitors.map((c) => c.teamId)).size : fmt.teams }, (_, t) => {
       const mem = rows.filter((x) => x.c.teamId === t);
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
     }).sort((a, b) => b.r - a.r || a.t - b.t);
@@ -364,7 +367,9 @@ export function MatchScreen(props: {
           <div className="m-stat big"><span className="caps"><Term k="equity" side="bottom">{watching ? 'Their money' : 'Your money'}</Term></span><FlashNum value={equity} disabled={props.reducedMotion} className="mono">{usd(equity)}</FlashNum></div>
           <div className="m-stat big"><span className="caps"><Term k="return" side="bottom">Profit</Term></span>
             <FlashNum value={ret} disabled={props.reducedMotion} className={`mono ${ret > 0 ? 'up' : ret < 0 ? 'down' : ''}`}>{upDown(ret)} <span className="m-sub">{signedUsd(profit)}</span></FlashNum></div>
-          {personal
+          {boss && match.competitors.length === 1
+            ? <div className="m-stat big" style={{ ['--bc' as string]: boss.color }}><span className="caps">Boss Battle</span><span className="m-boss">{boss.name} <span className="m-sub">no LP</span></span></div>
+            : personal
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
             : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
@@ -423,7 +428,8 @@ export function MatchScreen(props: {
             {market.length > 120 && <div className="faint pad small-note">Showing 120 of {market.length}. Search to narrow.</div>}
           </div>
         </section>
-        {mode !== 'focus' && !personal && (
+        {boss && <BossGoal match={match} />}
+        {mode !== 'focus' && !personal && !(boss && match.competitors.length === 1) && (
           <section className="panel standings" data-tour="leaderboard">
             <div className="panel-h"><h3>{fmt.teamSize === 1 ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>
             <div className="stand-list">

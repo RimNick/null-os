@@ -16,10 +16,10 @@ Last updated 18 December 2026 (program 0.3.15, NULL Mobile 0.4.2, website V46).
 - **Android app:** landscape phone UI with the NULL loader (0.4.2).
 
 ## In progress
+- **Boss Battles:** all eight bosses playable on the desktop app with objectives and trophies (practice market, no LP). Built on its own branch, not yet merged. Phone app and online boss fights come later.
 - **Autopilot:** trading models (Conservative / Balanced / Aggressive / Speculative) that trade automatically in casual modes, with a live "thinking" feed. Built on its own branch (PR #1), not yet merged; ships in the next auto-update once merged.
 
 ## Not started
-- Boss Battles.
 - Clans and Clan War played online against real clans (today's Clan War rival is simulated).
 - Stripe keys and Discord / Microsoft sign-in keys on the official server (code is ready).
 - Code signing for the Windows installer, and a full test of the installer and auto-update on real Windows machines.

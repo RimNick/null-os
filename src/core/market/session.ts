@@ -6,6 +6,7 @@ import type { AssetStats, Candle, Headline, HeadlineKind, MajorEventType, Market
 import { headlineFor } from './headlines';
 import type { MarketSession } from './marketSession';
 import type { DataProvenance } from '../data/types';
+import type { MarketScenario, ScenarioBeat, ScenarioShape } from './scenario';
 
 export const SYNTHETIC_PROVENANCE: DataProvenance = { kind: 'synthetic', label: 'Synthetic practice market (simulated prices, fictional news)' };
 
@@ -78,7 +79,11 @@ export class SimulatedMarketSession implements MarketSession {
   private majorTypes = new Map<string, MajorEventType>();
 
   private readonly sectors: Sector[];
-  constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig) {
+  /** Boss Battles: a scripted scenario (private schedule; players only ever see its prices and public headlines). */
+  private readonly scenario?: MarketScenario;
+  private scenarioRng?: Rng;
+  private scenarioBeats: Array<{ tick: number; beat: ScenarioBeat }> = [];
+  constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig, scenario?: MarketScenario) {
     this.seed = seed;
     this.assets = assets;
     this.config = config;
@@ -111,6 +116,58 @@ export class SimulatedMarketSession implements MarketSession {
     for (let i = 0; i < this.historyTicks; i++) this.step();
     for (const s of this.states) this.sessionOpenPrice.set(s.asset.symbol, Math.exp(s.logPrice));
     this.scheduleMajors();
+    this.scenario = scenario;
+    if (scenario) this.scheduleScenario(scenario);
+  }
+
+  /** Place every beat of the scenario on a live tick (jittered by its own seeded stream, so other random sequences are untouched). */
+  private scheduleScenario(sc: MarketScenario) {
+    const r = (this.scenarioRng = createRng(`scenario:${sc.id}:${this.seed}`));
+    let prev = 0;
+    this.scenarioBeats = sc.beats
+      .map((beat) => {
+        const raw = beat.after !== undefined ? prev + beat.after : beat.at + (beat.jitter ? r.range(-beat.jitter, beat.jitter) : 0);
+        const at = (prev = Math.min(0.98, Math.max(0, raw)));
+        return { tick: this.historyTicks + Math.round(at * this.sessionTicks), beat };
+      })
+      .sort((a, b) => a.tick - b.tick);
+  }
+
+  private scenarioTargets(beat: ScenarioBeat): Effect['target'][] {
+    if (Array.isArray(beat.target)) {
+      const all = beat.target.flatMap((tg) => this.scenarioTargets({ ...beat, target: tg }));
+      return all.filter((x, i) => all.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === i);
+    }
+    const r = this.scenarioRng!;
+    const tg = beat.target;
+    if (tg.kind === 'market') return [{ kind: 'market' }];
+    if (tg.kind === 'symbol') return this.bySymbol.has(tg.symbol) ? [{ kind: 'asset', symbol: tg.symbol }] : [];
+    const pool = this.states.filter((s) => !s.asset.assetClass && tg.tiers.includes(s.asset.tier) && !(tg.exclude ?? []).includes(s.asset.symbol)).map((s) => s.asset.symbol);
+    const out: string[] = [];
+    while (out.length < tg.count && pool.length) out.push(...pool.splice(r.int(0, pool.length - 1), 1));
+    return out.map((symbol) => ({ kind: 'asset', symbol }));
+  }
+
+  private shapeEffect(target: Effect['target'], sh: ScenarioShape): Omit<Effect, 'then'> {
+    const n = Math.max(1, Math.round(sh.span * this.sessionTicks));
+    return { target, driftPerTick: Math.log(1 + sh.move) / n, ticksRemaining: n, volMult: sh.vol ?? 1, spreadMult: sh.spread ?? 1, depthMult: sh.depth ?? 1, volumeMult: sh.volume ?? 1 };
+  }
+
+  private spawnScenarioBeat(t: number, beat: ScenarioBeat) {
+    const targets = this.scenarioTargets(beat);
+    if (!targets.length) return;
+    for (const target of targets) {
+      const first = this.shapeEffect(target, beat);
+      this.effects.push(beat.then ? { ...first, then: this.shapeEffect(target, beat.then) } : first);
+    }
+    const symbols = targets.flatMap((x) => (x.kind === 'asset' ? [x.symbol] : [])).concat([beat.target].flat().some((x) => x.kind === 'market') ? ['BTC', 'ETH'].filter((x) => this.bySymbol.has(x)) : []);
+    if (!beat.headline) return;
+    const fill = (x: string) => x.replace(/\{sym\}/g, symbols[0] ?? 'BTC').replace(/\{syms\}/g, symbols.join(', '));
+    const id = `s${++this.eventCounter}`;
+    const headline: Headline = { id: `n-${id}`, time: this.timeAt(t), tickIndex: t, kind: beat.headline.kind ?? 'markets', title: fill(beat.headline.title), body: fill(beat.headline.body), symbols, source: 'NULL SIM WIRE (fictional)', fictional: true };
+    this._headlines.push(headline);
+    this._events.push({ id, tickIndex: t, time: headline.time, symbols, headlineId: headline.id });
+    this._eventTypes.set(id, beat.type ?? 'noise');
   }
 
   private scheduleMajors() {
@@ -280,6 +337,13 @@ export class SimulatedMarketSession implements MarketSession {
     const rng = this.rng;
     this.maybeSpawnEvent(t, live);
     if (live && this.majorTicks.length && this.majorTicks[0] === t) { this.majorTicks.shift(); this.spawnMajor(t); }
+    if (live && this.scenario) {
+      if (t === this.historyTicks && this.scenario.baseline) {
+        // Session-long backdrop (trend, calmer or rougher prices, thinner books). Re-applied as one effect lasting the whole session.
+        this.effects.push(this.shapeEffect({ kind: 'market' }, { ...this.scenario.baseline, span: 1 }));
+      }
+      while (this.scenarioBeats.length && this.scenarioBeats[0].tick === t) this.spawnScenarioBeat(t, this.scenarioBeats.shift()!.beat);
+    }
 
     this.regime = 0.996 * this.regime + 0.04 * rng.normal();
     const regimeMult = Math.exp(Math.max(-0.6, Math.min(0.9, this.regime)));

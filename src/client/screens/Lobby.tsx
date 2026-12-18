@@ -50,7 +50,7 @@ export function Lobby(props: {
   /** Desktop app only: open Settings → Market data (first-run hint for historical sessions). */
   onOpenMarketData?: () => void;
   /** Open another area (Personal Trading, Workshop, Clans) from the lobby tiles. */
-  onNav?: (t: 'personal' | 'workshop' | 'clans' | 'profile') => void;
+  onNav?: (t: 'personal' | 'workshop' | 'clans' | 'profile' | 'bosses') => void;
   clanTag?: string;
   /** Local activity sources for the lobby feed (0.3.5). */
   journal?: JournalEntry[];
@@ -191,6 +191,7 @@ export function Lobby(props: {
             <span className="ss-form">{recent.length ? recent.map((h, i) => <i key={i} className={h.victory ? 'w' : 'l'} title={`${h.victory ? 'Victory' : 'Defeat'} · ${ordinal(h.placement)} · ${signedUsd(h.profit ?? 0)}`}>{h.victory ? 'W' : 'L'}</i>) : <span className="faint">No matches yet</span>}</span>
           </div>
           {props.onNav && <div className="ss-links">
+            <button className="ss-link" onClick={() => props.onNav!('bosses')} data-testid="lobby-bosses"><b>Boss Battles</b><span className="faint">Eight bosses, eight trophies</span></button>
             <button className="ss-link" onClick={() => props.onNav!('personal')}><b>Personal Trading</b><span className="faint">Practise alone, pause any time</span></button>
             <button className="ss-link" onClick={() => props.onNav!('workshop')}><b>Workshop</b><span className="faint">Build and backtest a strategy</span></button>
             <button className="ss-link" onClick={() => props.onNav!('clans')}><b>Clans</b><span className="faint">{props.clanTag ? `[${props.clanTag}] weekly goals` : 'Found your clan'}</span></button>
