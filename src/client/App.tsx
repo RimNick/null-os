@@ -36,7 +36,7 @@ import { online, useOnline } from './net/online';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings } from './net/OnlineUI';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
-import { isMobileDevice, MobileLearn, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
+import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
 
 type Screen =
   | { name: 'startup' }
@@ -300,7 +300,7 @@ export function App() {
   const nav = (t: NavTarget) => { emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
 
   if (mobile) {
-    if (screen.name === 'startup') { setTimeout(startupDone, 0); return <div className="m-app" />; }
+    if (screen.name === 'startup') return <MobileLoader reducedMotion={reduced} onDone={startupDone} />;
     const claimIt = (id: string) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } };
     return (
       <>

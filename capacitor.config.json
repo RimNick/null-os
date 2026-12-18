@@ -2,5 +2,5 @@
   "appId": "com.nullos.game",
   "appName": "NULL",
   "webDir": "dist",
-  "android": { "backgroundColor": "#0b100c" }
+  "android": { "backgroundColor": "#050806" }
 }

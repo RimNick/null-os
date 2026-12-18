@@ -1,5 +1,13 @@
 # Changelog
 
+## NULL Mobile 0.4.1 (2026-12-18): landscape and a startup loader
+
+- **Landscape, two thumbs.** The phone app now runs sideways and full screen. A side rail replaces the bottom tabs; Play, Season and Profile use two columns.
+- **New match layout.** Coin list under the left thumb, the chart in the middle, and a trade panel under the right thumb: holding, size presets (10% / 25% / 50% / All), one-tap Buy and Sell, and Mine / Board / News tabs. The "…" button opens a custom-amount drawer from the right.
+- **Results** show placement and numbers on the left, final standings and Continue on the right.
+- **Startup loader.** The NULL mark slams in slash by slash with a flash, shockwave and glow, the wordmark settles, and a loading bar with a gameplay tip fills while the sound files really preload (minimum 3.2 s, tunable in `LOADER`). Reduced motion shows it still.
+- **Android:** `sensorLandscape`, immersive full screen (swipe from an edge for system bars), screen stays awake, plain splash that hands over to the loader. versionCode 401.
+
 ## NULL Mobile 0.4.0 (2026-12-18): a real phone app
 ### New
 - **Mobile interface** (Android app, and any phone browser): portrait, one-handed, built for touch instead of the scaled
