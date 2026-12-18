@@ -12,6 +12,9 @@ import { RecapModal, SeasonScreen } from './screens/Season';
 import { universeFor, type CoinSet } from '../core/market/assets';
 import type { SeasonRecap } from './state/progression';
 import { PersonalScreen } from './screens/Personal';
+import { BossesScreen } from './screens/Bosses';
+import { bossMatchConfig, type BossDef } from '../core/boss/bosses';
+import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } from './state/bosses';
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
 import { LoadingScreen } from './screens/Loading';
@@ -62,7 +65,7 @@ export function App() {
   const [chal, setChal] = useState<ChallengeState>(loadChallenges);
   useEffect(() => { saveChallenges(chal); }, [chal]);
   /** 0.3.7: count a finished match towards daily/weekly challenges; returns the ones it completed. */
-  const trackChallenges = (mode: 'ranked' | 'personal' | 'custom', result: MatchResult, blitz: boolean): string[] => {
+  const trackChallenges = (mode: MatchMode, result: MatchResult, blitz: boolean): string[] => {
     const pl = result.player;
     const ctx: MatchContext = { mode, victory: result.victory, placement: pl.placement, competitors: result.competitors.length, netReturn: pl.metrics.netReturn,
       profit: pl.metrics.finalEquity - pl.metrics.startingCapital, maxDrawdown: pl.metrics.maxDrawdown, tiers: pl.trades.map((t) => t.tier), pnls: pl.trades.map((t) => t.netPnl), symbols: pl.trades.map((t) => t.symbol), blitz };
@@ -80,6 +83,8 @@ export function App() {
   const [journal, setJournalState] = useState<JournalEntry[]>(loadJournal);
   const [strategies, setStrategiesState] = useState<StrategySpec[]>(loadStrategies);
   const [clan, setClanState] = useState<Clan | null>(loadClan);
+  const [bossRecords, setBossRecordsState] = useState<BossRecords>(loadBossRecords);
+  const setBossRecords = (r: BossRecords) => { setBossRecordsState(r); saveBossRecords(r); };
   const setJournal = (j: JournalEntry[]) => { setJournalState(j); saveJournal(j); };
   const setStrategies = (x: StrategySpec[]) => { setStrategiesState(x); saveStrategies(x); };
   const setClan = (c: Clan | null) => { setClanState(c); saveClan(c); };
@@ -149,6 +154,15 @@ export function App() {
       presetOf.current[seed] = preset;
       setQueue({ stage: 'loading', match: new LocalMatch(setupFor(seed, 'solo', [], preset, hist, 'personal')) });
     } catch (e) { setLoadError((e as Error).message); }
+  };
+
+  // Boss Battles: straight to loading, practice market with the boss's scripted conditions. No LP, rank or Seasonal Bank.
+  const startBoss = (boss: BossDef, preset: MatchLengthPreset) => {
+    const seed = `boss-${boss.id}-${Date.now().toString(36)}`;
+    presetOf.current[seed] = preset;
+    const setup: MatchSetup = { seed, format: 'solo', mode: 'boss', boss, config: bossMatchConfig(boss, preset), playerName: profile.name, partyNames: [], marketSource: { kind: 'synthetic' }, botSkill: rankSkill };
+    emitAudio('match.accept');
+    setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };
 
   // Custom lobby (0.3.6): unranked, your own rules, straight to loading. Practice market only.
@@ -226,7 +240,7 @@ export function App() {
 
   const persist = useCallback((m: LocalMatch | RemoteMatch) => {
     if (m instanceof RemoteMatch) return; // online matches live on the server; reconnecting restores them
-    if (m.mode === 'custom' || m.setup.universe) return; // custom rules and multi-asset markets are not rebuilt by the recovery snapshot
+    if (m.mode === 'custom' || m.mode === 'boss' || m.setup.universe) return; // boss battles are not rebuilt by the recovery snapshot either // custom rules and multi-asset markets are not rebuilt by the recovery snapshot
     saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, mode: m.mode, preset: presetOf.current[m.setup.seed] ?? settings.matchLength, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
   }, [settings.matchLength]);
 
@@ -252,6 +266,19 @@ export function App() {
     clearRecovery();
     const result = m.settle();
     const done = trackChallenges(m.mode, result, isBlitz(m.config));
+    if (m.mode === 'boss') {
+      const rec = recordBossResult(bossRecords, result);
+      setBossRecords(rec.records);
+      let review: ReviewData | null = null;
+      try { review = buildReview(m, result); } catch { review = null; }
+      let coach: CoachData | null = null;
+      try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
+      let recap: RecapEntry[] = [];
+      try { recap = buildRecap(m, result); } catch { recap = []; }
+      setProfile(applyPersonalXp(profile));
+      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
+      return;
+    }
     if (m.mode === 'custom') {
       let review: ReviewData | null = null;
       try { review = buildReview(m, result); } catch { review = null; }
@@ -367,6 +394,7 @@ export function App() {
             {screen.target === 'play' && <OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />}
             {screen.target === 'academy' && <AcademyScreen key={academyOpen.current ? JSON.stringify(academyOpen.current) : 'a'} initialTab={academyOpen.current?.tab} initialLesson={academyOpen.current?.lesson ? COURSE.find((l) => l.title.startsWith(academyOpen.current!.lesson!))?.id : undefined} onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
+            {screen.target === 'bosses' && <BossesScreen records={bossRecords} onFight={startBoss} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
             {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
@@ -386,7 +414,7 @@ export function App() {
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} emblem={profile.emblem} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} onLobby={() => nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play')} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (

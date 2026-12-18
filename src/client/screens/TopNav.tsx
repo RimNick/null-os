@@ -4,7 +4,7 @@ import { seasonBank, type Profile } from '../state/profile';
 import { signedUsd } from '../format';
 import { Emblem } from '../components/art';
 
-export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy';
+export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
@@ -29,6 +29,7 @@ export function TopNav({ active, profile, onNav, clanTag, badges }: { active: Na
         {item('settings', 'Settings')}
       </nav>
       <nav className="topnav-side">
+        {item('bosses', 'Boss Battles')}
         {item('personal', 'Personal Trading')}
         {item('academy', 'Academy')}
       </nav>

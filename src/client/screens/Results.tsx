@@ -1,3 +1,5 @@
+import { bossById } from '../../core/boss/bosses';
+import './bosses.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
@@ -79,7 +81,10 @@ export function Results(props: {
   const pl = r.player;
   const personal = r.mode === 'personal';
   const custom = r.mode === 'custom';
-  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion || personal || custom ? 'details' : 'sequence');
+  const boss = r.mode === 'boss' ? r.boss ?? null : null;
+  /** Personal Trading and Boss Battles: you alone (Kevin aside), no LP. */
+  const solo = personal || !!boss;
+  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion || solo || custom ? 'details' : 'sequence');
   const [tab, setTab] = useState<Tab>('overview');
   const reveal = useReveal(r);
 
@@ -99,7 +104,7 @@ export function Results(props: {
 
   const m = pl.metrics;
   const profit = m.finalEquity - m.startingCapital;
-  const order: Tab[] = (personal ? ['overview', 'coach', 'recap', 'trades'] : custom ? ['overview', 'coach', 'recap', 'trades', 'highlights'] : ['overview', 'coach', 'recap', 'lp', 'trades', 'highlights']).filter((t) => t !== 'coach' || !!props.coach) as Tab[];
+  const order: Tab[] = (solo ? ['overview', 'coach', 'recap', 'trades'] : custom ? ['overview', 'coach', 'recap', 'trades', 'highlights'] : ['overview', 'coach', 'recap', 'lp', 'trades', 'highlights']).filter((t) => t !== 'coach' || !!props.coach) as Tab[];
   const dir = order.indexOf(tab) >= order.indexOf(prevTab) ? 'fwd' : 'back';
   const go = (t: Tab) => { setPrevTab(tab); setTab(t); };
   const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', coach: 'Coach', recap: 'Trades on the chart', lp: 'LP breakdown', trades: 'All trades', highlights: 'Highlights' };
@@ -109,14 +114,14 @@ export function Results(props: {
         <div className="rh-title">
           <div className="rh-emblem">{emblem(76)}</div>
           <div>
-            <h1>{personal ? 'Session complete' : r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : custom ? `Custom lobby · ${FORMATS[r.format].label} · unranked, no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
+            <h1>{personal ? 'Session complete' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
+            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `Custom lobby · ${FORMATS[r.format].label} · unranked, no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
             {r.provenance.kind === 'historical' && (
               <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
             )}
           </div>
         </div>
-        {personal ? (
+        {solo ? (
         <div className="rh-stats stagger">
           <HeroStat i={0} label="Profit" value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
           <HeroStat i={1} label="Finished trades" value={String(m.completedTrades)} sub={m.winRate === null ? 'none finished' : `${pct(m.winRate, 0)} won`} />
@@ -133,9 +138,16 @@ export function Results(props: {
         <div className="rh-rank">
           {custom ? <p className="faint rh-note">Custom lobby: your rank and Seasonal Bank are unchanged.</p>
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
+            : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
-          <button className="btn primary rh-lobby" onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : 'Return to lobby'}</button>
+          <button className="btn primary rh-lobby" onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : boss ? 'Back to Boss Battles' : 'Return to lobby'}</button>
         </div>
+        {boss && (
+          <div className="res-boss" style={{ ['--bc' as string]: bossById(boss.id)?.color }} data-testid="res-boss">
+            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b>{boss.won ? `🏆 ${boss.trophy}` : `🔒 ${boss.trophy}`}</b></div>
+            <ul>{boss.checks.map((c) => <li key={c.label}><span className={c.met ? 'ok' : 'no'}>{c.met ? '✓' : '✗'}</span> {c.label}: <b className="mono">{c.value}</b> <span className="faint">(needed {c.target})</span></li>)}</ul>
+          </div>
+        )}
         {!!props.challenges?.length && <div className="res-chal" data-testid="res-challenges"><span className="faint">Challenge complete:</span>{props.challenges.map((c) => <span key={c} className="tag">✓ {c}</span>)}<span className="faint">Claim the XP on the Season page.</span></div>}
       </header>
       <SlidingTabs tabs={order.map((t) => [t, `tab-${t}`] as [Tab, string])} value={tab} onChange={go} label={(t) => TAB_LABEL[t]} />
@@ -147,7 +159,7 @@ export function Results(props: {
               <EquityStory result={r} review={review} still={still} />
             </section>
             <section className="panel ov-race">
-              <div className="panel-h"><h3>{personal ? "Your session" : "The race"}</h3><span className="faint">{personal ? "Just you and the market" : "Top three and you"}</span></div>
+              <div className="panel-h"><h3>{solo && r.competitors.length === 1 ? "Your session" : "The race"}</h3><span className="faint">{solo && r.competitors.length === 1 ? "Just you and the market" : solo ? "You and Kevin" : "Top three and you"}</span></div>
               {review ? <RaceChart review={review} still={still} /> : <div className="pad faint">Not available for this match.</div>}
             </section>
             <HighlightCards result={r} review={review} />

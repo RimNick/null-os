@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased (0.3.16 candidate): Autopilot trading models in casual modes
+## 0.3.16 (2026-12-18): Autopilot, Boss Battles and one name everywhere (first PC auto-update)
+
+- **One name everywhere.** Signed in online, your profile name is your account's callsign. Change it in Settings → Online ("Change name") or Collection → Player name; the server checks it is free (`POST /api/auth/callsign`).
+- **Fix: "This server does not offer that match length" for Blitz online.** A server that offers Standard now always offers Blitz too; the Render, Fly and Oracle configs list it.
+
+### Autopilot trading models in casual modes
 
 - **Autopilot** (Personal Trading and custom lobbies only; never ranked or online). Pick **Conservative**, **Balanced**, **Aggressive** or **Speculative** in the new Autopilot tab of the match screen and the model trades your own paper account: same fees, spreads, slippage and revealed data as you, no look-ahead. You can keep trading yourself, switch models or turn it off at any time (its coins and orders stay with you). Works in the preparation phase too: it starts when the market opens.
 - **What it's thinking:** every model explains itself in plain words as it goes: what it is scanning, why it buys or waits, its stop and target, risk cuts, profit-banking, and when a stop or target fills. Feed in the Autopilot tab (newest first, market time), latest line on a card under the trade panel.
@@ -9,6 +14,17 @@
 - Opponent bots are unchanged: their final equities match main exactly on the same seeds.
 - Measured on the practice market (12 × 15-minute sessions each, average return): Conservative −0.8%, Balanced −0.4%, Aggressive −3.5%, Speculative −3.3%. These are tools to learn from, not winning systems.
 - Tests: 8 new (`tests/autopilot.test.ts`: ranked refusal, every model trades and explains itself, custom lobby, deterministic replay with switches).
+
+### Boss Battles
+
+- **Boss Battles**, the third of the four approved game modes, is now playable (Boss Battles in the top bar, or from the lobby). Eight bosses from the website: **The Bear** (a deep decline with brief relief rallies), **The Bull** (a strong rally with violent shakeouts), **The Whale** (thin books, wide spreads and one wallet pushing coins around), **The Phantom** (fake breakouts), **The Mirage** (headlines and price disagree), **The Hydra** (three coins break at once, ETH among them), **The Black Swan** (calm, then a sudden vertical drop) and **Kevin** (he buys BTC and ETH at the open and never sells; beat his return).
+- Each boss is a scripted condition on the labelled practice market (simulated prices, fictional news) with a clear objective, for example "finish within 1% of where you started, biggest dip under 6%, at least 3 finished trades". The match screen shows the objective live ("Beat The Bear · so far"), and the results say which parts you met. Timings shift a little each fight, so a boss can't be memorised.
+- Meet every objective to earn the boss's trophy (Hibernation, Eight Seconds, Deep Water, Ghost Hunter, Clear Sight, Cut Three, Still Standing, Sorry Kevin). Attempts, wins and best return are kept on this device. Standard 15:00 or Blitz 5:00.
+- Boss Battles never change LP, rank or the Seasonal Bank. They give the same Season XP as a Personal Trading session and count towards general challenges.
+- Not yet: Boss Battles on the phone app, online or co-op boss fights, and rebuilding an interrupted boss fight after a crash (an interrupted fight is simply lost).
+- All boss numbers (moves, timings, thresholds) are proposals for playtesting, in `src/core/boss/bosses.ts`.
+- Tests: 9 new (determinism, scenario direction, headlines only public once revealed, Kevin never sells, objective judging, local records).
+
 ## 0.3.15 (2026-12-18): the official server, PC auto-updates and fixes
 
 - **Official server.** NULL now runs online at null-server-8t37.onrender.com (Render, always on), which also serves the website, the developer panel (/admin), and /privacy and /terms pages. New installs point at it by default. The server can serve the website itself (`SITE_FILE`), and on Render its public address is picked up automatically (`RENDER_EXTERNAL_URL`). `render.yaml` is the setup file; `docs/ORACLE-SETUP.md` and `deploy/oracle/` cover self-hosting on a VM.
