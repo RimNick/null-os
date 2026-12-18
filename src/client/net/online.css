@@ -77,3 +77,8 @@
 .od-friends { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: 12px; }
 .lb-row.pick { cursor: pointer; }
 .lb-row.pick:hover .nm { text-decoration: underline; }
+
+/* 0.3.11 parties */
+.od-party { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 8px; border: 1px solid var(--acc, #9f6); font-size: 12px; }
+.od-party-h { display: flex; justify-content: space-between; align-items: center; }
+.od-party .you { font-weight: 600; }

@@ -14,7 +14,7 @@ export const START_BARS = 800;
 const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 
 export type Sender = (msg: ServerMsg) => void;
-export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number };
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
 type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[] };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
@@ -35,6 +35,28 @@ export type RoomOptions = {
   onSettled: (room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) => void;
   log?: (msg: string) => void;
 };
+
+/**
+ * 0.3.11: seats for a match made of groups (a party, or one player). Parties go first, largest first, each onto the
+ * team with the most free slots when it fits; everyone else takes the usual spread-out order. Returns playerId -> seatId.
+ */
+export function seatPlan(format: MatchFormat, groups: string[][]): Map<string, string> {
+  const f = FORMATS[format];
+  const seatId = (team: number, slot: number) => (team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`);
+  const free: string[][] = Array.from({ length: f.teams }, (_, t) => Array.from({ length: f.teamSize }, (_, s) => seatId(t, s)));
+  const plan = new Map<string, string>();
+  const singles: string[] = [];
+  for (const g of [...groups].sort((a, b) => b.length - a.length)) {
+    if (g.length < 2 || g.length > f.teamSize) { singles.push(...g); continue; }
+    const team = free.map((slots, t) => ({ t, n: slots.length })).filter((x) => x.n >= g.length).sort((a, b) => b.n - a.n || a.t - b.t)[0];
+    if (!team) { singles.push(...g); continue; }
+    for (const pid of g) plan.set(pid, free[team.t].shift()!);
+  }
+  const used = new Set(plan.values());
+  const order = humanSeatOrder(format).filter((id) => !used.has(id));
+  for (const pid of singles) { const s = order.shift(); if (s) plan.set(pid, s); }
+  return plan;
+}
 
 /** Order of seats humans take: one per team first (so humans compete), then second slots, and so on. */
 export function humanSeatOrder(format: MatchFormat): string[] {
@@ -80,8 +102,11 @@ export class Room {
     const seat0 = this.match.competitors[0];
     seat0.isPlayer = false; seat0.isBot = true; seat0.strategy = STRATEGIES[strategyKeys[Math.abs(hashStr(opts.seed)) % strategyKeys.length]];
     seat0.name = 'Atlas';
-    opts.humans.forEach((h, i) => {
-      const c = this.match.competitors.find((x) => x.id === order[i])!;
+    const taken = new Set(opts.humans.map((h) => h.seatId).filter(Boolean));
+    const free = order.filter((id) => !taken.has(id));
+    opts.humans.forEach((h) => {
+      const want = h.seatId ?? free.shift();
+      const c = this.match.competitors.find((x) => x.id === want)!;
       c.name = h.name; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
       const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
       this.seats.set(c.id, seat);

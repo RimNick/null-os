@@ -3,19 +3,21 @@ import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat, type MatchResult } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
-import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type Seat, type ServerMsg } from '../src/core/net/protocol';
+import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
 import { AccountStore } from './accounts';
 import { PlayerStore, type PlayerRecord } from './store';
-import { Room, humanSeatOrder, type HumanEntry } from './room';
+import { Room, seatPlan, type HumanEntry } from './room';
 import type { HistoricalSource } from './markets';
 
 export const SERVER_VERSION = '0.1.0';
 
 type Conn = { ws: WebSocket; player: PlayerRecord | null; rank?: string; bucket: number; bucketAt: number; alive: boolean };
-type QueueEntry = { playerId: string; joinedAt: number };
+type QueueEntry = { playerId: string; joinedAt: number; party?: string };
+type Party = { id: string; leader: string; members: string[]; invited: Map<string, number> };
+export const PARTY_RULES = { maxSize: 5, inviteSeconds: 120 };
 type Queue = { key: string; format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; entries: QueueEntry[]; formAt: number | null };
-type Pending = { id: string; queue: Queue; players: string[]; accepted: Set<string>; declined: Set<string>; deadline: number; timer: NodeJS.Timeout };
+type Pending = { id: string; queue: Queue; players: string[]; plan: Map<string, string>; accepted: Set<string>; declined: Set<string>; deadline: number; timer: NodeJS.Timeout };
 type HeldResult = { msg: ServerMsg; until: number };
 
 const NAME_RE = /[^\p{L}\p{N} _.\-]/gu;
@@ -33,6 +35,9 @@ export class Hub {
   private inRoom = new Map<string, string>();
   /** 0.3.10: who is watching which room. */
   private watching = new Map<string, string>();
+  /** 0.3.11 parties. */
+  private parties = new Map<string, Party>();
+  private partyOf = new Map<string, string>();
   private held = new Map<string, HeldResult>();
   private lobbyDirty = false;
   private timers: NodeJS.Timeout[] = [];
@@ -111,7 +116,75 @@ export class Hub {
     const roomId = this.inRoom.get(p.id);
     if (roomId) this.rooms.get(roomId)?.detach(p.id);
     this.stopWatching(p.id, false);
+    this.leaveParty(p.id);
     this.lobbyDirty = true;
+  }
+
+  // ---------------------------------------------------------------- parties (0.3.11)
+  private partyInfo(party: Party, forPlayer: string): PartyInfo {
+    const name = (pid: string) => this.store.get(pid)?.name ?? 'Player';
+    const now = Date.now();
+    return {
+      id: party.id, leader: name(party.leader),
+      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, you: pid === forPlayer })),
+      pending: [...party.invited].filter(([, until]) => until > now).map(([pid]) => name(pid)),
+    };
+  }
+
+  private sendParty(party: Party) { for (const pid of party.members) this.sendTo(pid, { t: 'party', party: this.partyInfo(party, pid) }); }
+
+  private partyInvite(c: Conn, rawName: unknown) {
+    const p = c.player!;
+    const fail = (message: string) => this.send(c, { t: 'error', code: 'party', message });
+    const want = typeof rawName === 'string' ? rawName.trim().toLowerCase() : '';
+    const target = [...this.online.values()].find((x) => x.player && x.player.name.toLowerCase() === want)?.player;
+    if (!target) return fail('That player is not online on this server.');
+    if (target.id === p.id) return fail('That is you.');
+    let party = this.parties.get(this.partyOf.get(p.id) ?? '');
+    if (party && party.members.includes(target.id)) return fail(`${target.name} is already in your party.`);
+    if (party && party.members.length >= PARTY_RULES.maxSize) return fail(`Parties hold up to ${PARTY_RULES.maxSize} players.`);
+    if (!party) {
+      party = { id: `p_${randomBytes(4).toString('hex')}`, leader: p.id, members: [p.id], invited: new Map() };
+      this.parties.set(party.id, party);
+      this.partyOf.set(p.id, party.id);
+    }
+    party.invited.set(target.id, Date.now() + PARTY_RULES.inviteSeconds * 1000);
+    this.sendTo(target.id, { t: 'partyInvite', partyId: party.id, from: p.name });
+    this.sendParty(party);
+  }
+
+  private partyAnswer(c: Conn, partyId: unknown, accept: boolean) {
+    const p = c.player!;
+    const party = this.parties.get(String(partyId));
+    const until = party?.invited.get(p.id);
+    if (!party || !until) return this.send(c, { t: 'error', code: 'party', message: 'That invite has expired.' });
+    party.invited.delete(p.id);
+    if (!accept || until < Date.now()) { this.sendParty(party); if (accept) this.send(c, { t: 'error', code: 'party', message: 'That invite has expired.' }); return; }
+    if (party.members.length >= PARTY_RULES.maxSize) return this.send(c, { t: 'error', code: 'party', message: 'That party is full.' });
+    this.leaveParty(p.id);
+    this.leaveQueue(p.id);
+    // Joining a party that is already searching would split it: take the party out of the queue.
+    for (const m of party.members) this.leaveQueue(m);
+    party.members.push(p.id);
+    this.partyOf.set(p.id, party.id);
+    this.sendParty(party);
+    this.lobbyDirty = true;
+  }
+
+  private leaveParty(playerId: string) {
+    const party = this.parties.get(this.partyOf.get(playerId) ?? '');
+    this.partyOf.delete(playerId);
+    if (!party) return;
+    party.members = party.members.filter((m) => m !== playerId);
+    for (const m of party.members) this.leaveQueue(m);
+    if (this.online.has(playerId)) this.sendTo(playerId, { t: 'party', party: null });
+    if (party.members.length <= 1 && ![...party.invited.values()].some((u) => u > Date.now())) {
+      for (const m of party.members) { this.partyOf.delete(m); this.sendTo(m, { t: 'party', party: null }); }
+      this.parties.delete(party.id);
+      return;
+    }
+    if (party.leader === playerId) party.leader = party.members[0];
+    this.sendParty(party);
   }
 
   private stopWatching(playerId: string, notify = true) {
@@ -165,7 +238,7 @@ export class Hub {
     const room = this.rooms.get(this.inRoom.get(p.id) ?? '');
     switch (msg.t) {
       case 'queue': this.stopWatching(p.id, false); return this.joinQueue(c, msg);
-      case 'unqueue': this.leaveQueue(p.id); this.send(c, { t: 'queue', state: 'idle' }); return;
+      case 'unqueue': { const party = this.parties.get(this.partyOf.get(p.id) ?? ''); for (const m of party?.members ?? [p.id]) { this.leaveQueue(m); this.sendTo(m, { t: 'queue', state: 'idle', reason: m === p.id ? undefined : `${p.name} left the queue.` }); } return; }
       case 'accept': case 'decline': return this.respond(p.id, String(msg.matchId), msg.t === 'accept');
       case 'ready': return room?.ready(p.id);
       case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
@@ -173,6 +246,9 @@ export class Hub {
       case 'history': return room?.history(p.id, msg.symbol);
       case 'spectate': return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined, typeof msg.seatId === 'string' ? msg.seatId.slice(0, 20) : undefined);
       case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
+      case 'partyInvite': return this.partyInvite(c, msg.name);
+      case 'partyAccept': case 'partyDecline': return this.partyAnswer(c, msg.partyId, msg.t === 'partyAccept');
+      case 'partyLeave': this.leaveParty(p.id); this.lobbyDirty = true; return;
       case 'leave': return; // Seats are kept: positions stay open and the player may rejoin until settlement.
     }
   }
@@ -245,11 +321,17 @@ export class Hub {
     if (!(msg.preset in MATCH_LENGTH_PRESETS) || !this.cfg.presets.includes(msg.preset)) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server does not offer that match length.' });
     const market = msg.market === 'historical' ? 'historical' : 'synthetic';
     if (market === 'historical' && !this.historical?.available) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
-    this.leaveQueue(p.id);
+    const party = this.parties.get(this.partyOf.get(p.id) ?? '');
+    const group = party ? party.members.filter((m) => this.online.has(m)) : [p.id];
+    if (party && party.leader !== p.id) return this.send(c, { t: 'queue', state: 'idle', reason: 'Your party leader starts the search for everyone.' });
+    if (group.some((m) => this.inRoom.has(m))) return this.send(c, { t: 'queue', state: 'idle', reason: 'Someone in your party is still in a match.' });
+    if (group.length > this.seatsFor(msg.format)) return this.send(c, { t: 'queue', state: 'idle', reason: `Your party has ${group.length} players; pick a format with at least that many seats.` });
+    for (const m of group) { this.leaveQueue(m); this.stopWatching(m, false); }
     const key = queueKey(msg.format, msg.preset, market);
     let q = this.queues.get(key);
     if (!q) this.queues.set(key, (q = { key, format: msg.format, preset: msg.preset, market, entries: [], formAt: null }));
-    q.entries.push({ playerId: p.id, joinedAt: Date.now() });
+    const at = Date.now();
+    for (const m of group) q.entries.push({ playerId: m, joinedAt: at, party: party?.id });
     if (q.formAt === null) q.formAt = Date.now() + this.cfg.queueWaitSeconds * 1000;
     this.lobbyDirty = true;
     this.tickQueues();
@@ -273,9 +355,12 @@ export class Hub {
       if (!q.entries.length) { q.formAt = null; continue; }
       const seats = this.seatsFor(q.format);
       if (q.entries.length >= seats || (q.formAt !== null && now >= q.formAt)) {
-        const take = q.entries.splice(0, seats);
+        const take = takeGroups(q.entries, seats);
+        if (!take.length) continue;
+        const ids = new Set(take.map((e) => e.playerId));
+        q.entries = q.entries.filter((e) => !ids.has(e.playerId));
         q.formAt = q.entries.length ? now + this.cfg.queueWaitSeconds * 1000 : null;
-        this.propose(q, take.map((e) => e.playerId));
+        this.propose(q, take.map((e) => e.playerId), groupsOf(take));
         this.lobbyDirty = true;
         continue;
       }
@@ -283,26 +368,26 @@ export class Hub {
     }
   }
 
-  private previewSeats(format: MatchFormat, players: string[]): Seat[] {
-    const order = humanSeatOrder(format);
+  private previewSeats(format: MatchFormat, plan: Map<string, string>): Seat[] {
+    const bySeat = new Map([...plan].map(([pid, sid]) => [sid, pid]));
     const f = FORMATS[format];
     const out: Seat[] = [];
     for (let team = 0; team < f.teams; team++) for (let slot = 0; slot < f.teamSize; slot++) {
       const id = team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`;
-      const i = order.indexOf(id);
-      const pid = players[i];
+      const pid = bySeat.get(id);
       const p = pid ? this.store.get(pid) : undefined;
       out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined });
     }
     return out;
   }
 
-  private propose(q: Queue, players: string[]) {
+  private propose(q: Queue, players: string[], groups: string[][] = players.map((x) => [x])) {
+    const plan = seatPlan(q.format, groups);
     const id = `m_${randomBytes(5).toString('hex')}`;
     const deadline = Date.now() + this.cfg.acceptSeconds * 1000;
-    const pend: Pending = { id, queue: q, players, accepted: new Set(), declined: new Set(), deadline, timer: setTimeout(() => this.resolvePending(id), this.cfg.acceptSeconds * 1000 + 50) };
+    const pend: Pending = { id, queue: q, players, plan, accepted: new Set(), declined: new Set(), deadline, timer: setTimeout(() => this.resolvePending(id), this.cfg.acceptSeconds * 1000 + 50) };
     this.pending.set(id, pend);
-    const seats = this.previewSeats(q.format, players);
+    const seats = this.previewSeats(q.format, plan);
     for (const pid of players) this.sendTo(pid, { t: 'matchFound', matchId: id, format: q.format, seats: seats.map((s) => ({ ...s, you: s.human && s.name === this.store.get(pid)?.name })), deadlineMs: this.cfg.acceptSeconds * 1000, market: q.market });
   }
 
@@ -323,17 +408,17 @@ export class Hub {
     for (const pid of p.players) if (!p.accepted.has(pid) && !p.declined.has(pid)) this.sendTo(pid, { t: 'matchCancelled', reason: 'You did not accept in time.', requeued: false });
     if (!going.length) return;
     try {
-      await this.startRoom(p.queue, going, id);
+      await this.startRoom(p.queue, going, id, p.plan);
     } catch (e) {
       this.log(`room start failed: ${(e as Error).message}`);
       for (const pid of going) this.sendTo(pid, { t: 'matchCancelled', reason: `The server could not start the match: ${(e as Error).message}`, requeued: false });
     }
   }
 
-  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'>, players: string[], id = `m_${randomBytes(5).toString('hex')}`) {
+  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'>, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
-      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net };
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, seatId: plan?.get(pid) };
     });
     // Two humans with the same name get a suffix inside the match.
     const seen = new Map<string, number>();
@@ -367,4 +452,23 @@ export class Hub {
     for (const [k, h] of this.held) if (h.until < Date.now()) this.held.delete(k);
     this.lobbyDirty = true;
   }
+}
+
+/** 0.3.11: take queue entries in order, keeping each party whole; a party that does not fit waits for the next match. */
+export function takeGroups<E extends { playerId: string; party?: string }>(entries: E[], seats: number): E[] {
+  const out: E[] = [];
+  const seen = new Set<string>();
+  for (const e of entries) {
+    if (seen.has(e.playerId)) continue;
+    const group = e.party ? entries.filter((x) => x.party === e.party) : [e];
+    group.forEach((x) => seen.add(x.playerId));
+    if (out.length + group.length <= seats) out.push(...group);
+  }
+  return out;
+}
+
+export function groupsOf(entries: Array<{ playerId: string; party?: string }>): string[][] {
+  const m = new Map<string, string[]>();
+  for (const e of entries) { const k = e.party ?? e.playerId; m.set(k, [...(m.get(k) ?? []), e.playerId]); }
+  return [...m.values()];
 }

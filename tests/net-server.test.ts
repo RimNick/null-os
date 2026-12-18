@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { startServer } from '../server/index';
 import { NetClient } from '../src/client/net/connection';
 import { RemoteMatch } from '../src/client/net/RemoteMatch';
+import { seatPlan } from '../server/room';
+import { takeGroups } from '../server/hub';
 import type { LobbyPlayer, ServerMsg } from '../src/core/net/protocol';
 
 type Srv = Awaited<ReturnType<typeof startServer>>;
@@ -175,4 +177,43 @@ describe('online match server with simulated clients', () => {
     expect(eve.season.matches).toBe(0);
     p1.net.disconnect(); watcherNet.disconnect();
   }, 60_000);
+  it('seats a party on one team and keeps parties whole when matching (0.3.11)', () => {
+    const plan = seatPlan('twos', [['a', 'b'], ['c']]);
+    const team = (id: string) => (id === 'player' ? 0 : Number(id.slice(1).split('-')[0]));
+    expect(team(plan.get('a')!)).toBe(team(plan.get('b')!));
+    expect(team(plan.get('c')!)).not.toBe(team(plan.get('a')!));
+    expect(new Set(plan.values()).size).toBe(3);
+    const trio = seatPlan('trio', [['x'], ['p1', 'p2', 'p3']]);
+    expect(new Set(['p1', 'p2', 'p3'].map((p) => team(trio.get(p)!))).size).toBe(1);
+    expect(team(trio.get('x')!)).not.toBe(team(trio.get('p1')!));
+    // A party that does not fit waits; the next player still gets in.
+    const q = [{ playerId: 's1' }, { playerId: 'p1', party: 'P' }, { playerId: 'p2', party: 'P' }, { playerId: 's2' }];
+    expect(takeGroups(q, 2).map((e) => e.playerId)).toEqual(['s1', 's2']);
+    expect(takeGroups(q, 3).map((e) => e.playerId)).toEqual(['s1', 'p1', 'p2']);
+  });
+
+  it('party: invite, accept, the leader queues for both, same team in 2v2 (0.3.11)', async () => {
+    const [ann, ben] = [bot('Ann'), bot('Ben')];
+    let party: any = null, invite: any = null;
+    ann.net.on('party', (m) => { party = m.party; });
+    ben.net.on('partyInvite', (m) => { invite = m; });
+    ann.net.connect(); ben.net.connect();
+    await until(() => ann.net.online && ben.net.online, 5000, 'welcome');
+    ann.net.send({ t: 'partyInvite', name: 'ben' });
+    await until(() => !!invite, 3000, 'invite');
+    expect(invite.from).toBe('Ann');
+    ben.net.send({ t: 'partyAccept', partyId: invite.partyId });
+    await until(() => party?.members.length === 2, 3000, 'party of two');
+    expect(party.leader).toBe('Ann');
+    // Only the leader can start the search.
+    let benIdle = '';
+    ben.net.on('queue', (m) => { if (m.state === 'idle' && m.reason) benIdle = m.reason; });
+    ben.net.send({ t: 'queue', format: 'twos', preset: 'quick' });
+    await until(() => !!benIdle, 3000, 'leader only');
+    ann.net.send({ t: 'queue', format: 'twos', preset: 'quick' });
+    await until(() => !!ann.match && !!ben.match, 10_000, 'party match');
+    expect(ann.match!.matchId).toBe(ben.match!.matchId);
+    expect(ann.match!.player.teamId).toBe(ben.match!.player.teamId);
+    ann.net.disconnect(); ben.net.disconnect();
+  }, 30_000);
 });

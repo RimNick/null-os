@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { NetClient, localTokens, normaliseServerUrl, type NetStatus } from './connection';
 import { RemoteMatch } from './RemoteMatch';
-import type { LiveMatch, LobbyPlayer, SeasonBank, ServerMsg } from '../../core/net/protocol';
+import type { LiveMatch, LobbyPlayer, PartyInfo, SeasonBank, ServerMsg } from '../../core/net/protocol';
 import type { MatchFormat } from '../../core/match/match';
 import type { MatchLengthPreset } from '../../core/config';
 
@@ -50,6 +50,9 @@ export type OnlineSnapshot = {
   /** 0.3.10: running matches on the server that can be watched. */
   live: LiveMatch[];
   friends: Friend[];
+  /** 0.3.11 parties: your party, and an invite waiting for an answer. */
+  party: PartyInfo | null;
+  invite: { partyId: string; from: string; at: number } | null;
 };
 
 class OnlineService {
@@ -60,7 +63,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [] };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null };
     try { const u = normaliseServerUrl(prefs.server); if (u) this.snap.account = loadSession(httpBase(u)); } catch { /* invalid address */ }
   }
 
@@ -93,6 +96,8 @@ class OnlineService {
       net.on('welcome', (m) => { this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
+      net.on('party', (m) => this.set({ party: m.party })),
+      net.on('partyInvite', (m) => this.set({ invite: { ...m, at: Date.now() } })),
       net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null })),
       net.on('matchFound', (m) => this.set({ searching: null, found: { ...m, at: Date.now(), accepted: false } })),
       net.on('matchCancelled', (m) => this.set({ found: null, notice: m.reason })),
@@ -105,6 +110,7 @@ class OnlineService {
       net.on('result', (m) => this.set({ bank: m.bank })),
       net.on('error', (m) => {
         if (m.code === 'account') { if (account) saveSession(httpBase(url), null); this.set({ needAccount: true, account: null, error: m.message }); }
+        else if (m.code === 'party') this.set({ notice: m.message, invite: null });
         else if (m.code === 'spectate') { this.snap.match?.dispose(); this.set({ notice: m.message, match: null }); }
         else this.set({ notice: m.message });
       }),
@@ -136,7 +142,7 @@ class OnlineService {
     this.net?.disconnect();
     this.net = null;
     if (this.friendTimer) { clearInterval(this.friendTimer); this.friendTimer = null; }
-    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [] });
+    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null });
   }
 
   get connected() { return this.snap.status === 'online'; }
@@ -180,6 +186,10 @@ class OnlineService {
     this.set({ notice: null });
     return true;
   }
+  /** 0.3.11 parties. */
+  partyInvite(name: string) { if (!this.net?.send({ t: 'partyInvite', name })) this.set({ notice: 'Not connected to the online server.' }); }
+  partyAnswer(accept: boolean) { const i = this.snap.invite; if (!i) return; this.net?.send({ t: accept ? 'partyAccept' : 'partyDecline', partyId: i.partyId }); this.set({ invite: null }); }
+  partyLeave() { this.net?.send({ t: 'partyLeave' }); this.set({ party: null }); }
   notify(text: string) { this.set({ notice: text }); }
   unspectate() { this.net?.send({ t: 'unspectate' }); }
   clearNotice() { this.set({ notice: null }); }

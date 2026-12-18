@@ -73,6 +73,7 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
   return { ...rest, orders, fills: [...prev.fills.slice(0, fillsFrom), ...d.fills], trades: [...prev.trades.slice(0, tradesFrom), ...d.trades] };
 }
 
+export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; you: boolean }>; pending: string[] };
 export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean };
 export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean };
 
@@ -143,6 +144,9 @@ export type ServerMsg =
   | { t: 'seat'; seatId: string; connected: boolean }
   | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number }
   | { t: 'pong'; c: number; s: number }
+  /** 0.3.11 parties: your party (null when you are in none). Members are on one team whenever the format has room. */
+  | { t: 'party'; party: PartyInfo | null }
+  | { t: 'partyInvite'; partyId: string; from: string }
   | { t: 'error'; code: string; message: string };
 
 export type ClientMsg =
@@ -159,7 +163,12 @@ export type ClientMsg =
   /** 0.3.10: watch a live match read-only (no matchId: the busiest one). */
   | { t: 'spectate'; matchId?: string; /** Follow this seat (default: the best-placed human). */ seatId?: string }
   | { t: 'unspectate' }
-  | { t: 'ping'; c: number };
+  | { t: 'ping'; c: number }
+  /** 0.3.11 parties: invite an online player by name, answer an invite, leave. */
+  | { t: 'partyInvite'; name: string }
+  | { t: 'partyAccept'; partyId: string }
+  | { t: 'partyDecline'; partyId: string }
+  | { t: 'partyLeave' };
 
 // ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
 export function toBase64(bytes: Uint8Array): string {

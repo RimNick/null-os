@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.11 (2026-12-18): Parties
+### New
+- **Party queue**: invite anyone online (Invite in the lobby's Players list, or next to an online friend in Settings > Online).
+  They get an invite to join; once in, the party leader picks a format and presses Find match, and the whole party queues
+  together. In 2v2, Duo, Trio and 5v5 the party is seated on the same team; in Solo and 1v1 you share the match as rivals.
+  The online dock shows your party, who is leading and pending invites, with a Leave button. Parties hold up to 5
+  (`PARTY_RULES`); invites expire after 2 minutes.
+- Matchmaking keeps parties whole: a party that does not fit the seats left waits for the next match instead of being split.
+### Fixes
+- Website: online match history shows 1v1, 2v2 and 5v5 format names correctly.
+
 ## 0.3.10 (2026-12-18): Watch live matches
 ### New
 - **Spectator mode**: when you're online, the dock lists the matches running on the server under "Live now". Press Watch to

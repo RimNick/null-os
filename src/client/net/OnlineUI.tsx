@@ -31,6 +31,14 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
         <>
           <div className="od-server"><span className="caps faint">{s.serverName}</span><span className="faint">{s.players.length} online</span></div>
           {s.account && <div className="od-acct"><span className="faint">Signed in as</span><b>{s.account.callsign}</b></div>}
+          {s.party && (
+            <div className="od-party" data-testid="party-dock">
+              <div className="od-party-h"><span className="caps faint">Your party</span><button className="link-btn" onClick={() => online.partyLeave()}>Leave</button></div>
+              {s.party.members.map((m) => <span key={m.id} className={m.you ? 'you' : ''}>{m.name}{m.name === s.party!.leader ? ' · leader' : ''}</span>)}
+              {s.party.pending.map((n) => <span key={n} className="faint">{n} · invited</span>)}
+              <span className="faint">{s.party.leader === s.party.members.find((m) => m.you)?.name ? 'Pick a format and press Find match to queue together.' : `${s.party.leader} starts the search.`}</span>
+            </div>
+          )}
           {s.friends.some((f) => f.online) && <div className="od-friends"><span className="caps faint">Friends online</span><span>{s.friends.filter((f) => f.online).map((f) => f.callsign + (f.status === 'match' ? ' (in a match)' : '')).join(', ')}</span></div>}
           {s.live.length > 0 && (
             <div className="od-live" data-testid="live-matches">
@@ -74,6 +82,16 @@ export function OnlineModals() {
             ? <span className="dim">Accepted. Waiting for the other players…</span>
             : <><button className="btn primary" onClick={() => online.accept()} data-testid="online-accept">Accept</button><button className="btn" onClick={() => online.decline()}>Decline</button></>}
         </div>
+      </div></div>
+    );
+  }
+  if (s.invite && !s.match) {
+    return (
+      <div className="modal-back"><div className="modal panel" data-testid="party-invite">
+        <div className="caps faint">Party invite</div>
+        <h2>{s.invite.from} invited you</h2>
+        <p className="dim">Join their party to queue together. In team formats you play on the same team; in Solo you share the match as rivals. The party leader starts the search.</p>
+        <div className="queue-btns"><button className="btn primary" onClick={() => online.partyAnswer(true)} data-testid="party-accept">Join party</button><button className="btn" onClick={() => online.partyAnswer(false)}>Decline</button></div>
       </div></div>
     );
   }
@@ -182,7 +200,8 @@ function FriendsBox() {
       {s.friends.map((f) => (
         <div key={f.callsign} className={`fb-row ${f.online ? 'on' : ''}`}>
           <i /><b>{f.callsign}</b><span className="faint">{f.rank ?? ''}</span><span className="faint">{presence(f)}</span>
-          {f.status === 'match' && f.matchId ? <button className="link-btn" onClick={() => online.spectate(f.matchId)}>Watch</button> : <span />}
+          {f.status === 'match' && f.matchId ? <button className="link-btn" onClick={() => online.spectate(f.matchId)}>Watch</button>
+            : f.online && !s.party?.members.some((m) => m.name === f.callsign) ? <button className="link-btn" onClick={() => online.partyInvite(f.callsign)} data-testid="friend-invite">Invite</button> : <span />}
           <button className="link-btn faint" onClick={() => void online.removeFriend(f.callsign).catch(() => undefined)} title="Remove friend">Remove</button>
         </div>
       ))}
