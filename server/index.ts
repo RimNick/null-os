@@ -9,6 +9,7 @@ import { WebSocketServer } from 'ws';
 import { loadConfig } from './config';
 import { Hub, SERVER_VERSION } from './hub';
 import { handleApi } from './api';
+import { ADMIN_PAGE } from './admin-page';
 import { HistoricalSource } from './markets';
 import { PROTOCOL_VERSION } from '../src/core/net/protocol';
 
@@ -19,6 +20,13 @@ export async function startServer(env: Record<string, string | undefined> = proc
   const hub = new Hub(cfg, historical, log);
   const http = createServer((req, res) => {
     if (handleApi(hub, req, res, cfg.corsOrigin)) return;
+    // 0.3.14 developer panel (only when ADMIN_TOKEN is set). Same origin as the API; inline code only.
+    if (cfg.adminToken && (req.url === '/admin' || req.url === '/admin/')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer',
+        'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+      res.end(ADMIN_PAGE);
+      return;
+    }
     if (req.url === '/health' || req.url === '/') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify({ ok: true, name: cfg.name, version: SERVER_VERSION, protocol: PROTOCOL_VERSION, accounts: cfg.accounts, ...hub.stats() }));

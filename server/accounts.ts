@@ -175,6 +175,32 @@ export class AccountStore {
     return undefined;
   }
 
+  /** 0.3.14 developer panel: sign the account out everywhere. */
+  revokeSessions(a: Account) {
+    for (const [k, s] of this.sessions) if (s.accountId === a.id) this.sessions.delete(k);
+    this.save();
+  }
+
+  /** 0.3.14 developer panel: set a one-time temporary password and sign out everywhere. Returns it once. */
+  resetPassword(a: Account): string {
+    const pw = randomBytes(9).toString('base64url');
+    a.salt = randomBytes(16).toString('hex');
+    a.hash = scrypt(pw, a.salt);
+    this.revokeSessions(a);
+    return pw;
+  }
+
+  rename(a: Account, callsign: unknown) {
+    if (typeof callsign !== 'string' || !CALLSIGN.test(callsign.trim())) throw new AccountError('Callsign: 3 to 16 letters, numbers or underscores.');
+    const cs = callsign.trim();
+    for (const o of this.byId.values()) if (o !== a && o.callsign.toLowerCase() === cs.toLowerCase()) throw new AccountError('That callsign is taken.', 409);
+    a.callsign = cs;
+    this.save();
+  }
+
+  sessionCount(a: Account) { let n = 0; for (const s of this.sessions.values()) if (s.accountId === a.id) n++; return n; }
+  all() { return [...this.byId.values()]; }
+
   /** 0.3.12: start or extend a Supporter subscription (admin grant today; a billing webhook later). */
   grantSupporter(callsign: unknown, days: unknown, source: SupporterSource = 'manual'): Account {
     const a = typeof callsign === 'string' ? this.findBy(callsign) : undefined;

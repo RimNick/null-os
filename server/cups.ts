@@ -55,6 +55,59 @@ export class CupStore {
     return cup;
   }
 
+  /** Admin: change a cup that has not started (name, size, start time). */
+  update(cupId: unknown, b: Record<string, unknown>, now = Date.now()): Cup {
+    const cup = this.get(cupId);
+    if (!cup) throw new AccountError('No such cup.', 404);
+    if (cup.status !== 'open') throw new AccountError('Only cups that have not started can be changed.');
+    if (b.name !== undefined) { const n = clean(b.name, 40); if (n.length < 3) throw new AccountError('Cup name: 3 to 40 characters.'); cup.name = n; }
+    if (b.size !== undefined) {
+      const s = Number(b.size);
+      if (!(CUP_RULES.sizes as readonly number[]).includes(s)) throw new AccountError(`Cup size must be ${CUP_RULES.sizes.join(' or ')} clans.`);
+      if (cup.entries.length > s) throw new AccountError(`${cup.entries.length} clans are already in; remove some first.`);
+      cup.size = s as 4 | 8;
+    }
+    if (b.startsAt !== undefined) {
+      const t = typeof b.startsAt === 'string' ? Date.parse(b.startsAt) : NaN;
+      if (!Number.isFinite(t) || t < now) throw new AccountError('Pick a start time in the future.');
+      cup.startsAt = new Date(t).toISOString();
+    }
+    if (cup.official && b.amount !== undefined) {
+      const a = Number(b.amount);
+      if (!Number.isFinite(a) || a <= 0) throw new AccountError('Prize amount must be positive.');
+      cup.official.prize.amount = a;
+      const cur = cup.official.prize.currency;
+      cup.official.prize.label = `${cur === 'AUD' ? 'A$' : cur === 'USD' ? 'US$' : `${cur} `}${a.toLocaleString('en-AU', { maximumFractionDigits: 2 })}`;
+    }
+    if (cup.official && typeof b.terms === 'string' && b.terms.trim().length >= 20) cup.official.terms = b.terms.trim().slice(0, 4000);
+    this.save();
+    return cup;
+  }
+
+  /** Admin: cancel a cup that has not finished. No prizes are given. */
+  cancel(cupId: unknown): Cup {
+    const cup = this.get(cupId);
+    if (!cup) throw new AccountError('No such cup.', 404);
+    if (cup.status === 'done' || cup.status === 'cancelled') throw new AccountError('That cup is already over.');
+    cup.status = 'cancelled';
+    this.save();
+    return cup;
+  }
+
+  /** Admin: remove a clan before the start. */
+  removeEntry(cupId: unknown, tag: unknown): Cup {
+    const cup = this.get(cupId);
+    if (!cup) throw new AccountError('No such cup.', 404);
+    if (cup.status !== 'open') throw new AccountError('Clans can only be removed before the start.');
+    const before = cup.entries.length;
+    cup.entries = cup.entries.filter((e) => e.tag !== tag);
+    if (cup.entries.length === before) throw new AccountError('That clan is not in the cup.', 404);
+    this.save();
+    return cup;
+  }
+
+  all() { return [...this.cups.values()].sort((a, b) => b.startsAt.localeCompare(a.startsAt)); }
+
   /** Admin: mark a championship payout as paid (after paying it outside the game). */
   markPaid(cupId: unknown, tag: unknown): Cup {
     const cup = this.get(cupId);

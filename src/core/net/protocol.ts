@@ -147,7 +147,9 @@ export type ServerMsg =
   /** 0.3.11 parties: your party (null when you are in none). Members are on one team whenever the format has room. */
   | { t: 'party'; party: PartyInfo | null }
   | { t: 'partyInvite'; partyId: string; from: string }
-  | { t: 'error'; code: string; message: string };
+  | { t: 'error'; code: string; message: string }
+  /** 0.3.14: a message from the NULL team (developer panel): to one player or everyone. Delivered on next login if offline. */
+  | { t: 'announce'; id: string; text: string; from: string; at: string; broadcast: boolean };
 
 export type ClientMsg =
   | { t: 'hello'; protocol: number; token?: string; name: string; rank?: string; version?: string; /** 0.3.9 account session token. */ session?: string }

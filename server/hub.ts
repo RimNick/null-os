@@ -6,8 +6,9 @@ import { createRng } from '../src/core/rng';
 import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
 import { AccountStore } from './accounts';
-import { PlayerStore, type PlayerRecord } from './store';
+import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
 import { CupStore } from './cups';
+import { AuditLog } from './admin';
 import { Room, seatPlan, type HumanEntry } from './room';
 import type { HistoricalSource } from './markets';
 
@@ -30,6 +31,8 @@ export class Hub {
   readonly accounts: AccountStore;
   /** 0.3.12 Clan Cups. */
   readonly cups: CupStore;
+  /** 0.3.14 developer panel audit log. */
+  readonly audit: AuditLog;
   private conns = new Set<Conn>();
   private online = new Map<string, Conn>();
   private queues = new Map<string, Queue>();
@@ -50,6 +53,7 @@ export class Hub {
     this.store = new PlayerStore(cfg.dataDir, cfg.seasonId);
     this.accounts = new AccountStore(cfg.dataDir);
     this.cups = new CupStore(cfg.dataDir);
+    this.audit = new AuditLog(cfg.dataDir);
     this.timers.push(setInterval(() => this.tickCups(), 30_000));
     this.timers.push(setInterval(() => this.tickQueues(), 500));
     this.timers.push(setInterval(() => { if (this.lobbyDirty) { this.lobbyDirty = false; this.broadcastLobby(); } }, 500));
@@ -62,6 +66,40 @@ export class Hub {
     this.store.flush();
     this.accounts.flush();
     this.cups.flush();
+  }
+
+  // ---------------------------------------------------------------- 0.3.14 developer panel
+  isOnline(playerId: string) { return this.online.has(playerId); }
+  roomOf(playerId: string) { return this.inRoom.get(playerId); }
+
+  /** Disconnect a player (they may reconnect unless banned). */
+  kick(playerId: string, reason = 'Disconnected by the NULL team.') {
+    const c = this.online.get(playerId);
+    if (!c) return false;
+    this.send(c, { t: 'error', code: 'kicked', message: reason });
+    this.online.delete(playerId); this.leaveQueue(playerId); c.player = null; c.ws.close(4004, 'kicked');
+    this.lobbyDirty = true;
+    return true;
+  }
+
+  /** Team message to one player or everyone. Stored in each inbox; online players get it now. */
+  message(text: string, to: string | 'all'): number {
+    const at = new Date().toISOString();
+    const targets = to === 'all' ? this.store.all().map((p) => p.id) : [to];
+    let live = 0;
+    for (const pid of targets) {
+      const m: InboxMessage = { id: `msg_${randomBytes(5).toString('hex')}`, text, from: 'NULL team', at, broadcast: to === 'all', delivered: false };
+      this.store.addInbox(pid, m);
+      if (this.online.has(pid)) { this.deliverInbox(this.store.get(pid)!); live++; }
+    }
+    return live;
+  }
+
+  private deliverInbox(p: PlayerRecord) {
+    const c = this.online.get(p.id);
+    if (!c || !p.inbox?.some((m) => !m.delivered)) return;
+    for (const m of [...p.inbox].reverse()) if (!m.delivered) { this.send(c, { t: 'announce', id: m.id, text: m.text, from: m.from, at: m.at, broadcast: m.broadcast }); m.delivered = true; }
+    this.store.save();
   }
 
   /** 0.3.12: move Clan Cups along and hand out prizes when one finishes. */
@@ -292,6 +330,12 @@ export class Hub {
       if (!player) ({ player, token } = this.store.create(name));
       else this.store.touch(player, name);
     }
+    if (isBanned(player)) {
+      const b = player.banned!;
+      this.send(c, { t: 'error', code: 'account', message: `This account is banned${b.until ? ` until ${b.until.slice(0, 10)}` : ''}: ${b.reason}` });
+      c.ws.close(4003, 'banned');
+      return;
+    }
     // One live connection per player: a new one takes over (e.g. after a crash or on another PC).
     const prev = this.online.get(player.id);
     if (prev && prev !== c) { prev.player = null; prev.ws.close(4000, 'Signed in elsewhere'); }
@@ -305,6 +349,7 @@ export class Hub {
     if (room && !room.finished) room.attach(player.id, (m) => this.sendTo(player!.id, m));
     const held = this.held.get(player.id);
     if (held) { this.send(c, held.msg); this.held.delete(player.id); }
+    this.deliverInbox(player);
     this.lobbyDirty = true;
     this.broadcastLobby();
   }

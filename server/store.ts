@@ -23,7 +23,14 @@ export type PlayerRecord = {
   history?: MatchRecord[];
   /** 0.3.12: Clan Cup trophies (cosmetic). */
   trophies?: Trophy[];
+  /** 0.3.14 developer panel: ban (blocks online play and sign-in), inbox of team messages, bank adjustments. */
+  banned?: { reason: string; at: string; until: string | null };
+  inbox?: InboxMessage[];
+  adjustments?: Array<{ at: string; delta: number; reason: string }>;
 };
+export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
+export const INBOX_MAX = 50;
+export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
 export type Trophy = { cupId: string; cup: string; tag: string; place: 1 | 2 | 3; trophy: 'gold' | 'silver' | 'bronze'; title: string; banner?: string; at: string };
 export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number };
 export const HISTORY_MAX = 20;
@@ -108,6 +115,26 @@ export class PlayerStore {
     if (rec) p.history = [{ at: new Date().toISOString(), profit: round2(profit), ...rec }, ...(p.history ?? [])].slice(0, HISTORY_MAX);
     this.save();
     return this.bank(p);
+  }
+
+  /** 0.3.14 developer panel: add or remove Seasonal Bank paper money, with a reason kept on the record. */
+  adjustBank(id: string, delta: number, reason: string): SeasonBank | null {
+    const p = this.byId.get(id);
+    if (!p || !Number.isFinite(delta) || delta === 0) return null;
+    this.rollSeason(p);
+    p.season.bank = round2(p.season.bank + delta);
+    p.adjustments = [{ at: new Date().toISOString(), delta: round2(delta), reason }, ...(p.adjustments ?? [])].slice(0, 100);
+    this.save();
+    return this.bank(p);
+  }
+
+  all() { return [...this.byId.values()]; }
+
+  addInbox(id: string, m: InboxMessage) {
+    const p = this.byId.get(id);
+    if (!p) return;
+    p.inbox = [m, ...(p.inbox ?? [])].slice(0, INBOX_MAX);
+    this.save();
   }
 
   /** 0.3.12: give a Clan Cup prize once per cup. */

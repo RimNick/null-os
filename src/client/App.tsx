@@ -34,7 +34,7 @@ import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from
 import { emitAudio } from './audio/hooks';
 import { rankIndex, rankLabel, type Rank } from '../core/scoring/ranks';
 import { online, useOnline } from './net/online';
-import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings } from './net/OnlineUI';
+import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
 import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
@@ -369,6 +369,7 @@ export function App() {
       )}
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
+      {playOnline && <TeamMessages />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (

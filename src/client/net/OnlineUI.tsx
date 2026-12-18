@@ -119,6 +119,20 @@ export function OnlineModals() {
   return null;
 }
 
+/** 0.3.14: messages from the NULL team (developer panel). Shown anywhere, one at a time, until dismissed. */
+export function TeamMessages() {
+  const s = useOnline();
+  const m = s.announcements[0];
+  if (!m) return null;
+  return (
+    <div className="team-msg" role="status" data-testid="team-message">
+      <span className="team-msg-mark">//</span>
+      <div><div className="caps faint">{m.broadcast ? 'Announcement' : 'Message'} from the NULL team · {new Date(m.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div><p>{m.text}</p></div>
+      <button className="btn small" onClick={() => online.dismissAnnouncement(m.id)}>{s.announcements.length > 1 ? `Next (${s.announcements.length - 1})` : 'Got it'}</button>
+    </div>
+  );
+}
+
 /** In-match overlay: connection state, ping and server notices. Presentation only. */
 export function OnlineMatchHud({ match, onStopWatching }: { match: RemoteMatch; onStopWatching?: () => void }) {
   const s = useOnline();

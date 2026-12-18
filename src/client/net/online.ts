@@ -53,6 +53,8 @@ export type OnlineSnapshot = {
   /** 0.3.11 parties: your party, and an invite waiting for an answer. */
   party: PartyInfo | null;
   invite: { partyId: string; from: string; at: number } | null;
+  /** 0.3.14: messages from the NULL team waiting to be read (oldest first). */
+  announcements: Array<Extract<ServerMsg, { t: 'announce' }>>;
 };
 
 class OnlineService {
@@ -63,7 +65,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [] };
     try { const u = normaliseServerUrl(prefs.server); if (u) this.snap.account = loadSession(httpBase(u)); } catch { /* invalid address */ }
   }
 
@@ -98,6 +100,7 @@ class OnlineService {
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('party', (m) => this.set({ party: m.party })),
       net.on('partyInvite', (m) => this.set({ invite: { ...m, at: Date.now() } })),
+      net.on('announce', (m) => { if (!this.snap.announcements.some((x) => x.id === m.id)) this.set({ announcements: [...this.snap.announcements, m] }); }),
       net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null })),
       net.on('matchFound', (m) => this.set({ searching: null, found: { ...m, at: Date.now(), accepted: false } })),
       net.on('matchCancelled', (m) => this.set({ found: null, notice: m.reason })),
@@ -144,6 +147,8 @@ class OnlineService {
     if (this.friendTimer) { clearInterval(this.friendTimer); this.friendTimer = null; }
     this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null });
   }
+
+  dismissAnnouncement(id: string) { this.set({ announcements: this.snap.announcements.filter((a) => a.id !== id) }); }
 
   get connected() { return this.snap.status === 'online'; }
 

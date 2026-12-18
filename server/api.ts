@@ -3,6 +3,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { AccountError, isSupporter, publicAccount, type Account } from './accounts';
 import { CHAMPIONSHIP_RULES, CUP_RULES } from '../src/core/clans/cup';
 import { publicCup } from './cups';
+import { adminApi } from './admin';
+import { isBanned } from './store';
 import { applyEvent, billingEnabled, checkoutUrl, portalUrl, verifySignature } from './billing';
 import type { Hub } from './hub';
 
@@ -107,6 +109,12 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     throw new AccountError('Not found.', 404);
   };
   const cupsApi = async (u: string) => {
+    if (u.startsWith('/api/admin/') && !['/api/admin/championship', '/api/admin/payout', '/api/admin/supporter'].includes(u)) {
+      admin();
+      const q = new URLSearchParams((req.url ?? '').split('?')[1] ?? '');
+      const r = adminApi(hub, u, req.method ?? 'GET', q, req.method === 'POST' ? await body(req) : {});
+      return send(r.status, r.data);
+    }
     if (u === '/api/cups' && req.method === 'GET') {
       return send(200, { cups: hub.cups.list().map((c) => publicCup(c, callsignOf)), rules: { freeEntryMatches: CHAMPIONSHIP_RULES.freeEntryMatches, minAge: CHAMPIONSHIP_RULES.minAge, sizes: CUP_RULES.sizes, roundHours: CUP_RULES.roundHours, maxMembersPerClan: CUP_RULES.maxMembersPerClan, countTopMembers: CUP_RULES.countTopMembers, minMatchesPerRound: CUP_RULES.minMatchesPerRound }, billing: billingEnabled(hub.cfg.billing) });
     }
@@ -119,12 +127,13 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
         return send(200, { cup: publicCup(hub.cups.enter(a.playerId, b, { supporter: isSupporter(a), seasonMatches: p?.season.matches ?? 0 }), callsignOf) });
       }
       case '/api/cups/leave': { const a = authed(); return send(200, { cup: publicCup(hub.cups.leave(a.playerId, b.cupId), callsignOf) }); }
-      case '/api/admin/championship': { admin(); const c = hub.cups.createChampionship(b); hub.log(`championship created: ${c.name} (${c.official?.prize.label})`); return send(201, { cup: publicCup(c, callsignOf) }); }
-      case '/api/admin/payout': { admin(); return send(200, { cup: publicCup(hub.cups.markPaid(b.cupId, b.tag), callsignOf) }); }
+      case '/api/admin/championship': { admin(); const c = hub.cups.createChampionship(b); hub.log(`championship created: ${c.name} (${c.official?.prize.label})`); hub.audit.add('championship-create', c.id, `${c.name} · ${c.official?.prize.label} · ${c.startsAt}`); return send(201, { cup: publicCup(c, callsignOf) }); }
+      case '/api/admin/payout': { admin(); const c = hub.cups.markPaid(b.cupId, b.tag); hub.audit.add('payout-paid', c.id, String(b.tag)); return send(200, { cup: publicCup(c, callsignOf) }); }
       case '/api/admin/supporter': {
         admin();
         const a = hub.accounts.grantSupporter(b.callsign, b.days, 'manual');
         hub.log(`supporter set: ${a.callsign} until ${a.supporter?.until}`);
+        hub.audit.add('supporter', a.playerId, `${b.days} days -> until ${a.supporter?.until}`);
         return send(200, { callsign: a.callsign, supporter: publicAccount(a).supporter });
       }
       default: throw new AccountError('Not found.', 404);
@@ -149,7 +158,12 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
           hub.log(`account created: ${account.callsign}`);
           return send(201, { account: publicAccount(account), token });
         }
-        case 'login': { const { account, token } = hub.accounts.login(b.id, b.password); return send(200, { account: publicAccount(account), token }); }
+        case 'login': {
+          const { account, token } = hub.accounts.login(b.id, b.password);
+          const p = hub.store.get(account.playerId);
+          if (isBanned(p)) { hub.accounts.logout(token); throw new AccountError(`This account is banned${p!.banned!.until ? ` until ${p!.banned!.until.slice(0, 10)}` : ''}: ${p!.banned!.reason}`, 403); }
+          return send(200, { account: publicAccount(account), token });
+        }
         case 'password': { hub.accounts.changePassword(authed(), b.old, b.password); return send(200, { ok: true }); }
         case 'friends': { const a = authed(); hub.accounts.addFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
         case 'friends/remove': { const a = authed(); hub.accounts.removeFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
