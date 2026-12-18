@@ -262,6 +262,8 @@ if (!app.requestSingleInstanceLock()) {
       const w = BrowserWindow.fromWebContents(e.sender);
       if (w) w.setFullScreen(!w.isFullScreen());
     });
+    // In-game menu → Quit to desktop.
+    ipcMain.handle('null:quit', () => { app.quit(); return true; });
     const win = createWindow();
     app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
   });

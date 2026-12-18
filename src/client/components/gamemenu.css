@@ -1,0 +1,25 @@
+/* In-game menu (Escape) */
+.gm-scrim { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(4, 7, 5, .72); backdrop-filter: blur(6px); animation: gm-fade .18s var(--ease); }
+.gm-box { width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 24px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface)); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); animation: gm-in .22s var(--ease); }
+.gm-head h2 { margin: 2px 0 4px; font-family: var(--font-display); letter-spacing: .02em; }
+.gm-head p { margin: 0 0 4px; }
+.gm-items { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.gm-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: rgba(255, 255, 255, .02); color: var(--text); font: 600 1.02em var(--font-ui); letter-spacing: .03em; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+.gm-item:hover:not(:disabled), .gm-item:focus-visible { border-color: var(--line-strong); background: rgba(186, 255, 134, .06); transform: translateX(2px); outline: none; }
+.gm-item.primary { border-color: color-mix(in srgb, var(--null-green) 45%, transparent); color: var(--null-green); }
+.gm-item.warn:hover, .gm-item.warn:focus-visible { border-color: color-mix(in srgb, var(--crimson) 55%, transparent); background: color-mix(in srgb, var(--crimson) 8%, transparent); }
+.gm-item:disabled { opacity: .55; cursor: not-allowed; }
+.gm-item small { flex-basis: 100%; font-weight: 400; letter-spacing: 0; color: var(--text-faint); }
+.gm-settings { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.gm-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gm-row input[type=range] { width: 150px; }
+.gm-text { margin: 12px 0 4px; color: var(--text-dim); line-height: 1.5; }
+.gm-text p { margin: 0 0 8px; }
+.gm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+@keyframes gm-fade { from { opacity: 0; } }
+@keyframes gm-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.reduced-motion .gm-scrim, .reduced-motion .gm-box { animation: none; }
+.gm-row > span { white-space: nowrap; }
+.gm-row select { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 4px 8px; font: inherit; }

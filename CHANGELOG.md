@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: in-game menu (Escape)
+
+- **Press Escape in a match** for the game menu: **Resume**, **Settings** (display mode, theme, interface scale, sound, music, shortcuts, full screen; saved straight away), **How to play**, **Leave** and **Quit to desktop** (desktop app). There is also a ☰ Menu button in the match header. Escape closes the menu, or goes back a step from a sub-page. Personal Trading pauses while the menu is open; matches with opponents keep running.
+- **Leaving**, each with a confirmation: a ranked match is a **forfeit** (your coins are sold at current prices and you finish last, losing LP as for last place), a custom lobby counts as last place (still no LP), Personal Trading ends the session and saves it to the journal, and a boss fight counts as a loss. Online matches can't be left (the server keeps your seat until the end), and when watching a match the entry is "Stop watching". Leaving early never completes a challenge.
+- **Quit to desktop** says what happens to the game you're in: ranked and Personal Trading matches are saved and offered to resume at next launch; custom lobbies and boss fights are lost; online seats are kept by the server.
+- Escape on the other screens (lobby, profile, and so on) opens a shorter menu: Resume, Settings (with a link to all settings) and Quit to desktop.
+- The forfeit rule (last place, never a victory) is a proposal, in `LocalMatch.forfeit()`.
+- Tests: 5 new (forfeit in ranked, during preparation, Personal Trading, boss fights).
+
 ## 0.3.16 (2026-12-18): Autopilot, Boss Battles and one name everywhere (first PC auto-update)
 
 - **One name everywhere.** Signed in online, your profile name is your account's callsign. Change it in Settings → Online ("Change name") or Collection → Player name; the server checks it is free (`POST /api/auth/callsign`).
