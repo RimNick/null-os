@@ -1,0 +1,33 @@
+# Render Blueprint for the NULL online server (one always-on service that also serves the website).
+# Render dashboard -> New -> Blueprint -> pick this repository. Secrets marked sync:false are asked for on first deploy.
+services:
+  - type: web
+    name: null-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter            # always on (the free plan sleeps and has no disk, which would wipe accounts)
+    region: singapore        # closest Render region to Perth
+    healthCheckPath: /health
+    disk:
+      name: null-data
+      mountPath: /data       # accounts, Seasonal Bank, cups and the admin log live here
+      sizeGB: 1
+    envVars:
+      - key: SERVER_NAME
+        value: NULL Season 0
+      - key: PRESETS
+        value: standard,short,quick
+      - key: ADMIN_TOKEN
+        generateValue: true  # developer panel key: copy it from the Environment tab, then open /admin
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false

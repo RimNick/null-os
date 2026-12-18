@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /**
  * NULL online match server.
  *   npm run server            (development, runs TypeScript directly)
@@ -18,6 +19,7 @@ export async function startServer(env: Record<string, string | undefined> = proc
   const historical = cfg.packsDir ? new HistoricalSource(cfg.packsDir, cfg.maxOnlineAssets) : null;
   if (historical) { const packs = await historical.refresh(); log(`historical packs: ${packs.length} in ${cfg.packsDir}`); }
   const hub = new Hub(cfg, historical, log);
+  const site = loadSite(cfg.siteFile, log);
   const http = createServer((req, res) => {
     if (handleApi(hub, req, res, cfg.corsOrigin)) return;
     // 0.3.14 developer panel (only when ADMIN_TOKEN is set). Same origin as the API; inline code only.
@@ -25,6 +27,13 @@ export async function startServer(env: Record<string, string | undefined> = proc
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer',
         'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
       res.end(ADMIN_PAGE);
+      return;
+    }
+    // 0.3.14: optional website on the same address (SITE_FILE), so one host serves the site, the API and sign-in.
+    // Browsers asking for a page get the site; the game and health checks still get JSON.
+    if (site && (req.url === '/' || req.url?.startsWith('/?')) && /text\/html/.test(req.headers.accept ?? '')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin' });
+      res.end(site);
       return;
     }
     if (req.url === '/health' || req.url === '/') {
@@ -52,3 +61,13 @@ export async function startServer(env: Record<string, string | undefined> = proc
   return { hub, port, close, cfg };
 }
 
+
+/** Reads the website file once at startup and tells it to use this server as its account API. */
+function loadSite(file: string, log: (m: string) => void): string | null {
+  if (!file) return null;
+  try {
+    const html = readFileSync(file, 'utf8');
+    log(`Serving the website from ${file} at /`);
+    return html.replace('</head>', '<script>window.NULL_API=location.origin</script></head>');
+  } catch (e) { log(`SITE_FILE ${file} could not be read: ${(e as Error).message}`); return null; }
+}

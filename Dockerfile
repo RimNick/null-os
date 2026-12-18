@@ -11,8 +11,10 @@ RUN npx esbuild server/main.ts --bundle --platform=node --target=node20 --format
 
 FROM node:22-alpine
 WORKDIR /app
-ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0 DATA_DIR=/data
+ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0 DATA_DIR=/data SITE_FILE=/app/site.html
 COPY --from=build /app/server-dist/null-server.mjs ./null-server.mjs
+# 0.3.14: the website, served at / for browsers (the game and health checks still get JSON there).
+COPY website/index.html ./site.html
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8787

@@ -4,12 +4,18 @@ const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' &
 export type ServerConfig = ReturnType<typeof loadConfig>;
 
 export function loadConfig(env: Record<string, string | undefined> = process.env) {
+  // 0.3.14: on Render the public address is known (RENDER_EXTERNAL_URL); when this server also serves the website
+  // (SITE_FILE), the website's address is the server's own.
+  const serverUrl = env.SERVER_URL || env.RENDER_EXTERNAL_URL || '';
+  const publicUrl = env.PUBLIC_URL || (env.SITE_FILE ? serverUrl : '');
   return {
     port: num(env.PORT, 8787),
     host: env.HOST ?? '0.0.0.0',
     name: env.SERVER_NAME ?? 'NULL test server',
     /** Player records + Seasonal Bank (JSON). Must be on a persistent disk in production. */
     dataDir: env.DATA_DIR ?? './server-data',
+    /** 0.3.14: optional path to the website's HTML, served at / for browsers. */
+    siteFile: env.SITE_FILE ?? '',
     /** Historical packs (the market-data cache used by `npm run data -- prepare --cache <dir>`). Empty = synthetic only. */
     packsDir: env.PACKS_DIR ?? '',
     /** Online historical matches keep at most this many assets (chosen by PRE-SESSION volume only). */
@@ -39,13 +45,13 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       secretKey: env.STRIPE_SECRET_KEY ?? '',
       webhookSecret: env.STRIPE_WEBHOOK_SECRET ?? '',
       priceId: env.STRIPE_PRICE_ID ?? '',
-      publicUrl: env.PUBLIC_URL ?? '',
+      publicUrl,
       apiBase: env.STRIPE_API_BASE ?? 'https://api.stripe.com',
     },
     /** 0.3.14 "Continue with…": SERVER_URL is this server's public https address (providers redirect back to it). */
     oauth: {
-      serverUrl: env.SERVER_URL ?? '',
-      publicUrl: env.PUBLIC_URL ?? '',
+      serverUrl,
+      publicUrl,
       clients: {
         google: { id: env.GOOGLE_CLIENT_ID ?? '', secret: env.GOOGLE_CLIENT_SECRET ?? '' },
         discord: { id: env.DISCORD_CLIENT_ID ?? '', secret: env.DISCORD_CLIENT_SECRET ?? '' },
