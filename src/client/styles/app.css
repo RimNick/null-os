@@ -1116,3 +1116,35 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
   .tk-belt, .amb-move, .live-dot, .act-row { animation: none !important; }
   .btn, .format, .pt-choice { transition: none !important; }
 }
+
+/* 0.3.15 Autopilot (casual modes): model picker, live card and the "thinking" feed. */
+.ap-card { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.ap-card.on { border-color: var(--line-strong); box-shadow: inset 2px 0 0 var(--null-green); }
+.ap-card-h { display: flex; align-items: center; gap: 8px; }
+.ap-card-h .caps { font-size: 10.5px; letter-spacing: 0.14em; color: var(--text-dim); }
+.ap-state { font-size: 12.5px; color: var(--text-faint); }
+.ap-state.on { color: var(--null-green); }
+.ap-card-h .btn { margin-left: auto; padding: 3px 8px; font-size: 11px; }
+.ap-last { margin: 0; font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ap-panel { display: grid; grid-template-columns: minmax(280px, 0.9fr) 1.4fr; gap: 10px; padding: 8px; min-height: 0; height: 100%; }
+.ap-models { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; overflow: auto; min-height: 0; }
+.ap-model { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: 11.5px; cursor: pointer; }
+.ap-model:hover:not(:disabled) { border-color: var(--line-strong); }
+.ap-model.on { border-color: var(--null-green); background: var(--surface-3); }
+.ap-model:disabled { opacity: 0.5; cursor: default; }
+.ap-model-h { display: flex; justify-content: space-between; gap: 6px; }
+.ap-model-h b { font-size: 12.5px; }
+.ap-model-go { margin-top: 2px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--null-green); }
+.ap-blurb { grid-column: 1 / -1; margin: 2px 0 0; font-size: 12px; line-height: 1.4; }
+.ap-note { grid-column: 1 / -1; margin: 0; font-size: 11px; line-height: 1.4; }
+.ap-feed { display: flex; flex-direction: column; gap: 2px; overflow: auto; min-height: 0; border-left: 1px solid var(--line); padding-left: 10px; }
+.ap-feed-h { font-size: 10.5px; letter-spacing: 0.14em; padding-bottom: 4px; }
+.ap-empty { font-size: 12px; padding: 6px 0; }
+.ap-thought { display: grid; grid-template-columns: 62px 72px 1fr; gap: 8px; font-size: 12px; line-height: 1.4; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.ap-time { font-size: 11px; }
+.ap-kind { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); padding-top: 1px; }
+.ap-thought.k-idea .ap-kind, .ap-thought.k-info .ap-kind { color: var(--amethyst); }
+.ap-thought.k-buy .ap-kind, .ap-thought.k-sell .ap-kind { color: var(--null-green); }
+.ap-thought.k-risk .ap-kind { color: var(--gold); }
+.ap-thought.k-scan .ap-text { color: var(--text-dim); }
+@media (max-width: 1100px) { .ap-panel { grid-template-columns: 1fr; } .ap-feed { border-left: 0; padding-left: 0; } }
