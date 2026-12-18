@@ -8,6 +8,9 @@ Philosophy: **Real markets. Trade together. Compete globally.** It must feel lik
 
 ## Hard rules
 1. No real-money trading, wallets, deposits, wagering, microtransactions, paid cosmetics, loot boxes, battle passes, purchasable currency, paid entry or pay-to-win. Ever.
+   **Owner-approved exceptions (2026-12-18), and only these:**
+   a. An optional **Supporter subscription** may unlock entering and hosting **Clan Cups**. It must never give a gameplay advantage, currency, or anything else. Cup prizes are trophies, titles and banners earned by placing.
+   b. One official **Monthly Clan Championship** may carry a **cash prize**. Only the server admin creates it and sets the prize; it is funded by the operator or a sponsor, never pooled from entry or subscription money; it always has a free entry route (`CHAMPIONSHIP_RULES.freeEntryMatches`); entrants confirm they are 18+ and accept the terms. The game records winners and payout status only: no payment code, no wallets, no player-to-player money. Players can never create cash cups.
 2. Do not add unapproved major features or redesign approved interfaces. Product-direction changes need the owner's approval.
 3. Inspect existing code before replacing it. Never claim to have inspected files you could not access.
 4. Never fabricate test results, trades or data. Never present simulated data as live or historical. Label simulations in the UI.

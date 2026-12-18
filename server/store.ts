@@ -21,7 +21,10 @@ export type PlayerRecord = {
   rank?: string;
   /** 0.3.10: the last online matches, newest first (at most HISTORY_MAX). */
   history?: MatchRecord[];
+  /** 0.3.12: Clan Cup trophies (cosmetic). */
+  trophies?: Trophy[];
 };
+export type Trophy = { cupId: string; cup: string; tag: string; place: 1 | 2 | 3; trophy: 'gold' | 'silver' | 'bronze'; title: string; banner?: string; at: string };
 export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number };
 export const HISTORY_MAX = 20;
 
@@ -105,6 +108,14 @@ export class PlayerStore {
     if (rec) p.history = [{ at: new Date().toISOString(), profit: round2(profit), ...rec }, ...(p.history ?? [])].slice(0, HISTORY_MAX);
     this.save();
     return this.bank(p);
+  }
+
+  /** 0.3.12: give a Clan Cup prize once per cup. */
+  addTrophy(id: string, t: Trophy) {
+    const p = this.byId.get(id);
+    if (!p || (p.trophies ?? []).some((x) => x.cupId === t.cupId)) return;
+    p.trophies = [t, ...(p.trophies ?? [])];
+    this.save();
   }
 
   private rollSeason(p: PlayerRecord) {

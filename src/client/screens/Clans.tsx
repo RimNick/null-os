@@ -7,6 +7,7 @@ import { signedUsd } from '../format';
 import type { Clan } from '../state/local';
 import { CLAN_WAR_RULES, settleClanWar, type WarParticipant } from '../../core/clans/war';
 import { seasonBank, type Profile } from '../state/profile';
+import { CupsPanel } from './Cups';
 
 const COLORS = ['#baff86', '#edca77', '#b48cff', '#6fc3ff', '#ff8a7a', '#5fe0b5'];
 const XP_PER_LEVEL = 1000;
@@ -29,8 +30,12 @@ function weekStart() {
  * online service exists. Clan Wars (0.3.6) runs as a practice war against a simulated clan until clans go online.
  */
 export function ClansScreen({ profile, clan, setClan }: { profile: Profile; clan: Clan | null; setClan: (c: Clan | null) => void }) {
-  if (!clan) return <FoundClan profile={profile} onCreate={setClan} />;
-  return <ClanHome profile={profile} clan={clan} onLeave={() => setClan(null)} />;
+  return (
+    <>
+      {!clan ? <FoundClan profile={profile} onCreate={setClan} /> : <ClanHome profile={profile} clan={clan} onLeave={() => setClan(null)} />}
+      <div className="page clans cups-wrap"><CupsPanel clan={clan} /></div>
+    </>
+  );
 }
 
 function FoundClan({ profile, onCreate }: { profile: Profile; onCreate: (c: Clan) => void }) {

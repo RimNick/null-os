@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useState } from 'react';
+import { CHAMPIONSHIP_RULES, CUP_RULES, roundName, type CupPairing } from '../../core/clans/cup';
+import { normaliseServerUrl } from '../net/connection';
+import { httpBase, loadSession, useOnline } from '../net/online';
+import type { Clan } from '../state/local';
+import { signedUsd } from '../format';
+import './cups.css';
+
+/**
+ * CLAN CUPS + MONTHLY CHAMPIONSHIP (0.3.12). Everything here comes from the online server (server/cups.ts):
+ * the list, brackets, live round scores, prizes and payout status. Nothing is simulated.
+ * Supporter subscriptions can't be bought yet (billing not connected), so the button says so.
+ */
+type PubEntry = { tag: string; name: string; color: string; members: string[] };
+type PubRound = { index: number; startsAt: string; endsAt: string; pairings: CupPairing[]; settled: boolean };
+type Payout = { tag: string; place: number; amount: number; perPlayer: number; members: string[]; status: 'pending' | 'paid' };
+type PubCup = {
+  id: string; name: string; hostName: string; size: 4 | 8; startsAt: string; status: 'open' | 'running' | 'done' | 'cancelled';
+  entries: PubEntry[]; rounds: PubRound[]; placements?: Array<{ tag: string; place: number }>;
+  official?: { prize: { amount: number; currency: string; label: string; sponsor?: string }; terms: string; payouts?: Payout[] };
+};
+type Me = { callsign: string; supporter: { active: boolean; until: string | null }; seasonMatches: number; trophies: Array<{ cup: string; tag: string; place: number; trophy: string; title: string }> };
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+export function CupsPanel({ clan }: { clan: Clan | null }) {
+  const net = useOnline();
+  const [cups, setCups] = useState<PubCup[] | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  let base = '';
+  try { base = net.prefs.server ? httpBase(normaliseServerUrl(net.prefs.server)) : ''; } catch { base = ''; }
+  const token = base ? loadSession(base)?.token : undefined;
+
+  const call = useCallback(async (path: string, body?: unknown) => {
+    const r = await fetch(`${base}${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`);
+    return j;
+  }, [base, token]);
+
+  const refresh = useCallback(async () => {
+    if (!base) return;
+    try {
+      const j = await call('/api/cups'); setCups(j.cups);
+      if (token) { const m = await call('/api/auth/me'); setMe({ callsign: m.account.callsign, supporter: m.account.supporter, seasonMatches: m.seasonMatches ?? 0, trophies: m.trophies ?? [] }); }
+      setErr(null);
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  }, [base, token, call]);
+  useEffect(() => { void refresh(); const t = setInterval(() => void refresh(), 20_000); return () => clearInterval(t); }, [refresh]);
+
+  const act = async (path: string, body: unknown) => {
+    setBusy(true);
+    try { await call(path, body); await refresh(); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+
+  if (!base || !net.prefs.enabled) return (
+    <section className="panel pad cups" data-testid="cups">
+      <CupsHead />
+      <p className="dim">Clan Cups and the Monthly Championship run on the online server. Turn on online play in Settings to see them.</p>
+    </section>
+  );
+
+  const champ = cups?.find((c) => c.official && c.status !== 'cancelled');
+  const others = (cups ?? []).filter((c) => !c.official);
+  const supporter = !!me?.supporter.active;
+  const freeOk = (me?.seasonMatches ?? 0) >= CHAMPIONSHIP_RULES.freeEntryMatches;
+
+  return (
+    <section className="panel pad cups" data-testid="cups">
+      <CupsHead />
+      {err && <p className="cups-err">{err}</p>}
+      {!token && <p className="dim">Sign in to your NULL account (Online settings) to enter cups.</p>}
+
+      <div className="cups-sup">
+        {supporter
+          ? <><span className="tag up">Supporter</span><span>Active until {new Date(me!.supporter.until!).toLocaleDateString()}. You can host and enter Clan Cups.</span></>
+          : <><span className="tag">Supporter</span><span>A Supporter subscription unlocks hosting and entering Clan Cups. It gives no gameplay advantage.</span><button className="btn small" disabled title="Billing isn't connected yet">Subscribe · coming soon</button></>}
+      </div>
+
+      {champ && <Championship cup={champ} me={me} clan={clan} eligible={supporter || freeOk} freeOk={freeOk} busy={busy} onEnter={(b) => act('/api/cups/enter', b)} onLeave={() => act('/api/cups/leave', { cupId: champ.id })} />}
+
+      <div className="cups-h2"><h3>Clan Cups</h3><span className="faint">Supporters only · trophies, titles and banners</span></div>
+      {cups === null ? <p className="faint">Loading…</p> : others.length === 0 ? <p className="faint">No cups scheduled yet.{supporter ? ' Host the first one below.' : ''}</p> : (
+        <div className="cups-list">{others.map((c) => <CupCard key={c.id} cup={c} me={me} clan={clan} canEnter={supporter} busy={busy} onEnter={(b) => act('/api/cups/enter', b)} onLeave={() => act('/api/cups/leave', { cupId: c.id })} />)}</div>
+      )}
+      {supporter && <HostCup busy={busy} onCreate={(b) => act('/api/cups/create', b)} />}
+      {me && me.trophies.length > 0 && (
+        <div className="cups-trophies"><h3>Your trophies</h3>{me.trophies.map((t, i) => <span key={i} className={`cups-trophy ${t.trophy}`}>{t.title} · {t.cup} [{t.tag}]</span>)}</div>
+      )}
+    </section>
+  );
+}
+
+function CupsHead() {
+  return <div className="cups-head"><div><div className="caps faint">Online</div><h2>Cups &amp; Championship</h2></div></div>;
+}
+
+function EnterForm({ clan, official, busy, onEnter, cupId, tags }: { clan: Clan | null; official?: boolean; busy: boolean; cupId: string; tags: string[]; onEnter: (b: Record<string, unknown>) => void }) {
+  const [tag, setTag] = useState(clan?.tag ?? '');
+  const [name, setName] = useState(clan?.name ?? '');
+  const [age, setAge] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const joining = tags.includes(tag);
+  const ok = /^[A-Z0-9]{2,4}$/.test(tag) && (joining || name.trim().length >= 3) && (!official || (age && terms));
+  return (
+    <div className="cups-enter">
+      <input className="mono" value={tag} maxLength={4} placeholder="TAG" onChange={(e) => setTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} aria-label="Clan tag" />
+      {!joining && <input value={name} maxLength={28} placeholder="Clan name" onChange={(e) => setName(e.target.value)} aria-label="Clan name" />}
+      {official && <label className="cups-check"><input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} /> I am {CHAMPIONSHIP_RULES.minAge} or older</label>}
+      {official && <label className="cups-check"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /> I accept the terms</label>}
+      <button className="btn primary small" disabled={!ok || busy} onClick={() => onEnter({ cupId, tag, clanName: name.trim(), color: clan?.color, confirmAge: age, acceptTerms: terms })}>{joining ? `Join [${tag}]` : 'Enter clan'}</button>
+    </div>
+  );
+}
+
+function Championship({ cup, me, clan, eligible, busy, onEnter, onLeave }: { cup: PubCup; me: Me | null; clan: Clan | null; eligible: boolean; freeOk: boolean; busy: boolean; onEnter: (b: Record<string, unknown>) => void; onLeave: () => void }) {
+  const o = cup.official!;
+  const mine = me ? cup.entries.find((e) => e.members.includes(me.callsign)) : undefined;
+  return (
+    <div className="cups-champ" data-testid="championship">
+      <div className="cups-champ-top">
+        <div>
+          <div className="caps cups-gold">Official · Monthly Clan Championship</div>
+          <h3>{cup.name}</h3>
+          <div className="faint">{cup.status === 'open' ? `Starts ${when(cup.startsAt)}` : cup.status === 'running' ? 'In progress' : 'Finished'} · {cup.entries.length}/{cup.size} clans · {CUP_RULES.roundHours}h rounds</div>
+        </div>
+        <div className="cups-prize"><span className="caps faint">Cash prize</span><b>{o.prize.label}</b><span className="faint">to the winning clan, split equally{o.prize.sponsor ? ` · sponsored by ${o.prize.sponsor}` : ''}</span></div>
+      </div>
+      <p className="cups-how">Free to enter for anyone with {CHAMPIONSHIP_RULES.freeEntryMatches} online ranked matches this season{me ? ` (you have ${me.seasonMatches})` : ''}, or as a Supporter. Entrants must be {CHAMPIONSHIP_RULES.minAge}+. The prize is paid by the NULL team, never from entry money.</p>
+      {cup.status === 'open' && me && (mine
+        ? <div className="cups-in"><span className="tag up">Entered</span> with [{mine.tag}] {mine.name} <button className="btn small ghost" disabled={busy} onClick={onLeave}>Leave</button></div>
+        : eligible ? <EnterForm clan={clan} official busy={busy} cupId={cup.id} tags={cup.entries.map((e) => e.tag)} onEnter={onEnter} />
+          : <p className="faint">Play {CHAMPIONSHIP_RULES.freeEntryMatches - (me?.seasonMatches ?? 0)} more online ranked matches to enter free, or become a Supporter.</p>)}
+      <Bracket cup={cup} />
+      {o.payouts && o.payouts.length > 0 && <div className="cups-pay">{o.payouts.map((p) => <span key={p.tag}>[{p.tag}] {p.members.join(', ')} · {o.prize.currency} {p.amount.toLocaleString()} ({o.prize.currency} {p.perPlayer.toLocaleString()} each) · <b className={p.status === 'paid' ? 'up' : ''}>{p.status === 'paid' ? 'Paid' : 'Payment pending'}</b></span>)}</div>}
+      <details className="cups-terms"><summary>Championship terms</summary><p>{o.terms}</p></details>
+    </div>
+  );
+}
+
+function CupCard({ cup, me, clan, canEnter, busy, onEnter, onLeave }: { cup: PubCup; me: Me | null; clan: Clan | null; canEnter: boolean; busy: boolean; onEnter: (b: Record<string, unknown>) => void; onLeave: () => void }) {
+  const mine = me ? cup.entries.find((e) => e.members.includes(me.callsign)) : undefined;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`cups-card ${cup.status}`}>
+      <div className="cups-card-top">
+        <div><b>{cup.name}</b><span className="faint"> · hosted by {cup.hostName}</span></div>
+        <span className={`tag ${cup.status === 'running' ? 'up' : ''}`}>{cup.status === 'open' ? `Starts ${when(cup.startsAt)}` : cup.status === 'running' ? 'Live' : cup.status === 'done' ? 'Finished' : 'Cancelled'}</span>
+      </div>
+      <div className="cups-clans">{cup.entries.map((e) => <span key={e.tag} className="cups-clan" style={{ ['--c' as string]: e.color }}>[{e.tag}] {e.name} <i>{e.members.length}</i></span>)}{Array.from({ length: cup.size - cup.entries.length }, (_, i) => <span key={`x${i}`} className="cups-clan empty">open slot</span>)}</div>
+      {cup.status === 'open' && me && (mine
+        ? <div className="cups-in"><span className="tag up">Entered</span> with [{mine.tag}] <button className="btn small ghost" disabled={busy} onClick={onLeave}>Leave</button></div>
+        : canEnter ? (open ? <EnterForm clan={clan} busy={busy} cupId={cup.id} tags={cup.entries.map((e) => e.tag)} onEnter={onEnter} /> : <button className="btn small" onClick={() => setOpen(true)}>Enter</button>)
+          : <span className="faint">Supporters only</span>)}
+      {cup.status !== 'open' && <Bracket cup={cup} />}
+    </div>
+  );
+}
+
+function Bracket({ cup }: { cup: PubCup }) {
+  if (cup.rounds.length === 0) return null;
+  const color = (t: string | null) => cup.entries.find((e) => e.tag === t)?.color ?? 'var(--text-dim)';
+  const rounds = cup.rounds.filter((r) => r.pairings.some((p) => p.a && p.b) || r.index === cup.rounds.length - 1);
+  return (
+    <div className="cups-bracket">
+      {rounds.map((r) => (
+        <div key={r.index} className="cups-round">
+          <div className="caps faint">{roundName(cup.size, r.index)}{!r.settled ? ` · ends ${when(r.endsAt)}` : ''}</div>
+          {r.pairings.map((p, i) => (
+            <div key={i} className="cups-pair">
+              {([['a', p.a, p.scoreA], ['b', p.b, p.scoreB]] as const).map(([k, t, s]) => (
+                <div key={k} className={`cups-side ${p.winner && p.winner === t && r.settled ? 'win' : ''} ${!t ? 'bye' : ''}`}>
+                  <span style={{ color: color(t) }}>{t ? `[${t}]` : 'bye'}</span>
+                  {t && p.a && p.b && <span className={`mono ${(s ?? 0) >= 0 ? 'up' : 'down'}`}>{s === undefined ? '—' : signedUsd(s)}</span>}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      ))}
+      {cup.placements && <div className="cups-round"><div className="caps faint">Champion</div><div className="cups-champion">🏆 [{cup.placements.find((p) => p.place === 1)?.tag}] {cup.entries.find((e) => e.tag === cup.placements!.find((p) => p.place === 1)?.tag)?.name}</div></div>}
+    </div>
+  );
+}
+
+function HostCup({ busy, onCreate }: { busy: boolean; onCreate: (b: Record<string, unknown>) => void }) {
+  const [name, setName] = useState('');
+  const [size, setSize] = useState<4 | 8>(4);
+  const [start, setStart] = useState(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); });
+  return (
+    <div className="cups-host">
+      <h3>Host a cup</h3>
+      <input value={name} maxLength={40} placeholder="Cup name" onChange={(e) => setName(e.target.value)} aria-label="Cup name" />
+      <div className="cups-sizes">{CUP_RULES.sizes.map((s) => <button key={s} className={`btn small ${size === s ? 'primary' : ''}`} onClick={() => setSize(s)}>{s} clans</button>)}</div>
+      <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Start time" />
+      <button className="btn primary small" disabled={busy || name.trim().length < 3} onClick={() => onCreate({ name: name.trim(), size, startsAt: new Date(start).toISOString() })}>Create cup</button>
+      <p className="faint">Rounds last {CUP_RULES.roundHours} hours. A clan scores the profit of its best {CUP_RULES.countTopMembers} players from online ranked matches in the round. Prizes are trophies, titles and banners.</p>
+    </div>
+  );
+}

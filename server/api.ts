@@ -1,5 +1,8 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { AccountError, publicAccount, type Account } from './accounts';
+import { AccountError, isSupporter, publicAccount, type Account } from './accounts';
+import { CHAMPIONSHIP_RULES, CUP_RULES } from '../src/core/clans/cup';
+import { publicCup } from './cups';
 import type { Hub } from './hub';
 
 /**
@@ -10,6 +13,14 @@ import type { Hub } from './hub';
  *   POST /api/auth/password { old, password }  (Bearer)    -> { ok }
  *   POST /api/auth/logout   (Bearer)                       -> { ok }
  *   POST /api/auth/delete   (Bearer)                       -> { ok }
+ * 0.3.12 Clan Cups and Supporter:
+ *   GET  /api/cups                                       -> { cups, rules, billing }
+ *   POST /api/cups/create { name, size, startsAt } (Bearer, Supporter)
+ *   POST /api/cups/enter  { cupId, tag, clanName?, color? } (Bearer, Supporter)
+ *   POST /api/cups/leave  { cupId } (Bearer)
+ *   POST /api/admin/championship { name?, size, startsAt, amount, currency, terms, sponsor? }  (x-admin-token)
+ *   POST /api/admin/payout { cupId, tag }  mark a championship prize paid (money moves outside the game) (x-admin-token)
+ *   POST /api/admin/supporter { callsign, days }  header x-admin-token: ADMIN_TOKEN (off when ADMIN_TOKEN is empty)
  * Tokens travel in the Authorization header (no cookies), so CORS can allow the website's origin safely.
  */
 const LIMIT = { windowMs: 60_000, max: 12 };
@@ -43,7 +54,7 @@ function friendList(hub: Hub, a: Account) {
 
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
-  if (!url.startsWith('/api/auth/')) return false;
+  if (!url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/')) return false;
   const origin = req.headers.origin;
   const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
   const send = (status: number, data: unknown) => {
@@ -51,20 +62,51 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     res.end(JSON.stringify(data));
   };
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, { ...(allow ? { 'access-control-allow-origin': allow, vary: 'Origin' } : {}), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600' });
+    res.writeHead(204, { ...(allow ? { 'access-control-allow-origin': allow, vary: 'Origin' } : {}), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization, x-admin-token', 'access-control-max-age': '600' });
     res.end();
     return true;
   }
   const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
   const authed = (): Account => { const a = hub.accounts.session(bearer); if (!a) throw new AccountError('Please sign in again.', 401); return a; };
   const ip = (req.socket.remoteAddress ?? '?');
+  const callsignOf = (pid: string) => hub.accounts.byPlayer(pid)?.callsign ?? hub.store.get(pid)?.name ?? 'Player';
+  const supporter = (): Account => { const a = authed(); if (!isSupporter(a)) throw new AccountError('Clan Cups are for Supporter subscribers.', 403); return a; };
+  const admin = () => {
+    const tok = String(req.headers['x-admin-token'] ?? '');
+    if (!hub.cfg.adminToken || tok.length !== hub.cfg.adminToken.length || !timingSafeEqual(Buffer.from(tok), Buffer.from(hub.cfg.adminToken))) throw new AccountError('Not found.', 404);
+  };
+  const cupsApi = async (u: string) => {
+    if (u === '/api/cups' && req.method === 'GET') {
+      return send(200, { cups: hub.cups.list().map((c) => publicCup(c, callsignOf)), rules: { freeEntryMatches: CHAMPIONSHIP_RULES.freeEntryMatches, minAge: CHAMPIONSHIP_RULES.minAge, sizes: CUP_RULES.sizes, roundHours: CUP_RULES.roundHours, maxMembersPerClan: CUP_RULES.maxMembersPerClan, countTopMembers: CUP_RULES.countTopMembers, minMatchesPerRound: CUP_RULES.minMatchesPerRound }, billing: false });
+    }
+    if (req.method !== 'POST') throw new AccountError('Not found.', 404);
+    const b = await body(req);
+    switch (u) {
+      case '/api/cups/create': { const a = supporter(); const c = hub.cups.create({ playerId: a.playerId, callsign: a.callsign }, b); hub.log(`cup created: ${c.name} by ${a.callsign}`); return send(201, { cup: publicCup(c, callsignOf) }); }
+      case '/api/cups/enter': {
+        const a = authed(); const p = hub.store.get(a.playerId);
+        return send(200, { cup: publicCup(hub.cups.enter(a.playerId, b, { supporter: isSupporter(a), seasonMatches: p?.season.matches ?? 0 }), callsignOf) });
+      }
+      case '/api/cups/leave': { const a = authed(); return send(200, { cup: publicCup(hub.cups.leave(a.playerId, b.cupId), callsignOf) }); }
+      case '/api/admin/championship': { admin(); const c = hub.cups.createChampionship(b); hub.log(`championship created: ${c.name} (${c.official?.prize.label})`); return send(201, { cup: publicCup(c, callsignOf) }); }
+      case '/api/admin/payout': { admin(); return send(200, { cup: publicCup(hub.cups.markPaid(b.cupId, b.tag), callsignOf) }); }
+      case '/api/admin/supporter': {
+        admin();
+        const a = hub.accounts.grantSupporter(b.callsign, b.days, 'manual');
+        hub.log(`supporter set: ${a.callsign} until ${a.supporter?.until}`);
+        return send(200, { callsign: a.callsign, supporter: publicAccount(a).supporter });
+      }
+      default: throw new AccountError('Not found.', 404);
+    }
+  };
   void (async () => {
     try {
+      if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
       const route = url.slice('/api/auth/'.length);
       if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
       if (route === 'me' && req.method === 'GET') {
         const a = authed(); const p = hub.store.get(a.playerId);
-        return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null, rank: p?.rank ?? null, matches: p?.matches ?? 0, history: p?.history ?? [] });
+        return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null, rank: p?.rank ?? null, matches: p?.matches ?? 0, history: p?.history ?? [], trophies: p?.trophies ?? [], seasonMatches: p?.season.matches ?? 0 });
       }
       if (route === 'friends' && req.method === 'GET') return send(200, { friends: friendList(hub, authed()) });
       if (req.method !== 'POST') throw new AccountError('Not found.', 404);

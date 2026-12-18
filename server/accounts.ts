@@ -18,7 +18,13 @@ export type Account = {
   playerId: string;
   /** 0.3.10: account ids this player added as friends (one-way, like a follow list). */
   friends?: string[];
+  /**
+   * 0.3.12: optional Supporter subscription (owner decision 2026-12-18). It unlocks entering and hosting Clan Cups and
+   * nothing else: no gameplay advantage, no currency. Billing is not connected yet; only an admin grant sets it.
+   */
+  supporter?: { until: string; source: SupporterSource };
 };
+export type SupporterSource = 'manual' | 'google-play' | 'stripe';
 type Session = { tokenHash: string; accountId: string; expires: string };
 type FileShape = { version: 1; accounts: Account[]; sessions: Session[] };
 
@@ -28,8 +34,9 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const scrypt = (pw: string, salt: string) => scryptSync(pw, salt, 32, { N: 16384, r: 8, p: 1 }).toString('hex');
 
-export type PublicAccount = { id: string; email: string; callsign: string; createdAt: string; playerId: string };
-export const publicAccount = (a: Account): PublicAccount => ({ id: a.id, email: a.email, callsign: a.callsign, createdAt: a.createdAt, playerId: a.playerId });
+export type PublicAccount = { id: string; email: string; callsign: string; createdAt: string; playerId: string; supporter: { active: boolean; until: string | null } };
+export const isSupporter = (a: Account, now = Date.now()) => !!a.supporter && Date.parse(a.supporter.until) > now;
+export const publicAccount = (a: Account): PublicAccount => ({ id: a.id, email: a.email, callsign: a.callsign, createdAt: a.createdAt, playerId: a.playerId, supporter: { active: isSupporter(a), until: a.supporter?.until ?? null } });
 
 export class AccountError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -138,6 +145,23 @@ export class AccountStore {
     for (const [k, s] of this.sessions) if (s.accountId === a.id) this.sessions.delete(k);
     this.save();
     return a.playerId;
+  }
+
+  byPlayer(playerId: string): Account | undefined {
+    for (const a of this.byId.values()) if (a.playerId === playerId) return a;
+    return undefined;
+  }
+
+  /** 0.3.12: start or extend a Supporter subscription (admin grant today; a billing webhook later). */
+  grantSupporter(callsign: unknown, days: unknown, source: SupporterSource = 'manual'): Account {
+    const a = typeof callsign === 'string' ? this.findBy(callsign) : undefined;
+    if (!a) throw new AccountError('No account with that callsign.', 404);
+    const d = Number(days);
+    if (!Number.isFinite(d) || d < 0 || d > 3660) throw new AccountError('Days must be between 0 and 3660.');
+    const from = isSupporter(a) ? Date.parse(a.supporter!.until) : Date.now();
+    a.supporter = { until: new Date(d === 0 ? Date.now() - 1 : from + d * 86_400_000).toISOString(), source };
+    this.save();
+    return a;
   }
 
   private newSession(a: Account) {

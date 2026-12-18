@@ -28,6 +28,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     accounts: (env.ACCOUNTS === 'optional' ? 'optional' : 'required') as 'required' | 'optional',
     /** Allowed origins for the account API (the website). '*' allows any (no cookies are used; tokens go in a header). */
     corsOrigin: env.CORS_ORIGIN ?? '*',
+    /** 0.3.12: secret for POST /api/admin/supporter (grant a Supporter subscription by hand). Empty = admin API off. */
+    adminToken: env.ADMIN_TOKEN ?? '',
     /** TESTING ONLY: run match clocks faster than real time. Never set on a public server. */
     timeScale: num(env.TIME_SCALE, 1),
   };

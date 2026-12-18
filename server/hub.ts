@@ -7,6 +7,7 @@ import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyP
 import type { ServerConfig } from './config';
 import { AccountStore } from './accounts';
 import { PlayerStore, type PlayerRecord } from './store';
+import { CupStore } from './cups';
 import { Room, seatPlan, type HumanEntry } from './room';
 import type { HistoricalSource } from './markets';
 
@@ -27,6 +28,8 @@ export const cleanName = (n: unknown) => (typeof n === 'string' ? n.replace(NAME
 export class Hub {
   readonly store: PlayerStore;
   readonly accounts: AccountStore;
+  /** 0.3.12 Clan Cups. */
+  readonly cups: CupStore;
   private conns = new Set<Conn>();
   private online = new Map<string, Conn>();
   private queues = new Map<string, Queue>();
@@ -46,6 +49,8 @@ export class Hub {
   constructor(readonly cfg: ServerConfig, readonly historical: HistoricalSource | null, readonly log: (m: string) => void = console.log) {
     this.store = new PlayerStore(cfg.dataDir, cfg.seasonId);
     this.accounts = new AccountStore(cfg.dataDir);
+    this.cups = new CupStore(cfg.dataDir);
+    this.timers.push(setInterval(() => this.tickCups(), 30_000));
     this.timers.push(setInterval(() => this.tickQueues(), 500));
     this.timers.push(setInterval(() => { if (this.lobbyDirty) { this.lobbyDirty = false; this.broadcastLobby(); } }, 500));
   }
@@ -56,6 +61,14 @@ export class Hub {
     for (const p of this.pending.values()) clearTimeout(p.timer);
     this.store.flush();
     this.accounts.flush();
+    this.cups.flush();
+  }
+
+  /** 0.3.12: move Clan Cups along and hand out prizes when one finishes. */
+  tickCups(now?: string) {
+    for (const a of this.cups.tick(now)) {
+      this.store.addTrophy(a.playerId, { cupId: a.cup.id, cup: a.cup.name, tag: a.tag, place: a.prize.place, trophy: a.prize.trophy, title: a.prize.title, banner: a.prize.banner, at: new Date().toISOString() });
+    }
   }
 
   stats() {
@@ -442,6 +455,7 @@ export class Hub {
     for (const r of results) {
       const pm = r.result.player;
       const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+      this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
       const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
       this.inRoom.delete(r.playerId);
       if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);

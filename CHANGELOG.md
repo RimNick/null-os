@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.12 (2026-12-18): Clan Cups, Supporter and the Monthly Clan Championship
+
+- **Supporter subscription (server).** Accounts can hold an optional Supporter status that unlocks hosting and entering Clan Cups. No gameplay advantage. Billing is not connected yet: the in-game button says "coming soon" and only the admin API grants it (`POST /api/admin/supporter`, needs `ADMIN_TOKEN`).
+- **Clan Cups.** Supporters host 4- or 8-clan knockout cups. Rounds last 24 hours; a clan scores the profit of its best 3 players from online ranked matches in the round. Live round scores, brackets, tie-breaks (matches played, then seed), byes. Prizes: Cup Champion / Finalist / Semi-finalist trophies and titles, plus a champion banner, stored on the player record.
+- **Monthly Clan Championship.** An official cup with a cash prize, created only by the admin (`POST /api/admin/championship`). Free entry with 10 online ranked matches this season, or as a Supporter; entrants confirm 18+ and accept the terms. The winning clan's players split the prize; the game records payouts and their status (`POST /api/admin/payout` marks one paid). Money moves outside the game.
+- **Clans screen:** new Cups & Championship panel (all data from the server).
+- **Rules:** AGENTS.md rule 1 now lists these two owner-approved exceptions.
+- Tests: 6 new (rules engine and server API).
+
 ## NULL Mobile 0.4.1 (2026-12-18): landscape and a startup loader
 
 - **Landscape, two thumbs.** The phone app now runs sideways and full screen. A side rail replaces the bottom tabs; Play, Season and Profile use two columns.

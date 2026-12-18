@@ -33,6 +33,7 @@ the firewall. Over the internet, forward TCP port 8787 on the router or use a pu
 | `MAX_ONLINE_ASSETS` | 80 | Asset cap for online historical matches (picked by pre-session volume only). |
 | `MAX_CLIENTS` | 500 | Connection limit. |
 | `SERVER_NAME` | NULL test server | Shown in the lobby. |
+| `ADMIN_TOKEN` | (empty) | 0.3.12: secret for the admin routes (Supporter grants, championship, payouts). Empty = off. |
 | `TIME_SCALE` | 1 | Testing only: run match clocks faster. Never on a public server. |
 
 Historical packs for the server: `npm run data -- prepare --random --max 80 --cache server-data/market-data`
@@ -85,3 +86,20 @@ HTTP API (JSON; the token goes in `Authorization: Bearer <token>`, no cookies):
 Sign-up and sign-in are rate limited (12 a minute per address). `CORS_ORIGIN` (default `*`) sets which website origins may
 call the API; list origins separated by commas to lock it to your site. The website's account centre uses this API when
 opened with `?api=https://your-server` (it remembers the address); without it the site runs a labelled in-browser preview.
+
+## Clan Cups, Supporter and the Monthly Championship (0.3.12)
+
+| Route | Who | Body |
+|---|---|---|
+| `GET /api/cups` | anyone | – returns `{ cups, rules, billing: false }` (no seeds, no raw tallies, members as callsigns) |
+| `POST /api/cups/create` | Supporter | `{ name, size: 4 or 8, startsAt }` |
+| `POST /api/cups/enter` | Supporter (cups); Supporter or free route (championship) | `{ cupId, tag, clanName?, color?, confirmAge?, acceptTerms? }` |
+| `POST /api/cups/leave` | entrant, before the start | `{ cupId }` |
+| `POST /api/admin/supporter` | `x-admin-token` | `{ callsign, days }` (0 ends it) |
+| `POST /api/admin/championship` | `x-admin-token` | `{ name?, size, startsAt, amount, currency, terms, sponsor? }` |
+| `POST /api/admin/payout` | `x-admin-token` | `{ cupId, tag }` marks a prize paid |
+
+Set `ADMIN_TOKEN` to a long random secret to switch the admin routes on; without it they answer 404.
+Supporter billing (Google Play Billing or Stripe) is not connected: when it is, its webhook calls `AccountStore.grantSupporter(callsign, days, 'google-play' | 'stripe')`.
+The championship never moves money. Pay winners outside the game, then mark the payout paid. Get legal advice on the terms before the first cash prize.
+Example (grant 30 days): `curl -X POST -H 'x-admin-token: $ADMIN_TOKEN' -H 'content-type: application/json' -d '{"callsign":"Nick","days":30}' https://your-server/api/admin/supporter`
