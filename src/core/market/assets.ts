@@ -167,7 +167,7 @@ export function buildUniverse(specs: AssetSpec[] = ASSET_SPECS): Asset[] {
       marketCap: dailyVolume * r.range(p.mcapToVol[0], p.mcapToVol[1]),
       annualVol: r.range(p.vol[0], p.vol[1]),
       baseSpreadBps: r.range(p.spread[0], p.spread[1]),
-      beta: spec.sector === 'Major' ? r.range(0.85, 1.05) : r.range(0.9, 1.5),
+      beta: spec.sector === 'Major' ? r.range(0.85, 1.05) : r.range(0.4, 1.4),
       sectorLoading: spec.sector === 'Major' ? r.range(0.2, 0.4) : r.range(0.5, 1.0),
       listingAgeDays: Math.round(r.range(p.age[0], p.age[1])),
     };
