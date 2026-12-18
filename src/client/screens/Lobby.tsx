@@ -241,7 +241,7 @@ export function Lobby(props: {
               );
             })}
           </div>
-          <div className="faint friends-note">{props.online ? 'Everyone on this server is listed above. Friend lists and invites arrive with hosted accounts.' : 'Switch to Online (bottom left) to see real players on a NULL server. Friend lists and invites arrive with hosted accounts.'}</div>
+          <div className="faint friends-note">{props.online ? 'Everyone on this server is listed above. Add friends by callsign in Settings > Online to see when they play and watch their matches.' : 'Switch to Online (bottom left) to see real players on a NULL server, add friends and watch live matches.'}</div>
         </section>
         <section className="panel activity-panel">
           <div className="panel-h"><h3>Activity</h3><span className="faint">This device</span></div>

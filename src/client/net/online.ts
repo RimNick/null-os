@@ -26,6 +26,9 @@ const SESSION_KEY = (base: string) => `null.online.session:${base}`;
 export function loadSession(base: string): AccountSession | null { try { return JSON.parse(localStorage.getItem(SESSION_KEY(base)) ?? 'null'); } catch { return null; } }
 function saveSession(base: string, s: AccountSession | null) { try { localStorage.setItem(SESSION_KEY(base), JSON.stringify(s)); } catch { /* storage unavailable */ } }
 
+/** 0.3.10: a friend on this server, with live presence (never their email). */
+export type Friend = { callsign: string; online: boolean; status: 'offline' | 'idle' | 'queue' | 'match'; matchId?: string; rank: string | null; seasonBank: number };
+
 export type OnlineSnapshot = {
   prefs: OnlinePrefs;
   status: NetStatus;
@@ -46,6 +49,7 @@ export type OnlineSnapshot = {
   needAccount: boolean;
   /** 0.3.10: running matches on the server that can be watched. */
   live: LiveMatch[];
+  friends: Friend[];
 };
 
 class OnlineService {
@@ -56,7 +60,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [] };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [] };
     try { const u = normaliseServerUrl(prefs.server); if (u) this.snap.account = loadSession(httpBase(u)); } catch { /* invalid address */ }
   }
 
@@ -86,7 +90,7 @@ class OnlineService {
     this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
       net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
-      net.on('welcome', (m) => this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets })),
+      net.on('welcome', (m) => { this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null })),
@@ -105,13 +109,32 @@ class OnlineService {
       }),
     );
     net.connect();
+    if (!this.friendTimer) this.friendTimer = setInterval(() => { if (this.connected) void this.refreshFriends(); }, 15_000);
   }
+
+  private friendTimer: ReturnType<typeof setInterval> | null = null;
+  private async friendsApi(path: string, body?: Record<string, string>): Promise<Friend[]> {
+    const base = httpBase(normaliseServerUrl(this.snap.prefs.server));
+    const sess = loadSession(base);
+    if (!sess) throw new Error('Sign in to add friends.');
+    let r: Response;
+    try { r = await fetch(`${base}/api/auth/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: `Bearer ${sess.token}` }, body: body ? JSON.stringify(body) : undefined }); }
+    catch { throw new Error('Could not reach the server.'); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`);
+    return j.friends ?? [];
+  }
+  /** 0.3.10 friends (accounts only). */
+  async refreshFriends() { if (!this.snap.account) { if (this.snap.friends.length) this.set({ friends: [] }); return; } try { this.set({ friends: await this.friendsApi('friends') }); } catch { /* keep the last list */ } }
+  async addFriend(callsign: string) { this.set({ friends: await this.friendsApi('friends', { callsign }) }); }
+  async removeFriend(callsign: string) { this.set({ friends: await this.friendsApi('friends/remove', { callsign }) }); }
 
   stop() {
     for (const o of this.offs) o();
     this.offs = [];
     this.net?.disconnect();
     this.net = null;
+    if (this.friendTimer) { clearInterval(this.friendTimer); this.friendTimer = null; }
     this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [] });
   }
 

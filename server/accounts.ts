@@ -16,11 +16,13 @@ export type Account = {
   hash: string;
   createdAt: string;
   playerId: string;
+  /** 0.3.10: account ids this player added as friends (one-way, like a follow list). */
+  friends?: string[];
 };
 type Session = { tokenHash: string; accountId: string; expires: string };
 type FileShape = { version: 1; accounts: Account[]; sessions: Session[] };
 
-export const ACCOUNT_RULES = { minPassword: 8, maxPassword: 200, sessionDays: 30, maxSessionsPerAccount: 10 };
+export const ACCOUNT_RULES = { minPassword: 8, maxPassword: 200, sessionDays: 30, maxSessionsPerAccount: 10, maxFriends: 100 };
 export const CALLSIGN = /^[A-Za-z0-9_]{3,16}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -97,6 +99,35 @@ export class AccountStore {
     a.salt = randomBytes(16).toString('hex');
     a.hash = scrypt(next as string, a.salt);
     this.save();
+  }
+
+  /** 0.3.10 friends: add by callsign (one-way). */
+  addFriend(a: Account, callsign: unknown): Account {
+    if (typeof callsign !== 'string' || !CALLSIGN.test(callsign.trim())) throw new AccountError('Enter a callsign: 3 to 16 letters, numbers or underscores.');
+    const cs = callsign.trim().toLowerCase();
+    const f = [...this.byId.values()].find((x) => x.callsign.toLowerCase() === cs);
+    if (!f) throw new AccountError('No player with that callsign on this server.', 404);
+    if (f.id === a.id) throw new AccountError('That is you.');
+    const list = a.friends ?? (a.friends = []);
+    if (!list.includes(f.id)) {
+      if (list.length >= ACCOUNT_RULES.maxFriends) throw new AccountError(`You can add up to ${ACCOUNT_RULES.maxFriends} friends.`);
+      list.push(f.id);
+      this.save();
+    }
+    return f;
+  }
+
+  removeFriend(a: Account, callsign: unknown) {
+    if (typeof callsign !== 'string') return;
+    const cs = callsign.trim().toLowerCase();
+    const before = a.friends?.length ?? 0;
+    a.friends = (a.friends ?? []).filter((id) => this.byId.get(id)?.callsign.toLowerCase() !== cs);
+    if (a.friends.length !== before) this.save();
+  }
+
+  /** Friends that still exist (deleted accounts drop out). */
+  friendsOf(a: Account): Account[] {
+    return (a.friends ?? []).map((id) => this.byId.get(id)).filter((x): x is Account => !!x);
   }
 
   logout(token: string) { if (this.sessions.delete(sha(token))) this.save(); }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { online, useOnline } from './online';
+import { online, useOnline, type Friend } from './online';
 import { FORMATS } from '../../core/match/match';
 import { normaliseServerUrl } from './connection';
 import type { RemoteMatch } from './RemoteMatch';
@@ -31,6 +31,7 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
         <>
           <div className="od-server"><span className="caps faint">{s.serverName}</span><span className="faint">{s.players.length} online</span></div>
           {s.account && <div className="od-acct"><span className="faint">Signed in as</span><b>{s.account.callsign}</b></div>}
+          {s.friends.some((f) => f.online) && <div className="od-friends"><span className="caps faint">Friends online</span><span>{s.friends.filter((f) => f.online).map((f) => f.callsign + (f.status === 'match' ? ' (in a match)' : '')).join(', ')}</span></div>}
           {s.live.length > 0 && (
             <div className="od-live" data-testid="live-matches">
               <span className="caps faint">Live now</span>
@@ -156,6 +157,39 @@ export function OnlineSettings({ name, rank }: { name: string; rank?: string }) 
 }
 
 /** 0.3.9: sign in or create an account on the server you play on. Offline play never needs one. */
+const presence = (f: Friend) => f.status === 'match' ? 'In a match' : f.status === 'queue' ? 'Looking for a match' : f.online ? 'Online' : 'Offline';
+
+/** 0.3.10: friends on this server. Add by callsign; watch a friend who is in a match. */
+function FriendsBox() {
+  const s = useOnline();
+  const [name, setName] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!name.trim()) return; setBusy(true); setErr(null);
+    try { await online.addFriend(name.trim()); setName(''); } catch (x) { setErr((x as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="friends-box" data-testid="friends-box">
+      <div className="fb-head"><span className="caps faint">Friends</span><span className="faint">{s.friends.filter((f) => f.online).length} online</span></div>
+      <form className="fb-add" onSubmit={add}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a friend by callsign" maxLength={16} data-testid="friend-input" />
+        <button className="btn small" disabled={busy || !name.trim()} data-testid="friend-add">Add</button>
+      </form>
+      {err && <p className="acct-err">{err}</p>}
+      {s.friends.length === 0 && <p className="faint">No friends yet. Ask yours for their callsign and add them here.</p>}
+      {s.friends.map((f) => (
+        <div key={f.callsign} className={`fb-row ${f.online ? 'on' : ''}`}>
+          <i /><b>{f.callsign}</b><span className="faint">{f.rank ?? ''}</span><span className="faint">{presence(f)}</span>
+          {f.status === 'match' && f.matchId ? <button className="link-btn" onClick={() => online.spectate(f.matchId)}>Watch</button> : <span />}
+          <button className="link-btn faint" onClick={() => void online.removeFriend(f.callsign).catch(() => undefined)} title="Remove friend">Remove</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function AccountBox() {
   const s = useOnline();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -169,10 +203,13 @@ function AccountBox() {
     setBusy(false);
   };
   if (s.account) return (
-    <div className="acct-box is-in" data-testid="account-box">
-      <div><span className="caps faint">Signed in</span><b>{s.account.callsign}</b><span className="faint">{s.account.email}</span></div>
-      <button className="btn small" onClick={() => void online.signOut()} data-testid="account-signout">Sign out</button>
-    </div>
+    <>
+      <div className="acct-box is-in" data-testid="account-box">
+        <div><span className="caps faint">Signed in</span><b>{s.account.callsign}</b><span className="faint">{s.account.email}</span></div>
+        <button className="btn small" onClick={() => void online.signOut()} data-testid="account-signout">Sign out</button>
+      </div>
+      <FriendsBox />
+    </>
   );
   return (
     <form className={`acct-box ${s.needAccount ? 'needed' : ''}`} onSubmit={go} data-testid="account-box">

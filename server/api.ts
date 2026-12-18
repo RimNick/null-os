@@ -32,6 +32,15 @@ function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   });
 }
 
+/** 0.3.10: friends with live presence. Only callsign, rank, Seasonal Bank and status: never emails. */
+function friendList(hub: Hub, a: Account) {
+  return hub.accounts.friendsOf(a).map((f) => {
+    const p = hub.store.get(f.playerId);
+    const pr = hub.presence(f.playerId);
+    return { callsign: f.callsign, online: pr.online, status: pr.status, matchId: pr.matchId, rank: pr.rank ?? p?.rank ?? null, seasonBank: p ? hub.store.bank(p).net : 0 };
+  }).sort((x, y) => Number(y.online) - Number(x.online) || x.callsign.localeCompare(y.callsign));
+}
+
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
   if (!url.startsWith('/api/auth/')) return false;
@@ -57,6 +66,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
         const a = authed(); const p = hub.store.get(a.playerId);
         return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null, rank: p?.rank ?? null, matches: p?.matches ?? 0 });
       }
+      if (route === 'friends' && req.method === 'GET') return send(200, { friends: friendList(hub, authed()) });
       if (req.method !== 'POST') throw new AccountError('Not found.', 404);
       const b = await body(req);
       switch (route) {
@@ -67,6 +77,8 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
         }
         case 'login': { const { account, token } = hub.accounts.login(b.id, b.password); return send(200, { account: publicAccount(account), token }); }
         case 'password': { hub.accounts.changePassword(authed(), b.old, b.password); return send(200, { ok: true }); }
+        case 'friends': { const a = authed(); hub.accounts.addFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
+        case 'friends/remove': { const a = authed(); hub.accounts.removeFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
         case 'logout': { hub.accounts.logout(bearer); return send(200, { ok: true }); }
         case 'delete': { const a = authed(); hub.store.remove(hub.accounts.remove(a)); hub.log(`account deleted: ${a.callsign}`); return send(200, { ok: true }); }
         default: throw new AccountError('Not found.', 404);

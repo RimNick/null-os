@@ -139,6 +139,16 @@ export class Hub {
     this.lobbyDirty = true;
   }
 
+  /** 0.3.10 friends: whether a player is connected, and what they are doing. */
+  presence(playerId: string): { online: boolean; status: 'offline' | 'idle' | 'queue' | 'match'; matchId?: string; rank?: string } {
+    const c = this.online.get(playerId);
+    if (!c) return { online: false, status: 'offline' };
+    const matchId = this.inRoom.get(playerId);
+    if (matchId) return { online: true, status: 'match', matchId, rank: c.rank };
+    const queued = [...this.queues.values()].some((q) => q.entries.some((e) => e.playerId === playerId));
+    return { online: true, status: queued ? 'queue' : 'idle', rank: c.rank };
+  }
+
   liveMatches(): LiveMatch[] {
     return [...this.rooms.values()].filter((r) => !r.finished).map((r) => ({
       matchId: r.id, format: r.format, preset: r.preset, humans: [...r.seats.values()].map((s) => s.name),

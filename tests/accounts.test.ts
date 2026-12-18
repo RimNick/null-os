@@ -64,4 +64,24 @@ describe('player accounts (0.3.9)', () => {
     expect(c.playerId).toBe(up.json.account.playerId);
     c.disconnect();
   });
+  it('friends: add by callsign, live presence, no emails, remove (0.3.10)', async () => {
+    const f1 = await api('signup', { email: 'fay@example.com', callsign: 'Fay', password: 'friend-pass-1' });
+    const f2 = await api('signup', { email: 'gus@example.com', callsign: 'Gus', password: 'friend-pass-2' });
+    expect((await api('friends', { callsign: 'nobody_here' }, f1.json.token)).status).toBe(404);
+    expect((await api('friends', { callsign: 'Fay' }, f1.json.token)).status).toBe(400);
+    expect((await api('friends', { callsign: 'Gus' })).status).toBe(401);
+    let r = await api('friends', { callsign: 'gus' }, f1.json.token);
+    expect(r.status).toBe(200);
+    expect(r.json.friends).toEqual([{ callsign: 'Gus', online: false, status: 'offline', rank: null, seasonBank: 0 }]);
+    expect(JSON.stringify(r.json)).not.toContain('@');
+    // Gus connects: Fay sees him online.
+    const net = new NetClient(`ws://127.0.0.1:${srv.port}/ws`, { name: 'x', rank: 'Silver I', session: f2.json.token });
+    net.connect();
+    for (let i = 0; i < 100 && !net.online; i++) await wait(30);
+    r = await api('friends', undefined, f1.json.token);
+    expect(r.json.friends[0]).toMatchObject({ callsign: 'Gus', online: true, status: 'idle', rank: 'Silver I' });
+    net.disconnect();
+    r = await api('friends/remove', { callsign: 'Gus' }, f1.json.token);
+    expect(r.json.friends).toEqual([]);
+  });
 });

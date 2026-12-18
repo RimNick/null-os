@@ -78,6 +78,9 @@ HTTP API (JSON; the token goes in `Authorization: Bearer <token>`, no cookies):
 | `POST /api/auth/password` | `{ old, password }` | `{ ok }` |
 | `POST /api/auth/logout` | | `{ ok }` |
 | `POST /api/auth/delete` | | `{ ok }` |
+| `GET /api/auth/friends` | | `{ friends: [{ callsign, online, status, matchId?, rank, seasonBank }] }` |
+| `POST /api/auth/friends` | `{ callsign }` | `{ friends }` (adds) |
+| `POST /api/auth/friends/remove` | `{ callsign }` | `{ friends }` |
 
 Sign-up and sign-in are rate limited (12 a minute per address). `CORS_ORIGIN` (default `*`) sets which website origins may
 call the API; list origins separated by commas to lock it to your site. The website's account centre uses this API when

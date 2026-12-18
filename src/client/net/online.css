@@ -65,3 +65,13 @@
 .online-hud .link-btn { margin-left: 8px; pointer-events: auto; }
 .spectate-panel { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
 .spectate-panel b { font-size: 18px; }
+
+/* 0.3.10 friends */
+.friends-box { margin-top: 12px; border: 1px solid var(--line, #222); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.fb-head { display: flex; justify-content: space-between; }
+.fb-add { display: flex; gap: 8px; }
+.fb-add input { flex: 1; background: transparent; border: 1px solid var(--line, #222); color: inherit; padding: 6px 8px; font: inherit; }
+.fb-row { display: grid; grid-template-columns: 8px 1fr auto auto auto auto; gap: 10px; align-items: center; font-size: 13px; }
+.fb-row i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim, #444); }
+.fb-row.on i { background: var(--acc, #9f6); }
+.od-friends { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: 12px; }
