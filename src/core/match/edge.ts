@@ -227,6 +227,8 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
   let mood: Mood = 'calm', moodAt = -1e9, lastRival = '';
   let coolUntil = -1;
   let lastScan = -1e9;
+  /** 0.3.22: the biggest market move seen since the last progress line, so a waiting model can say how close it came. */
+  let bestZ = 0;
   let lastImpulse = -1e9;
   let reboundArmed = -1e9;
   return {
@@ -239,7 +241,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         chosen = true;
         cfg = m.kind === 'historical' && base.real ? { ...base, ...base.real } : base;
         windows = cfg.windows ?? EDGE.windows;
-        if (m.kind === 'historical') say(ctx, `${base.label}: this is real market history. Real prices rarely surge like the practice market, so I use my real-market settings: I act on moves of ${cfg.zUp} times normal over ${windows.map((w) => w * m.config.tickSeconds).join(' or ')} seconds${cfg.pick === 'laggards' ? ', and buy coins that are lagging behind, which tend to catch up' : ''}.`, 'scan');
+        if (m.kind === 'historical') say(ctx, `${base.label}: this is real market history. Real prices rarely surge like the practice market, so I use my real-market settings: I act on moves of ${cfg.zUp} times normal over ${windows.map((w) => w * m.config.tickSeconds).join(' or ')} seconds${cfg.pick === 'laggards' ? ', and buy coins that are lagging behind, which tend to catch up' : ''}. Clean setups like that can take a few minutes to appear; I would rather wait than pay fees on weak ones.`, 'scan');
       }
       // Learn from every trade of ours that closed since the last tick (trailing stop, time limit, stop order or by hand).
       if (seenTrades < 0) seenTrades = a.trades.length;
@@ -373,6 +375,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         return;
       }
 
+      if (sh.z > bestZ) bestZ = sh.z;
       // 5. Market impulse: ride the coins reacting hardest.
       if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > 6 && held.size < cfg.maxPositions) {
         const lag = cfg.pick === 'laggards';
@@ -426,7 +429,10 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       if (t - lastScan >= 12 * 4) {
         lastScan = t;
         const open = [...held.entries()].map(([s, h]) => `${s} ${fp(m.quote(s).bid / h.peak - 1, 1)} from its best`);
-        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${cfg.zUp} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : 'No strong move yet. Waiting rather than paying fees on noise.'}`);
+        const mins = Math.max(1, Math.round((12 * 4) / tpm));
+        const close = bestZ > 0 ? ` Biggest surge in the last ${mins} market minutes: ${bestZ.toFixed(1)} of the ${cfg.zUp} I need (${Math.round((bestZ / cfg.zUp) * 100)}% of the way).` : '';
+        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${cfg.zUp} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : `No strong move yet.${close} Waiting rather than paying fees on noise.`}`);
+        bestZ = 0;
       }
     },
   };
