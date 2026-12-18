@@ -1,8 +1,9 @@
 import type { Rng } from '../rng';
 import type { MarketSession } from '../market/marketSession';
 import type { PaperAccount } from '../trading/account';
-import { applySkill, buyWithProtection, fp, mins, ret, say, STRATEGIES, type BotStrategy, type Persona, type ThoughtKind } from './bots';
+import { applySkill, buyWithProtection, fp, mins, ret, say, STRATEGIES, type BotStrategy, type Persona, type Standing, type ThoughtKind } from './bots';
 import { describeStrategy, entrySignal, type EntryRule, type StrategySpec } from '../workshop/strategy';
+import { edgeStrategy, sanitizeMemory, type EdgeConfig, type EdgeStrategy, type ModelMemory } from './edge';
 
 /**
  * AUTOPILOT (0.3.16): the player can hand their own account to one of NULL's trading models.
@@ -30,13 +31,26 @@ export type AutopilotModel = {
   k: number;
   /** 0.3.18: false for Workshop strategies, which run exactly the player's own rules with no extra risk layer. */
   discipline?: boolean;
+  /** 0.3.19: builds fresh strategies (with their own memory) each time the model is switched on; used instead of `strategies`. */
+  make?: () => BotStrategy[];
+  /** 0.3.19: premade models only. The memory the model started this run with (what it had learned before). */
+  memory?: ModelMemory;
 };
 
 /**
  * 0.3.18: what the player asks the Autopilot to run: a premade model, or one of their own Workshop strategies
  * (sent in full, so it works the same offline and on the online server). Serializable: stored in the action log.
  */
-export type AutopilotChoice = AutopilotModelKey | StrategySpec;
+export type AutopilotChoice = AutopilotModelKey | StrategySpec | PremadeChoice;
+/** 0.3.19: a premade model with what it has learned for this player in earlier matches (the client keeps the memory). */
+export type PremadeChoice = { model: AutopilotModelKey; memory?: ModelMemory };
+export const isPremadeChoice = (c: unknown): c is PremadeChoice => !!c && typeof c === 'object' && typeof (c as PremadeChoice).model === 'string';
+/** Checks a premade choice received from a client. Null when the model is unknown; a bad memory is dropped, not fatal. */
+export function sanitizePremade(raw: unknown): PremadeChoice | null {
+  if (!isPremadeChoice(raw) || !(raw.model in AUTOPILOT_MODELS)) return null;
+  const memory = sanitizeMemory(raw.memory);
+  return memory ? { model: raw.model, memory } : { model: raw.model };
+}
 
 /**
  * Speculative model's own strategy. The opponents' "Speculative microcaps" bot churns tiny coins and pays
@@ -62,18 +76,66 @@ export const HYPE_STRATEGY: BotStrategy = {
 /** Balancing proposals (AGENTS.md rule 9). */
 export const HYPE = { minTier: 3, lookback: 24, minMove: 0.025, maxHalfSpreadBps: 40, size: 0.2, stop: 0.04, target: 0.08, maxPositions: 2 };
 
-/** Balancing proposals (AGENTS.md rule 9). */
+/**
+ * 0.3.19: the premade models run the impulse engine (edge.ts) instead of the opponents' strategies, which lost
+ * money on average as player tools. Balancing proposals (AGENTS.md rule 9).
+ */
+export const EDGE_MODELS: Record<AutopilotModelKey, EdgeConfig> = {
+  conservative: { label: 'Conservative', maxTier: 1, squeezeMinTier: 9, maxHalfSpreadBps: 6, zUp: 3.5, zDown: 2.5, picks: 4, size: 0.3, maxPositions: 4, trailSigmas: 0.6, trailMin: 0.008, trailMax: 0.025, hardStop: 0.05, holdMinutes: 4, coolMinutes: 5, sector: false, rebound: true, squeeze: false },
+  balanced: { label: 'Balanced', maxTier: 2, squeezeMinTier: 9, maxHalfSpreadBps: 8, zUp: 4, zDown: 3.5, picks: 3, size: 0.4, maxPositions: 5, trailSigmas: 1, trailMin: 0.01, trailMax: 0.03, hardStop: 0.06, holdMinutes: 4, coolMinutes: 5, sector: true, rebound: false, squeeze: false },
+  aggressive: { label: 'Aggressive', maxTier: 2, squeezeMinTier: 2, maxHalfSpreadBps: 14, zUp: 4, zDown: 3.5, picks: 3, size: 0.4, maxPositions: 5, trailSigmas: 0.6, trailMin: 0.012, trailMax: 0.04, hardStop: 0.08, holdMinutes: 6, coolMinutes: 5, sector: false, rebound: true, squeeze: true },
+  speculative: { label: 'Speculative', maxTier: 3, squeezeMinTier: 3, maxHalfSpreadBps: 35, zUp: 3.5, zDown: 3, picks: 6, size: 0.15, maxPositions: 10, trailSigmas: 0.8, trailMin: 0.02, trailMax: 0.06, hardStop: 0.1, holdMinutes: 8, coolMinutes: 5, sector: true, rebound: true, squeeze: true },
+};
+
+/**
+ * 0.3.19: the extended "What it has learned" description for each premade model (Autopilot panel). What testing
+ * taught each model before it ever played with you. Figures are from simulated practice matches (40 Standard and
+ * 40 Blitz per model, on sessions the tuning never used) and are labelled as such in the text (AGENTS.md rule 4).
+ */
+export const AUTOPILOT_LEARNED: Record<AutopilotModelKey, string[]> = {
+  conservative: [
+    'Learned in testing: most small price wiggles are noise, and paying fees and spreads to trade them loses money. It now sits in cash until the whole market surges far beyond its normal move (3.5 times normal in under 30 seconds), because those surges tended to keep going for a few more minutes.',
+    'It only buys the very biggest, cheapest-to-trade coins, spreads each surge across up to 4 of the ones reacting hardest, and sells each one the moment it gives back a small slice of its best price, or after 4 minutes at most. Short holds won more often than long ones.',
+    'Its crash shield is the most sensitive of the four: a sharp market-wide drop sends it to cash for 5 minutes. After a deep, fast drop that has clearly turned back up, it buys the rebound.',
+    'In simulated practice matches it never saw during tuning, it averaged about +2.5% in a Standard match and +6.3% in Blitz, with the smallest dips of any model (about 0.5% on average). The old Conservative model averaged −0.2%.',
+  ],
+  balanced: [
+    'Learned in testing: the moves worth trading are the rare moments when the whole market, or one whole sector, jumps far beyond its normal noise. It waits for a market surge of 4 times normal, then buys the 3 large coins reacting hardest, holding up to 5 at once.',
+    'It also watches each sector (Layer 1, DeFi, Meme and the rest). When one sector moves together while the rest of the market does not, money is usually flowing into it, so it buys that sector\'s leaders.',
+    'Every trade has a trailing stop sized to how much that coin normally moves, and a 4-minute limit. Testing showed surges fade fast, so it takes the move and leaves. It skipped crash rebounds: in its tuning they did not pay for this style.',
+    'In simulated practice matches it never saw during tuning, it averaged about +2.8% in a Standard match and +8.3% in Blitz. The old Balanced model averaged −0.6% and made about 31 trades a match, many of them on noise.',
+  ],
+  aggressive: [
+    'Learned in testing: it does best with big bets on the clearest moves, not with many small bets. It needs a market surge of 4 times normal, then puts large bets on the 3 coins reacting hardest (up to 5 at once).',
+    'It buys crash rebounds: after a deep, fast market drop that turns back up, the coins that fell hardest often bounce hardest. It also rides squeezes, when one coin climbs step after step for minutes on heavy volume, and it ignores one-off spikes, which usually give the gain straight back.',
+    'Its trailing stops are tight (testing showed holding through a pullback rarely paid), with a 6-minute limit per trade. Bigger bets mean bigger swings than Balanced.',
+    'In simulated practice matches it never saw during tuning, it averaged about +3.0% in a Standard match and +7.5% in Blitz. The old Aggressive model averaged −4.1% and once fell 24% in a match.',
+  ],
+  speculative: [
+    'Learned in testing: chasing tiny, thinly traded coins loses to their wide spreads, so it now stops at mid-sized coins and skips any coin whose spread is too wide. Instead of one big bet, it spreads small bets across up to 6 coins per move and can hold 10 at once.',
+    'It uses every signal: market surges, sector surges, crash rebounds and squeezes, with wider trailing stops than the other models so that its bets have room to move.',
+    'It is still the riskiest model: the most trades, the widest swings and the most fees, and sector surges were only around break-even for it in testing.',
+    'In simulated practice matches it never saw during tuning, it averaged about +2.2% in a Standard match and +7.5% in Blitz. The old Speculative model averaged −3.7% and lost money in 52 of 60 matches.',
+  ],
+};
+
 export const AUTOPILOT_MODELS: Record<AutopilotModelKey, AutopilotModel> = {
-  conservative: { key: 'conservative', label: 'Conservative', blurb: 'Holds the biggest coins with wide stops and only adds on clear uptrends.', strategies: ['passive', 'trend'], skill: 1, size: 0.8, k: 1.2 },
-  balanced: { key: 'balanced', label: 'Balanced', blurb: 'Follows trends and buys breakouts in large coins, with stops on every trade.', strategies: ['trend', 'breakout'], skill: 0.9, size: 1, k: 1 },
-  aggressive: { key: 'aggressive', label: 'Aggressive', blurb: 'Chases fast movers and buys sharp rebounds. Bigger bets, more trades.', strategies: ['momentum', 'bounceHunter'], skill: 0.75, size: 1.25, k: 0.8 },
-  speculative: { key: 'speculative', label: 'Speculative', blurb: 'Bets on small, hyped coins for quick pops. Highest risk, widest spreads.', strategies: [HYPE_STRATEGY], skill: 0.6, size: 1, k: 1 },
+  conservative: { key: 'conservative', label: 'Conservative', blurb: 'Waits in cash for big market-wide surges, spreads small bets over the largest coins, and runs from any crash.', strategies: [], skill: 1, size: 1, k: 1, discipline: false, make: () => [edgeStrategy(EDGE_MODELS.conservative)] },
+  balanced: { key: 'balanced', label: 'Balanced', blurb: 'Rides strong market and sector surges across several large coins, with a trailing stop on every trade.', strategies: [], skill: 1, size: 1, k: 1, discipline: false, make: () => [edgeStrategy(EDGE_MODELS.balanced)] },
+  aggressive: { key: 'aggressive', label: 'Aggressive', blurb: 'Bigger bets on the coins reacting hardest to surges, crash rebounds and squeezes. More swings.', strategies: [], skill: 1, size: 1, k: 1, discipline: false, make: () => [edgeStrategy(EDGE_MODELS.aggressive)] },
+  speculative: { key: 'speculative', label: 'Speculative', blurb: 'Spreads many small bets over surging, squeezing and rebounding mid-sized coins. Most trades, widest swings.', strategies: [], skill: 1, size: 1, k: 1, discipline: false, make: () => [edgeStrategy(EDGE_MODELS.speculative)] },
 };
 export const AUTOPILOT_ORDER: AutopilotModelKey[] = ['conservative', 'balanced', 'aggressive', 'speculative'];
 
 /** A premade model, or a Workshop strategy turned into a model. Null when the choice is not valid. */
 export function resolveAutopilot(choice: AutopilotChoice): AutopilotModel | null {
   if (typeof choice === 'string') return AUTOPILOT_MODELS[choice as AutopilotModelKey] ?? null;
+  if (isPremadeChoice(choice)) {
+    const p = sanitizePremade(choice);
+    if (!p) return null;
+    const base = AUTOPILOT_MODELS[p.model];
+    return p.memory ? { ...base, memory: p.memory, make: () => [edgeStrategy(EDGE_MODELS[p.model], p.memory)] } : base;
+  }
   const spec = sanitizeSpec(choice);
   if (!spec) return null;
   return { key: `custom:${spec.id}`, label: spec.name, blurb: `Your Workshop strategy. ${describeStrategy(spec).join(' ')}`, strategies: [workshopStrategy(spec)], skill: 1, size: 1, k: 1, discipline: false };
@@ -179,6 +241,7 @@ export const THOUGHT_LIMIT = 200;
 export class AutopilotRunner {
   readonly model: AutopilotModel;
   private readonly persona: Persona;
+  private readonly strategies: BotStrategy[];
   private readonly banked = new Set<string>();
   private seenTrades: number;
 
@@ -186,10 +249,17 @@ export class AutopilotRunner {
     this.model = model;
     this.persona = { offset: 0, size: this.model.size, k: this.model.k, skill: this.model.skill };
     this.seenTrades = account.trades.length;
+    this.strategies = model.make ? model.make() : model.strategies.map((s) => (typeof s === 'string' ? STRATEGIES[s] : s));
   }
 
   /** Called once per market tick, after the account has processed resting orders. */
-  step(market: MarketSession, rng: Rng, tick: number, nextId: () => string) {
+  /** 0.3.19: premade models only: what the model knows now (its starting memory plus this run's trades). */
+  learned(): ModelMemory | null {
+    const s = this.strategies.find((x): x is EdgeStrategy => 'learned' in x);
+    return s ? s.learned() : null;
+  }
+
+  step(market: MarketSession, rng: Rng, tick: number, nextId: () => string, standing?: Standing) {
     // Narrate stops and targets that the account filled since the last tick.
     const trades = this.account.trades;
     for (; this.seenTrades < trades.length; this.seenTrades++) {
@@ -197,8 +267,8 @@ export class AutopilotRunner {
       if (t.closedBy === 'stop_loss') this.think({ text: `Stop-loss closed ${t.symbol}: ${signed(t.netPnl)} after fees. A planned small loss, not a big one.`, kind: 'sell' });
       else if (t.closedBy === 'take_profit') this.think({ text: `Target hit on ${t.symbol}: ${signed(t.netPnl)} after fees.`, kind: 'sell' });
     }
-    const ctx = { market, account: this.account, rng, persona: this.persona, tick, nextId, think: (text: string, kind: ThoughtKind) => this.think({ text, kind }) };
-    for (const s of this.model.strategies) (typeof s === 'string' ? STRATEGIES[s] : s).act(ctx);
+    const ctx = { market, account: this.account, rng, persona: this.persona, tick, nextId, standing, think: (text: string, kind: ThoughtKind) => this.think({ text, kind }) };
+    for (const s of this.strategies) s.act(ctx);
     // Discipline layer, without the deliberate "chase" mistakes that low-skill opponents make.
     if (this.model.discipline !== false) applySkill(ctx, this.banked, false);
   }

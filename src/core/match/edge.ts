@@ -1,0 +1,436 @@
+import type { MarketSession } from '../market/marketSession';
+import type { Sector } from '../market/assets';
+import { fp, say, type BotContext, type BotStrategy } from './bots';
+
+/**
+ * 0.3.19 STRONGER AUTOPILOT: the "impulse" engine behind the premade Autopilot models.
+ *
+ * The old models ran the opponents' simple strategies, which churned on noise (about 30 round trips a match,
+ * tight stops hit by ordinary wiggles) and lost money on average. This engine trades far less and only on
+ * moves that tend to keep going, using revealed prices and volumes only (never headline wording, never the future):
+ *
+ * - Market impulse: when the whole market jumps far more than its normal noise in a few ticks, it buys the coins
+ *   that are reacting hardest and rides the move with a trailing stop.
+ * - Crash shield: when the whole market drops that sharply it sells to cash and stays out for a while.
+ * - Rebound: after a deep, fast market drop that has clearly turned back up, it buys the bounce.
+ * - Sector impulse: the same idea for one sector moving on its own.
+ * - Squeeze rider: a single coin climbing steadily for minutes on heavy volume (not a one-burst spike, which
+ *   usually gives the gain back).
+
+ * Learning (0.3.19): each model keeps a memory of how each of its signals has paid off, for this player, across
+ * matches (ModelMemory) and updates it trade by trade during a match. Signals that keep paying get larger bets;
+ * signals that keep losing get smaller bets and a stricter trigger. The memory travels with the Autopilot choice
+ * in the action log, so replays and the online server rebuild exactly the same decisions.
+ *
+ * Each model is one EdgeConfig. Every number is a balancing proposal (AGENTS.md rule 9).
+ */
+export type EdgeConfig = {
+  label: string;
+  /** Highest liquidity tier it may buy (1 = deepest). */
+  maxTier: number;
+  /** Lowest tier for the squeeze rider (it hunts smaller coins). */
+  squeezeMinTier: number;
+  /** Skip coins whose half-spread is wider than this (basis points). */
+  maxHalfSpreadBps: number;
+  /** Market-shock threshold in multiples of normal noise for the window. */
+  zUp: number;
+  zDown: number;
+  /** Coins bought per impulse, and share of equity in each. */
+  picks: number;
+  size: number;
+  maxPositions: number;
+  /** Trailing stop from the best price since entry, as a multiple of the coin's normal 1-hour move, clamped. */
+  trailSigmas: number;
+  trailMin: number;
+  trailMax: number;
+  /** Protective stop-loss order left on the account at entry (stays if the Autopilot is switched off). */
+  hardStop: number;
+  /** Market minutes to hold an impulse trade at most. */
+  holdMinutes: number;
+  /** Market minutes to stay out after a crash. */
+  coolMinutes: number;
+  sector: boolean;
+  rebound: boolean;
+  squeeze: boolean;
+};
+
+export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze';
+export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze'];
+export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes' };
+export type SignalRecord = { n: number; wins: number; sumR: number };
+/** What one model has learned for one player. n and sums decay a little each match so recent matches count more. */
+export type ModelMemory = { v: 1; matches: number; signals: Record<SignalKind, SignalRecord> };
+export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 } } });
+
+/** Learning balance (proposals, AGENTS.md rule 9). */
+export const LEARN = {
+  /** Pseudo-trades at zero return: how much evidence it takes before a signal's bets change. */
+  priorTrades: 6,
+  /** Average return per trade that moves the bet size by 100% (before clamping). */
+  unit: 0.02,
+  minMult: 0.4, maxMult: 1.5,
+  /** After this many (decayed) trades with a negative average, the trigger gets stricter by up to strictZ. */
+  strictAfter: 4, strictZ: 0.75,
+  /** Memory kept from one match to the next (older matches fade). */
+  decay: 0.92,
+  /** Cap on remembered trades per signal, so a long history can still change. */
+  maxN: 60,
+};
+
+/** Bet multiplier and extra trigger strictness that a signal's record has earned. */
+export function trust(r: SignalRecord): { mult: number; strict: number; mean: number } {
+  const mean = r.sumR / (r.n + LEARN.priorTrades);
+  const mult = Math.min(LEARN.maxMult, Math.max(LEARN.minMult, 1 + mean / LEARN.unit));
+  const strict = r.n >= LEARN.strictAfter && mean < 0 ? Math.min(LEARN.strictZ, (-mean / LEARN.unit) * LEARN.strictZ * 2) : 0;
+  return { mult, strict, mean };
+}
+
+/** Checks and clamps a memory received from a client (never trust the shape). */
+export function sanitizeMemory(raw: unknown): ModelMemory | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const sig = r.signals as Record<string, unknown> | undefined;
+  if (!sig || typeof sig !== 'object') return null;
+  const fin = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 0);
+  const out = emptyMemory();
+  out.matches = Math.round(fin(r.matches, 0, 1e6));
+  for (const k of SIGNAL_KINDS) {
+    const x = sig[k] as Record<string, unknown> | undefined;
+    if (!x || typeof x !== 'object') continue;
+    const n = fin(x.n, 0, LEARN.maxN);
+    out.signals[k] = { n, wins: Math.min(n, fin(x.wins, 0, LEARN.maxN)), sumR: fin(x.sumR, -n, n) };
+  }
+  return out;
+}
+
+/** Fold one match's trades into a memory: older evidence fades by LEARN.decay first. */
+export function mergeMemory(prev: ModelMemory, match: Record<SignalKind, SignalRecord>): ModelMemory {
+  const out = emptyMemory();
+  out.matches = prev.matches + 1;
+  for (const k of SIGNAL_KINDS) {
+    const p = prev.signals[k], q = match[k];
+    let n = p.n * LEARN.decay + q.n, wins = p.wins * LEARN.decay + q.wins, sumR = p.sumR * LEARN.decay + q.sumR;
+    if (n > LEARN.maxN) { const f = LEARN.maxN / n; n *= f; wins *= f; sumR *= f; }
+    out.signals[k] = { n, wins, sumR };
+  }
+  return out;
+}
+
+export type EdgeStrategy = BotStrategy & {
+  /** This match's closed trades by signal (not yet merged into the memory). */
+  matchRecord(): Record<SignalKind, SignalRecord>;
+  /** The memory it started with plus everything this match taught it. */
+  learned(): ModelMemory;
+};
+
+export const EDGE = {
+  /** Shock windows in ticks (5-second ticks in every NULL market). */
+  windows: [3, 6] as const,
+  /** Ticks of 1-tick returns used to measure normal noise. */
+  noiseTicks: 720,
+  noiseRefresh: 60,
+  /** Rebound: market fell at least this far from its recent high within reboundTicks, then won back reboundTurn of the drop. */
+  reboundDrop: 0.035, reboundTicks: 60, reboundTurn: 0.2,
+  /** Squeeze: coin up at least squeezeMove over squeezeTicks, with each third of the window rising, and volume at least squeezeVolume× normal. */
+  squeezeMove: 0.07, squeezeTicks: 24, squeezeVolume: 2.5, squeezeAgainst: 0.03,
+};
+
+/**
+ * Market mood: read from the whole market's last hour. Stormy = swinging far more than normal with no direction,
+ * where surges are often fake; falling or rising = a clear hourly trend. Proposals (AGENTS.md rule 9).
+ */
+export const MOOD = { stormRatio: 2.2, stormZ: 1, stormSize: 0.6, trendMove: 0.02, downSize: 1, upSize: 1, everyTicks: 12 };
+export type Mood = 'calm' | 'stormy' | 'rising' | 'falling';
+const MOOD_TEXT: Record<Mood, string> = { calm: 'calm', stormy: 'stormy (big swings, no direction)', rising: 'rising over the last hour', falling: 'falling over the last hour' };
+
+/**
+ * Rival play: late in a match with opponents, bet a little bigger when behind the leader and a little smaller
+ * when comfortably in front. Proposals (AGENTS.md rule 9).
+ */
+export const RIVAL = { lateFrom: 0.6, behindBy: 0.01, behindSize: 1.3, aheadBy: 0.02, aheadSize: 0.7 };
+
+type Held = { entryTick: number; peak: number; trail: number; kind: SignalKind; until: number };
+
+const ln = Math.log;
+
+function stdev(xs: number[]) {
+  if (xs.length < 2) return 0;
+  let s = 0, s2 = 0;
+  for (const x of xs) { s += x; s2 += x * x; }
+  const m = s / xs.length;
+  return Math.sqrt(Math.max(0, s2 / xs.length - m * m));
+}
+
+/** Equal-weight log index of the given coins over the last n+1 ticks (oldest first). */
+function indexSeries(m: MarketSession, syms: string[], n: number): number[] {
+  const series = syms.map((s) => m.recentPrices(s, n + 1)).filter((p) => p.length === n + 1);
+  if (!series.length) return [];
+  const out = new Array<number>(n + 1).fill(0);
+  for (const p of series) { const b = ln(p[0]); for (let i = 0; i <= n; i++) out[i] += (ln(p[i]) - b) / series.length; }
+  return out;
+}
+
+/** Normal 1-tick noise of an index series. */
+function noiseOf(ix: number[]): number {
+  const n = ix.length - 1;
+  if (n < 60) return 0;
+  const r: number[] = [];
+  for (let i = 1; i <= n; i++) r.push(ix[i] - ix[i - 1]);
+  return stdev(r);
+}
+
+/** Largest shock z-score (signed by the larger magnitude) across the shock windows, and the matching window. */
+function shockZ(ix: number[], sig: number): { z: number; w: number } {
+  const n = ix.length - 1;
+  if (!(sig > 0) || n < Math.max(...EDGE.windows)) return { z: 0, w: 0 };
+  let best = { z: 0, w: 0 };
+  for (const w of EDGE.windows) {
+    const z = (ix[n] - ix[n - w]) / (sig * Math.sqrt(w));
+    if (Math.abs(z) > Math.abs(best.z)) best = { z, w };
+  }
+  return best;
+}
+
+export function edgeStrategy(cfg: EdgeConfig, memory: ModelMemory = emptyMemory()): EdgeStrategy {
+  const start = sanitizeMemory(memory) ?? emptyMemory();
+  const record = emptyMemory().signals;
+  /** Live view: the starting memory plus this match's trades so far (no decay inside a match). */
+  const live = (k: SignalKind): SignalRecord => ({ n: start.signals[k].n + record[k].n, wins: start.signals[k].wins + record[k].wins, sumR: start.signals[k].sumR + record[k].sumR });
+  const kindOf = new Map<string, SignalKind>();
+  let seenTrades = -1;
+  const held = new Map<string, Held>();
+  /** Normal noise per index, re-measured once a market hour's worth of ticks has passed (it changes slowly). */
+  const noise = new Map<string, { t: number; sig: number }>();
+  const read = (m: MarketSession, key: string, syms: string[], need: number) => {
+    const t = m.tickIndex;
+    let c = noise.get(key);
+    if (!c || t - c.t >= EDGE.noiseRefresh) noise.set(key, (c = { t, sig: noiseOf(indexSeries(m, syms, EDGE.noiseTicks)) }));
+    const ix = indexSeries(m, syms, need);
+    return { ix, ...shockZ(ix, c.sig) };
+  };
+  let mood: Mood = 'calm', moodAt = -1e9, lastRival = '';
+  let coolUntil = -1;
+  let lastScan = -1e9;
+  let lastImpulse = -1e9;
+  let reboundArmed = -1e9;
+  return {
+    key: `edge:${cfg.label}`, label: cfg.label,
+    matchRecord: () => JSON.parse(JSON.stringify(record)),
+    learned: () => mergeMemory(start, record),
+    act(ctx: BotContext) {
+      const { market: m, account: a } = ctx;
+      // Learn from every trade of ours that closed since the last tick (trailing stop, time limit, stop order or by hand).
+      if (seenTrades < 0) seenTrades = a.trades.length;
+      for (; seenTrades < a.trades.length; seenTrades++) {
+        const tr = a.trades[seenTrades], k = kindOf.get(tr.symbol);
+        if (!k) continue;
+        kindOf.delete(tr.symbol);
+        const before = trust(live(k));
+        record[k].n++; record[k].sumR += tr.netReturn; if (tr.netPnl > 0) record[k].wins++;
+        const after = trust(live(k));
+        const d = after.mult - before.mult;
+        if (Math.abs(d) >= 0.02) say(ctx, `${cfg.label}: learned from that ${SIGNAL_LABEL[k].replace(/s$/, '')} trade (${fp(tr.netReturn)} after fees). ${d > 0 ? 'Raising' : 'Cutting'} my bet size on ${SIGNAL_LABEL[k]} to ${Math.round(after.mult * 100)}% of normal${after.strict > 0 ? ` and waiting for ${after.strict.toFixed(1)} more points of move before I act` : ''}.`, 'idea');
+      }
+      const t = m.tickIndex;
+      const tpm = 60 / m.config.tickSeconds;
+      const crypto = m.assets.filter((x) => !x.assetClass);
+      const tradable = crypto.filter((x) => x.tier <= cfg.maxTier && m.quote(x.symbol).halfSpreadBps <= cfg.maxHalfSpreadBps);
+      const majors = crypto.filter((x) => x.tier <= 2).map((x) => x.symbol);
+      const name = cfg.label;
+
+      // Forget positions that closed elsewhere (stop order filled, player sold by hand).
+      for (const s of [...held.keys()]) if (!a.position(s)) held.delete(s);
+
+      const sellAll = (s: string, why: string) => {
+        const p = a.position(s);
+        if (!p) { held.delete(s); return; }
+        for (const o of a.openOrders()) if (o.symbol === s && o.side === 'sell') a.cancel(o.id);
+        const bid = m.quote(s).bid, r = (p.quantity * bid) / p.costBasis - 1;
+        if (a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'market', quantity: p.quantity }).ok) say(ctx, `${name}: ${why} Sold ${s} (${fp(r)} on the trade before fees).`, 'sell');
+        held.delete(s);
+      };
+
+      const buy = (s: string, share: number, kind: SignalKind, why: string): boolean => {
+        if (a.position(s) || held.size >= cfg.maxPositions) return false;
+        const q = m.quote(s);
+        const tr = trust(live(kind));
+        const budget = Math.min(a.cash * 0.98, a.equity() * Math.min(0.95, share * tr.mult * moodSize * rivalSize));
+        if (budget < 50) return false;
+        const qty = Math.min(budget / (q.ask * 1.01), a.maxBuyQuantity(s));
+        if (qty * q.ask < 50) return false;
+        if (!a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'buy', type: 'market', quantity: qty }).ok) return false;
+        const pos = a.position(s);
+        if (!pos) return false;
+        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - cfg.hardStop) });
+        // Trailing distance scales with how much this coin normally moves in an hour.
+        const p = m.recentPrices(s, 721);
+        const r: number[] = [];
+        for (let i = 1; i < p.length; i++) r.push(ln(p[i] / p[i - 1]));
+        const hourly = stdev(r) * Math.sqrt(60 * tpm);
+        const trail = Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
+        const hold = Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
+        held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold });
+        kindOf.set(s, kind);
+        const sizeNote = Math.abs(tr.mult - 1) >= 0.05 ? ` Bet sized at ${Math.round(tr.mult * 100)}% of normal from what ${SIGNAL_LABEL[kind]} have earned me so far.` : '';
+        say(ctx, `${name}: ${why} Bought ${s} for about $${Math.round(qty * q.ask).toLocaleString('en-US')}, trailing stop ${fp(-trail, 1)} from its best price.${sizeNote}`, 'buy');
+        return true;
+      };
+
+      // 1. Manage open trades: trailing stop and time limit.
+      for (const [s, h] of [...held]) {
+        const bid = m.quote(s).bid;
+        if (bid > h.peak) h.peak = bid;
+        if (bid < h.peak * (1 - h.trail)) sellAll(s, `${s} gave back ${fp(-h.trail, 1)} from its best price, so the move is over.`);
+        else if (t >= h.until) sellAll(s, `held ${s} for my ${Math.round((h.until - h.entryTick) / tpm)}-minute limit; these moves rarely last longer.`);
+      }
+
+      // 2. Read the whole market.
+      const sh = read(m, 'market', majors, Math.max(EDGE.reboundTicks, EDGE.squeezeTicks));
+      const ix = sh.ix;
+      const n = ix.length - 1;
+      if (n < EDGE.reboundTicks) return;
+
+      // Market mood, re-read every minute of market time.
+      if (t - moodAt >= MOOD.everyTicks) {
+        moodAt = t;
+        const hour = Math.round(60 * tpm);
+        const long = indexSeries(m, majors, Math.max(hour, EDGE.noiseTicks));
+        const was = mood;
+        if (long.length > hour) {
+          const recent = long.slice(-hour - 1), base = noiseOf(long), now = noiseOf(recent);
+          const move = Math.expm1(long[long.length - 1] - long[long.length - 1 - hour]);
+          mood = base > 0 && now / base > MOOD.stormRatio && Math.abs(move) < MOOD.trendMove * 2 ? 'stormy' : move < -MOOD.trendMove ? 'falling' : move > MOOD.trendMove ? 'rising' : 'calm';
+        }
+        if (mood !== was) say(ctx, `${name}: market mood is now ${MOOD_TEXT[mood]}. ${mood === 'stormy' ? `Surges are often fake in a storm: I need a bigger move and bet ${Math.round(MOOD.stormSize * 100)}% of normal.` : mood === 'falling' ? `Betting ${Math.round(MOOD.downSize * 100)}% of normal against the tide.` : mood === 'rising' ? `The tide is with me: betting ${Math.round(MOOD.upSize * 100)}% of normal.` : 'Back to normal bet sizes.'}`, 'risk');
+      }
+      const moodSize = mood === 'stormy' ? MOOD.stormSize : mood === 'falling' ? MOOD.downSize : mood === 'rising' ? MOOD.upSize : 1;
+      const moodZ = mood === 'stormy' ? MOOD.stormZ : 0;
+
+      // Rival play: only with opponents, only late in the match.
+      let rivalSize = 1;
+      const st = ctx.standing;
+      if (st && st.of > 1 && m.sessionTicks > 0 && m.sessionTick / m.sessionTicks >= RIVAL.lateFrom) {
+        const mode = st.rank > 1 && st.gap < -RIVAL.behindBy ? 'behind' : st.rank === 1 && st.gap > RIVAL.aheadBy ? 'ahead' : '';
+        rivalSize = mode === 'behind' ? RIVAL.behindSize : mode === 'ahead' ? RIVAL.aheadSize : 1;
+        if (mode && mode !== lastRival) say(ctx, mode === 'behind' ? `${name}: late in the match and ${fp(st.gap)} behind the leader in ${ordinal(st.rank)} place. Taking a bit more risk: bets at ${Math.round(RIVAL.behindSize * 100)}% of normal.` : `${name}: leading by ${fp(st.gap)} late in the match. Protecting the lead: bets at ${Math.round(RIVAL.aheadSize * 100)}% of normal.`, 'risk');
+        lastRival = mode;
+      }
+
+      // 3. Crash shield.
+      if (sh.z < -cfg.zDown) {
+        if (t >= coolUntil) {
+          const out = a.openPositions().map((p) => p.symbol).filter((s) => held.has(s));
+          say(ctx, `${name}: the whole market just fell ${fp(Math.expm1(ix[n] - ix[n - sh.w]))} in ${sh.w * m.config.tickSeconds} seconds, about ${Math.abs(sh.z).toFixed(1)} times its normal move. Crash shield on: ${out.length ? 'going to cash' : 'staying in cash'} for ${cfg.coolMinutes} minutes.`, 'risk');
+          for (const s of out) sellAll(s, 'crash shield.');
+        }
+        coolUntil = t + Math.round(cfg.coolMinutes * tpm);
+        reboundArmed = t;
+        return;
+      }
+
+      // 4. Rebound after a deep fast drop that has turned back up.
+      if (cfg.rebound && n >= EDGE.reboundTicks && t - reboundArmed < EDGE.reboundTicks * 2 && held.size < cfg.maxPositions) {
+        const win = ix.slice(n - EDGE.reboundTicks);
+        const hi = Math.max(...win.slice(0, win.length >> 1)), lo = Math.min(...win);
+        const drop = Math.expm1(lo - hi);
+        if (drop < -EDGE.reboundDrop * (1 + trust(live('rebound')).strict) && ix[n] - lo > (hi - lo) * EDGE.reboundTurn && ix[n] > ix[n - 3]) {
+          const react = rank(m, tradable.map((x) => x.symbol), Math.round(EDGE.reboundTicks / 2), 'down');
+          let bought = 0;
+          for (const s of react.slice(0, cfg.picks)) if (buy(s, cfg.size, 'rebound', `the market dropped ${fp(drop)} fast and has started to win it back. Buying the bounce in a coin that fell hard.`)) bought++;
+          if (bought) { reboundArmed = -1e9; coolUntil = -1; lastImpulse = t; }
+        }
+      }
+      if (t < coolUntil) {
+        if (t - lastScan >= 12 * 6) { lastScan = t; say(ctx, `${name}: crash shield still on for ${Math.ceil((coolUntil - t) / tpm)} more minutes. Waiting in cash.`, 'risk'); }
+        return;
+      }
+
+      // 5. Market impulse: ride the coins reacting hardest.
+      if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > 6 && held.size < cfg.maxPositions) {
+        const react = rank(m, tradable.map((x) => x.symbol), sh.w, 'up');
+        let bought = 0;
+        const picks = react.slice(0, cfg.picks);
+        for (const s of picks) if (buy(s, cfg.size, 'impulse', bought ? `${s} is also reacting hard, spreading the bet.` : `the whole market jumped ${fp(Math.expm1(ix[n] - ix[n - sh.w]))} in ${sh.w * m.config.tickSeconds} seconds, ${sh.z.toFixed(1)} times its normal move. Moves like that usually keep going for a while. Buying the ${picks.length > 1 ? `${picks.length} coins` : 'coin'} reacting hardest, starting with ${s}.`)) bought++;
+        if (bought) lastImpulse = t;
+      }
+
+      // 6. Sector impulse.
+      if (cfg.sector && held.size < cfg.maxPositions && t - lastImpulse > 6) {
+        const bySector = new Map<Sector, string[]>();
+        for (const x of crypto) if (x.tier <= 3 && x.sector !== 'Major') bySector.set(x.sector, [...(bySector.get(x.sector) ?? []), x.symbol]);
+        for (const [sec, syms] of bySector) {
+          if (syms.length < 3) continue;
+          const z = read(m, sec, syms, Math.max(...EDGE.windows));
+          if (z.z > cfg.zUp + 0.5 + moodZ + trust(live('sector')).strict && z.z > sh.z + 2) {
+            const pick = rank(m, syms.filter((s) => tradable.some((x) => x.symbol === s)), z.w, 'up').slice(0, Math.max(1, cfg.picks - 1));
+            let bought = 0;
+            for (const s of pick) if (buy(s, cfg.size, 'sector', `${sec} coins are moving together, ${z.z.toFixed(1)} times their normal move, while the rest of the market is not. Money is flowing into this sector.`)) bought++;
+            if (bought) { lastImpulse = t; break; }
+          }
+        }
+      }
+
+      // 7. Squeeze rider: a steady, heavy-volume climb in one coin.
+      if (cfg.squeeze && held.size < cfg.maxPositions && t % 3 === 0) {
+        const W = EDGE.squeezeTicks;
+        const mkt = n >= W ? Math.expm1(ix[n] - ix[n - W]) : 0;
+        for (const x of crypto) {
+          if (x.tier < cfg.squeezeMinTier || x.tier > Math.max(cfg.maxTier, cfg.squeezeMinTier) || a.position(x.symbol)) continue;
+          if (m.quote(x.symbol).halfSpreadBps > cfg.maxHalfSpreadBps * 1.5) continue;
+          const p = m.recentPrices(x.symbol, W + 1);
+          if (p.length < W + 1) continue;
+          const move = p[W] / p[0] - 1;
+          if (move - mkt < EDGE.squeezeMove * (1 + trust(live('squeeze')).strict)) continue;
+          const k = W / 3;
+          if (!(p[k] > p[0] && p[2 * k] > p[k] && p[W] > p[2 * k] && p[W] >= Math.max(...p) * (1 - EDGE.squeezeAgainst / 3))) continue;
+          const c = m.candles(x.symbol, m.config.tickSeconds, 240);
+          const vols = c.map((cd) => cd.volume);
+          if (vols.length < 60) continue;
+          const base = median(vols.slice(0, -W)), recent = vols.slice(-W).reduce((s, v) => s + v, 0) / W;
+          if (!(base > 0) || recent / base < EDGE.squeezeVolume) continue;
+          if (buy(x.symbol, cfg.size, 'squeeze', `${x.symbol} has climbed ${fp(move)} over ${Math.round(W / tpm)} minutes, step after step, on ${(recent / base).toFixed(1)}× its normal volume. A steady climb like that is a squeeze, not a one-off spike.`)) break;
+        }
+      }
+
+      // Narrate the scan now and then.
+      if (t - lastScan >= 12 * 4) {
+        lastScan = t;
+        const open = [...held.entries()].map(([s, h]) => `${s} ${fp(m.quote(s).bid / h.peak - 1, 1)} from its best`);
+        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${cfg.zUp} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : 'No strong move yet. Waiting rather than paying fees on noise.'}`);
+      }
+    },
+  };
+}
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+function median(xs: number[]) {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[s.length >> 1];
+}
+
+/** Coins ordered by how hard they moved over the last w ticks (most first), in the given direction. */
+function rank(m: MarketSession, syms: string[], w: number, dir: 'up' | 'down'): string[] {
+  return syms
+    .map((s) => { const p = m.recentPrices(s, w + 1); return { s, r: p.length > 1 ? p[p.length - 1] / p[0] - 1 : 0 }; })
+    .sort((x, y) => (dir === 'up' ? y.r - x.r : x.r - y.r))
+    .filter((x) => (dir === 'up' ? x.r > 0 : x.r < 0))
+    .map((x) => x.s);
+}
+
+/** Plain-language lines on what a model's memory says about each signal (for the Autopilot panel). */
+export function describeMemory(mem: ModelMemory | null | undefined): string[] {
+  if (!mem || mem.matches === 0) return ['No matches with you yet. It starts from its tested defaults and begins adjusting from its first trade.'];
+  const out = [`Has played ${mem.matches} match${mem.matches === 1 ? '' : 'es'} with you. Recent matches count more than old ones.`];
+  for (const k of SIGNAL_KINDS) {
+    const r = mem.signals[k];
+    if (r.n < 0.5) continue;
+    const tr = trust(r);
+    const n = Math.round(r.n), win = Math.round((r.wins / r.n) * 100), avg = r.sumR / r.n;
+    const verdict = tr.mult > 1.05 ? `so it now bets ${Math.round(tr.mult * 100)}% of normal on them` : tr.mult < 0.95 ? `so it now bets only ${Math.round(tr.mult * 100)}% of normal on them${tr.strict > 0 ? ' and waits for a bigger move' : ''}` : 'not enough of an edge yet to change its bets';
+    out.push(`${SIGNAL_LABEL[k][0].toUpperCase()}${SIGNAL_LABEL[k].slice(1)}: about ${n} trade${n === 1 ? '' : 's'}, ${win}% winners, ${fp(avg)} average after fees, ${verdict}.`);
+  }
+  if (out.length === 1) out.push('It has not found a trade it liked in those matches yet.');
+  return out;
+}

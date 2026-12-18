@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LocalMatch, type MatchSetup } from '../src/core/match/match';
 import { matchConfigFor } from '../src/core/config';
-import { AUTOPILOT_ORDER, sanitizeSpec } from '../src/core/match/autopilot';
+import { AUTOPILOT_LEARNED, AUTOPILOT_ORDER, sanitizePremade, sanitizeSpec } from '../src/core/match/autopilot';
+import { describeMemory, emptyMemory, LEARN, mergeMemory, sanitizeMemory, trust, type ModelMemory } from '../src/core/match/edge';
 import { STRATEGY_TEMPLATES, type StrategySpec } from '../src/core/workshop/strategy';
 import { Room } from '../server/room';
 import type { ServerMsg } from '../src/core/net/protocol';
@@ -142,4 +143,63 @@ describe('Autopilot (0.3.16)', () => {
     expect(ra.autopilot).toEqual(['Aggressive']);
     expect(rb.autopilot).toBeUndefined();
   }, 60000);
+
+  describe('learning (0.3.19)', () => {
+    it('trusts a signal more after wins and less after losses, within limits', () => {
+      const none = trust({ n: 0, wins: 0, sumR: 0 });
+      expect(none.mult).toBe(1);
+      expect(none.strict).toBe(0);
+      const good = trust({ n: 20, wins: 15, sumR: 20 * 0.02 });
+      expect(good.mult).toBeGreaterThan(1);
+      expect(good.mult).toBeLessThanOrEqual(LEARN.maxMult);
+      const bad = trust({ n: 20, wins: 4, sumR: 20 * -0.02 });
+      expect(bad.mult).toBeLessThan(1);
+      expect(bad.mult).toBeGreaterThanOrEqual(LEARN.minMult);
+      expect(bad.strict).toBeGreaterThan(0);
+    });
+
+    it('merges a match into memory, fading older matches and capping the history', () => {
+      let mem = emptyMemory();
+      const match = { ...emptyMemory().signals, impulse: { n: 50, wins: 40, sumR: 1 } };
+      for (let i = 0; i < 5; i++) mem = mergeMemory(mem, match);
+      expect(mem.matches).toBe(5);
+      expect(mem.signals.impulse.n).toBeLessThanOrEqual(LEARN.maxN);
+      expect(mem.signals.impulse.wins).toBeLessThanOrEqual(mem.signals.impulse.n);
+      expect(mem.signals.rebound.n).toBe(0);
+    });
+
+    it('cleans memories and premade choices from untrusted clients', () => {
+      const m = sanitizeMemory({ matches: 3.7, signals: { impulse: { n: 1e9, wins: -4, sumR: 1e9 }, hack: { n: 1 } } })!;
+      expect(m.matches).toBe(4);
+      expect(m.signals.impulse.n).toBe(LEARN.maxN);
+      expect(m.signals.impulse.wins).toBe(0);
+      expect(m.signals.impulse.sumR).toBe(LEARN.maxN);
+      expect(sanitizeMemory('x')).toBeNull();
+      expect(sanitizePremade({ model: 'nope' })).toBeNull();
+      expect(sanitizePremade({ model: 'balanced', memory: 'junk' })).toEqual({ model: 'balanced' });
+    });
+
+    it('every model has an extended description, and memories describe themselves', () => {
+      for (const k of AUTOPILOT_ORDER) expect(AUTOPILOT_LEARNED[k].join(' ').length).toBeGreaterThan(200);
+      expect(describeMemory(null)[0]).toMatch(/No matches/);
+      const mem: ModelMemory = { v: 1, matches: 3, signals: { ...emptyMemory().signals, impulse: { n: 12, wins: 9, sumR: 0.3 } } };
+      expect(describeMemory(mem).join(' ')).toMatch(/Market surges: about 12 trades, 75% winners/);
+    });
+
+    it('a model learns during a match, carries that into the next one, and replays exactly with its memory', () => {
+      const m1 = new LocalMatch(setup('learn-1', 'personal'));
+      expect(m1.setAutopilot('balanced')).toBe(true);
+      m1.skipPrep(); play(m1); m1.settle();
+      const mem = m1.learnedMemories().balanced;
+      expect(mem.matches).toBe(1);
+      const choice = { model: 'balanced' as const, memory: mem };
+      const live = new LocalMatch(setup('learn-2', 'personal'));
+      expect(live.setAutopilot(choice)).toBe(true);
+      live.skipPrep(); play(live, 60_000);
+      const rebuilt = LocalMatch.replay(setup('learn-2', 'personal'), [...live.actions], live.liveElapsedMs);
+      expect(rebuilt.player.account.equity()).toBeCloseTo(live.player.account.equity(), 8);
+      play(live); live.settle();
+      expect(live.learnedMemories().balanced.matches).toBe(2);
+    }, 60000);
+  });
 });

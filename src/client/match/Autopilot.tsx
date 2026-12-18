@@ -1,4 +1,7 @@
-import { AUTOPILOT_MODELS, AUTOPILOT_ORDER, type AutopilotChoice, type AutopilotModelKey, type Thought } from '../../core/match/autopilot';
+import { AUTOPILOT_LEARNED, AUTOPILOT_MODELS, AUTOPILOT_ORDER, type AutopilotChoice, type AutopilotModelKey, type Thought } from '../../core/match/autopilot';
+import { describeMemory } from '../../core/match/edge';
+import { loadModelMemories } from '../state/local';
+import { useState } from 'react';
 import type { StrategySpec } from '../../core/workshop/strategy';
 import type { MatchView } from '../net/view';
 import { simTime } from '../format';
@@ -43,13 +46,19 @@ export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMat
   const toggle = (key: string, choice: AutopilotChoice) => match.setAutopilot(current === key ? null : choice);
   const settled = match.phase === 'settled';
   const feed = [...match.thoughts].reverse();
+  const [memories] = useState(loadModelMemories);
+  const [about, setAbout] = useState<AutopilotModelKey | null>(null);
+  const [view, setView] = useState<'thinking' | 'learned'>('thinking');
+  const shownL: AutopilotModelKey = about ?? (current && current in AUTOPILOT_MODELS ? (current as AutopilotModelKey) : 'balanced');
+  /** A premade model starts from what it learned in this player's earlier matches. */
+  const premade = (k: AutopilotModelKey): AutopilotChoice => (memories[k]?.matches ? { model: k, memory: memories[k] } : k);
   return (
     <div className="ap-panel" data-testid="autopilot-panel">
       <div className="ap-models">
         {AUTOPILOT_ORDER.map((k) => {
           const m = AUTOPILOT_MODELS[k];
           return (
-            <button key={k} className={`ap-model ${current === k ? 'on' : ''}`} disabled={settled} onClick={() => toggle(k, k)} data-testid={`autopilot-${k}`}
+            <button key={k} className={`ap-model ${current === k ? 'on' : ''}`} disabled={settled} onClick={() => toggle(k, premade(k))} data-testid={`autopilot-${k}`}
               aria-pressed={current === k} title={m.blurb}>
               <span className="ap-model-h"><b>{m.label}</b><span className="faint">{RISK[k]}</span></span>
               <span className="ap-model-go">{current === k ? 'Running · stop' : current ? 'Switch' : 'Turn on'}</span>
@@ -76,9 +85,24 @@ export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMat
         </p>
       </div>
       <div className="ap-feed" aria-live="polite">
-        <div className="caps faint ap-feed-h">What it's thinking</div>
-        {feed.length === 0 && <div className="faint ap-empty">{match.phase === 'prep' ? 'Pick a model. It starts trading when the market opens.' : 'Pick a model and its reasoning appears here, move by move.'}</div>}
-        {feed.map((t, i) => (
+        <div className="ap-feed-tabs">
+          <button className={`caps ap-feed-h ${view === 'thinking' ? 'on' : 'faint'}`} onClick={() => setView('thinking')} aria-pressed={view === 'thinking'}>What it's thinking</button>
+          <button className={`caps ap-feed-h ${view === 'learned' ? 'on' : 'faint'}`} onClick={() => setView('learned')} aria-pressed={view === 'learned'} data-testid="autopilot-learned-tab">What it has learned</button>
+        </div>
+        {view === 'learned' && (
+          <div className="ap-learned" data-testid="autopilot-learned">
+            <div className="ap-learned-tabs">
+              {AUTOPILOT_ORDER.map((k) => (
+                <button key={k} className={shownL === k ? 'on' : ''} onClick={() => setAbout(k)} aria-pressed={shownL === k}>{AUTOPILOT_MODELS[k].label}</button>
+              ))}
+            </div>
+            {AUTOPILOT_LEARNED[shownL].map((line, i) => <p key={i}>{line}</p>)}
+            <div className="caps faint ap-learned-sub">With you so far</div>
+            {describeMemory(memories[shownL]).map((line, i) => <p key={`m${i}`} className="dim">{line}</p>)}
+          </div>
+        )}
+        {view === 'thinking' && feed.length === 0 && <div className="faint ap-empty">{match.phase === 'prep' ? 'Pick a model. It starts trading when the market opens.' : 'Pick a model and its reasoning appears here, move by move.'}</div>}
+        {view === 'thinking' && feed.map((t, i) => (
           <div key={`${t.tick}-${i}`} className={`ap-thought k-${t.kind}`}>
             <span className="mono faint ap-time">{simTime(t.time)}</span>
             <span className="ap-kind">{KIND_LABEL[t.kind]}</span>

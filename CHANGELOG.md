@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased (0.3.19): stronger Autopilot models that learn
+
+### Much stronger premade models
+- **The four Autopilot models were rebuilt.** The old ones reused the opponents' simple strategies and **lost money on average** in testing (60 Casual Standard matches each: Conservative −0.2%, Balanced −0.6%, Aggressive −4.1%, Speculative −3.7%), mostly by trading noise about 30 times a match with tight stops.
+- New engine (`core/match/edge.ts`): waits in cash, rides **market-wide surges** far beyond normal noise by buying the coins reacting hardest, a **crash shield** that goes to cash on sharp market drops, **crash rebounds**, **sector surges** and **squeezes** (steady climbs on heavy volume; one-off spikes are ignored). Trailing stops sized to each coin's normal movement, short time limits, and a protective stop order left on every coin.
+- **Several coins at once**: each surge is spread across the coins reacting hardest (up to 4, 5, 5 and 10 positions for Conservative, Balanced, Aggressive and Speculative).
+- **Market mood** (calm, stormy, rising, falling): in a storm it needs a bigger move and bets smaller. **Rival play**: late in a match with opponents it bets a bit bigger when behind the leader and smaller when comfortably ahead.
+- Results on the same 60 Casual Standard matches: **+3.8% to +4.4% average per model, average finishing place about 1.7 of 8** (was 2.3 to 4.1). On 80 simulated sessions per model that tuning never used: +2.2% to +3.0% in Standard and +6.3% to +8.3% in Blitz. These are simulated practice markets; real-history matches were not tested (no history pack available to the tuning run).
+- Opponent bots are unchanged (ranked difficulty stays the same).
+
+### Models learn
+- Each model remembers, per player, how each of its signals has paid off (`ModelMemory`, stored on this device). Signals that keep paying get bigger bets (up to 150%); signals that keep losing get smaller bets (down to 40%) and a stricter trigger. It learns trade by trade during a match and carries it into the next; older matches fade. The thinking feed says when it changes its mind.
+- Honest effect in testing: a model trained over 30 matches did about 0.1 points better per match than a fresh one, because its tested defaults are already near their best. Learning matters most if a signal stops working.
+- Replays, crash recovery and online Casual rebuild exactly: the memory travels inside the Autopilot choice and the server checks it. Online matches use the memory but do not update it yet.
+
+### "What it has learned"
+- New tab beside "What it's thinking" in the Autopilot panel: an extended description of what each model learned in testing (with its test results, labelled as simulated), plus what it has learned with you so far.
+
+- Tests: 5 new (learning rules, memory merge and limits, untrusted memories, descriptions, learning carried across matches with exact replay). All 218 tests, typecheck, engine validation (0 violations) and build pass.
+
 ## 0.3.18 (2026-12-18): Casual mode and a tidier lobby (third PC auto-update)
 
 ### Casual mode, with trading models and your Workshop strategies
