@@ -229,6 +229,7 @@
 .cl-chips { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 2 / 4; }
 .cl-chips button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-dim); font-size: 13px; }
 .cl-chips button.on { border-color: var(--null-green); color: var(--null-green); background: color-mix(in srgb, var(--null-green) 10%, transparent); }
+.cl-chips button:disabled { opacity: 0.35; cursor: not-allowed; }
 .cl-speed { padding-left: 142px; margin-top: -6px; font-size: 13px; }
 .cl-actions { display: flex; gap: 10px; align-items: center; }
 .mode-chip.markets.on { border-color: var(--historical); }

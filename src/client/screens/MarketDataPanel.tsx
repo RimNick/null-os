@@ -91,7 +91,7 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
       <p className="faint">
         {settings.marketSource === 'historical' && (selected
           ? <>Pinned to pack {selected.id}. <button className="btn small ghost" onClick={() => set({ historicalPackId: null })}>Rotate packs automatically</button><br /></>
-          : <>Ranked rotates real-history packs automatically: NULL keeps up to {HISTORY_ROTATION.maxPacks} random windows and fetches a new one in the background after each has been played {HISTORY_ROTATION.usesPerPack} times. Until the first one is ready, matches use the practice market.<br /></>)}
+          : <>Ranked rotates real-history packs automatically: NULL keeps up to {HISTORY_ROTATION.maxPacks} random windows and fetches a new one in the background after each has been played {HISTORY_ROTATION.usesPerPack} times. Personal Trading and custom lobbies use the same packs. Until the first one is ready, matches use the practice market.<br /></>)}
         <span className="tag sim">Synthetic</span> generated prices and fictional news for practice.{' '}
         <span className="tag hist">Historical</span> genuine Binance spot prices and volumes (1-second candles), every asset on the same hidden date, replayed at the match's acceleration. Fills, spreads and liquidity are estimated: there is no historical order book. No news is shown.
       </p>

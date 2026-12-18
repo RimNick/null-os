@@ -24,7 +24,9 @@ export function PersonalScreen(props: {
   onStart: (preset: MatchLengthPreset, historical: boolean) => void;
 }) {
   const [preset, setPreset] = useState<MatchLengthPreset>('standard');
-  const [hist, setHist] = useState(props.historicalReady);
+  // 0.3.19: real history is the default whenever a pack is ready (it may become ready after this screen opens).
+  const [pick, setHist] = useState<boolean | null>(null);
+  const hist = props.historicalReady && (pick ?? true);
   const j = props.journal;
   const total = j.reduce((a, e) => a + e.profit, 0);
   const best = j.length ? Math.max(...j.map((e) => e.netReturn)) : null;
@@ -52,8 +54,9 @@ export function PersonalScreen(props: {
             <div className="pt-choices two">
               <button className={`pt-choice ${!hist ? 'on' : ''}`} onClick={() => setHist(false)}><b>Practice market</b><span className="faint">Simulated prices and fictional news</span></button>
               <button className={`pt-choice ${hist ? 'on' : ''}`} onClick={() => props.historicalReady && setHist(true)} disabled={!props.historicalReady}
-                title={props.historicalReady ? '' : 'Prepare a historical pack in Settings → Market data (desktop app)'}>
-                <b>Historical market</b><span className="faint">{props.historicalReady ? 'Real Binance prices, date hidden' : 'Needs a prepared pack (desktop app)'}</span>
+                title={props.historicalReady ? 'Genuine Binance prices and volumes from a random past window. Fills are estimated.' : 'NULL fetches real-history packs in the background on the desktop app (Settings → Market data)'}
+                data-testid="personal-market-historical">
+                <b>Historical market</b><span className="faint">{props.historicalReady ? 'Real Binance prices, date hidden until the end' : 'Needs a real-history pack (desktop app)'}</span>
               </button>
             </div>
             <button className="btn primary pt-go" onClick={() => props.onStart(preset, hist && props.historicalReady)} data-testid="personal-start">Start session</button>
