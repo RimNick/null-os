@@ -19,7 +19,7 @@ import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } 
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
 import { LoadingScreen } from './screens/Loading';
-import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveStrategies, type Clan, type JournalEntry } from './state/local';
+import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
@@ -303,6 +303,7 @@ export function App() {
     if (m instanceof RemoteMatch) return settledOnline(m);
     clearRecovery();
     const result = m.settle();
+    try { saveModelMemories(m.learnedMemories()); } catch { /* storage full or unavailable: the models just don't remember this match */ }
     const done = trackChallenges(m.mode, result, isBlitz(m.config));
     if (m.mode === 'boss') {
       const rec = recordBossResult(bossRecords, result);

@@ -14,6 +14,7 @@ import type { BossDef } from '../boss/bosses';
 import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
+import type { ModelMemory } from './edge';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
@@ -146,7 +147,7 @@ export class LocalMatch {
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
   /** 0.3.16 Autopilot, per seat (0.3.18: the online server runs one for each human who turns it on). */
-  private pilots = new Map<string, { runner: AutopilotRunner | null; thoughts: Thought[]; added: number; used: Set<string>; seq: number; rng: ReturnType<typeof createRng> | null }>();
+  private pilots = new Map<string, { runner: AutopilotRunner | null; thoughts: Thought[]; added: number; used: Set<string>; seq: number; rng: ReturnType<typeof createRng> | null; learned: Map<string, ModelMemory> }>();
 
   constructor(setup: MatchSetup) {
     this.setup = setup;
@@ -265,7 +266,7 @@ export class LocalMatch {
       const p = this.pilots.get(c.id);
       if (!p?.runner) continue;
       p.rng ??= createRng(`autopilot:${this.setup.seed}:${c.id}`);
-      p.runner.step(this.market, p.rng, tick, () => `${c.id}-ap${++p.seq}`);
+      p.runner.step(this.market, p.rng, tick, () => `${c.id}-ap${++p.seq}`, this.standingOf(c.id));
     }
     if (replayActions) for (const a of replayActions) if (a.tick === tick) this.applyAction(a);
     for (const c of this.competitors) {
@@ -275,6 +276,21 @@ export class LocalMatch {
     }
     if (headlines.length) this.onHeadlines?.(headlines);
     this.onTick?.();
+  }
+
+  /** 0.3.20: a seat's place among all competitors by equity (for the Autopilot's rival play). */
+  private standingOf(seatId: string) {
+    const me = this.competitors.find((c) => c.id === seatId);
+    if (!me || this.competitors.length < 2) return undefined;
+    const mine = me.account.equity();
+    let rank = 1, best = -Infinity;
+    for (const c of this.competitors) {
+      if (c.id === seatId) continue;
+      const e = c.account.equity();
+      if (e > mine) rank++;
+      if (e > best) best = e;
+    }
+    return { rank, of: this.competitors.length, gap: mine > 0 ? (mine - best) / mine : 0 };
   }
 
   private applyAction(a: PlayerAction): SubmitResult | boolean {
@@ -293,7 +309,7 @@ export class LocalMatch {
 
   private pilot(seatId: string) {
     let p = this.pilots.get(seatId);
-    if (!p) this.pilots.set(seatId, (p = { runner: null, thoughts: [], added: 0, used: new Set(), seq: 0, rng: null }));
+    if (!p) this.pilots.set(seatId, (p = { runner: null, thoughts: [], added: 0, used: new Set(), seq: 0, rng: null, learned: new Map() }));
     return p;
   }
   /** The model running for a seat (default: the local player), or null. */
@@ -314,6 +330,19 @@ export class LocalMatch {
     if (list.length > THOUGHT_LIMIT) list.splice(0, list.length - THOUGHT_LIMIT);
   }
 
+  /**
+   * 0.3.20: what each premade model that ran for a seat knows after this match (premade model key -> memory).
+   * The client saves it so the model starts the next match where it left off.
+   */
+  learnedMemories(seatId = this.player.id): Record<string, ModelMemory> {
+    const p = this.pilots.get(seatId);
+    if (!p) return {};
+    const out = Object.fromEntries(p.learned);
+    const l = p.runner?.learned();
+    if (p.runner && l) out[p.runner.model.key] = l;
+    return out;
+  }
+
   private switchAutopilot(seatId: string, choice: AutopilotChoice | null, tick: number): boolean {
     if (!this.autopilotAllowed) return false;
     const comp = this.competitors.find((c) => c.id === seatId);
@@ -323,6 +352,7 @@ export class LocalMatch {
     const p = this.pilot(seatId);
     if ((p.runner?.model.key ?? null) === (model?.key ?? null)) return false;
     const was = p.runner?.model.label;
+    if (p.runner) { const l = p.runner.learned(); if (l) p.learned.set(p.runner.model.key, l); }
     p.runner = model ? new AutopilotRunner(model, comp.account, (t) => this.addThought(seatId, { ...t, tick: this.market.tickIndex, time: this.market.now })) : null;
     if (model) {
       p.used.add(model.label);

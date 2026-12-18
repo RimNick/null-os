@@ -1,5 +1,6 @@
 import { load, save } from '../storage';
 import type { StrategySpec } from '../../core/workshop/strategy';
+import type { ModelMemory } from '../../core/match/edge';
 
 // ---------------------------------------------------------------- Personal Trading journal
 
@@ -28,3 +29,21 @@ export type Clan = { name: string; tag: string; color: string; motto: string; cr
 const CKEY = 'null.clan.v1';
 export const loadClan = () => load<{ clan: Clan | null }>(CKEY, { clan: null }).clan;
 export const saveClan = (clan: Clan | null) => save(CKEY, { clan });
+
+// ---------------------------------------------------------------- Autopilot memory (0.3.20)
+
+/**
+ * What each premade Autopilot model has learned for this player: how each of its signals has paid off in earlier
+ * matches. Stored on this device only. It changes bet sizes and triggers in casual modes; it is never used in ranked.
+ */
+const AKEY = 'null.autopilot-memory.v1';
+export const loadModelMemories = () => load<{ models: Record<string, ModelMemory> }>(AKEY, { models: {} }).models;
+export const saveModelMemories = (learned: Record<string, ModelMemory>) => {
+  if (!Object.keys(learned).length) return;
+  save(AKEY, { models: { ...loadModelMemories(), ...learned } });
+};
+export const forgetModelMemory = (key: string) => {
+  const models = loadModelMemories();
+  delete models[key];
+  save(AKEY, { models });
+};

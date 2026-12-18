@@ -6,7 +6,7 @@ import type { OrderRequest } from '../src/core/trading/types';
 import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
 import type { AccountDelta, AutopilotInfo, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
 import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
-import { AUTOPILOT_MODELS } from '../src/core/match/autopilot';
+import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
 import type { AccountState } from '../src/core/trading/account';
 import type { HistoricalTape } from '../src/core/data/tape';
 import { historicalFactory } from './markets';
@@ -297,6 +297,7 @@ export class Room {
     let choice: AutopilotChoice | null;
     if (raw === null) choice = null;
     else if (typeof raw === 'string' && raw in AUTOPILOT_MODELS) choice = raw as AutopilotModelKey;
+    else if (isPremadeChoice(raw)) { const p = sanitizePremade(raw); if (!p) return 'That model is not valid.'; choice = p; }
     else { const spec = sanitizeSpec(raw); if (!spec) return 'That strategy is not valid.'; choice = spec; }
     this.match.setAutopilotFor(s.seatId, choice);
     this.syncPilot(s);

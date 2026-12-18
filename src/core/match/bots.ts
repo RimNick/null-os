@@ -15,7 +15,9 @@ export type Persona = { offset: number; size: number; k: number; skill: number }
  * opponents' strategies leave it unset. Saying something never changes what the model does.
  */
 export type ThoughtKind = 'scan' | 'idea' | 'buy' | 'sell' | 'risk';
-export type BotContext = { market: MarketSession; account: PaperAccount; rng: Rng; tick: number; persona: Persona; nextId: () => string; think?: (text: string, kind: ThoughtKind) => void };
+/** 0.3.20: where a seat stands among the match's competitors (Autopilot only). gap = own equity vs the best other seat, as a fraction (+ = ahead). */
+export type Standing = { rank: number; of: number; gap: number };
+export type BotContext = { market: MarketSession; account: PaperAccount; rng: Rng; tick: number; persona: Persona; nextId: () => string; think?: (text: string, kind: ThoughtKind) => void; standing?: Standing };
 
 export const say = (ctx: BotContext, text: string, kind: ThoughtKind = 'scan') => ctx.think?.(text, kind);
 export const fp = (r: number, d = 2) => `${r >= 0 ? '+' : '−'}${Math.abs(r * 100).toFixed(d)}%`;
