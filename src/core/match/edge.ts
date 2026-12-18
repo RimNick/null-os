@@ -3,7 +3,7 @@ import type { Sector } from '../market/assets';
 import { fp, say, type BotContext, type BotStrategy } from './bots';
 
 /**
- * 0.3.19 STRONGER AUTOPILOT: the "impulse" engine behind the premade Autopilot models.
+ * 0.3.20 STRONGER AUTOPILOT: the "impulse" engine behind the premade Autopilot models.
  *
  * The old models ran the opponents' simple strategies, which churned on noise (about 30 round trips a match,
  * tight stops hit by ordinary wiggles) and lost money on average. This engine trades far less and only on
@@ -17,7 +17,7 @@ import { fp, say, type BotContext, type BotStrategy } from './bots';
  * - Squeeze rider: a single coin climbing steadily for minutes on heavy volume (not a one-burst spike, which
  *   usually gives the gain back).
 
- * Learning (0.3.19): each model keeps a memory of how each of its signals has paid off, for this player, across
+ * Learning (0.3.20): each model keeps a memory of how each of its signals has paid off, for this player, across
  * matches (ModelMemory) and updates it trade by trade during a match. Signals that keep paying get larger bets;
  * signals that keep losing get smaller bets and a stricter trigger. The memory travels with the Autopilot choice
  * in the action log, so replays and the online server rebuild exactly the same decisions.

@@ -31,9 +31,9 @@ export type AutopilotModel = {
   k: number;
   /** 0.3.18: false for Workshop strategies, which run exactly the player's own rules with no extra risk layer. */
   discipline?: boolean;
-  /** 0.3.19: builds fresh strategies (with their own memory) each time the model is switched on; used instead of `strategies`. */
+  /** 0.3.20: builds fresh strategies (with their own memory) each time the model is switched on; used instead of `strategies`. */
   make?: () => BotStrategy[];
-  /** 0.3.19: premade models only. The memory the model started this run with (what it had learned before). */
+  /** 0.3.20: premade models only. The memory the model started this run with (what it had learned before). */
   memory?: ModelMemory;
 };
 
@@ -42,7 +42,7 @@ export type AutopilotModel = {
  * (sent in full, so it works the same offline and on the online server). Serializable: stored in the action log.
  */
 export type AutopilotChoice = AutopilotModelKey | StrategySpec | PremadeChoice;
-/** 0.3.19: a premade model with what it has learned for this player in earlier matches (the client keeps the memory). */
+/** 0.3.20: a premade model with what it has learned for this player in earlier matches (the client keeps the memory). */
 export type PremadeChoice = { model: AutopilotModelKey; memory?: ModelMemory };
 export const isPremadeChoice = (c: unknown): c is PremadeChoice => !!c && typeof c === 'object' && typeof (c as PremadeChoice).model === 'string';
 /** Checks a premade choice received from a client. Null when the model is unknown; a bad memory is dropped, not fatal. */
@@ -77,7 +77,7 @@ export const HYPE_STRATEGY: BotStrategy = {
 export const HYPE = { minTier: 3, lookback: 24, minMove: 0.025, maxHalfSpreadBps: 40, size: 0.2, stop: 0.04, target: 0.08, maxPositions: 2 };
 
 /**
- * 0.3.19: the premade models run the impulse engine (edge.ts) instead of the opponents' strategies, which lost
+ * 0.3.20: the premade models run the impulse engine (edge.ts) instead of the opponents' strategies, which lost
  * money on average as player tools. Balancing proposals (AGENTS.md rule 9).
  */
 export const EDGE_MODELS: Record<AutopilotModelKey, EdgeConfig> = {
@@ -88,7 +88,7 @@ export const EDGE_MODELS: Record<AutopilotModelKey, EdgeConfig> = {
 };
 
 /**
- * 0.3.19: the extended "What it has learned" description for each premade model (Autopilot panel). What testing
+ * 0.3.20: the extended "What it has learned" description for each premade model (Autopilot panel). What testing
  * taught each model before it ever played with you. Figures are from simulated practice matches (40 Standard and
  * 40 Blitz per model, on sessions the tuning never used) and are labelled as such in the text (AGENTS.md rule 4).
  */
@@ -253,7 +253,7 @@ export class AutopilotRunner {
   }
 
   /** Called once per market tick, after the account has processed resting orders. */
-  /** 0.3.19: premade models only: what the model knows now (its starting memory plus this run's trades). */
+  /** 0.3.20: premade models only: what the model knows now (its starting memory plus this run's trades). */
   learned(): ModelMemory | null {
     const s = this.strategies.find((x): x is EdgeStrategy => 'learned' in x);
     return s ? s.learned() : null;

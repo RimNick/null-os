@@ -144,7 +144,7 @@ describe('Autopilot (0.3.16)', () => {
     expect(rb.autopilot).toBeUndefined();
   }, 60000);
 
-  describe('learning (0.3.19)', () => {
+  describe('learning (0.3.20)', () => {
     it('trusts a signal more after wins and less after losses, within limits', () => {
       const none = trust({ n: 0, wins: 0, sumR: 0 });
       expect(none.mult).toBe(1);

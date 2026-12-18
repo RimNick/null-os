@@ -9,7 +9,7 @@ import { AcademyScreen } from './academy/AcademyHome';
 import { buildCoachFor, type CoachData } from './academy/CoachPanel';
 import { COURSE } from './academy/course';
 import { RecapModal, SeasonScreen } from './screens/Season';
-import { universeFor, type CoinSet } from '../core/market/assets';
+import { universeFor } from '../core/market/assets';
 import type { SeasonRecap } from './state/progression';
 import { PersonalScreen } from './screens/Personal';
 import { GameMenu } from './components/GameMenu';
@@ -23,9 +23,10 @@ import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModel
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
-import { botSkillFor, customMatchConfig, type CustomRules, historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
+import { botSkillFor, customHistoricalMatchConfig, customMatchConfig, historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset, presetMarketSeconds } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
-import { markHistoryPlayed, pickHistoryPack, topUpHistory } from './data/rotation';
+import { markHistoryPlayed, onRotation, pickHistoryPack, refreshHistoryReady, rotationState, topUpHistory } from './data/rotation';
+import type { CustomSetup } from './screens/CustomLobby';
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
@@ -152,12 +153,23 @@ export function App() {
   const academyOpen = useRef<{ tab: 'course' | 'drills'; lesson?: string } | null>(null);
 
   // Personal Trading: straight to loading, no queue. Never applies LP or touches the Seasonal Bank.
+  // 0.3.19: real history comes from the pinned pack or, by default, the same rotating packs as ranked.
   const startPersonal = async (preset: MatchLengthPreset, historical: boolean) => {
+    const seed = `personal-${Date.now().toString(36)}`;
+    presetOf.current[seed] = preset;
+    const practice = () => new LocalMatch(setupFor(seed, 'solo', [], preset, undefined, 'personal'));
+    if (!historical) { setQueue({ stage: 'loading', match: practice() }); return; }
     try {
-      const hist = historical && settings.historicalPackId ? { packId: settings.historicalPackId, tape: await loadTape(settings.historicalPackId) } : undefined;
-      const seed = `personal-${Date.now().toString(36)}`;
-      presetOf.current[seed] = preset;
-      setQueue({ stage: 'loading', match: new LocalMatch(setupFor(seed, 'solo', [], preset, hist, 'personal')) });
+      const packId = settings.historicalPackId ?? await pickHistoryPack(Math.random(), presetMarketSeconds(preset) / 60);
+      if (!packId) {
+        setLoadError('No real-history pack is ready for that length yet (NULL is fetching one in the background). This session uses the practice market.');
+        void topUpHistory();
+        setQueue({ stage: 'loading', match: practice() });
+        return;
+      }
+      const match = new LocalMatch(setupFor(seed, 'solo', [], preset, { packId, tape: await loadTape(packId) }, 'personal'));
+      if (!settings.historicalPackId) markHistoryPlayed(packId);
+      setQueue({ stage: 'loading', match });
     } catch (e) { setLoadError((e as Error).message); }
   };
 
@@ -170,11 +182,29 @@ export function App() {
     setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };
 
-  // Custom lobby (0.3.6): unranked, your own rules, straight to loading. Practice market only.
-  const startCustom = (rules: CustomRules & { coinSet: CoinSet }, multiAsset: boolean) => {
+  // Custom lobby (0.3.6): unranked, your own rules, straight to loading.
+  // 0.3.19: real history by default when a pack long enough for the chosen market time is ready; otherwise the practice market.
+  const startCustom = async (rules: CustomSetup, multiAsset: boolean) => {
     setSettings({ ...settings, customRules: rules, multiAsset });
     const seed = `custom-${Date.now().toString(36)}`;
-    const setup: MatchSetup = { seed, format, mode: 'custom', config: customMatchConfig(rules), playerName: profile.name, partyNames: party.map((p) => p.name), marketSource: { kind: 'synthetic' }, botSkill: rankSkill, universe: universeFor({ multiAsset, coinSet: rules.coinSet }) };
+    const base = { seed, format, mode: 'custom' as const, playerName: profile.name, partyNames: party.map((p) => p.name), botSkill: rankSkill };
+    const practice = (): MatchSetup => ({ ...base, config: customMatchConfig(rules), marketSource: { kind: 'synthetic' }, universe: universeFor({ multiAsset, coinSet: rules.coinSet }) });
+    let setup = practice();
+    if ((rules.market ?? 'historical') === 'historical' && useHistoricalPossible) {
+      try {
+        const config = customHistoricalMatchConfig(rules);
+        const minutes = (config.matchSeconds * config.acceleration) / 60;
+        const packId = settings.historicalPackId && (await window.nullData!.status()).packs.some((p) => p.id === settings.historicalPackId && p.sessionMinutes >= minutes)
+          ? settings.historicalPackId : await pickHistoryPack(Math.random(), minutes);
+        if (packId) {
+          setup = { ...base, config, marketSource: { kind: 'historical', packId }, marketFactory: historicalFactory(await loadTape(packId)) };
+          if (packId !== settings.historicalPackId) markHistoryPlayed(packId);
+        } else {
+          setLoadError(`No real-history pack covers ${rules.marketHours} market hours yet (NULL is fetching one in the background). This match uses the practice market.`);
+          void topUpHistory();
+        }
+      } catch (e) { setLoadError(`${(e as Error).message} This match uses the practice market instead.`); }
+    }
     emitAudio('match.accept');
     setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };
@@ -183,7 +213,10 @@ export function App() {
   // rotation picks the least-played pack and fetches new windows in the background.
   const useHistorical = settings.marketSource === 'historical' && historicalAvailable();
   useEffect(() => { if (settings.marketSource === 'historical') void topUpHistory(); }, [settings.marketSource]);
-  const useHistoricalPossible = !!settings.historicalPackId && historicalAvailable();
+  // 0.3.19: Personal Trading and custom lobbies can use real history once any pack is ready (pinned or rotating).
+  const [rotationReady, setRotationReady] = useState(rotationState().ready);
+  useEffect(() => { const off = onRotation((st) => setRotationReady(st.ready)); void refreshHistoryReady(); return off; }, []);
+  const useHistoricalPossible = historicalAvailable() && (!!settings.historicalPackId || rotationReady > 0);
 
   // Queue flow: searching -> match found (ready confirmation) -> loading -> preparation.
   const findMatch = () => {
@@ -407,7 +440,7 @@ export function App() {
           <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}

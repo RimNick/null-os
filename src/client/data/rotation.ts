@@ -38,6 +38,13 @@ async function usablePacks(): Promise<NullPackSummary[]> {
   return st.packs.filter((p) => p.sessionMinutes >= HISTORY_ROTATION.minSessionMinutes);
 }
 
+/** 0.3.19: count the usable packs on disk without fetching anything (Personal Trading and custom lobbies use them too). */
+export async function refreshHistoryReady(): Promise<number> {
+  const n = (await usablePacks().catch(() => [])).length;
+  if (!fetching) set({ ready: n });
+  return n;
+}
+
 /** Make sure a fresh pack is on its way when the stock is low or worn out. Never throws; safe to call often. */
 export function topUpHistory(): Promise<void> {
   if (!historicalAvailable() || fetching) return fetching ?? Promise.resolve();
@@ -75,9 +82,9 @@ export function topUpHistory(): Promise<void> {
 }
 
 /** Pick the least-played usable pack (ties broken by the caller's random number). Null when none is ready yet. */
-export async function pickHistoryPack(rand: number): Promise<string | null> {
+export async function pickHistoryPack(rand: number, minSessionMinutes = 0): Promise<string | null> {
   if (!historicalAvailable()) return null;
-  const packs = await usablePacks().catch(() => []);
+  const packs = (await usablePacks().catch(() => [])).filter((p) => p.sessionMinutes >= minSessionMinutes);
   if (packs.length === 0) return null;
   const uses = loadUses();
   const least = Math.min(...packs.map((p) => uses[p.id]?.n ?? 0));

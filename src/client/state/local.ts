@@ -30,7 +30,7 @@ const CKEY = 'null.clan.v1';
 export const loadClan = () => load<{ clan: Clan | null }>(CKEY, { clan: null }).clan;
 export const saveClan = (clan: Clan | null) => save(CKEY, { clan });
 
-// ---------------------------------------------------------------- Autopilot memory (0.3.19)
+// ---------------------------------------------------------------- Autopilot memory (0.3.20)
 
 /**
  * What each premade Autopilot model has learned for this player: how each of its signals has paid off in earlier

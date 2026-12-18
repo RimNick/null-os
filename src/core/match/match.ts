@@ -278,7 +278,7 @@ export class LocalMatch {
     this.onTick?.();
   }
 
-  /** 0.3.19: a seat's place among all competitors by equity (for the Autopilot's rival play). */
+  /** 0.3.20: a seat's place among all competitors by equity (for the Autopilot's rival play). */
   private standingOf(seatId: string) {
     const me = this.competitors.find((c) => c.id === seatId);
     if (!me || this.competitors.length < 2) return undefined;
@@ -331,7 +331,7 @@ export class LocalMatch {
   }
 
   /**
-   * 0.3.19: what each premade model that ran for a seat knows after this match (premade model key -> memory).
+   * 0.3.20: what each premade model that ran for a seat knows after this match (premade model key -> memory).
    * The client saves it so the model starts the next match where it left off.
    */
   learnedMemories(seatId = this.player.id): Record<string, ModelMemory> {
