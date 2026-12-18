@@ -18,6 +18,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     siteFile: env.SITE_FILE ?? '',
     /** Historical packs (the market-data cache used by `npm run data -- prepare --cache <dir>`). Empty = synthetic only. */
     packsDir: env.PACKS_DIR ?? '',
+    /** 0.3.23: with PACKS_DIR set, download real-history packs in the background until this many are ready (0 = off). */
+    autoPacks: num(env.AUTO_PACKS, 0),
+    /** Coins per auto-downloaded pack (fewer = less memory while downloading; about 300 MB peak at 40). */
+    autoPackAssets: num(env.AUTO_PACK_ASSETS, 40),
     /** Online historical matches keep at most this many assets (chosen by PRE-SESSION volume only). */
     maxOnlineAssets: num(env.MAX_ONLINE_ASSETS, 80),
     /** Seconds the queue waits for more humans before bots fill the empty seats. */
