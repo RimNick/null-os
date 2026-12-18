@@ -25,7 +25,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     acceptSeconds: num(env.ACCEPT_SECONDS, 10),
     seasonId: env.SEASON_ID ?? 's0',
     /** Match length presets clients may queue for. The dev presets help testing; remove them for a public server. */
-    presets: (env.PRESETS ?? 'standard,blitz,short,quick').split(',').map((s) => s.trim()).filter(Boolean),
+    // 0.3.16: Blitz is a core lobby mode, so a server offering Standard always offers Blitz too (older PRESETS values left it out).
+    presets: withBlitz((env.PRESETS ?? 'standard,blitz,short,quick').split(',').map((s) => s.trim()).filter(Boolean)),
     maxClients: num(env.MAX_CLIENTS, 500),
     /** How long a finished match's result waits for a disconnected player to come back. */
     resultHoldMinutes: num(env.RESULT_HOLD_MINUTES, 60),
@@ -64,3 +65,5 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     timeScale: num(env.TIME_SCALE, 1),
   };
 }
+
+function withBlitz(p: string[]): string[] { return p.includes('standard') && !p.includes('blitz') ? [...p, 'blitz'] : p; }

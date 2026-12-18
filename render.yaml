@@ -16,7 +16,7 @@ services:
       - key: SERVER_NAME
         value: NULL Season 0
       - key: PRESETS
-        value: standard,short,quick
+        value: standard,blitz,short,quick
       - key: ADMIN_TOKEN
         generateValue: true  # developer panel key: copy it from the Environment tab, then open /admin
       - key: GOOGLE_CLIENT_ID

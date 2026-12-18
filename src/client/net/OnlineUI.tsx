@@ -260,6 +260,11 @@ function AccountBox() {
         <div><span className="caps faint">Signed in</span><b>{s.account.callsign}</b><span className="faint">{s.account.email}</span></div>
         <button className="btn small" onClick={() => void online.signOut()} data-testid="account-signout">Sign out</button>
       </div>
+      <form className="acct-rename" onSubmit={(e) => { e.preventDefault(); setBusy(true); setErr(null); online.renameAccount(f.callsign.trim()).then(() => setF({ ...f, callsign: '' }), (x: Error) => setErr(x.message)).finally(() => setBusy(false)); }}>
+        <input className="od-input" placeholder="New name (3 to 16 letters, numbers or _)" maxLength={16} value={f.callsign} onChange={(e) => setF({ ...f, callsign: e.target.value })} data-testid="account-rename" />
+        <button className="btn small" disabled={busy || f.callsign.trim().length < 3}>Change name</button>
+      </form>
+      {err && <p className="down acct-err">{err}</p>}
       <FriendsBox />
     </>
   );

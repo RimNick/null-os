@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { online, useOnline } from '../net/online';
 import { ACCENTS, PATTERNS, TITLES, unlocked, titleName, type TitleCtx, EMPTY_STATS } from '../state/progression';
 import { seasonLevel } from '../state/profile';
 import { drillAccuracy, loadAcademy } from '../state/academy';
@@ -124,6 +125,18 @@ export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: P
 
 export function CollectionScreen({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
   const [name, setName] = useState(profile.name);
+  // 0.3.16: when signed in online, the player name is the account's callsign (one name everywhere).
+  const net = useOnline();
+  const [nameMsg, setNameMsg] = useState<string | null>(null);
+  const saveName = async () => {
+    setNameMsg(null);
+    if (net.account) {
+      try { const cs = await online.renameAccount(name.trim()); setProfile({ ...profile, name: cs }); setName(cs); setNameMsg('Saved. This is your name online too.'); }
+      catch (x) { setNameMsg((x as Error).message); }
+      return;
+    }
+    const n = name.trim().slice(0, 24); if (n) setProfile({ ...profile, name: n });
+  };
   const [motto, setMotto] = useState(profile.motto ?? '');
   const ctx = titleCtx(profile);
   const un = unlocked(seasonLevel(profile), profile.kept);
@@ -143,10 +156,12 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         <PageHead eyebrow="Collection · Your look" title="Collection" sub="Titles, patterns, accents, emblems, banners and borders: every one is earned by playing, on the Season Track or through achievements. There is nothing to buy. The preview on the left updates as you choose." />
         <div className="panel pad">
           <div className="caps faint">Player name</div>
-          <form className="name-row" onSubmit={(e) => { e.preventDefault(); const n = name.trim().slice(0, 24); if (n) setProfile({ ...profile, name: n }); }}>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} aria-label="Player name" />
+          <form className="name-row" onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={net.account ? 16 : 24} aria-label="Player name" />
             <button className="btn" type="submit">Save</button>
           </form>
+          {net.account && <p className="faint">Signed in online: this is your callsign everywhere (3 to 16 letters, numbers or _).</p>}
+          {nameMsg && <p className={/Saved/.test(nameMsg) ? 'faint' : 'down'}>{nameMsg}</p>}
         </div>
         <Picker title="Title">
           {TITLES.map((t) => {

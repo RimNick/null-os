@@ -35,7 +35,7 @@ grep -q '^ADMIN_TOKEN=' "$ENVF" || setv ADMIN_TOKEN "$(openssl rand -hex 32)"
 setv PORT 8787; setv HOST 127.0.0.1; setv DATA_DIR /var/lib/null; setv SITE_FILE /opt/null/site.html
 setv SERVER_URL "https://$DOMAIN"
 grep -q '^SERVER_NAME=' "$ENVF" || setv SERVER_NAME "NULL Season 0"
-grep -q '^PRESETS=' "$ENVF" || setv PRESETS "standard,short,quick"
+grep -q '^PRESETS=' "$ENVF" || setv PRESETS "standard,blitz,short,quick"
 for k in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET MICROSOFT_CLIENT_ID MICROSOFT_CLIENT_SECRET; do grep -q "^$k=" "$ENVF" || echo "$k=" >> "$ENVF"; done
 
 cat > /etc/systemd/system/null.service <<UNIT

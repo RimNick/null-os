@@ -197,6 +197,19 @@ class OnlineService {
     }
     return false;
   }
+  /** 0.3.16: change the signed-in account's callsign. Returns the saved callsign. */
+  async renameAccount(callsign: string): Promise<string> {
+    const base = this.base(); const sess = base ? loadSession(base) : null;
+    if (!sess) throw new Error('Sign in first.');
+    let r: Response;
+    try { r = await fetch(`${base}/api/auth/callsign`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${sess.token}` }, body: JSON.stringify({ callsign }) }); }
+    catch { throw new Error('Could not reach the server.'); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`);
+    const next: AccountSession = { ...sess, callsign: j.account.callsign };
+    saveSession(base, next); this.set({ account: next });
+    return next.callsign;
+  }
   async signOut() {
     let base = '';
     try { base = httpBase(normaliseServerUrl(this.snap.prefs.server)); } catch { return; }

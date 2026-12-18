@@ -90,6 +90,8 @@ export function App() {
   const mobile = useRef(isMobileDevice()).current;
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
   const playOnline = net.prefs.enabled && !mobile;
+  // 0.3.16: one name everywhere. Signed in online, the profile name follows the account's callsign.
+  useEffect(() => { if (net.account && net.account.callsign !== profile.name) setProfile({ ...profile, name: net.account.callsign }); }, [net.account?.callsign]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setSettings = (s: Settings) => { setSettingsState(s); saveSettings(s); };
   const setProfile = (p: Profile) => { setProfileState(p); saveProfile(p); };

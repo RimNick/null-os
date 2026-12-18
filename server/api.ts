@@ -15,6 +15,7 @@ import type { Hub } from './hub';
  *   POST /api/auth/login    { id, password }               -> { account, token }   (id = email or callsign)
  *   GET  /api/auth/me       Authorization: Bearer <token>  -> { account, bank }
  *   POST /api/auth/password { old, password }  (Bearer)    -> { ok }
+ *   POST /api/auth/callsign { callsign }       (Bearer)    -> { account }   (0.3.16)
  *   POST /api/auth/logout   (Bearer)                       -> { ok }
  *   POST /api/auth/delete   (Bearer)                       -> { ok }
  * 0.3.12 Clan Cups and Supporter:
@@ -198,6 +199,12 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
           const p = hub.store.get(account.playerId);
           if (isBanned(p)) { hub.accounts.logout(token); throw new AccountError(`This account is banned${p!.banned!.until ? ` until ${p!.banned!.until.slice(0, 10)}` : ''}: ${p!.banned!.reason}`, 403); }
           return send(200, { account: publicAccount(account), token });
+        }
+        case 'callsign': { // 0.3.16: players choose their own name (the same name shows everywhere)
+          const a = authed(); const old = a.callsign; hub.accounts.rename(a, b.callsign);
+          const p = hub.store.get(a.playerId); if (p) { p.name = a.callsign; hub.store.save(); }
+          hub.log(`callsign changed: ${old} -> ${a.callsign}`);
+          return send(200, { account: publicAccount(a) });
         }
         case 'password': { hub.accounts.changePassword(authed(), b.old, b.password); return send(200, { ok: true }); }
         case 'friends': { const a = authed(); hub.accounts.addFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }

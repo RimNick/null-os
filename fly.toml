@@ -10,7 +10,7 @@ primary_region = "lhr"
   SEASON_ID = "s0"
   QUEUE_WAIT_SECONDS = "20"
   # Dev presets are handy for testing; set PRESETS = "standard" for a public season.
-  PRESETS = "standard,short,quick"
+  PRESETS = "standard,blitz,short,quick"
 
 # The Seasonal Bank and player records live here; it survives restarts and deploys.
 [mounts]
