@@ -6,7 +6,7 @@ import { AUTOPILOT_ORDER } from '../src/core/match/autopilot';
 const setup = (seed: string, mode: MatchSetup['mode']): MatchSetup => ({ seed, format: 'solo', mode, config: matchConfigFor('quick'), playerName: 'P' });
 const play = (m: LocalMatch, untilMs = Infinity) => { let g = 0; while (m.phase !== 'settled' && m.liveElapsedMs < untilMs && g++ < 50000) m.update(1000); };
 
-describe('Autopilot (0.3.15)', () => {
+describe('Autopilot (0.3.16)', () => {
   it('is refused in ranked matches', () => {
     const m = new LocalMatch(setup('ap-ranked', 'ranked'));
     expect(m.autopilotAllowed).toBe(false);

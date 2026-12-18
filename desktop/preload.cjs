@@ -21,6 +21,12 @@ contextBridge.exposeInMainWorld('nullData', {
   },
 });
 // Online play: host a NULL server on this PC (main process). No trading or account API.
+// 0.3.15: PC auto-updates (desktop/updater.cjs).
+contextBridge.exposeInMainWorld('nullUpdate', {
+  status: () => ipcRenderer.invoke('null:update:status'),
+  restart: () => ipcRenderer.invoke('null:update:restart'),
+  onStatus: (cb) => { const h = (_e, s) => cb(s); ipcRenderer.on('null:update:status', h); return () => ipcRenderer.removeListener('null:update:status', h); },
+});
 contextBridge.exposeInMainWorld('nullServer', {
   status: () => ipcRenderer.invoke('null:server:status'),
   start: (opts) => ipcRenderer.invoke('null:server:start', opts),

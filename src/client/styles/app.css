@@ -1117,7 +1117,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
   .btn, .format, .pt-choice { transition: none !important; }
 }
 
-/* 0.3.15 Autopilot (casual modes): model picker, live card and the "thinking" feed. */
+/* 0.3.16 Autopilot (casual modes): model picker, live card and the "thinking" feed. */
 .ap-card { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .ap-card.on { border-color: var(--line-strong); box-shadow: inset 2px 0 0 var(--null-green); }
 .ap-card-h { display: flex; align-items: center; gap: 8px; }

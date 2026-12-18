@@ -4,7 +4,7 @@ import type { PaperAccount } from '../trading/account';
 import { applySkill, buyWithProtection, fp, mins, ret, say, STRATEGIES, type BotStrategy, type Persona, type ThoughtKind } from './bots';
 
 /**
- * AUTOPILOT (0.3.15): the player can hand their own account to one of NULL's trading models.
+ * AUTOPILOT (0.3.16): the player can hand their own account to one of NULL's trading models.
  * Casual modes only (Personal Trading and custom lobbies). Ranked never allows it, because
  * competitive tools must be equal for everyone (AGENTS.md rule 6); LocalMatch enforces that.
  *

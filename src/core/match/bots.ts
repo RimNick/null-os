@@ -11,7 +11,7 @@ import type { PaperAccount } from '../trading/account';
 /** Per-bot variation so two bots with the same strategy do not trade identically. */
 export type Persona = { offset: number; size: number; k: number; skill: number };
 /**
- * 0.3.15: what a model is thinking, in plain words. Only the player's Autopilot listens (casual modes);
+ * 0.3.16: what a model is thinking, in plain words. Only the player's Autopilot listens (casual modes);
  * opponents' strategies leave it unset. Saying something never changes what the model does.
  */
 export type ThoughtKind = 'scan' | 'idea' | 'buy' | 'sell' | 'risk';

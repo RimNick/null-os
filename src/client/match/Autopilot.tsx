@@ -4,7 +4,7 @@ import type { MatchView } from '../net/view';
 import { simTime } from '../format';
 
 /**
- * Autopilot (0.3.15): let one of NULL's trading models trade your account, and read what it is thinking.
+ * Autopilot (0.3.16): let one of NULL's trading models trade your account, and read what it is thinking.
  * Casual modes only: Personal Trading and custom lobbies. Ranked and online matches never show it.
  */
 export type AutopilotMatch = MatchView & Pick<LocalMatch, 'setAutopilot' | 'autopilot' | 'thoughts' | 'autopilotAllowed'>;

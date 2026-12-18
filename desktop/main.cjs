@@ -252,11 +252,12 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     if (!isDev) {
       session.defaultSession.webRequest.onHeadersReceived((details, cb) => {
-        cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': ["default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'"] } });
+        cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': ["default-src 'self'; connect-src 'self' ws: wss: http: https:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'"] } });
       });
     }
     registerMarketDataIpc();
     registerServerIpc();
+    require('./updater.cjs').registerUpdater();
     ipcMain.handle('null:toggle-fullscreen', (e) => {
       const w = BrowserWindow.fromWebContents(e.sender);
       if (w) w.setFullScreen(!w.isFullScreen());

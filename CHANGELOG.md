@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.15 candidate): Autopilot trading models in casual modes
+## Unreleased (0.3.16 candidate): Autopilot trading models in casual modes
 
 - **Autopilot** (Personal Trading and custom lobbies only; never ranked or online). Pick **Conservative**, **Balanced**, **Aggressive** or **Speculative** in the new Autopilot tab of the match screen and the model trades your own paper account: same fees, spreads, slippage and revealed data as you, no look-ahead. You can keep trading yourself, switch models or turn it off at any time (its coins and orders stay with you). Works in the preparation phase too: it starts when the market opens.
 - **What it's thinking:** every model explains itself in plain words as it goes: what it is scanning, why it buys or waits, its stop and target, risk cuts, profit-banking, and when a stop or target fills. Feed in the Autopilot tab (newest first, market time), latest line on a card under the trade panel.
@@ -9,6 +9,14 @@
 - Opponent bots are unchanged: their final equities match main exactly on the same seeds.
 - Measured on the practice market (12 × 15-minute sessions each, average return): Conservative −0.8%, Balanced −0.4%, Aggressive −3.5%, Speculative −3.3%. These are tools to learn from, not winning systems.
 - Tests: 8 new (`tests/autopilot.test.ts`: ranked refusal, every model trades and explains itself, custom lobby, deterministic replay with switches).
+## 0.3.15 (2026-12-18): the official server, PC auto-updates and fixes
+
+- **Official server.** NULL now runs online at null-server-8t37.onrender.com (Render, always on), which also serves the website, the developer panel (/admin), and /privacy and /terms pages. New installs point at it by default. The server can serve the website itself (`SITE_FILE`), and on Render its public address is picked up automatically (`RENDER_EXTERNAL_URL`). `render.yaml` is the setup file; `docs/ORACLE-SETUP.md` and `deploy/oracle/` cover self-hosting on a VM.
+- **PC auto-updates.** The Windows app checks the official server at startup and every 6 hours, downloads a newer installer in the background, checks its SHA-256, and installs it silently when NULL closes, so reopening runs the new version. A banner offers "Restart now". The portable exe and dev runs don't update. Server side: `/updates/latest.json`, `/updates/<installer>`, and a publish upload guarded by a key whose SHA-256 is in the code (`UPDATE_RULES`).
+- **Fix: the PC app couldn't sign in to online servers.** Its security policy only allowed WebSocket connections, so account requests over https were blocked ("Could not reach the server"). Fixed.
+- **Settings → Online sign-in box** now has Continue with Google, Discord and Microsoft buttons when the server has them on.
+- **Fix: the match chart could grow taller than the window** on large screens (most visibly in Advanced mode), pushing candles off the bottom and making the price scale look wrong. The match screen now always fits the window.
+- **Sign-in art redesign:** perspective grid floor, drifting candles at two depths, a glowing trend line, HUD rings around the NULL mark, light rays, embers and floating market chips (names only, no prices).
 
 ## 0.3.14 (2026-12-18): developer panel, Supporter billing and one-click sign-in
 

@@ -215,7 +215,7 @@
 .nf-assets { display: flex; gap: 4px; }
 .nf-x { background: transparent; border: 0; color: var(--text-faint); font-size: 18px; padding: 0 4px; }
 .wire-move { color: var(--text-dim); font-size: 0.9em; }
-.match { position: relative; }
+.match { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; } /* 0.3.14: fill the window; without a height the grid grew with the chart (tall charts on big screens) */
 
 /* Custom lobby */
 .find-row { display: flex; gap: 10px; align-items: center; }

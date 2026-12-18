@@ -71,7 +71,7 @@ export function MatchScreen(props: {
   const [sort, setSort] = useState<SortKey>('watch');
   const [sector, setSector] = useState<Sector | 'all'>('all');
   const [bottomTab, setBottomTab] = useState<'positions' | 'orders' | 'history' | 'news' | 'intel' | 'autopilot'>('positions');
-  // 0.3.15: Autopilot exists only in casual local modes (Personal Trading, custom lobbies); never ranked or online.
+  // 0.3.16: Autopilot exists only in casual local modes (Personal Trading, custom lobbies); never ranked or online.
   const ap = !watching && hasAutopilot(match) ? match : null;
   const [newsSeen, setNewsSeen] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);

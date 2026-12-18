@@ -41,7 +41,7 @@ export type Competitor = {
 export type PlayerAction =
   | { tick: number; kind: 'submit'; request: OrderRequest }
   | { tick: number; kind: 'cancel'; orderId: string }
-  /** 0.3.15: switch the player's Autopilot model (null = off). Casual modes only. */
+  /** 0.3.16: switch the player's Autopilot model (null = off). Casual modes only. */
   | { tick: number; kind: 'autopilot'; model: AutopilotModelKey | null };
 
 export type MatchSetup = {
@@ -89,7 +89,7 @@ export type MatchResult = {
   format: MatchFormat;
   /** Absent before 0.3.4 (ranked). */
   mode?: MatchMode;
-  /** 0.3.15: Autopilot models that traded for the player in this match (casual modes only). Absent = none. */
+  /** 0.3.16: Autopilot models that traded for the player in this match (casual modes only). Absent = none. */
   autopilot?: string[];
   /** Paper trading only: always true. */
   paperTrading: true;
@@ -133,7 +133,7 @@ export class LocalMatch {
   private readonly tickRealMs: number;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
-  /** 0.3.15: the player's Autopilot (casual modes only) and what it has been thinking. */
+  /** 0.3.16: the player's Autopilot (casual modes only) and what it has been thinking. */
   autopilot: AutopilotRunner | null = null;
   readonly thoughts: Thought[] = [];
   private autopilotUsed = new Set<string>();
