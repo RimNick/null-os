@@ -74,7 +74,7 @@ HTTP API (JSON; the token goes in `Authorization: Bearer <token>`, no cookies):
 |---|---|---|
 | `POST /api/auth/signup` | `{ email, callsign, password }` | `{ account, token }` |
 | `POST /api/auth/login` | `{ id, password }` (email or callsign) | `{ account, token }` |
-| `GET /api/auth/me` | | `{ account, bank }` |
+| `GET /api/auth/me` | | `{ account, bank, rank, matches, history }` |
 | `POST /api/auth/password` | `{ old, password }` | `{ ok }` |
 | `POST /api/auth/logout` | | `{ ok }` |
 | `POST /api/auth/delete` | | `{ ok }` |

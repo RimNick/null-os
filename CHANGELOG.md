@@ -10,6 +10,11 @@
 - **Friends**: signed-in players can add friends by callsign in Settings > Online. The list shows who is online, looking for a
   match or in one, with their rank, and a Watch button for friends in a match. The online dock lists friends who are online.
   Friends see only your callsign, rank, Seasonal Bank and status, never your email. Up to 100 friends (`ACCOUNT_RULES.maxFriends`).
+- **Online match history**: the server keeps your last 20 online results (format, placement, profit, return) on your account.
+  `/api/auth/me` returns them, and the website's account centre shows your recent matches next to your rank and Seasonal Bank.
+### Website (V44)
+- Account centre: friends list (add by callsign, see who's online or in a match) and recent online matches when connected to an
+  account server. "Latest build" is updated for 0.3.10 with Watch live matches, Friends and One login.
 
 ## 0.3.9 (2026-12-18): Accounts
 ### New

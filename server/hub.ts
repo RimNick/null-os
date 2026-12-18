@@ -355,7 +355,8 @@ export class Hub {
 
   private settled(room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) {
     for (const r of results) {
-      const bank = this.store.addProfit(r.playerId, r.profit) ?? { seasonId: this.cfg.seasonId, net: 0 };
+      const pm = r.result.player;
+      const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn }) ?? { seasonId: this.cfg.seasonId, net: 0 };
       const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
       this.inRoom.delete(r.playerId);
       if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);

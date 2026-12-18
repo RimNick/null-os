@@ -121,6 +121,9 @@ describe('online match server with simulated clients', () => {
   it('keeps the Seasonal Bank across sessions and adds the next match', async () => {
     const before = [...srv.hub['store']['byId'].values()].find((p) => p.name === 'Alice')!;
     expect(before.season.matches).toBe(1);
+    // 0.3.10: the match is in the player's online history.
+    expect(before.history?.length).toBe(1);
+    expect(before.history![0]).toMatchObject({ format: 'solo', preset: 'quick', of: 8 });
   });
   it('lets a lobby player watch a live match read-only and ends with standings', async () => {
     const p1 = bot('Dana');
