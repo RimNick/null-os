@@ -77,6 +77,7 @@ export function PersonalScreen(props: {
             <li>Press <kbd>Space</kbd> or the Pause button to stop the clock and think.</li>
             <li>Open “Advanced options” in the trade panel to try limit, stop-loss and take-profit orders.</li>
             <li>Write a note after each session: what worked, what didn't.</li>
+            <li>Open the <b>Autopilot</b> tab in a session to let a Conservative, Balanced, Aggressive or Speculative model trade for you and explain its thinking.</li>
           </ul>
         </section>
       </div>

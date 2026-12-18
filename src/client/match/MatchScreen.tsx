@@ -18,6 +18,7 @@ import { MomentLayer, useMoments } from './moments';
 import type { DisplayMode } from '../state/settings';
 import { emitAudio } from '../audio/hooks';
 import { NullMark } from '../components/Logo';
+import { AutopilotCard, AutopilotPanel, hasAutopilot } from './Autopilot';
 
 type Prefs = { chartStyle: ChartStyle; favorites: string[]; shortcuts: boolean; theme: string; advancedTrade: boolean; walkthroughDone: boolean };
 type SortKey = 'watch' | 'mcap' | 'volume' | 'volatility' | 'spread' | 'age' | 'gainers' | 'losers';
@@ -69,7 +70,9 @@ export function MatchScreen(props: {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortKey>('watch');
   const [sector, setSector] = useState<Sector | 'all'>('all');
-  const [bottomTab, setBottomTab] = useState<'positions' | 'orders' | 'history' | 'news' | 'intel'>('positions');
+  const [bottomTab, setBottomTab] = useState<'positions' | 'orders' | 'history' | 'news' | 'intel' | 'autopilot'>('positions');
+  // 0.3.16: Autopilot exists only in casual local modes (Personal Trading, custom lobbies); never ranked or online.
+  const ap = !watching && hasAutopilot(match) ? match : null;
   const [newsSeen, setNewsSeen] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [flash, setFlash] = useState<{ time: number; tier: TradeTier } | null>(null);
@@ -469,6 +472,7 @@ export function MatchScreen(props: {
         {watching
           ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b>{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s. Click anyone on the leaderboard to follow them instead.</p></div>
           : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} advanced={advanced} setAdvanced={setAdvanced} />}
+        {ap && <AutopilotCard match={ap} onOpen={() => setBottomTab('autopilot')} />}
         {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
       </aside>
 
@@ -479,6 +483,7 @@ export function MatchScreen(props: {
           <button className={bottomTab === 'history' ? 'on' : ''} onClick={() => setBottomTab('history')}>Finished trades <span className="tab-n">{acct.trades.length}</span></button>
           {!showWireRight && <button className={bottomTab === 'news' ? 'on' : ''} onClick={() => setBottomTab('news')} data-testid="news-tab">News {newsNew > 0 && bottomTab !== 'news' ? <span className="tab-n new">{newsNew} new</span> : <span className="tab-n">{headlines.length}</span>}</button>}
           {mode !== 'focus' && <button className={bottomTab === 'intel' ? 'on' : ''} onClick={() => setBottomTab('intel')}>Insights</button>}
+          {ap && <button className={bottomTab === 'autopilot' ? 'on' : ''} onClick={() => setBottomTab('autopilot')} data-testid="autopilot-tab">Autopilot {ap.autopilot && <span className="tab-n new">on</span>}</button>}
           <span className="tabs-meta mono faint">
             <Term k="unrealised">On coins you hold</Term> <span className={unrealised > 0 ? 'up' : unrealised < 0 ? 'down' : ''}>{signedUsd(unrealised)}</span> · <Term k="realised">Locked in</Term> <span className={acct.realizedPnl > 0 ? 'up' : acct.realizedPnl < 0 ? 'down' : ''}>{signedUsd(acct.realizedPnl)}</span>{mode === 'advanced' ? ` · Reserved ${usd(acct.reserved)}` : ''}
           </span>
@@ -550,6 +555,7 @@ export function MatchScreen(props: {
             </table>
           )}
           {bottomTab === 'news' && !showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
+          {bottomTab === 'autopilot' && ap && <AutopilotPanel match={ap} />}
           {bottomTab === 'intel' && mode !== 'focus' && (
             <div className="intel">
               {intel.map((o) => (

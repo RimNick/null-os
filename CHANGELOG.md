@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (0.3.16 candidate): Autopilot trading models in casual modes
+
+- **Autopilot** (Personal Trading and custom lobbies only; never ranked or online). Pick **Conservative**, **Balanced**, **Aggressive** or **Speculative** in the new Autopilot tab of the match screen and the model trades your own paper account: same fees, spreads, slippage and revealed data as you, no look-ahead. You can keep trading yourself, switch models or turn it off at any time (its coins and orders stay with you). Works in the preparation phase too: it starts when the market opens.
+- **What it's thinking:** every model explains itself in plain words as it goes: what it is scanning, why it buys or waits, its stop and target, risk cuts, profit-banking, and when a stop or target fills. Feed in the Autopilot tab (newest first, market time), latest line on a card under the trade panel.
+- Models (balancing proposals in `AUTOPILOT_MODELS` / `HYPE`): Conservative = core BTC/ETH holding + trend following; Balanced = trend + breakouts; Aggressive = momentum + rebound buying, bigger bets; Speculative = a new "hype rider" on small coins with a stop on every trade (the opponents' microcap bot lost about 20% a match as a player tool, so it was not reused).
+- Results show an "Autopilot: …" tag when a model traded for you. Crash recovery rebuilds Autopilot matches exactly (switches are in the action log).
+- Opponent bots are unchanged: their final equities match main exactly on the same seeds.
+- Measured on the practice market (12 × 15-minute sessions each, average return): Conservative −0.8%, Balanced −0.4%, Aggressive −3.5%, Speculative −3.3%. These are tools to learn from, not winning systems.
+- Tests: 8 new (`tests/autopilot.test.ts`: ranked refusal, every model trades and explains itself, custom lobby, deterministic replay with switches).
 ## 0.3.15 (2026-12-18): the official server, PC auto-updates and fixes
 
 - **Official server.** NULL now runs online at null-server-8t37.onrender.com (Render, always on), which also serves the website, the developer panel (/admin), and /privacy and /terms pages. New installs point at it by default. The server can serve the website itself (`SITE_FILE`), and on Render its public address is picked up automatically (`RENDER_EXTERNAL_URL`). `render.yaml` is the setup file; `docs/ORACLE-SETUP.md` and `deploy/oracle/` cover self-hosting on a VM.
