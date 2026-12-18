@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.22 (2026-12-18): Autopilot says how close it is while it waits (sixth PC auto-update)
+
+- While a model waits in cash, its feed now says how close the market came to its trigger in the last few minutes ("Biggest surge in the last 4 market minutes: 2.2 of the 3.5 I need, 63% of the way"), so a waiting model no longer looks stuck. On real history it also says up front that clean setups can take a few minutes to appear.
+- Trading is unchanged: same setups and results as 0.3.21.
+- Tried and not added: a "bounce-back" setup on real history (buying coins that dropped far more than the market). It looked strong on 11 tuning sessions but earned nothing after fees on 10 held-back sessions. A "patience" rule that lowers the bar until the first trade got models trading after about 1 minute but made results worse, so it was left out to keep trade quality.
+
 ## 0.3.21 (2026-12-18): Autopilot trades on real market history again (fifth PC auto-update)
 
 - **Fixed: Autopilot models hardly bought anything on real history.** 0.3.19 made real Binance history the default in Personal Trading and custom lobbies, but the 0.3.20 models were tuned only on the practice market. On real prices their trigger (a 15-second market surge of 3.5 to 4 times normal) almost never fired: on one test session Balanced made 0 trades all match.
