@@ -12,6 +12,8 @@ import { RecapModal, SeasonScreen } from './screens/Season';
 import { universeFor } from '../core/market/assets';
 import type { SeasonRecap } from './state/progression';
 import { PersonalScreen } from './screens/Personal';
+import { DevTradingScreen } from './screens/DevTrading';
+import { devBridge } from './dev/devApi';
 import { GameMenu } from './components/GameMenu';
 import { BossesScreen } from './screens/Bosses';
 import { bossMatchConfig, type BossDef } from '../core/boss/bosses';
@@ -103,6 +105,21 @@ export function App() {
   const playOnline = net.prefs.enabled && !mobile;
   // 0.3.16: one name everywhere. Signed in online, the profile name follows the account's callsign.
   useEffect(() => { if (net.account && net.account.callsign !== profile.name) setProfile({ ...profile, name: net.account.callsign }); }, [net.account?.callsign]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 0.3.22 Developer tab: only when the official server signs a grant for the signed-in developer account (checked in
+  // the desktop main process against the key built into the program). Any other signed-in account removes a stored grant.
+  const [devUnlocked, setDevUnlocked] = useState(false);
+  useEffect(() => {
+    const d = devBridge();
+    if (!d || mobile) return;
+    let alive = true;
+    void (async () => {
+      if (net.account) { const g = await online.developerGrant(); if (g) await d.unlock(g); else await d.lock(); }
+      const st = await d.status();
+      if (alive) setDevUnlocked(st.unlocked);
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [net.account?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setSettings = (s: Settings) => { setSettingsState(s); saveSettings(s); };
   const setProfile = (p: Profile) => { setProfileState(p); saveProfile(p); };
@@ -435,9 +452,10 @@ export function App() {
 
   return (
     <div className={`app ${reduced ? 'reduced-motion' : ''}`}>
-      {screen.name === 'nav' && (
+      {screen.name === 'nav' && screen.target === 'dev' && devUnlocked && <DevTradingScreen onExit={() => nav('play')} reducedMotion={reduced} />}
+      {screen.name === 'nav' && !(screen.target === 'dev' && devUnlocked) && (
         <>
-          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} />
+          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} developer={devUnlocked} />
           <div className="app-body">
             {screen.target === 'play' && (
               <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />} />

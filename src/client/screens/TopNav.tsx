@@ -4,11 +4,11 @@ import { seasonBank, type Profile } from '../state/profile';
 import { signedUsd } from '../format';
 import { Emblem } from '../components/art';
 
-export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses';
+export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
-export function TopNav({ active, profile, onNav, clanTag, badges }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>> }) {
+export function TopNav({ active, profile, onNav, clanTag, badges, developer }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
   const item = (t: NavTarget, label: string) => (
     <button key={t} className={`nav-item ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`} onClick={() => onNav(t)} title={PLANNED[t] ? 'Planned for a later phase' : undefined}>
       {label}
@@ -32,6 +32,7 @@ export function TopNav({ active, profile, onNav, clanTag, badges }: { active: Na
         {item('bosses', 'Boss Battles')}
         {item('personal', 'Personal Trading')}
         {item('academy', 'Academy')}
+        {developer && <button className={`nav-item nav-dev ${active === 'dev' ? 'on' : ''}`} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
       <button className="topnav-me" onClick={() => onNav('profile')}>
         <Emblem id={profile.emblem} tier={profile.rank.tier} size={30} />

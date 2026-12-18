@@ -5,8 +5,8 @@ contextBridge.exposeInMainWorld('nullDesktop', {
   toggleFullscreen: () => ipcRenderer.invoke('null:toggle-fullscreen'),
   quit: () => ipcRenderer.invoke('null:quit'),
 });
-// Historical market data: download/cache happens in the main process. Paper trading only:
-// there is no trading, account, wallet or credential API anywhere in this bridge.
+// Historical market data: download/cache happens in the main process. Paper trading only in this bridge.
+// The single exception is the developer-only nullDev bridge at the end of this file.
 contextBridge.exposeInMainWorld('nullData', {
   status: () => ipcRenderer.invoke('null:data:status'),
   prepare: (req) => ipcRenderer.invoke('null:data:prepare', req),
@@ -42,4 +42,26 @@ contextBridge.exposeInMainWorld('nullServer', {
     ipcRenderer.on('null:server:status-changed', h);
     return () => ipcRenderer.removeListener('null:server:status-changed', h);
   },
+});
+// 0.3.22 Developer tab (developer only: the main process refuses everything until a server-signed grant is stored).
+// API keys go IN through saveKeys and never come back out: no call returns them.
+contextBridge.exposeInMainWorld('nullDev', {
+  status: () => ipcRenderer.invoke('null:dev:status'),
+  unlock: (grant) => ipcRenderer.invoke('null:dev:unlock', grant),
+  open: () => ipcRenderer.invoke('null:dev:open'),
+  close: () => ipcRenderer.invoke('null:dev:close'),
+  lock: () => ipcRenderer.invoke('null:dev:lock'),
+  saveKeys: (venue, apiKey, secret) => ipcRenderer.invoke('null:dev:save-keys', venue, apiKey, secret),
+  forgetKeys: (venue) => ipcRenderer.invoke('null:dev:forget-keys', venue),
+  setVenue: (venue, phrase) => ipcRenderer.invoke('null:dev:venue', venue, phrase),
+  setLimits: (limits) => ipcRenderer.invoke('null:dev:limits', limits),
+  setWatch: (list) => ipcRenderer.invoke('null:dev:watch', list),
+  setKill: (on) => ipcRenderer.invoke('null:dev:kill', on),
+  setAutopilot: (model, on, phrase) => ipcRenderer.invoke('null:dev:autopilot', model, on, phrase),
+  preview: (order) => ipcRenderer.invoke('null:dev:preview', order),
+  place: (arg) => ipcRenderer.invoke('null:dev:place', arg),
+  cancel: (id) => ipcRenderer.invoke('null:dev:cancel', id),
+  klines: (symbol, interval) => ipcRenderer.invoke('null:dev:klines', symbol, interval),
+  resetPaper: () => ipcRenderer.invoke('null:dev:reset-paper'),
+  onUpdate: (cb) => { const h = (_e, s) => cb(s); ipcRenderer.on('null:dev:update', h); return () => ipcRenderer.removeListener('null:dev:update', h); },
 });

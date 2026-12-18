@@ -7,7 +7,7 @@
  * - Historical market data (Binance Public Data) is downloaded, checksum-verified and
  *   cached HERE, in the main process; the renderer never gets network or disk access.
  */
-const { app, BrowserWindow, session, ipcMain, screen, net, shell } = require('electron');
+const { app, BrowserWindow, session, ipcMain, screen, net, shell, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -246,6 +246,62 @@ function registerServerIpc() {
   app.on('before-quit', () => { stopTunnel(); if (hosted) void hosted.close(); });
 }
 
+// ---------------------------------------------------------------------------
+// 0.3.22 Developer tab: real trading on Binance for the developer only (src/node/devtrade, bundled).
+// Nothing here works until a grant signed by the official server for the developer's account is stored (verified
+// against the public key built into the program). API keys are encrypted with safeStorage (Windows DPAPI) and never
+// sent to the renderer, the NULL server, logs or anywhere but Binance's own request signatures.
+// ---------------------------------------------------------------------------
+let devSvc = null;
+function devService() {
+  if (devSvc) return devSvc;
+  const m = require('./generated/devtrade.cjs');
+  const vault = {
+    available: () => safeStorage.isEncryptionAvailable(),
+    encrypt: (plain) => safeStorage.encryptString(plain),
+    decrypt: (cipher) => safeStorage.decryptString(cipher),
+  };
+  devSvc = new m.DevTradeService(path.join(app.getPath('userData'), 'dev-trading'), (url, init) => net.fetch(url, init), vault);
+  return devSvc;
+}
+function registerDevIpc() {
+  const own = (e) => BrowserWindow.fromWebContents(e.sender);
+  const svc = () => devService();
+  const wrap = (fn) => async (e, ...args) => {
+    if (!own(e)) throw new Error('Not allowed.');
+    return fn(e, ...args);
+  };
+  ipcMain.handle('null:dev:status', wrap(() => svc().status()));
+  ipcMain.handle('null:dev:unlock', wrap((e, token) => {
+    const s = svc();
+    const ok = s.unlock(token);
+    if (ok) { s.listener = (st) => { if (!e.sender.isDestroyed()) e.sender.send('null:dev:update', st); }; s.start(); }
+    return ok;
+  }));
+  ipcMain.handle('null:dev:open', wrap((e) => {
+    const s = svc();
+    if (!s.unlocked) return s.status();
+    s.listener = (st) => { if (!e.sender.isDestroyed()) e.sender.send('null:dev:update', st); };
+    s.start();
+    return s.status();
+  }));
+  ipcMain.handle('null:dev:close', wrap(() => { if (devSvc) devSvc.stop(); return true; }));
+  ipcMain.handle('null:dev:lock', wrap(() => { svc().lock(); return true; }));
+  ipcMain.handle('null:dev:save-keys', wrap((_e, venue, apiKey, secret) => svc().saveKeys(venue, apiKey, secret)));
+  ipcMain.handle('null:dev:forget-keys', wrap((_e, venue) => { svc().forgetKeys(venue); return svc().status(); }));
+  ipcMain.handle('null:dev:venue', wrap((_e, venue, phrase) => svc().setVenue(venue, phrase)));
+  ipcMain.handle('null:dev:limits', wrap((_e, limits) => svc().setLimits(limits)));
+  ipcMain.handle('null:dev:watch', wrap((_e, list) => { svc().setWatch(list); return true; }));
+  ipcMain.handle('null:dev:kill', wrap((_e, on) => svc().setKill(!!on)));
+  ipcMain.handle('null:dev:autopilot', wrap((_e, model, on, phrase) => svc().setAutopilotToExchange(String(model), !!on, phrase)));
+  ipcMain.handle('null:dev:preview', wrap((_e, order) => svc().preview(order)));
+  ipcMain.handle('null:dev:place', wrap((_e, arg) => svc().place(arg || {})));
+  ipcMain.handle('null:dev:cancel', wrap((_e, id) => svc().cancel(String(id))));
+  ipcMain.handle('null:dev:klines', wrap((_e, symbol, interval) => svc().klines(String(symbol), ['1m', '5m', '15m'].includes(interval) ? interval : '1m')));
+  ipcMain.handle('null:dev:reset-paper', wrap(() => { svc().resetPaper(); return true; }));
+  app.on('before-quit', () => { if (devSvc) devSvc.stop(); });
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -257,6 +313,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     registerMarketDataIpc();
     registerServerIpc();
+    registerDevIpc();
     require('./updater.cjs').registerUpdater();
     ipcMain.handle('null:toggle-fullscreen', (e) => {
       const w = BrowserWindow.fromWebContents(e.sender);

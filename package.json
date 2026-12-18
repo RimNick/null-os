@@ -1,6 +1,6 @@
 {
   "name": "null-os",
-  "version": "0.3.21",
+  "version": "0.3.22",
   "private": true,
   "description": "NULL//OS - competitive multiplayer crypto paper-trading game (development prototype)",
   "type": "module",
@@ -23,7 +23,8 @@
     "server": "vite-node server/main.ts",
     "build:server": "esbuild server/main.ts --bundle --platform=node --target=node20 --format=esm --outfile=server-dist/null-server.mjs --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
     "sim:online": "vite-node scripts/online-sim.ts --",
-    "build:server-desktop": "esbuild server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/null-server.cjs",
+    "build:server-desktop": "esbuild server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/null-server.cjs && npm run build:devtrade",
+    "build:devtrade": "esbuild src/node/devtrade/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/devtrade.cjs",
     "build:android": "vite build && npx cap sync android && cd android && ./gradlew assembleRelease"
   },
   "devDependencies": {

@@ -134,6 +134,21 @@ class OnlineService {
     if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`);
     return j.friends ?? [];
   }
+  /**
+   * 0.3.22: ask the server for a Developer-tab grant for the signed-in account. Only the developer's own account gets one
+   * (everyone else gets "not found"); the desktop program checks its signature before showing anything.
+   */
+  async developerGrant(): Promise<string | null> {
+    const base = httpBase(normaliseServerUrl(this.snap.prefs.server));
+    const sess = loadSession(base);
+    if (!sess) return null;
+    try {
+      const r = await fetch(`${base}/api/auth/developer`, { headers: { authorization: `Bearer ${sess.token}` } });
+      if (!r.ok) return null;
+      const j = await r.json().catch(() => ({}));
+      return typeof j.grant === 'string' ? j.grant : null;
+    } catch { return null; }
+  }
   /** 0.3.10 friends (accounts only). */
   async refreshFriends() { if (!this.snap.account) { if (this.snap.friends.length) this.set({ friends: [] }); return; } try { this.set({ friends: await this.friendsApi('friends') }); } catch { /* keep the last list */ } }
   async addFriend(callsign: string) { this.set({ friends: await this.friendsApi('friends', { callsign }) }); }

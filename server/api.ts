@@ -6,6 +6,7 @@ import { publicCup } from './cups';
 import { adminApi } from './admin';
 import { donePage, enabledProviders } from './oauth';
 import { isBanned } from './store';
+import { isDeveloper, signGrant } from '../src/node/devtrade/grant';
 import { applyEvent, billingEnabled, checkoutUrl, portalUrl, verifySignature } from './billing';
 import type { Hub } from './hub';
 
@@ -18,6 +19,7 @@ import type { Hub } from './hub';
  *   POST /api/auth/callsign { callsign }       (Bearer)    -> { account }   (0.3.16)
  *   POST /api/auth/logout   (Bearer)                       -> { ok }
  *   POST /api/auth/delete   (Bearer)                       -> { ok }
+ *   GET  /api/auth/developer (Bearer) -> { grant }  0.3.22: signed Developer-tab grant, only for DEVELOPER_ACCOUNTS (404 for everyone else)
  * 0.3.12 Clan Cups and Supporter:
  *   GET  /api/cups                                       -> { cups, rules, billing }
  *   POST /api/cups/create { name, size, startsAt } (Bearer, Supporter)
@@ -184,6 +186,13 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       if (route === 'me' && req.method === 'GET') {
         const a = authed(); const p = hub.store.get(a.playerId);
         return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null, rank: p?.rank ?? null, matches: p?.matches ?? 0, history: p?.history ?? [], trophies: p?.trophies ?? [], seasonMatches: p?.season.matches ?? 0 });
+      }
+      if (route === 'developer' && req.method === 'GET') {
+        // Same answer as an unknown route for anyone who is not a listed developer, so the feature is not advertised.
+        const a = authed(); const dev = hub.cfg.developer;
+        if (!dev.grantKey || !isDeveloper(dev.accounts, a)) throw new AccountError('Not found.', 404);
+        hub.log(`developer grant issued: ${a.callsign}`);
+        return send(200, { grant: signGrant(dev.grantKey, a.id, a.callsign) });
       }
       if (route === 'friends' && req.method === 'GET') return send(200, { friends: friendList(hub, authed()) });
       if (req.method !== 'POST') throw new AccountError('Not found.', 404);
