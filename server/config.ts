@@ -34,6 +34,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
      * 'player' = the client chooses, as before 0.3.13.
      */
     rankedMarket: (env.RANKED_MARKET === 'player' ? 'player' : 'historical') as 'historical' | 'player',
+    /** 0.3.14 Supporter billing (Stripe). All four set = on. PUBLIC_URL is the website that Checkout returns to. */
+    billing: {
+      secretKey: env.STRIPE_SECRET_KEY ?? '',
+      webhookSecret: env.STRIPE_WEBHOOK_SECRET ?? '',
+      priceId: env.STRIPE_PRICE_ID ?? '',
+      publicUrl: env.PUBLIC_URL ?? '',
+      apiBase: env.STRIPE_API_BASE ?? 'https://api.stripe.com',
+    },
     /** 0.3.12: secret for POST /api/admin/supporter (grant a Supporter subscription by hand). Empty = admin API off. */
     adminToken: env.ADMIN_TOKEN ?? '',
     /** TESTING ONLY: run match clocks faster than real time. Never set on a public server. */

@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * PLAYER ACCOUNTS (0.3.9). Email + callsign + password, one per player.
  * Passwords are stored only as scrypt hashes with a per-account salt; sessions are random tokens of which only the
  * SHA-256 hash is stored. Each account owns one PlayerRecord (rank-facing identity and Seasonal Bank) in PlayerStore.
- * No payment details, ever. One JSON file, written atomically.
+ * No payment details, ever (0.3.14 keeps only Stripe's customer/subscription ids; cards stay on Stripe). One JSON file, written atomically.
  */
 export type Account = {
   id: string;
@@ -23,6 +23,8 @@ export type Account = {
    * nothing else: no gameplay advantage, no currency. Billing is not connected yet; only an admin grant sets it.
    */
   supporter?: { until: string; source: SupporterSource };
+  /** 0.3.14: Stripe ids only (never card details). */
+  stripe?: { customerId: string; subscriptionId?: string };
 };
 export type SupporterSource = 'manual' | 'google-play' | 'stripe';
 type Session = { tokenHash: string; accountId: string; expires: string };
@@ -34,9 +36,9 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const scrypt = (pw: string, salt: string) => scryptSync(pw, salt, 32, { N: 16384, r: 8, p: 1 }).toString('hex');
 
-export type PublicAccount = { id: string; email: string; callsign: string; createdAt: string; playerId: string; supporter: { active: boolean; until: string | null } };
+export type PublicAccount = { id: string; email: string; callsign: string; createdAt: string; playerId: string; supporter: { active: boolean; until: string | null; source: SupporterSource | null; manageable: boolean } };
 export const isSupporter = (a: Account, now = Date.now()) => !!a.supporter && Date.parse(a.supporter.until) > now;
-export const publicAccount = (a: Account): PublicAccount => ({ id: a.id, email: a.email, callsign: a.callsign, createdAt: a.createdAt, playerId: a.playerId, supporter: { active: isSupporter(a), until: a.supporter?.until ?? null } });
+export const publicAccount = (a: Account): PublicAccount => ({ id: a.id, email: a.email, callsign: a.callsign, createdAt: a.createdAt, playerId: a.playerId, supporter: { active: isSupporter(a), until: a.supporter?.until ?? null, source: a.supporter?.source ?? null, manageable: !!a.stripe?.customerId } });
 
 export class AccountError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -145,6 +147,27 @@ export class AccountStore {
     for (const [k, s] of this.sessions) if (s.accountId === a.id) this.sessions.delete(k);
     this.save();
     return a.playerId;
+  }
+
+  get(id: string): Account | undefined { return this.byId.get(id); }
+
+  byStripeCustomer(customerId: string): Account | undefined {
+    if (!customerId) return undefined;
+    for (const a of this.byId.values()) if (a.stripe?.customerId === customerId) return a;
+    return undefined;
+  }
+
+  linkStripe(a: Account, customerId: string, subscriptionId?: string) {
+    if (!customerId) return;
+    a.stripe = { customerId, subscriptionId: subscriptionId ?? a.stripe?.subscriptionId };
+    this.save();
+  }
+
+  /** Billing webhooks set the exact end; an admin grant that runs longer is kept. */
+  setSupporterUntil(a: Account, until: string, source: SupporterSource) {
+    if (a.supporter?.source === 'manual' && Date.parse(a.supporter.until) > Date.parse(until)) return;
+    a.supporter = { until, source };
+    this.save();
   }
 
   byPlayer(playerId: string): Account | undefined {

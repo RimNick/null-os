@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { AccountError, isSupporter, publicAccount, type Account } from './accounts';
 import { CHAMPIONSHIP_RULES, CUP_RULES } from '../src/core/clans/cup';
 import { publicCup } from './cups';
+import { applyEvent, billingEnabled, checkoutUrl, portalUrl, verifySignature } from './billing';
 import type { Hub } from './hub';
 
 /**
@@ -21,6 +22,10 @@ import type { Hub } from './hub';
  *   POST /api/admin/championship { name?, size, startsAt, amount, currency, terms, sponsor? }  (x-admin-token)
  *   POST /api/admin/payout { cupId, tag }  mark a championship prize paid (money moves outside the game) (x-admin-token)
  *   POST /api/admin/supporter { callsign, days }  header x-admin-token: ADMIN_TOKEN (off when ADMIN_TOKEN is empty)
+ * 0.3.14 Supporter billing (Stripe, off until configured):
+ *   POST /api/billing/checkout (Bearer) -> { url }   hosted Checkout
+ *   POST /api/billing/portal   (Bearer) -> { url }   Customer Portal (manage, cancel)
+ *   POST /api/billing/webhook  Stripe-Signature header, raw JSON body
  * Tokens travel in the Authorization header (no cookies), so CORS can allow the website's origin safely.
  */
 const LIMIT = { windowMs: 60_000, max: 12 };
@@ -43,6 +48,15 @@ function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   });
 }
 
+function rawBody(req: IncomingMessage, max: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => { size += c.length; if (size > max) { reject(new AccountError('Request too large.', 413)); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
 /** 0.3.10: friends with live presence. Only callsign, rank, Seasonal Bank and status: never emails. */
 function friendList(hub: Hub, a: Account) {
   return hub.accounts.friendsOf(a).map((f) => {
@@ -54,7 +68,7 @@ function friendList(hub: Hub, a: Account) {
 
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
-  if (!url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/')) return false;
+  if (!url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/')) return false;
   const origin = req.headers.origin;
   const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
   const send = (status: number, data: unknown) => {
@@ -75,9 +89,26 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     const tok = String(req.headers['x-admin-token'] ?? '');
     if (!hub.cfg.adminToken || tok.length !== hub.cfg.adminToken.length || !timingSafeEqual(Buffer.from(tok), Buffer.from(hub.cfg.adminToken))) throw new AccountError('Not found.', 404);
   };
+  const billingApi = async (u: string) => {
+    const bc = hub.cfg.billing;
+    if (req.method !== 'POST') throw new AccountError('Not found.', 404);
+    if (!billingEnabled(bc)) throw new AccountError('Supporter subscriptions are not on sale yet.', 503);
+    if (u === '/api/billing/webhook') {
+      const raw = await rawBody(req, 256 * 1024);
+      if (!verifySignature(raw, req.headers['stripe-signature'] as string | undefined, bc.webhookSecret)) throw new AccountError('Bad signature.', 400);
+      let ev: Parameters<typeof applyEvent>[1];
+      try { ev = JSON.parse(raw); } catch { throw new AccountError('Bad request.'); }
+      hub.log(`billing: ${ev.type} -> ${applyEvent(hub.accounts, ev)}`);
+      return send(200, { received: true });
+    }
+    const a = authed();
+    if (u === '/api/billing/checkout') return send(200, { url: await checkoutUrl(bc, a) });
+    if (u === '/api/billing/portal') return send(200, { url: await portalUrl(bc, a) });
+    throw new AccountError('Not found.', 404);
+  };
   const cupsApi = async (u: string) => {
     if (u === '/api/cups' && req.method === 'GET') {
-      return send(200, { cups: hub.cups.list().map((c) => publicCup(c, callsignOf)), rules: { freeEntryMatches: CHAMPIONSHIP_RULES.freeEntryMatches, minAge: CHAMPIONSHIP_RULES.minAge, sizes: CUP_RULES.sizes, roundHours: CUP_RULES.roundHours, maxMembersPerClan: CUP_RULES.maxMembersPerClan, countTopMembers: CUP_RULES.countTopMembers, minMatchesPerRound: CUP_RULES.minMatchesPerRound }, billing: false });
+      return send(200, { cups: hub.cups.list().map((c) => publicCup(c, callsignOf)), rules: { freeEntryMatches: CHAMPIONSHIP_RULES.freeEntryMatches, minAge: CHAMPIONSHIP_RULES.minAge, sizes: CUP_RULES.sizes, roundHours: CUP_RULES.roundHours, maxMembersPerClan: CUP_RULES.maxMembersPerClan, countTopMembers: CUP_RULES.countTopMembers, minMatchesPerRound: CUP_RULES.minMatchesPerRound }, billing: billingEnabled(hub.cfg.billing) });
     }
     if (req.method !== 'POST') throw new AccountError('Not found.', 404);
     const b = await body(req);
@@ -101,6 +132,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
   };
   void (async () => {
     try {
+      if (url.startsWith('/api/billing/')) return await billingApi(url);
       if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
       const route = url.slice('/api/auth/'.length);
       if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);

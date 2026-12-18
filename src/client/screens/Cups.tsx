@@ -19,13 +19,14 @@ type PubCup = {
   entries: PubEntry[]; rounds: PubRound[]; placements?: Array<{ tag: string; place: number }>;
   official?: { prize: { amount: number; currency: string; label: string; sponsor?: string }; terms: string; payouts?: Payout[] };
 };
-type Me = { callsign: string; supporter: { active: boolean; until: string | null }; seasonMatches: number; trophies: Array<{ cup: string; tag: string; place: number; trophy: string; title: string }> };
+type Me = { callsign: string; supporter: { active: boolean; until: string | null; manageable?: boolean }; seasonMatches: number; trophies: Array<{ cup: string; tag: string; place: number; trophy: string; title: string }> };
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export function CupsPanel({ clan }: { clan: Clan | null }) {
   const net = useOnline();
   const [cups, setCups] = useState<PubCup[] | null>(null);
+  const [billing, setBilling] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,13 +44,18 @@ export function CupsPanel({ clan }: { clan: Clan | null }) {
   const refresh = useCallback(async () => {
     if (!base) return;
     try {
-      const j = await call('/api/cups'); setCups(j.cups);
+      const j = await call('/api/cups'); setCups(j.cups); setBilling(!!j.billing);
       if (token) { const m = await call('/api/auth/me'); setMe({ callsign: m.account.callsign, supporter: m.account.supporter, seasonMatches: m.seasonMatches ?? 0, trophies: m.trophies ?? [] }); }
       setErr(null);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
   }, [base, token, call]);
   useEffect(() => { void refresh(); const t = setInterval(() => void refresh(), 20_000); return () => clearInterval(t); }, [refresh]);
 
+  /** 0.3.14: Stripe's hosted pages open in the browser (desktop: system browser). Cards never touch NULL. */
+  const openBilling = async (path: '/api/billing/checkout' | '/api/billing/portal') => {
+    setBusy(true);
+    try { const j = await call(path, {}); window.open(j.url, '_blank', 'noopener'); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
   const act = async (path: string, body: unknown) => {
     setBusy(true);
     try { await call(path, body); await refresh(); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
@@ -75,8 +81,11 @@ export function CupsPanel({ clan }: { clan: Clan | null }) {
 
       <div className="cups-sup">
         {supporter
-          ? <><span className="tag up">Supporter</span><span>Active until {new Date(me!.supporter.until!).toLocaleDateString()}. You can host and enter Clan Cups.</span></>
-          : <><span className="tag">Supporter</span><span>A Supporter subscription unlocks hosting and entering Clan Cups. It gives no gameplay advantage.</span><button className="btn small" disabled title="Billing isn't connected yet">Subscribe · coming soon</button></>}
+          ? <><span className="tag up">Supporter</span><span>Active until {new Date(me!.supporter.until!).toLocaleDateString()}. You can host and enter Clan Cups. Thank you for funding NULL.</span>{me!.supporter.manageable && billing && <button className="btn small" disabled={busy} onClick={() => void openBilling('/api/billing/portal')}>Manage subscription</button>}</>
+          : <><span className="tag">Supporter</span><span>A Supporter subscription unlocks hosting and entering Clan Cups and helps fund NULL. It gives no gameplay advantage.</span>
+            {billing && token
+              ? <button className="btn primary small" disabled={busy} onClick={() => void openBilling('/api/billing/checkout')} data-testid="subscribe">Become a Supporter</button>
+              : <button className="btn small" disabled title={billing ? 'Sign in first' : "Billing isn't connected yet"}>{billing ? 'Sign in to subscribe' : 'Subscribe · coming soon'}</button>}</>}
       </div>
 
       {champ && <Championship cup={champ} me={me} clan={clan} eligible={supporter || freeOk} freeOk={freeOk} busy={busy} onEnter={(b) => act('/api/cups/enter', b)} onLeave={() => act('/api/cups/leave', { cupId: champ.id })} />}

@@ -7,7 +7,7 @@
  * - Historical market data (Binance Public Data) is downloaded, checksum-verified and
  *   cached HERE, in the main process; the renderer never gets network or disk access.
  */
-const { app, BrowserWindow, session, ipcMain, screen, net } = require('electron');
+const { app, BrowserWindow, session, ipcMain, screen, net, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -59,7 +59,11 @@ function createWindow() {
   win.on('close', persist);
   win.webContents.on('render-process-gone', () => setTimeout(() => win.reload(), 500));
   win.on('unresponsive', () => setTimeout(() => { if (!win.isDestroyed()) win.reload(); }, 5000));
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // 0.3.14: only Stripe's hosted Checkout and Customer Portal may open, and only in the system browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   // Headless verification hook: NULL_SCREENSHOT=/path.png captures the window after load and exits.
   if (process.env.NULL_SCREENSHOT) {
