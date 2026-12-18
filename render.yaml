@@ -17,6 +17,10 @@ services:
         value: NULL Season 0
       - key: PRESETS
         value: standard,blitz,short,quick
+      - key: PACKS_DIR         # real-history packs for online matches, on the persistent disk
+        value: /data/packs
+      - key: AUTO_PACKS        # the server downloads packs in the background until it has this many (about 3-5 MB each)
+        value: "24"
       - key: ADMIN_TOKEN
         generateValue: true  # developer panel key: copy it from the Environment tab, then open /admin
       - key: GOOGLE_CLIENT_ID
