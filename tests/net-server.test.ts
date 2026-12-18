@@ -127,6 +127,30 @@ describe('online match server with simulated clients', () => {
     expect(before.history?.length).toBe(1);
     expect(before.history![0]).toMatchObject({ format: 'solo', preset: 'quick', of: 8 });
   });
+  it('Casual queue (0.3.18): separate from ranked, Autopilot runs on the server, Seasonal Bank counts, LP is 0', async () => {
+    const dex = bot('Dex'), finn = bot('Finn');
+    for (const p of [dex, finn]) p.net.connect();
+    await until(() => dex.net.online && finn.net.online, 5000, 'welcome');
+    dex.net.send({ t: 'queue', format: 'duel', preset: 'quick', mode: 'casual' });
+    finn.net.send({ t: 'queue', format: 'duel', preset: 'quick' }); // ranked: must not land in Dex's match
+    await until(() => !!dex.match, 8000, 'casual start');
+    expect(dex.match!.mode).toBe('casual');
+    expect(dex.match!.competitors.filter((x) => x.human).map((x) => x.name)).toEqual(['Dex']);
+    expect(dex.match!.autopilotAllowed).toBe(true);
+    expect(dex.match!.setAutopilot('balanced')).toBe(true);
+    await until(() => dex.match!.autopilot?.model.label === 'Balanced', 5000, 'autopilot on');
+    await until(() => dex.match!.thoughts.length > 2, 20_000, 'thoughts');
+    await until(() => !!dex.result, 40_000, 'casual result');
+    expect(dex.result!.result.mode).toBe('casual');
+    expect(dex.result!.result.player.lp.total).toBe(0);
+    expect(dex.result!.result.autopilot).toEqual(['Balanced']);
+    const rec = [...srv.hub['store']['byId'].values()].find((p) => p.name === 'Dex')!;
+    expect(rec.season.bank).toBeCloseTo(dex.result!.profit, 2);
+    expect(rec.history![0]).toMatchObject({ mode: 'casual', format: 'duel' });
+    if (finn.match) expect(finn.match.mode).toBe('ranked');
+    for (const p of [dex, finn]) p.net.disconnect();
+  }, 60_000);
+
   it('lets a lobby player watch a live match read-only and ends with standings', async () => {
     const p1 = bot('Dana');
     p1.net.connect();

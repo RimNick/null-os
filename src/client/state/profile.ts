@@ -152,8 +152,9 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
   const pl = r.player;
   const now = new Date().toISOString();
   const earned: string[] = [];
+  // 0.3.18: achievements are for your own trading, so none are earned in a match where the Autopilot traded.
   const grant = (id: string, cond: boolean) => {
-    if (cond && !p.achievements[id]) earned.push(id);
+    if (cond && !p.achievements[id] && !r.autopilot?.length) earned.push(id);
   };
   grant('first_match', true);
   grant('first_profit', pl.trades.some((t) => t.netPnl > 0));
@@ -193,7 +194,8 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
   grant('bank_5k', nextBank >= 5000);
   grant('hundred_trades', p.lifetime.trades + pl.trades.length >= 100);
   const xp = matchXp({ personal: false, placement: pl.placement, competitors: r.competitors.length, victory: r.victory, netReturn: pl.metrics.netReturn });
-  const lp = applyLp(p.rank, pl.lp.total);
+  // 0.3.18: Casual counts for the Seasonal Bank, stats and XP, never for LP or rank.
+  const lp = applyLp(p.rank, r.mode === 'casual' ? 0 : pl.lp.total);
   const tierCounts = { ...p.lifetime.tierCounts };
   for (const t of pl.trades) tierCounts[t.tier] = (tierCounts[t.tier] ?? 0) + 1;
   const ret = pl.metrics.netReturn;

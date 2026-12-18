@@ -15,6 +15,12 @@ import type { AccountState } from '../trading/account';
 import type { OrderRequest } from '../trading/types';
 import type { MatchFormat, MatchResult } from '../match/match';
 import type { MatchLengthPreset } from '../config';
+import type { AutopilotChoice, Thought } from '../match/autopilot';
+
+/** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
+export type QueueMode = 'ranked' | 'casual';
+/** What the client shows for a running Autopilot. */
+export type AutopilotInfo = { key: string; label: string; blurb: string };
 
 export const PROTOCOL_VERSION = 1;
 /** Number of Float64 fields per asset in a tick frame (see FRAME_FIELDS). */
@@ -118,6 +124,11 @@ export type MatchStart = {
   readyIds: string[];
   /** 0.3.10: true when this client watches the match (read-only; seatId is the watched seat). */
   spectator?: boolean;
+  /** 0.3.18: absent = ranked. */
+  mode?: QueueMode;
+  /** 0.3.18 Casual: this seat's Autopilot and its recent thinking (resync after reconnect). */
+  autopilot?: AutopilotInfo | null;
+  thoughts?: Thought[];
 };
 
 /** 0.3.10: a running online match that anyone in the lobby may watch. */
@@ -130,7 +141,9 @@ export type ServerMsg =
   | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
   | { t: 'queue'; state: 'searching'; key: string; humans: number; seats: number; startsInMs: number }
   | { t: 'queue'; state: 'idle'; reason?: string }
-  | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical' }
+  | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical'; mode?: QueueMode }
+  /** 0.3.18 Casual: your Autopilot changed, or it has new thoughts (append `thoughts`, keep the last THOUGHT_LIMIT). */
+  | { t: 'autopilot'; model: AutopilotInfo | null; thoughts: Thought[]; error?: string }
   | { t: 'matchCancelled'; reason: string; requeued: boolean }
   | MatchStart
   | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number }
@@ -153,7 +166,9 @@ export type ServerMsg =
 
 export type ClientMsg =
   | { t: 'hello'; protocol: number; token?: string; name: string; rank?: string; version?: string; /** 0.3.9 account session token. */ session?: string }
-  | { t: 'queue'; format: MatchFormat; preset: MatchLengthPreset; market?: 'synthetic' | 'historical' }
+  | { t: 'queue'; format: MatchFormat; preset: MatchLengthPreset; market?: 'synthetic' | 'historical'; /** 0.3.18, absent = ranked. */ mode?: QueueMode }
+  /** 0.3.18 Casual only: run a premade model or one of your Workshop strategies on your seat (null = off). */
+  | { t: 'autopilot'; choice: AutopilotChoice | null }
   | { t: 'unqueue' }
   | { t: 'accept'; matchId: string }
   | { t: 'decline'; matchId: string }
@@ -190,4 +205,5 @@ export const f32ToB64 = (a: Float32Array) => toBase64(new Uint8Array(a.buffer, a
 export function b64ToF64(b64: string): Float64Array { const u = fromBase64(b64); return new Float64Array(u.buffer, u.byteOffset, u.byteLength / 8); }
 export function b64ToF32(b64: string): Float32Array { const u = fromBase64(b64); return new Float32Array(u.buffer, u.byteOffset, u.byteLength / 4); }
 
-export const queueKey = (format: MatchFormat, preset: MatchLengthPreset, market: 'synthetic' | 'historical' = 'synthetic') => `${format}:${preset}:${market}`;
+export const queueKey = (format: MatchFormat, preset: MatchLengthPreset, market: 'synthetic' | 'historical' = 'synthetic', mode: QueueMode = 'ranked') =>
+  mode === 'casual' ? `casual:${format}:${preset}:${market}` : `${format}:${preset}:${market}`;

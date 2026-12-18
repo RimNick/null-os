@@ -13,7 +13,7 @@ import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } f
 import type { BossDef } from '../boss/bosses';
 import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
-import { AUTOPILOT_MODELS, AutopilotRunner, THOUGHT_LIMIT, type AutopilotModelKey, type Thought } from './autopilot';
+import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
@@ -43,8 +43,8 @@ export type Competitor = {
 export type PlayerAction =
   | { tick: number; kind: 'submit'; request: OrderRequest }
   | { tick: number; kind: 'cancel'; orderId: string }
-  /** 0.3.16: switch the player's Autopilot model (null = off). Casual modes only. */
-  | { tick: number; kind: 'autopilot'; model: AutopilotModelKey | null };
+  /** 0.3.16: switch the player's Autopilot (null = off): a premade model key or, from 0.3.18, a Workshop strategy. */
+  | { tick: number; kind: 'autopilot'; model: AutopilotChoice | null };
 
 export type MatchSetup = {
   seed: string;
@@ -76,7 +76,11 @@ export type MatchSetup = {
 };
 
 /** 'custom' (0.3.6): a custom-lobby match. Plays exactly like ranked but never touches LP, rank or the Seasonal Bank. */
-export type MatchMode = 'ranked' | 'personal' | 'custom' | 'boss';
+/**
+ * 'casual' (0.3.18): the same queue, opponents and Seasonal Bank as ranked, but no LP or rank change, and the
+ * Autopilot (premade models and Workshop strategies) is allowed.
+ */
+export type MatchMode = 'ranked' | 'casual' | 'personal' | 'custom' | 'boss';
 
 /** Serializable reference to where a match's market comes from. */
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
@@ -141,12 +145,8 @@ export class LocalMatch {
   private readonly tickRealMs: number;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
-  /** 0.3.16: the player's Autopilot (casual modes only) and what it has been thinking. */
-  autopilot: AutopilotRunner | null = null;
-  readonly thoughts: Thought[] = [];
-  private autopilotUsed = new Set<string>();
-  private autopilotSeq = 0;
-  private autopilotRng: ReturnType<typeof createRng> | null = null;
+  /** 0.3.16 Autopilot, per seat (0.3.18: the online server runs one for each human who turns it on). */
+  private pilots = new Map<string, { runner: AutopilotRunner | null; thoughts: Thought[]; added: number; used: Set<string>; seq: number; rng: ReturnType<typeof createRng> | null }>();
 
   constructor(setup: MatchSetup) {
     this.setup = setup;
@@ -261,9 +261,11 @@ export class LocalMatch {
         applySkill(ctx, b);
       }
     }
-    if (this.autopilot) {
-      this.autopilotRng ??= createRng(`autopilot:${this.setup.seed}`);
-      this.autopilot.step(this.market, this.autopilotRng, tick, () => `player-ap${++this.autopilotSeq}`);
+    for (const c of this.competitors) {
+      const p = this.pilots.get(c.id);
+      if (!p?.runner) continue;
+      p.rng ??= createRng(`autopilot:${this.setup.seed}:${c.id}`);
+      p.runner.step(this.market, p.rng, tick, () => `${c.id}-ap${++p.seq}`);
     }
     if (replayActions) for (const a of replayActions) if (a.tick === tick) this.applyAction(a);
     for (const c of this.competitors) {
@@ -277,46 +279,74 @@ export class LocalMatch {
 
   private applyAction(a: PlayerAction): SubmitResult | boolean {
     if (a.kind === 'submit') return this.player.account.submit(a.request);
-    if (a.kind === 'autopilot') return this.switchAutopilot(a.model, a.tick);
+    if (a.kind === 'autopilot') return this.switchAutopilot(this.player.id, a.model, a.tick);
     return this.player.account.cancel(a.orderId);
   }
 
-  /** Casual modes only. Ranked tools must be equal for everyone (AGENTS.md rule 6), so ranked never runs a model. */
+  /**
+   * Casual modes only: Casual, Personal Trading and custom lobbies. Ranked tools must be equal for everyone
+   * (AGENTS.md rule 6), and boss trophies are earned by hand, so neither ever runs a model.
+   */
   get autopilotAllowed() {
-    return this.mode !== 'ranked';
+    return this.mode === 'casual' || this.mode === 'personal' || this.mode === 'custom';
   }
 
-  private addThought(t: Thought) {
-    const last = this.thoughts[this.thoughts.length - 1];
+  private pilot(seatId: string) {
+    let p = this.pilots.get(seatId);
+    if (!p) this.pilots.set(seatId, (p = { runner: null, thoughts: [], added: 0, used: new Set(), seq: 0, rng: null }));
+    return p;
+  }
+  /** The model running for a seat (default: the local player), or null. */
+  autopilotOf(seatId = this.player.id): AutopilotRunner | null { return this.pilots.get(seatId)?.runner ?? null; }
+  /** What a seat's Autopilot has been thinking, oldest first (at most THOUGHT_LIMIT). */
+  thoughtsOf(seatId = this.player.id): Thought[] { return this.pilots.get(seatId)?.thoughts ?? []; }
+  /** How many thoughts a seat has had in total (the server sends only the new ones). */
+  thoughtCountOf(seatId: string): number { return this.pilots.get(seatId)?.added ?? 0; }
+  get autopilot() { return this.autopilotOf(); }
+  get thoughts() { return this.thoughtsOf(); }
+
+  private addThought(seatId: string, t: Thought) {
+    const p = this.pilot(seatId), list = p.thoughts;
+    const last = list[list.length - 1];
     if (last && last.text === t.text) return; // a model re-checking an unchanged market does not repeat itself
-    this.thoughts.push(t);
-    if (this.thoughts.length > THOUGHT_LIMIT) this.thoughts.splice(0, this.thoughts.length - THOUGHT_LIMIT);
+    list.push(t);
+    p.added++;
+    if (list.length > THOUGHT_LIMIT) list.splice(0, list.length - THOUGHT_LIMIT);
   }
 
-  private switchAutopilot(model: AutopilotModelKey | null, tick: number): boolean {
+  private switchAutopilot(seatId: string, choice: AutopilotChoice | null, tick: number): boolean {
     if (!this.autopilotAllowed) return false;
-    if (model !== null && !AUTOPILOT_MODELS[model]) return false;
-    if ((this.autopilot?.model.key ?? null) === model) return false;
-    const was = this.autopilot?.model.label;
-    this.autopilot = model ? new AutopilotRunner(model, this.player.account, (t) => this.addThought({ ...t, tick: this.market.tickIndex, time: this.market.now })) : null;
+    const comp = this.competitors.find((c) => c.id === seatId);
+    if (!comp || comp.strategy) return false;
+    const model = choice === null ? null : resolveAutopilot(choice);
+    if (choice !== null && !model) return false;
+    const p = this.pilot(seatId);
+    if ((p.runner?.model.key ?? null) === (model?.key ?? null)) return false;
+    const was = p.runner?.model.label;
+    p.runner = model ? new AutopilotRunner(model, comp.account, (t) => this.addThought(seatId, { ...t, tick: this.market.tickIndex, time: this.market.now })) : null;
     if (model) {
-      const m = AUTOPILOT_MODELS[model];
-      this.autopilotUsed.add(m.label);
-      this.addThought({ tick, time: this.market.now, kind: 'info', text: `${was ? `Switched from ${was} to` : 'Autopilot on:'} ${m.label}. ${m.blurb} Your coins and orders stay yours; I trade alongside them.` });
-    } else this.addThought({ tick, time: this.market.now, kind: 'info', text: `Autopilot off. ${was ?? 'The model'} stops here. Anything it bought, and its stops and targets, stay in place for you to manage.` });
+      p.used.add(model.label);
+      this.addThought(seatId, { tick, time: this.market.now, kind: 'info', text: `${was ? `Switched from ${was} to` : 'Autopilot on:'} ${model.label}. ${model.blurb} Your coins and orders stay yours; I trade alongside them.` });
+    } else this.addThought(seatId, { tick, time: this.market.now, kind: 'info', text: `Autopilot off. ${was ?? 'The model'} stops here. Anything it bought, and its stops and targets, stay in place for you to manage.` });
     return true;
   }
 
   /**
-   * Turn the player's Autopilot on (a model) or off (null). Allowed before and during the match in casual modes;
-   * recorded in the action log so crash recovery rebuilds the same trades.
+   * Turn the player's Autopilot on (a premade model or a Workshop strategy) or off (null). Allowed before and during
+   * the match in casual modes; recorded in the action log so crash recovery rebuilds the same trades.
    */
-  setAutopilot(model: AutopilotModelKey | null): boolean {
+  setAutopilot(choice: AutopilotChoice | null): boolean {
     if (this.phase === 'settled' || !this.autopilotAllowed) return false;
-    const action: PlayerAction = { tick: this.market.tickIndex, kind: 'autopilot', model };
-    const ok = this.switchAutopilot(model, action.tick);
+    const action: PlayerAction = { tick: this.market.tickIndex, kind: 'autopilot', model: choice };
+    const ok = this.switchAutopilot(this.player.id, choice, action.tick);
     if (ok) this.actions.push(action);
     return ok;
+  }
+
+  /** 0.3.18 online server: switch any human seat's Autopilot (the server validates the choice; no action log). */
+  setAutopilotFor(seatId: string, choice: AutopilotChoice | null): boolean {
+    if (this.phase === 'settled') return false;
+    return this.switchAutopilot(seatId, choice, this.market.tickIndex);
   }
 
   submitOrder(request: OrderRequest): SubmitResult {
@@ -397,7 +427,8 @@ export class LocalMatch {
     const isSolo = FORMATS[this.setup.format].teamSize === 1;
     const myTeam = teams.find((t) => t.teamId === p.teamId)!;
     const teamPlacement = isSolo ? null : myTeam.placement;
-    const lp = calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    // 0.3.18: Casual never awards or takes LP.
+    const lp: LpResult = this.mode === 'casual' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
     const bossDef = this.mode === 'boss' ? this.setup.boss : undefined;
@@ -407,7 +438,7 @@ export class LocalMatch {
       seed: this.setup.seed,
       format: this.setup.format,
       mode: this.mode,
-      ...(this.autopilotUsed.size && competitorId === this.player.id ? { autopilot: [...this.autopilotUsed] } : {}),
+      ...(this.pilots.get(competitorId)?.used.size ? { autopilot: [...this.pilots.get(competitorId)!.used] } : {}),
       paperTrading: true,
       simulated: this.market.kind === 'synthetic',
       provenance: this.market.provenance,

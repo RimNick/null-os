@@ -12,7 +12,7 @@ import type { Profile } from './profile';
 export const CHALLENGE_RULES = { dailyXp: 100, weeklyXp: 350, dailyCount: 3, weeklyCount: 3 };
 
 export type MatchContext = {
-  mode: 'ranked' | 'personal' | 'custom' | 'boss';
+  mode: 'ranked' | 'casual' | 'personal' | 'custom' | 'boss';
   victory: boolean;
   placement: number;
   competitors: number;

@@ -1,3 +1,4 @@
+import type React from 'react';
 import { ActivityFeed, AmbientLine, MarketTicker } from '../components/Alive';
 import type { Clan, JournalEntry } from '../state/local';
 import { useEffect, useRef, useState } from 'react';
@@ -64,6 +65,10 @@ export function Lobby(props: {
   onInvite?: (name: string) => void;
   /** True when matchmaking goes to the online server (set by the multiplayer layer). */
   online?: boolean;
+  /** 0.3.18: Ranked/Casual switch (built by App), shown above the queue title. */
+  queueSwitch?: React.ReactNode;
+  /** 0.3.18: which queue Find Match joins. */
+  queueMode?: 'ranked' | 'casual';
 }) {
   const { profile, format, party, setParty } = props;
   const size = FORMATS[format].teamSize;
@@ -140,7 +145,8 @@ export function Lobby(props: {
         <MarketTicker still={props.reducedMotion} />
         <div className="season-head">
           <span className="caps season-kicker">{CURRENT_SEASON.name} · {CURRENT_SEASON.note}</span>
-          <h1>Ranked Arena</h1>
+          {props.queueSwitch && <div className="lobby-queue-switch">{props.queueSwitch}</div>}
+          <h1>{props.queueMode === 'casual' ? 'Casual' : 'Ranked Arena'}</h1>
           <p className="dim">Real markets. Trade together. Compete globally.</p>
         </div>
 

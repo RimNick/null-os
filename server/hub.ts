@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat, type MatchResult } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
-import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type Seat, type ServerMsg } from '../src/core/net/protocol';
+import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
 import { AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
@@ -19,7 +19,7 @@ type Conn = { ws: WebSocket; player: PlayerRecord | null; rank?: string; bucket:
 type QueueEntry = { playerId: string; joinedAt: number; party?: string };
 type Party = { id: string; leader: string; members: string[]; invited: Map<string, number> };
 export const PARTY_RULES = { maxSize: 5, inviteSeconds: 120 };
-type Queue = { key: string; format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; entries: QueueEntry[]; formAt: number | null };
+type Queue = { key: string; format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; /** 0.3.18 */ mode?: QueueMode; entries: QueueEntry[]; formAt: number | null };
 type Pending = { id: string; queue: Queue; players: string[]; plan: Map<string, string>; accepted: Set<string>; declined: Set<string>; deadline: number; timer: NodeJS.Timeout };
 type HeldResult = { msg: ServerMsg; until: number };
 
@@ -304,6 +304,7 @@ export class Hub {
       case 'partyInvite': return this.partyInvite(c, msg.name);
       case 'partyAccept': case 'partyDecline': return this.partyAnswer(c, msg.partyId, msg.t === 'partyAccept');
       case 'partyLeave': this.leaveParty(p.id); this.lobbyDirty = true; return;
+      case 'autopilot': { if (!room) return this.send(c, { t: 'autopilot', model: null, thoughts: [], error: 'You are not in a match.' }); const err = room.autopilot(p.id, (msg as { choice?: unknown }).choice ?? null); if (err) room.autopilotError(p.id, err); return; }
       case 'leave': return; // Seats are kept: positions stay open and the player may rejoin until settlement.
     }
   }
@@ -383,6 +384,8 @@ export class Hub {
     if (!(msg.preset in MATCH_LENGTH_PRESETS) || !this.cfg.presets.includes(msg.preset)) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server does not offer that match length.' });
     const hasHistory = !!this.historical?.available;
     // 0.3.13: ranked runs on real history whenever the server has it (RANKED_MARKET=player restores the old choice).
+    // 0.3.18: Casual is a separate queue. It follows the same market rule as ranked so both feel the same.
+    const mode: QueueMode = msg.mode === 'casual' ? 'casual' : 'ranked';
     const market = rankedMarketFor(this.cfg.rankedMarket, msg.market, hasHistory);
     if (market === 'historical' && !hasHistory) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
     const party = this.parties.get(this.partyOf.get(p.id) ?? '');
@@ -391,9 +394,9 @@ export class Hub {
     if (group.some((m) => this.inRoom.has(m))) return this.send(c, { t: 'queue', state: 'idle', reason: 'Someone in your party is still in a match.' });
     if (group.length > this.seatsFor(msg.format)) return this.send(c, { t: 'queue', state: 'idle', reason: `Your party has ${group.length} players; pick a format with at least that many seats.` });
     for (const m of group) { this.leaveQueue(m); this.stopWatching(m, false); }
-    const key = queueKey(msg.format, msg.preset, market);
+    const key = queueKey(msg.format, msg.preset, market, mode);
     let q = this.queues.get(key);
-    if (!q) this.queues.set(key, (q = { key, format: msg.format, preset: msg.preset, market, entries: [], formAt: null }));
+    if (!q) this.queues.set(key, (q = { key, format: msg.format, preset: msg.preset, market, mode, entries: [], formAt: null }));
     const at = Date.now();
     for (const m of group) q.entries.push({ playerId: m, joinedAt: at, party: party?.id });
     if (q.formAt === null) q.formAt = Date.now() + this.cfg.queueWaitSeconds * 1000;
@@ -452,7 +455,7 @@ export class Hub {
     const pend: Pending = { id, queue: q, players, plan, accepted: new Set(), declined: new Set(), deadline, timer: setTimeout(() => this.resolvePending(id), this.cfg.acceptSeconds * 1000 + 50) };
     this.pending.set(id, pend);
     const seats = this.previewSeats(q.format, plan);
-    for (const pid of players) this.sendTo(pid, { t: 'matchFound', matchId: id, format: q.format, seats: seats.map((s) => ({ ...s, you: s.human && s.name === this.store.get(pid)?.name })), deadlineMs: this.cfg.acceptSeconds * 1000, market: q.market });
+    for (const pid of players) this.sendTo(pid, { t: 'matchFound', matchId: id, format: q.format, seats: seats.map((s) => ({ ...s, you: s.human && s.name === this.store.get(pid)?.name })), deadlineMs: this.cfg.acceptSeconds * 1000, market: q.market, mode: q.mode ?? 'ranked' });
   }
 
   private respond(playerId: string, matchId: string, accept: boolean) {
@@ -479,7 +482,7 @@ export class Hub {
     }
   }
 
-  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'>, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>) {
+  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
       return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, seatId: plan?.get(pid) };
@@ -489,7 +492,7 @@ export class Hub {
     for (const h of humans) { const k = h.name.toLowerCase(); const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); if (n > 1) h.name = `${h.name} #${n}`; }
     const historical = q.market === 'historical' && this.historical ? await this.historical.pick(() => this.rng.next()) : undefined;
     const room = new Room({
-      id, format: q.format, preset: q.preset, humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
+      id, format: q.format, preset: q.preset, mode: q.mode ?? 'ranked', humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
       seed: `online-${id}`,
       onSettled: (r, results) => this.settled(r, results),
       log: this.log,
@@ -505,8 +508,10 @@ export class Hub {
   private settled(room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) {
     for (const r of results) {
       const pm = r.result.player;
-      const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn }) ?? { seasonId: this.cfg.seasonId, net: 0 };
-      this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
+      // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
+      const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode === 'casual' ? { mode: 'casual' } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+      // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
+      if (room.mode !== 'casual') this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
       const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
       this.inRoom.delete(r.playerId);
       if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);

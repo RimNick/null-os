@@ -1,5 +1,5 @@
-import type { LocalMatch } from '../../core/match/match';
-import { AUTOPILOT_MODELS, AUTOPILOT_ORDER, type AutopilotModelKey, type Thought } from '../../core/match/autopilot';
+import { AUTOPILOT_MODELS, AUTOPILOT_ORDER, type AutopilotChoice, type AutopilotModelKey, type Thought } from '../../core/match/autopilot';
+import type { StrategySpec } from '../../core/workshop/strategy';
 import type { MatchView } from '../net/view';
 import { simTime } from '../format';
 
@@ -7,7 +7,12 @@ import { simTime } from '../format';
  * Autopilot (0.3.16): let one of NULL's trading models trade your account, and read what it is thinking.
  * Casual modes only: Personal Trading and custom lobbies. Ranked and online matches never show it.
  */
-export type AutopilotMatch = MatchView & Pick<LocalMatch, 'setAutopilot' | 'autopilot' | 'thoughts' | 'autopilotAllowed'>;
+export type AutopilotMatch = MatchView & {
+  readonly autopilotAllowed: boolean;
+  readonly autopilot: { model: { key: string; label: string; blurb: string } } | null;
+  readonly thoughts: Thought[];
+  setAutopilot(choice: AutopilotChoice | null): boolean;
+};
 
 export const hasAutopilot = (m: MatchView): m is AutopilotMatch =>
   'setAutopilot' in m && (m as AutopilotMatch).autopilotAllowed === true;
@@ -33,8 +38,9 @@ export function AutopilotCard({ match, onOpen }: { match: AutopilotMatch; onOpen
 }
 
 /** Full panel in the bottom tabs: model picker and the thinking feed, newest first. */
-export function AutopilotPanel({ match }: { match: AutopilotMatch }) {
+export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMatch; strategies?: StrategySpec[] }) {
   const current = match.autopilot?.model.key ?? null;
+  const toggle = (key: string, choice: AutopilotChoice) => match.setAutopilot(current === key ? null : choice);
   const settled = match.phase === 'settled';
   const feed = [...match.thoughts].reverse();
   return (
@@ -43,16 +49,29 @@ export function AutopilotPanel({ match }: { match: AutopilotMatch }) {
         {AUTOPILOT_ORDER.map((k) => {
           const m = AUTOPILOT_MODELS[k];
           return (
-            <button key={k} className={`ap-model ${current === k ? 'on' : ''}`} disabled={settled} onClick={() => match.setAutopilot(current === k ? null : k)} data-testid={`autopilot-${k}`}
+            <button key={k} className={`ap-model ${current === k ? 'on' : ''}`} disabled={settled} onClick={() => toggle(k, k)} data-testid={`autopilot-${k}`}
               aria-pressed={current === k} title={m.blurb}>
               <span className="ap-model-h"><b>{m.label}</b><span className="faint">{RISK[k]}</span></span>
               <span className="ap-model-go">{current === k ? 'Running · stop' : current ? 'Switch' : 'Turn on'}</span>
             </button>
           );
         })}
-        <p className="dim ap-blurb">{current ? AUTOPILOT_MODELS[current].blurb : 'Pick a model to trade your account for you. Hover one to see how it trades.'}</p>
+        <div className="ap-mine">
+          <div className="caps faint">My Workshop strategies</div>
+          {strategies.length === 0 && <span className="faint">None yet. Build one in Workshop and it appears here.</span>}
+          {strategies.map((s) => {
+            const key = `custom:${s.id}`;
+            return (
+              <button key={s.id} className={`ap-model mine ${current === key ? 'on' : ''}`} disabled={settled} onClick={() => toggle(key, s)} data-testid="autopilot-custom" aria-pressed={current === key}>
+                <span className="ap-model-h"><b>{s.name}</b><span className="faint">Your rules</span></span>
+                <span className="ap-model-go">{current === key ? 'Running · stop' : current ? 'Switch' : 'Turn on'}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="dim ap-blurb">{match.autopilot ? match.autopilot.model.blurb : 'Pick a model or one of your strategies to trade your account for you. Hover a model to see how it trades.'}</p>
         <p className="faint ap-note">
-          Paper trading, casual modes only. It trades your account with the same fees, spreads and data as you and never sees the future.
+          Paper trading. Casual, Personal Trading and custom lobbies only, never ranked. It trades your account with the same fees, spreads and data as you and never sees the future.
           You can still trade yourself. Turning it off leaves its coins and orders with you.
         </p>
       </div>

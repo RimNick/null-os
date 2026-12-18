@@ -14,7 +14,8 @@ import type { ExecutionConfig } from '../../core/config';
 import type { MarketView } from '../../core/trading/account';
 import type { OrderRequest, SubmitResult } from '../../core/trading/types';
 import { MirrorMarketSession } from '../../core/net/mirror';
-import { applyAccountDelta, b64ToF32, unpackFrame, type MatchStart, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
+import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type MatchStart, type QueueMode, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
+import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/match/autopilot';
 import type { NetClient } from './connection';
 
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
@@ -28,7 +29,11 @@ export type RemoteCompetitor = Competitor & { human: boolean; connected?: boolea
 
 export class RemoteMatch {
   readonly online = true as const;
-  readonly mode = 'ranked' as const;
+  /** 0.3.18: 'casual' online matches pay into the Seasonal Bank with no LP and allow the Autopilot. */
+  readonly mode: QueueMode;
+  /** 0.3.18 Casual: the Autopilot the server runs for this seat, and what it has been thinking. */
+  autopilot: { model: AutopilotInfo } | null = null;
+  readonly thoughts: Thought[] = [];
   readonly matchId: string;
   readonly setup: MatchSetup & { preset: string };
   readonly market: MirrorMarketSession;
@@ -60,6 +65,7 @@ export class RemoteMatch {
   constructor(readonly net: NetClient, start: MatchStart) {
     this.matchId = start.matchId;
     this.spectating = !!start.spectator;
+    this.mode = start.mode ?? 'ranked';
     this.setup = { seed: start.seed, format: start.format, config: start.config, playerName: net.name, partyNames: [], marketSource: start.market.kind === 'historical' ? { kind: 'historical', packId: 'server' } : { kind: 'synthetic' }, preset: start.preset };
     this.teamNames = start.teamNames;
     this.market = new MirrorMarketSession(start.market, start.tickIndex, unpackFrame(start.frame));
@@ -82,6 +88,7 @@ export class RemoteMatch {
       net.on('matchStart', (m) => { if (m.matchId === this.matchId) this.applyStart(m, false); }),
       net.on('result', (m) => this.onResult(m)),
       net.on('spectateEnd', (m) => { if (m.matchId === this.matchId && this.spectating) { this.spectateEnd = m; this.phase = 'settled'; this.onTick?.(); } }),
+      net.on('autopilot', (m) => this.onAutopilot(m)),
       net.on('orderAck', (m) => { if (!m.ok && m.error) this.onNotice?.(`Server rejected the order: ${m.error}`, 'error'); }),
       net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) c.connected = m.connected; if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
     );
@@ -119,6 +126,27 @@ export class RemoteMatch {
     this.prepRemaining = s.prepRemainingMs;
     this.readyIds = new Set(s.readyIds);
     this.importAccount(s.account, first);
+    if (this.mode === 'casual') {
+      this.autopilot = s.autopilot ? { model: s.autopilot } : null;
+      this.thoughts.splice(0, this.thoughts.length, ...(s.thoughts ?? []));
+    }
+  }
+
+  private onAutopilot(m: Extract<ServerMsg, { t: 'autopilot' }>) {
+    this.autopilot = m.model ? { model: m.model } : null;
+    this.thoughts.push(...m.thoughts);
+    if (this.thoughts.length > THOUGHT_LIMIT) this.thoughts.splice(0, this.thoughts.length - THOUGHT_LIMIT);
+    if (m.error) this.onNotice?.(m.error, 'error');
+    this.onTick?.();
+  }
+
+  /** Casual only, and never while watching. The server runs the model; nothing trades on this computer. */
+  get autopilotAllowed() { return this.mode === 'casual' && !this.spectating; }
+  setAutopilot(choice: AutopilotChoice | null): boolean {
+    if (!this.autopilotAllowed || this.phase === 'settled') return false;
+    if (!this.net.online) { this.onNotice?.('Not connected to the match server. Reconnecting…', 'error'); return false; }
+    this.net.send({ t: 'autopilot', choice });
+    return true;
   }
 
   private accountState: AccountState | null = null;

@@ -68,6 +68,7 @@ export function App() {
   /** 0.3.7: count a finished match towards daily/weekly challenges; returns the ones it completed. */
   const trackChallenges = (mode: MatchMode, result: MatchResult, blitz: boolean): string[] => {
     if (result.forfeited) return []; // leaving early never completes a challenge
+    if (result.autopilot?.length) return []; // 0.3.18: a model's trades never complete your challenges
     const pl = result.player;
     const ctx: MatchContext = { mode, victory: result.victory, placement: pl.placement, competitors: result.competitors.length, netReturn: pl.metrics.netReturn,
       profit: pl.metrics.finalEquity - pl.metrics.startingCapital, maxDrawdown: pl.metrics.maxDrawdown, tiers: pl.trades.map((t) => t.tier), pnls: pl.trades.map((t) => t.netPnl), symbols: pl.trades.map((t) => t.symbol), blitz };
@@ -76,6 +77,8 @@ export function App() {
     return r.completed;
   };
   const [format, setFormat] = useState<MatchFormat>('solo');
+  /** 0.3.18: which queue Find Match joins. Casual: Seasonal Bank counts, no LP, Autopilot allowed. */
+  const [queueMode, setQueueMode] = useState<'ranked' | 'casual'>('ranked');
   const [party, setParty] = useState<PartyMember[]>([]);
   const [queue, setQueue] = useState<Queue>(null);
   const [recovery, setRecovery] = useState<RecoverySnapshot | null>(null);
@@ -139,7 +142,7 @@ export function App() {
     }
   };
 
-  const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = 'ranked'): MatchSetup =>
+  const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = queueMode): MatchSetup =>
     hist
       ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
       : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
@@ -185,7 +188,7 @@ export function App() {
   // Queue flow: searching -> match found (ready confirmation) -> loading -> preparation.
   const findMatch = () => {
     emitAudio('lobby.find_match');
-    if (playOnline) { online.queue(format, settings.matchLength); return; }
+    if (playOnline) { online.queue(format, settings.matchLength, queueMode); return; }
     setQueue({ stage: 'searching' });
   };
   useEffect(() => {
@@ -322,7 +325,7 @@ export function App() {
   const settledOnline = (m: RemoteMatch) => {
     if (m.spectating) return stopWatching(m, true);
     const result = m.settle();
-    const done = trackChallenges('ranked', result, isBlitz(m.config));
+    const done = trackChallenges(result.mode ?? 'ranked', result, isBlitz(m.config));
     const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
     const bankBefore = m.bank && m.profit !== null ? Math.round((m.bank.net - m.profit) * 100) / 100 : seasonBank(profile);
     const nextProfile = m.bank ? withServerBank(applied.profile, m.bank) : applied.profile;
@@ -403,7 +406,8 @@ export function App() {
           <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} />
           <div className="app-body">
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'}
+                queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
@@ -423,7 +427,7 @@ export function App() {
         <MatchScreen key={`${screen.match.setup.seed}:${screen.match.player.id}`} match={screen.match} mode={settings.displayMode} setMode={(d) => setSettings({ ...settings, displayMode: d })} reducedMotion={reduced} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)}
           prefs={{ chartStyle: settings.chartStyle, favorites: settings.favorites, shortcuts: settings.shortcuts, theme: settings.theme, advancedTrade: settings.advancedTrade, walkthroughDone: settings.walkthroughDone }}
           setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })}
-          settings={settings} setSettings={setSettings} onStopWatching={screen.match instanceof RemoteMatch && screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />
+          strategies={strategies} settings={settings} setSettings={setSettings} onStopWatching={screen.match instanceof RemoteMatch && screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />
       )}
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals />}
@@ -447,7 +451,7 @@ export function App() {
       )}
       {queue && queue.stage === 'found' && (
         <div className="modal-back"><div className="modal panel queue found" data-testid="match-found">
-          <div className="caps faint">Ranked Arena · {FORMATS[format].label}</div>
+          <div className="caps faint">{queueMode === 'casual' ? 'Casual' : 'Ranked Arena'} · {FORMATS[format].label}</div>
           <h2>Match found</h2>
           <div className="accept-ring mono">{Math.max(0, Math.ceil((queue.deadline - now) / 1000))}</div>
           <div className="queue-btns">
@@ -479,3 +483,16 @@ export function App() {
   );
 }
 
+
+/** 0.3.18: Ranked or Casual. Casual keeps the Seasonal Bank but never changes LP, and allows the Autopilot. */
+function QueueSwitch({ mode, setMode }: { mode: 'ranked' | 'casual'; setMode: (m: 'ranked' | 'casual') => void }) {
+  return (
+    <div>
+      <div className="seg queue-switch" role="radiogroup" aria-label="Queue">
+        <button role="radio" aria-checked={mode === 'ranked'} className={mode === 'ranked' ? 'on' : ''} onClick={() => setMode('ranked')} data-testid="queue-ranked">Ranked</button>
+        <button role="radio" aria-checked={mode === 'casual'} className={mode === 'casual' ? 'on' : ''} onClick={() => setMode('casual')} data-testid="queue-casual">Casual</button>
+      </div>
+      <span className="queue-switch-note faint">{mode === 'casual' ? 'Seasonal Bank counts · no LP · Autopilot and your Workshop strategies allowed' : 'LP and rank · Seasonal Bank · your own trading only'}</span>
+    </div>
+  );
+}

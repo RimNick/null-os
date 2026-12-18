@@ -20,6 +20,7 @@ import { GameMenu, type MenuLeave } from '../components/GameMenu';
 import { emitAudio } from '../audio/hooks';
 import { NullMark } from '../components/Logo';
 import { AutopilotCard, AutopilotPanel, hasAutopilot } from './Autopilot';
+import type { StrategySpec } from '../../core/workshop/strategy';
 import { BossGoal } from './BossGoal';
 import '../screens/bosses.css';
 
@@ -40,6 +41,8 @@ export function MatchScreen(props: {
   settings?: Settings;
   setSettings?: (s: Settings) => void;
   onStopWatching?: () => void;
+  /** 0.3.18: the player's Workshop strategies, offered to the Autopilot in Casual modes. */
+  strategies?: StrategySpec[];
 }) {
   const { match, mode } = props;
   const watching = 'spectating' in match && !!match.spectating;
@@ -624,7 +627,7 @@ export function MatchScreen(props: {
             </table>
           )}
           {bottomTab === 'news' && !showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
-          {bottomTab === 'autopilot' && ap && <AutopilotPanel match={ap} />}
+          {bottomTab === 'autopilot' && ap && <AutopilotPanel match={ap} strategies={props.strategies} />}
           {bottomTab === 'intel' && mode !== 'focus' && (
             <div className="intel">
               {intel.map((o) => (

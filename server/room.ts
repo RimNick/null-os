@@ -4,7 +4,9 @@ import { historicalMatchConfigFor, matchConfigFor, type MatchConfig, type MatchL
 import type { Headline, RevealedEvent } from '../src/core/market/types';
 import type { OrderRequest } from '../src/core/trading/types';
 import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
-import type { AccountDelta, MatchStart, Seat, ServerMsg } from '../src/core/net/protocol';
+import type { AccountDelta, AutopilotInfo, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
+import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
+import { AUTOPILOT_MODELS } from '../src/core/match/autopilot';
 import type { AccountState } from '../src/core/trading/account';
 import type { HistoricalTape } from '../src/core/data/tape';
 import { historicalFactory } from './markets';
@@ -16,7 +18,7 @@ const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 export type Sender = (msg: ServerMsg) => void;
 export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
-type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[] };
+type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[] };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
 type Spectator = SyncTarget & { playerId: string };
 export const SPECTATOR_RULES = { maxPerRoom: 20 };
@@ -32,6 +34,8 @@ export type RoomOptions = {
   timeScale?: number;
   /** Overrides the preset's match config (custom servers, tests). */
   config?: MatchConfig;
+  /** 0.3.18: 'casual' pays into the Seasonal Bank with no LP and allows the Autopilot. Default ranked. */
+  mode?: QueueMode;
   onSettled: (room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) => void;
   log?: (msg: string) => void;
 };
@@ -75,6 +79,7 @@ export class Room {
   readonly id: string;
   readonly format: MatchFormat;
   readonly preset: MatchLengthPreset;
+  readonly mode: QueueMode;
   readonly match: LocalMatch;
   readonly seats = new Map<string, HumanSeat>();
   readonly byPlayer = new Map<string, HumanSeat>();
@@ -91,9 +96,11 @@ export class Room {
     this.id = opts.id;
     this.format = opts.format;
     this.preset = opts.preset;
+    this.mode = opts.mode ?? 'ranked';
+    const mode = this.mode;
     const setup: MatchSetup = opts.historical
-      ? { seed: opts.seed, format: opts.format, config: opts.config ?? historicalMatchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape) }
-      : { seed: opts.seed, format: opts.format, config: opts.config ?? matchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'synthetic' } };
+      ? { seed: opts.seed, format: opts.format, config: opts.config ?? historicalMatchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
+      : { seed: opts.seed, format: opts.format, config: opts.config ?? matchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'synthetic' }, mode };
     this.match = new LocalMatch(setup);
     const order = humanSeatOrder(opts.format);
     const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
@@ -108,7 +115,7 @@ export class Room {
       const want = h.seatId ?? free.shift();
       const c = this.match.competitors.find((x) => x.id === want)!;
       c.name = h.name; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
-      const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
+      const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0, sentThoughts: 0, sentModel: null, pilotTimes: [] };
       this.seats.set(c.id, seat);
       this.byPlayer.set(h.playerId, seat);
     });
@@ -167,6 +174,8 @@ export class Room {
     const start = this.startMessage(seat);
     send(start);
     this.markSent(seat, start.account);
+    seat.sentThoughts = this.match.thoughtCountOf(seat.seatId);
+    seat.sentModel = this.match.autopilotOf(seat.seatId)?.model.key ?? null;
     this.toHumans({ t: 'seat', seatId: seat.seatId, connected: true });
     return true;
   }
@@ -196,6 +205,7 @@ export class Room {
       equityFrom: curveStart, equity: m.competitors.map((c) => c.equityCurve.slice(curveStart)),
       readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
       spectator: spectator || undefined,
+      ...(this.mode === 'casual' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
   }
 
@@ -250,8 +260,54 @@ export class Room {
     };
     this.pendingHeadlines = [];
     this.toHumans(msg);
-    for (const s of this.seats.values()) this.syncAccount(s);
+    for (const s of this.seats.values()) { this.syncAccount(s); this.syncPilot(s); }
     for (const s of this.spectators.values()) this.syncAccount(s);
+  }
+
+  private pilotInfo(seatId: string): AutopilotInfo | null {
+    const r = this.match.autopilotOf(seatId);
+    return r ? { key: r.model.key, label: r.model.label, blurb: r.model.blurb } : null;
+  }
+
+  /** 0.3.18: send a seat's new Autopilot thoughts (and model changes) since the last sync. */
+  private syncPilot(s: HumanSeat, error?: string) {
+    if (!s.send || this.mode !== 'casual') return;
+    const total = this.match.thoughtCountOf(s.seatId);
+    const key = this.match.autopilotOf(s.seatId)?.model.key ?? null;
+    if (total === s.sentThoughts && key === s.sentModel && !error) return;
+    const list = this.match.thoughtsOf(s.seatId);
+    const fresh = list.slice(Math.max(0, list.length - Math.min(THOUGHT_LIMIT, total - s.sentThoughts)));
+    s.sentThoughts = total; s.sentModel = key;
+    s.send({ t: 'autopilot', model: this.pilotInfo(s.seatId), thoughts: fresh, ...(error ? { error } : {}) });
+  }
+
+  /**
+   * 0.3.18 Casual only: run a premade model or the player's own Workshop strategy on their seat.
+   * The choice is checked here (the client is never trusted): known model key, or a sanitised strategy.
+   */
+  autopilot(playerId: string, raw: unknown): string | null {
+    const s = this.byPlayer.get(playerId);
+    if (!s) return 'You are not in this match.';
+    if (this.mode !== 'casual') return 'Autopilot is only available in Casual matches.';
+    if (this.match.phase === 'settled') return 'The match has ended.';
+    const now = Date.now();
+    s.pilotTimes = s.pilotTimes.filter((t) => now - t < 10_000);
+    if (s.pilotTimes.length >= 10) return 'Too many Autopilot changes. Wait a few seconds.';
+    s.pilotTimes.push(now);
+    let choice: AutopilotChoice | null;
+    if (raw === null) choice = null;
+    else if (typeof raw === 'string' && raw in AUTOPILOT_MODELS) choice = raw as AutopilotModelKey;
+    else { const spec = sanitizeSpec(raw); if (!spec) return 'That strategy is not valid.'; choice = spec; }
+    this.match.setAutopilotFor(s.seatId, choice);
+    this.syncPilot(s);
+    this.syncAccount(s);
+    return null;
+  }
+
+  /** Send an Autopilot refusal to one player. */
+  autopilotError(playerId: string, error: string) {
+    const s = this.byPlayer.get(playerId);
+    if (s?.send) s.send({ t: 'autopilot', model: this.pilotInfo(s.seatId), thoughts: [], error });
   }
 
   private markSent(s: SyncTarget, state: AccountState) {

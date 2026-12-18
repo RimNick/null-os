@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { NetClient, localTokens, normaliseServerUrl, type NetStatus } from './connection';
 import { RemoteMatch } from './RemoteMatch';
-import type { LiveMatch, LobbyPlayer, PartyInfo, SeasonBank, ServerMsg } from '../../core/net/protocol';
+import type { LiveMatch, LobbyPlayer, PartyInfo, QueueMode, SeasonBank, ServerMsg } from '../../core/net/protocol';
 import type { MatchFormat } from '../../core/match/match';
 import type { MatchLengthPreset } from '../../core/config';
 
@@ -220,8 +220,8 @@ class OnlineService {
     if (this.snap.prefs.enabled) this.start(this.who?.name ?? 'Player', this.who?.rank, true);
   }
 
-  queue(format: MatchFormat, preset: MatchLengthPreset) {
-    if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
+  queue(format: MatchFormat, preset: MatchLengthPreset, mode: QueueMode = 'ranked') {
+    if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market, mode })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
     this.set({ searching: { t: 'queue', state: 'searching', key: '', humans: 1, seats: 0, startsInMs: 0 }, notice: null });
     return true;
   }

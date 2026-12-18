@@ -61,7 +61,7 @@ export function describeStrategy(s: StrategySpec): string[] {
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
 /** Does the entry rule fire for this symbol right now? Uses revealed prices only. */
-function entrySignal(m: MarketSession, symbol: string, e: EntryRule, ticksPerMin: number): boolean {
+export function entrySignal(m: MarketSession, symbol: string, e: EntryRule, ticksPerMin: number): boolean {
   const need = e.kind === 'trend' ? e.slow : e.minutes;
   const p = m.recentPrices(symbol, Math.max(2, Math.round(need * ticksPerMin) + 2));
   if (p.length < 3) return false;
