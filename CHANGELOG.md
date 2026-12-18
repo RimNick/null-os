@@ -8,6 +8,10 @@
   The online dock shows your party, who is leading and pending invites, with a Leave button. Parties hold up to 5
   (`PARTY_RULES`); invites expire after 2 minutes.
 - Matchmaking keeps parties whole: a party that does not fit the seats left waits for the next match instead of being split.
+- **Android app (first phone build)**: `NULL-0.3.11-android.apk`. The same game in a full-screen, landscape WebView
+  (Capacitor), with the desktop layout set out at 1600 px and scaled to the phone. Offline play works; online play needs a server
+  address the phone can reach. Build: `npm run build:android` (needs the Android SDK; release signing via `NULL_KEYSTORE` and
+  `NULL_KEYSTORE_PASS`).
 ### Fixes
 - Website: online match history shows 1v1, 2v2 and 5v5 format names correctly.
 

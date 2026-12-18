@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NULL</string>
+    <string name="title_activity_main">NULL</string>
+    <string name="package_name">com.nullos.game</string>
+    <string name="custom_url_scheme">com.nullos.game</string>
+</resources>
