@@ -1,0 +1,58 @@
+/* 0.3.22 Developer tab: the match layout in amber, so real trading can never be mistaken for the game. */
+.devtrade {
+  --dev: #ffb347; --dev-deep: #3a2306; --dev-live: #ff5a4e;
+  background: radial-gradient(ellipse at 50% 0%, #2a1b08 0%, var(--bg) 60%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--dev) 55%, transparent);
+}
+.devtrade.venue-live { box-shadow: inset 0 0 0 3px var(--dev-live); background: radial-gradient(ellipse at 50% 0%, #2e0c0a 0%, var(--bg) 60%); }
+.devtrade .m-top { border-color: color-mix(in srgb, var(--dev) 45%, transparent); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--dev-deep) 80%, transparent) 0 14px, color-mix(in srgb, var(--surface) 85%, transparent) 14px 28px); }
+.devtrade .panel { border-color: color-mix(in srgb, var(--dev) 22%, var(--line)); }
+.devtrade .m-left, .devtrade .m-right { grid-row: 3 / 5; }
+.devtrade .m-center { grid-row: 3; }
+.devtrade .m-bottom { grid-row: 4; }
+.dev-badge { background: var(--dev); color: #1b1003; font-weight: 800; letter-spacing: 0.16em; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+.venue-live .dev-badge { background: var(--dev-live); color: #fff; }
+.dev-sub { color: var(--dev); font-size: 12px; letter-spacing: 0.06em; }
+.dev-venue button.on.v-paper, .dev-venue button.on.v-testnet { background: var(--dev); color: #1b1003; }
+.dev-venue button.on.v-live { background: var(--dev-live); color: #fff; font-weight: 800; }
+.dev-venue button.v-live:not(.on) { color: #ff9d95; }
+.dev-banner { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: var(--radius); font-size: 13px; background: color-mix(in srgb, var(--dev) 14%, transparent); border: 1px solid color-mix(in srgb, var(--dev) 40%, transparent); color: #ffd9a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-banner.venue-live { background: color-mix(in srgb, var(--dev-live) 22%, transparent); border-color: var(--dev-live); color: #ffd2ce; }
+.dev-err { color: #ff9d95; }
+.dev-kill { border-color: var(--dev-live); color: #ffb0a9; font-weight: 800; letter-spacing: 0.08em; }
+.dev-kill.on { background: var(--dev-live); color: #fff; }
+.killed .dev-banner { background: color-mix(in srgb, var(--dev-live) 30%, transparent); }
+.dev-meter { display: block; width: 120px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--dev) 15%, transparent); overflow: hidden; margin: 3px 0; }
+.dev-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--dev), var(--dev-live)); }
+.dev-order { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.dev-field { display: flex; flex-direction: column; gap: 3px; }
+.dev-field input { padding: 7px 8px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); }
+.dev-est { font-size: 12px; line-height: 1.5; }
+.dev-go.venue-live { box-shadow: 0 0 0 2px var(--dev-live); }
+.dev-ap-card { padding: 10px; }
+.dev-ap-card .ap-card-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.dev-warn { border-left: 3px solid var(--dev); background: color-mix(in srgb, var(--dev) 12%, transparent); padding: 6px 10px; border-radius: 4px; color: #ffe1b8; }
+.dev-ap { display: flex; flex-direction: column; gap: 8px; padding: 6px; }
+.dev-ap-models { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dev-ap-model { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.dev-ap-model.on { border-color: var(--dev); }
+.dev-ap-model.to-ex { box-shadow: 0 0 0 2px var(--dev-live); }
+.dev-ap-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.dev-ap-last { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dev-modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); z-index: 50; }
+.dev-modal-box { width: min(520px, 92vw); max-height: 88vh; overflow: auto; background: var(--surface); border: 2px solid var(--dev); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.dev-modal-box.wide { width: min(760px, 94vw); }
+.dev-modal-box.venue-live { border-color: var(--dev-live); }
+.dev-modal-box h2 { margin: 0; font-size: 18px; }
+.dev-modal-box h3 { margin: 8px 0 4px; color: var(--dev); }
+.dev-modal-h, .dev-modal-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dev-modal-row { justify-content: flex-end; }
+.dev-limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.dev-check { grid-column: 1 / -1; }
+.dev-keyrows { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.dev-keyrow { display: flex; gap: 10px; align-items: center; }
+.dev-loading { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; place-content: center; text-align: center; gap: 10px; }
+.nav-item.nav-dev { color: #ffb347; border: 1px solid color-mix(in srgb, #ffb347 60%, transparent); border-radius: 6px; background: repeating-linear-gradient(135deg, rgba(255, 179, 71, 0.16) 0 8px, transparent 8px 16px); font-weight: 700; letter-spacing: 0.08em; }
+.nav-item.nav-dev.on { background: #ffb347; color: #1b1003; }
+.match.devtrade { grid-template-rows: 76px 32px minmax(0, 1fr) 262px; }
+@media (max-width: 1500px) { .match.devtrade { grid-template-rows: 60px 30px minmax(0, 1fr) 220px; } }

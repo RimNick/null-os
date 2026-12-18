@@ -61,6 +61,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     },
     /** 0.3.12: secret for POST /api/admin/supporter (grant a Supporter subscription by hand). Empty = admin API off. */
     adminToken: env.ADMIN_TOKEN ?? '',
+    /**
+     * 0.3.22 Developer tab: accounts (account ids or emails, comma separated) that may unlock the Developer real-trading
+     * tab in the desktop program, and the Ed25519 private key (PKCS#8 DER, base64) that signs their grants. Either empty = off.
+     */
+    developer: {
+      accounts: (env.DEVELOPER_ACCOUNTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+      grantKey: env.DEV_GRANT_KEY ?? '',
+    },
     /** TESTING ONLY: run match clocks faster than real time. Never set on a public server. */
     timeScale: num(env.TIME_SCALE, 1),
   };

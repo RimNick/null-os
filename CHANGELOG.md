@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.22 (2026-12-18, not released yet): Developer tab, real trading on Binance for the developer only
+
+Owner-approved exception to hard rule 1 (AGENTS.md 1c): a private tool for the developer. Players never see it and nothing in the game changes.
+
+- **Developer tab** in the top bar of the desktop program, in its own amber colours (red in live mode), using the match layout: coins on the left, chart in the middle, trade panel on the right, balances / waiting orders / orders / Autopilot underneath. Binance Spot, USDT pairs (12 coins by default).
+- **Who sees it:** only an account listed in the server's `DEVELOPER_ACCOUNTS`. The official server signs a 30-day grant (`GET /api/auth/developer`, Ed25519 key `DEV_GRANT_KEY`); the program checks the signature in the main process against a public key built into it before showing the tab or allowing any call. A player-hosted server cannot issue one. Signing in with any other account removes a stored grant. Everyone else gets "not found".
+- **Three modes:** Paper (default: simulated $1,000 at real Binance prices, 0.1% fee), Testnet (Binance Spot Testnet, fake money) and LIVE. Live needs a saved live key, typing TRADE REAL MONEY, and a fresh check with Binance that the key cannot withdraw. It never survives a restart (the program always opens in paper or testnet). Live orders always ask for confirmation.
+- **API keys** are entered in the program, checked with Binance, encrypted with the operating system's key store (Electron safeStorage, DPAPI on Windows) and stored only on that PC. They never go back to the screen, the NULL server, logs or project files. A live key that can withdraw is refused.
+- **Risk guard in the main process** on every order: order cap, position cap per coin (coins already held count), hard daily loss limit (today's UTC result of trades placed here, after fees: buying stops, selling still works), confirm each order (on by default), and a **kill switch** that cancels every open order, blocks all orders and puts every model back to paper-only. Proposed defaults: $25 per order, $100 per coin, $20 a day.
+- **Autopilot on the live market:** each model runs on its own $1,000 of paper money on live prices (earlier hours rebuilt from 1-minute candles). Paper-only until "Send its trades to Binance" is switched on for that model (testnet or live; live needs the phrase again); its trades then go through the same guard. The tab says plainly that the models did not reliably profit on real history after fees.
+- Activity log on the PC (`dev-trading/activity.jsonl`, no secrets).
+- Tests: 14 new, against a stand-in Binance that checks every request signature (grants, guard, paper book, keys never stored or shown in plain text, kill switch, live-mode rules, server grants, Autopilot on live ticks). No real or testnet orders were placed: the build environment cannot reach Binance.
+
 ## 0.3.21 (2026-12-18): Autopilot trades on real market history again (fifth PC auto-update)
 
 - **Fixed: Autopilot models hardly bought anything on real history.** 0.3.19 made real Binance history the default in Personal Trading and custom lobbies, but the 0.3.20 models were tuned only on the practice market. On real prices their trigger (a 15-second market surge of 3.5 to 4 times normal) almost never fired: on one test session Balanced made 0 trades all match.

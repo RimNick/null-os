@@ -31,3 +31,7 @@ services:
         sync: false
       - key: MICROSOFT_CLIENT_SECRET
         sync: false
+      - key: DEVELOPER_ACCOUNTS  # 0.3.22: your account email; only it can unlock the Developer trading tab
+        sync: false
+      - key: DEV_GRANT_KEY       # 0.3.22: private key that signs Developer-tab grants (never commit it)
+        sync: false

@@ -34,7 +34,7 @@ for (const k of ['setup', 'portable']) {
 }
 const asar = rel('win-unpacked/resources/app.asar');
 const list = execFileSync('npx', ['--yes', '@electron/asar', 'list', asar], { encoding: 'utf8' });
-for (const f of ['/desktop/main.cjs', '/desktop/preload.cjs', '/desktop/generated/market-data.cjs', '/dist/index.html', '/package.json']) check(`app.asar contains ${f}`, list.includes(f));
+for (const f of ['/desktop/main.cjs', '/desktop/preload.cjs', '/desktop/generated/market-data.cjs', '/desktop/generated/devtrade.cjs', '/dist/index.html', '/package.json']) check(`app.asar contains ${f}`, list.includes(f));
 check('app.asar contains no source maps or node_modules', !/\.map\b|node_modules/.test(list));
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 process.exit(results.every((r) => r.ok) ? 0 : 1);
