@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ICONS } from '../screens/SignIn';
 import { online, useOnline, type Friend } from './online';
 import { FORMATS } from '../../core/match/match';
 import { normaliseServerUrl } from './connection';
@@ -231,6 +232,22 @@ function AccountBox() {
   const [f, setF] = useState({ id: '', email: '', callsign: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // 0.3.14: "Continue with" buttons for the providers this server has switched on.
+  const [providers, setProviders] = useState<Array<{ id: string; label: string }>>([]);
+  const [via, setVia] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    let live = true; const base = online.base(); setProviders([]);
+    if (base) fetch(`${base}/api/oauth/providers`).then((r) => r.json()).then((j) => { if (live) setProviders(j.providers ?? []); }).catch(() => { /* server unreachable: email form shows the error */ });
+    return () => { live = false; abort.current?.abort(); };
+  }, [s.prefs.server]);
+  const continueWith = async (id: string, label: string) => {
+    if (via) { abort.current?.abort(); setVia(null); return; }
+    setErr(null); setVia(id); abort.current = new AbortController();
+    try { const ok = await online.continueWith(id, abort.current.signal); if (!ok && !abort.current.signal.aborted) setErr(`${label} sign-in timed out. Try again.`); }
+    catch (x) { setErr((x as Error).message); }
+    finally { setVia(null); }
+  };
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr(null);
     try { await online.auth(mode, mode === 'login' ? { id: f.id, password: f.password } : { email: f.email, callsign: f.callsign, password: f.password }); setF({ id: '', email: '', callsign: '', password: '' }); }
@@ -258,6 +275,10 @@ function AccountBox() {
           </>}
       <input className="od-input" type="password" placeholder={mode === 'signup' ? 'Password (8+ characters)' : 'Password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="account-password" />
       <button className="btn small primary" disabled={busy} data-testid="account-submit">{busy ? 'One moment…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
+      {providers.length > 0 && <div className="acct-via">
+        <span className="caps faint">{via ? 'Finish signing in in your browser…' : 'Or continue with'}</span>
+        <div className="si-social">{providers.map((p) => <button type="button" key={p.id} className={`si-soc ${p.id}`} disabled={!!via && via !== p.id} title={via === p.id ? 'Cancel' : `Continue with ${p.label}`} aria-label={`Continue with ${p.label}`} onClick={() => void continueWith(p.id, p.label)} data-testid={`account-continue-${p.id}`}>{ICONS[p.id]}</button>)}</div>
+      </div>}
       {err && <p className="down acct-err">{err}</p>}
       <p className="faint acct-note">Free, and needed to play online on this server. Local matches, Personal Trading and the Academy work without one. No payment details, ever.</p>
     </form>

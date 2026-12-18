@@ -43,6 +43,9 @@ VIAddVersionKey "LegalCopyright" "NULL (development prototype)"
 
 Section "NULL" SecMain
   SectionIn RO
+  ; 0.3.15 auto-update: NULL runs this installer with /S when it closes. Give the app a moment to exit fully.
+  IfSilent 0 +2
+    Sleep 3000
   ; Replace any previous version cleanly.
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\locales"
@@ -66,6 +69,13 @@ Section "NULL" SecMain
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" "$0"
+  ; "Restart now" passes /RUN: open the new version straight away.
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/RUN" $R1
+  IfErrors norun
+    Exec '"$INSTDIR\NULL.exe"'
+  norun:
 SectionEnd
 
 Section "Uninstall"

@@ -39,3 +39,13 @@
 .si-news b { color: #edca77; } .si-news span { color: #93a497; font-size: 13px; }
 @media (max-width: 760px) { .signin { grid-template-columns: 1fr; } .si-art { display: none; } }
 @media (prefers-reduced-motion: reduce) { .si-art-mark { animation: none; } }
+
+/* 0.3.15 art: floating market chips (names only, no prices) */
+.si-chips { position: absolute; inset: 0; pointer-events: none; }
+.si-chip { position: absolute; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font: 700 13px/1 var(--font-ui, inherit); letter-spacing: .08em; color: #dfe9e1; background: rgba(12, 20, 14, .55); border: 1px solid rgba(186, 255, 134, .25); backdrop-filter: blur(6px); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); animation: siChip 9s ease-in-out infinite; }
+.si-chip i { width: 7px; height: 7px; border-radius: 50%; background: #baff86; box-shadow: 0 0 10px #baff86; }
+.si-chip.c1 i, .si-chip.c4 i { background: #ff7f86; box-shadow: 0 0 10px #ff7f86; }
+.si-chip.c0 { left: 72%; top: 16%; } .si-chip.c1 { left: 84%; top: 34%; animation-delay: -2s; } .si-chip.c2 { left: 36%; top: 22%; animation-delay: -4s; }
+.si-chip.c3 { left: 80%; top: 56%; animation-delay: -6s; } .si-chip.c4 { left: 30%; top: 48%; animation-delay: -1s; } .si-chip.c5 { left: 48%; top: 10%; animation-delay: -5s; }
+@keyframes siChip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .si-chip { animation: none; } }

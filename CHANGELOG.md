@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.15 (2026-12-18): the official server, PC auto-updates and fixes
+
+- **Official server.** NULL now runs online at null-server-8t37.onrender.com (Render, always on), which also serves the website, the developer panel (/admin), and /privacy and /terms pages. New installs point at it by default. The server can serve the website itself (`SITE_FILE`), and on Render its public address is picked up automatically (`RENDER_EXTERNAL_URL`). `render.yaml` is the setup file; `docs/ORACLE-SETUP.md` and `deploy/oracle/` cover self-hosting on a VM.
+- **PC auto-updates.** The Windows app checks the official server at startup and every 6 hours, downloads a newer installer in the background, checks its SHA-256, and installs it silently when NULL closes, so reopening runs the new version. A banner offers "Restart now". The portable exe and dev runs don't update. Server side: `/updates/latest.json`, `/updates/<installer>`, and a publish upload guarded by a key whose SHA-256 is in the code (`UPDATE_RULES`).
+- **Fix: the PC app couldn't sign in to online servers.** Its security policy only allowed WebSocket connections, so account requests over https were blocked ("Could not reach the server"). Fixed.
+- **Settings → Online sign-in box** now has Continue with Google, Discord and Microsoft buttons when the server has them on.
+- **Fix: the match chart could grow taller than the window** on large screens (most visibly in Advanced mode), pushing candles off the bottom and making the price scale look wrong. The match screen now always fits the window.
+- **Sign-in art redesign:** perspective grid floor, drifting candles at two depths, a glowing trend line, HUD rings around the NULL mark, light rays, embers and floating market chips (names only, no prices).
+
 ## 0.3.14 (2026-12-18): developer panel, Supporter billing and one-click sign-in
 
 - **Developer panel** at `https://<server>/admin` (on only when `ADMIN_TOKEN` is set; the key is asked once per browser tab). Overview (players, online now, live rooms, cups), Players (search by callsign or email, filters for online / supporters / banned; per player: add or remove virtual bank money with a reason, send a message, grant or remove Supporter, ban with reason and length, unban, kick from a live match, reset password to a temporary one, rename, delete with the callsign typed to confirm), Cups & Championship (create, change dates, size, prize and terms while open, cancel, remove a clan, mark payouts paid), Messages (to everyone or one callsign; delivered live, or on next sign-in from an inbox of 50) and an Audit log of every admin action (`admin-log.jsonl`). Changes apply to the running server straight away.

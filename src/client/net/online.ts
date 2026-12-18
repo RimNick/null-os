@@ -12,7 +12,7 @@ import type { MatchLengthPreset } from '../../core/config';
 
 export type OnlinePrefs = { enabled: boolean; server: string; market: 'synthetic' | 'historical' };
 const PREFS_KEY = 'null.online.prefs';
-export const DEFAULT_ONLINE: OnlinePrefs = { enabled: false, server: 'localhost:8787', market: 'historical' };
+export const DEFAULT_ONLINE: OnlinePrefs = { enabled: false, server: 'null-server-8t37.onrender.com', market: 'historical' }; // 0.3.15: the official NULL server
 
 export function loadOnlinePrefs(): OnlinePrefs {
   try { const raw = localStorage.getItem(PREFS_KEY); return raw ? { ...DEFAULT_ONLINE, ...JSON.parse(raw) } : { ...DEFAULT_ONLINE }; } catch { return { ...DEFAULT_ONLINE }; }

@@ -88,3 +88,4 @@
 .team-msg p { margin: 2px 0 0; font-size: 1.02em; }
 .team-msg-mark { color: var(--null-green); font-weight: 800; font-size: 1.4em; }
 @keyframes teamIn { from { opacity: 0; transform: translate(-50%, -10px); } }
+.acct-via { display: grid; gap: 6px; margin-top: 4px; } .acct-via .si-social { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .acct-via .si-soc { height: 34px; }

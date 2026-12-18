@@ -10,6 +10,7 @@ import { WebSocketServer } from 'ws';
 import { loadConfig } from './config';
 import { Hub, SERVER_VERSION } from './hub';
 import { handleApi } from './api';
+import { handleUpdates } from './updates';
 import { PRIVACY_PAGE, TERMS_PAGE } from './legal-pages';
 import { ADMIN_PAGE } from './admin-page';
 import { HistoricalSource } from './markets';
@@ -23,6 +24,7 @@ export async function startServer(env: Record<string, string | undefined> = proc
   const site = loadSite(cfg.siteFile, log);
   const http = createServer((req, res) => {
     if (handleApi(hub, req, res, cfg.corsOrigin)) return;
+    if (handleUpdates(cfg.dataDir, req, res)) return; // 0.3.15 PC auto-updates
     // 0.3.14 developer panel (only when ADMIN_TOKEN is set). Same origin as the API; inline code only.
     if (cfg.adminToken && (req.url === '/admin' || req.url === '/admin/')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer',
@@ -49,6 +51,7 @@ export async function startServer(env: Record<string, string | undefined> = proc
     }
     res.writeHead(404).end();
   });
+  http.requestTimeout = 15 * 60_000; // installer uploads (/updates/upload) can take a few minutes
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 16 * 1024, perMessageDeflate: { threshold: 2048 } });
   wss.on('connection', (ws) => hub.connect(ws));
   const beat = setInterval(() => hub.heartbeat(), 15_000);
