@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: Tidier lobby layout
+
+- **The lobby is now three clear bands.** Top: season, title and the other ways to play (Boss Battles, Personal Trading, Workshop, Clans). Middle: your party banners, centred in the free space. Bottom: one control deck with format and mode on the left, **Find Match** in the centre, and your season bank, rank and recent form on the right.
+- Format and mode are compact segmented pickers; the selected option's description shows next to its label instead of on every button.
+- The Local/Online switch moved from a floating box in the bottom-left corner to the top of the right-hand column, so it no longer covers the lobby.
+- Party banners size to the screen's height as well as its width, so they fit on 768p laptops and fill ultrawide screens.
+- A slot above the title is ready for the Ranked/Casual switch.
+
 ## 0.3.17 (2026-12-18): Escape menu and livelier practice markets (second PC auto-update)
 
 ### Every coin moves its own way (practice market)
