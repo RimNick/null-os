@@ -10,6 +10,7 @@ import { WebSocketServer } from 'ws';
 import { loadConfig } from './config';
 import { Hub, SERVER_VERSION } from './hub';
 import { handleApi } from './api';
+import { PRIVACY_PAGE, TERMS_PAGE } from './legal-pages';
 import { ADMIN_PAGE } from './admin-page';
 import { HistoricalSource } from './markets';
 import { PROTOCOL_VERSION } from '../src/core/net/protocol';
@@ -34,6 +35,11 @@ export async function startServer(env: Record<string, string | undefined> = proc
     if (site && (req.url === '/' || req.url?.startsWith('/?')) && /text\/html/.test(req.headers.accept ?? '')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin' });
       res.end(site);
+      return;
+    }
+    if (req.url === '/privacy' || req.url === '/terms') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" });
+      res.end(req.url === '/privacy' ? PRIVACY_PAGE : TERMS_PAGE);
       return;
     }
     if (req.url === '/health' || req.url === '/') {
