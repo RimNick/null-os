@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased: in-game menu (Escape)
+## 0.3.17 (2026-12-18): Escape menu and livelier practice markets (second PC auto-update)
+
+### Every coin moves its own way (practice market)
+- About half of every coin's move used to come from one shared market signal, so coins tended to rise and fall together. The shared part is now much smaller (average correlation about 0.13).
+- Each coin has its own slow trend, calm and busy spells, momentum or mean reversion, and rare jumps (more likely for thin coins). Market and sector news hits each coin with its own strength.
+- Matches stay deterministic (the new randomness has its own seeded stream). Real-history matches are unchanged.
+
+### In-game menu (Escape)
 
 - **Press Escape in a match** for the game menu: **Resume**, **Settings** (display mode, theme, interface scale, sound, music, shortcuts, full screen; saved straight away), **How to play**, **Leave** and **Quit to desktop** (desktop app). There is also a ☰ Menu button in the match header. Escape closes the menu, or goes back a step from a sub-page. Personal Trading pauses while the menu is open; matches with opponents keep running.
 - **Leaving**, each with a confirmation: a ranked match is a **forfeit** (your coins are sold at current prices and you finish last, losing LP as for last place), a custom lobby counts as last place (still no LP), Personal Trading ends the session and saves it to the journal, and a boss fight counts as a loss. Online matches can't be left (the server keeps your seat until the end), and when watching a match the entry is "Stop watching". Leaving early never completes a challenge.
