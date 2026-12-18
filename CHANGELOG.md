@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.13 (2026-12-18): ranked plays real history by default
+
+- **Online:** ranked queues replay a random window of genuine Binance history whenever the server has packs, whatever the client picked (`RANKED_MARKET=player` restores the old choice). The date stays hidden until results. Servers without packs fall back to the labelled practice market. Clan Cups and the Monthly Championship therefore run on real history too.
+- **Desktop (local ranked):** real history is the default (earlier saves are moved over once). NULL keeps up to 4 random-window packs, picks the least-played one each match, and fetches a new window in the background after each pack has been played 3 times, so windows keep changing (`HISTORY_ROTATION`). Settings → Market data can still pin one pack. Until the first pack is ready, matches use the practice market.
+- **Unchanged:** practice, Academy, Personal Trading's default, custom lobbies and Market Events stay simulated and labelled. Historical matches show no news: NULL never attaches fictional headlines to genuine moves.
+- **Phone app:** local matches stay on the practice market, now said plainly on the Play screen.
+
 ## 0.3.12 (2026-12-18): Clan Cups, Supporter and the Monthly Clan Championship
 
 - **Supporter subscription (server).** Accounts can hold an optional Supporter status that unlocks hosting and entering Clan Cups. No gameplay advantage. Billing is not connected yet: the in-game button says "coming soon" and only the admin API grants it (`POST /api/admin/supporter`, needs `ADMIN_TOKEN`).

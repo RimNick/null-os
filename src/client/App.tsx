@@ -21,6 +21,7 @@ import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
 import { botSkillFor, customMatchConfig, type CustomRules, historicalMatchConfigFor, matchConfigFor, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
+import { markHistoryPlayed, pickHistoryPack, topUpHistory } from './data/rotation';
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
@@ -148,7 +149,10 @@ export function App() {
     setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };
 
-  const useHistorical = settings.marketSource === 'historical' && !!settings.historicalPackId && historicalAvailable();
+  // 0.3.13: ranked plays real history by default (desktop app). A pack picked in Settings is pinned; otherwise the
+  // rotation picks the least-played pack and fetches new windows in the background.
+  const useHistorical = settings.marketSource === 'historical' && historicalAvailable();
+  useEffect(() => { if (settings.marketSource === 'historical') void topUpHistory(); }, [settings.marketSource]);
   const useHistoricalPossible = !!settings.historicalPackId && historicalAvailable();
 
   // Queue flow: searching -> match found (ready confirmation) -> loading -> preparation.
@@ -176,11 +180,12 @@ export function App() {
   const accept = async () => {
     emitAudio('match.accept');
     const partyNames = party.map((p) => p.name);
-    if (useHistorical) {
-      const packId = settings.historicalPackId!;
+    const packId = useHistorical ? settings.historicalPackId ?? await pickHistoryPack(Math.random()) : null;
+    if (useHistorical && packId) {
       try {
         const tape = await loadTape(packId);
         const match = new LocalMatch(setupFor(`hist-${packId}-${Date.now().toString(36)}`, format, partyNames, settings.matchLength, { packId, tape }));
+        if (!settings.historicalPackId) markHistoryPlayed(packId);
         setQueue({ stage: 'loading', match });
       } catch (e) {
         const msg = (e as Error).message;
@@ -193,8 +198,12 @@ export function App() {
         setQueue(null);
         if (/not found|integrity|truncated|Not a NULL tape|Unsupported tape/i.test(msg)) {
           // The pack is gone or damaged: fall back so the next Find Match works, and say why.
-          setSettings({ ...settings, marketSource: 'synthetic', historicalPackId: null });
-          setLoadError(`${msg} Switched to synthetic practice; prepare a new pack in Settings → Market data.`);
+          if (settings.historicalPackId) { setSettings({ ...settings, historicalPackId: null }); setLoadError(`${msg} That pack is gone, so ranked goes back to rotating real-history packs.`); }
+          else {
+            // A damaged rotation pack: delete it, fetch another, and play this match on the practice market.
+            void window.nullData?.remove(packId).catch(() => false).then(() => topUpHistory());
+            setQueue({ stage: 'loading', match: new LocalMatch(setupFor(`sim-${Date.now().toString(36)}`, format, partyNames)) });
+          }
         } else setLoadError(msg);
       }
       return;

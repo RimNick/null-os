@@ -298,7 +298,7 @@ export class Hub {
     c.player = player;
     c.rank = typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined;
     this.online.set(player.id, c);
-    const markets = ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
+    const markets = this.cfg.rankedMarket === 'historical' && this.historical?.available ? ['historical'] : ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
     this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
     const roomId = this.inRoom.get(player.id);
     const room = roomId ? this.rooms.get(roomId) : undefined;
@@ -332,8 +332,10 @@ export class Hub {
     if (this.inRoom.has(p.id)) return this.send(c, { t: 'queue', state: 'idle', reason: 'You are already in a match.' });
     if (!(msg.format in FORMATS)) return this.send(c, { t: 'queue', state: 'idle', reason: 'Unknown format.' });
     if (!(msg.preset in MATCH_LENGTH_PRESETS) || !this.cfg.presets.includes(msg.preset)) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server does not offer that match length.' });
-    const market = msg.market === 'historical' ? 'historical' : 'synthetic';
-    if (market === 'historical' && !this.historical?.available) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
+    const hasHistory = !!this.historical?.available;
+    // 0.3.13: ranked runs on real history whenever the server has it (RANKED_MARKET=player restores the old choice).
+    const market = rankedMarketFor(this.cfg.rankedMarket, msg.market, hasHistory);
+    if (market === 'historical' && !hasHistory) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
     const party = this.parties.get(this.partyOf.get(p.id) ?? '');
     const group = party ? party.members.filter((m) => this.online.has(m)) : [p.id];
     if (party && party.leader !== p.id) return this.send(c, { t: 'queue', state: 'idle', reason: 'Your party leader starts the search for everyone.' });
@@ -466,6 +468,12 @@ export class Hub {
     for (const [k, h] of this.held) if (h.until < Date.now()) this.held.delete(k);
     this.lobbyDirty = true;
   }
+}
+
+/** 0.3.13: which market a ranked queue uses. 'historical' policy: real history whenever the server has packs. */
+export function rankedMarketFor(policy: 'historical' | 'player', requested: unknown, hasHistory: boolean): 'historical' | 'synthetic' {
+  if (policy === 'historical') return hasHistory ? 'historical' : 'synthetic';
+  return requested === 'historical' ? 'historical' : 'synthetic';
 }
 
 /** 0.3.11: take queue entries in order, keeping each party whole; a party that does not fit waits for the next match. */

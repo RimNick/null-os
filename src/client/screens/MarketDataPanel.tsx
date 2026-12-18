@@ -1,3 +1,4 @@
+import { HISTORY_ROTATION } from '../data/rotation';
 import { useCallback, useEffect, useState } from 'react';
 import type { Settings } from '../state/settings';
 import { cleanIpcError, EXCLUSION_LABELS, formatBytes, historicalAvailable } from '../data/historical';
@@ -42,8 +43,8 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
   // Clear a selection that points at a pack which no longer exists (deleted cache, other profile).
   useEffect(() => {
     if (status && settings.historicalPackId && !status.packs.some((p) => p.id === settings.historicalPackId)) {
-      setSettings({ ...settings, historicalPackId: null, marketSource: 'synthetic' });
-      setMessage('The selected historical pack is no longer on this computer, so local matches use synthetic practice until you prepare or pick another pack.');
+      setSettings({ ...settings, historicalPackId: null });
+      setMessage('The pinned pack is no longer on this computer, so ranked goes back to rotating real-history packs.');
     }
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => (window.nullData ? window.nullData.onProgress(setProgress) : undefined), []);
@@ -59,7 +60,7 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
       const r = await window.nullData.prepare({ maxAssets: settings.historicalMaxAssets, ...(pickDate && date ? { date, time } : {}) });
       const ex = Object.entries(r.excluded).filter(([k]) => k !== 'duplicate_base' && k !== 'not_listed_on_date').map(([k, n]) => `${EXCLUSION_LABELS[k] ?? k}: ${n}`).join(' · ');
       setMessage(`Pack ready: ${r.summary.assets} assets synchronised (${r.discovered} eligible pairs found${r.chosenDate ? '' : ', date hidden'}). ${ex ? `Excluded: ${ex}.` : ''}`);
-      set({ historicalPackId: r.summary.id, marketSource: 'historical' });
+      set({ marketSource: 'historical' });
     } catch (e) {
       setMessage(`Preparation stopped: ${cleanIpcError(e)}`);
     } finally {
@@ -81,13 +82,16 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
   return (
     <section className="panel pad market-data" data-testid="market-data">
       <h3 className="caps faint">Market data</h3>
-      <div className="set-row"><span>Market source for local matches</span>
+      <div className="set-row"><span>Ranked market</span>
         <div className="seg" role="radiogroup" aria-label="Market source">
-          <button className={settings.marketSource === 'synthetic' ? 'on' : ''} onClick={() => set({ marketSource: 'synthetic' })}>Synthetic practice</button>
-          <button className={settings.marketSource === 'historical' ? 'on' : ''} disabled={!selected} title={selected ? '' : 'Prepare a historical pack first'} onClick={() => set({ marketSource: 'historical' })}>Historical</button>
+          <button className={settings.marketSource === 'synthetic' ? 'on' : ''} onClick={() => set({ marketSource: 'synthetic' })}>Practice market</button>
+          <button className={settings.marketSource === 'historical' ? 'on' : ''} onClick={() => set({ marketSource: 'historical' })}>Real history (default)</button>
         </div>
       </div>
       <p className="faint">
+        {settings.marketSource === 'historical' && (selected
+          ? <>Pinned to pack {selected.id}. <button className="btn small ghost" onClick={() => set({ historicalPackId: null })}>Rotate packs automatically</button><br /></>
+          : <>Ranked rotates real-history packs automatically: NULL keeps up to {HISTORY_ROTATION.maxPacks} random windows and fetches a new one in the background after each has been played {HISTORY_ROTATION.usesPerPack} times. Until the first one is ready, matches use the practice market.<br /></>)}
         <span className="tag sim">Synthetic</span> generated prices and fictional news for practice.{' '}
         <span className="tag hist">Historical</span> genuine Binance spot prices and volumes (1-second candles), every asset on the same hidden date, replayed at the match's acceleration. Fills, spreads and liquidity are estimated: there is no historical order book. No news is shown.
       </p>
@@ -101,8 +105,8 @@ export function MarketDataPanel({ settings, setSettings }: { settings: Settings;
               <div className="faint">{p.providerName} {p.market} · {p.played ? 'played (date revealed in results)' : 'date hidden'}</div>
             </div>
             <div className="md-pack-btns">
-              <button className="btn small" disabled={p.id === settings.historicalPackId} onClick={() => set({ historicalPackId: p.id, marketSource: 'historical' })}>{p.id === settings.historicalPackId ? 'Selected' : 'Use'}</button>
-              <button className="btn small danger" disabled={working} onClick={async () => { try { await window.nullData!.remove(p.id); } catch (e) { setMessage(cleanIpcError(e)); return; } if (p.id === settings.historicalPackId) set({ historicalPackId: null, marketSource: 'synthetic' }); void refresh(); }}>Delete</button>
+              <button className="btn small" disabled={p.id === settings.historicalPackId} onClick={() => set({ historicalPackId: p.id, marketSource: 'historical' })}>{p.id === settings.historicalPackId ? 'Pinned' : 'Pin'}</button>
+              <button className="btn small danger" disabled={working} onClick={async () => { try { await window.nullData!.remove(p.id); } catch (e) { setMessage(cleanIpcError(e)); return; } if (p.id === settings.historicalPackId) set({ historicalPackId: null }); void refresh(); }}>Delete</button>
             </div>
           </div>
         ))}

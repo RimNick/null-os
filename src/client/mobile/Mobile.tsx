@@ -177,7 +177,7 @@ export function MobilePlay(props: {
             ))}
           </ul>
         )}
-        <p className="m-fine">Paper money only. Opponents in local matches are simulated.</p>
+        <p className="m-fine">Paper money only. On the phone, matches use the simulated practice market with simulated opponents; ranked on real price history is on PC and online.</p>
       </div>
       <div className="m-col">
         <h2 className="m-h2 first">Format</h2>

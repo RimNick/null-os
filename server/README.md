@@ -33,6 +33,7 @@ the firewall. Over the internet, forward TCP port 8787 on the router or use a pu
 | `MAX_ONLINE_ASSETS` | 80 | Asset cap for online historical matches (picked by pre-session volume only). |
 | `MAX_CLIENTS` | 500 | Connection limit. |
 | `SERVER_NAME` | NULL test server | Shown in the lobby. |
+| `RANKED_MARKET` | historical | 0.3.13: `historical` = ranked replays real history whenever `PACKS_DIR` has packs (prepare several with `--random` so windows vary); `player` = clients choose. |
 | `ADMIN_TOKEN` | (empty) | 0.3.12: secret for the admin routes (Supporter grants, championship, payouts). Empty = off. |
 | `TIME_SCALE` | 1 | Testing only: run match clocks faster. Never on a public server. |
 

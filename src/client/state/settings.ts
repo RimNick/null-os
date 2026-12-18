@@ -45,6 +45,8 @@ export type Settings = {
   musicVolume?: number;
   /** 0.3.6: last custom-lobby rules. */
   customRules?: CustomRules & { coinSet: CoinSet };
+  /** 0.3.13: set once when ranked switched to real history by default (moves earlier saved 'synthetic' defaults over). */
+  historyDefault?: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -56,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   masterVolume: 0.8,
   wireVolume: 0.5,
   hasLaunchedBefore: false,
-  marketSource: 'synthetic',
+  marketSource: 'historical',
   historicalPackId: null,
   historicalMaxAssets: 150,
   theme: 'null',
@@ -68,10 +70,16 @@ export const DEFAULT_SETTINGS: Settings = {
   walkthroughDone: false,
   multiAsset: false,
   customRules: { ...DEFAULT_CUSTOM_RULES, coinSet: 'all' },
+  historyDefault: true,
 };
 
 const KEY = 'null.settings.v1';
-export const loadSettings = () => load<Settings>(KEY, DEFAULT_SETTINGS);
+export const loadSettings = () => {
+  const s = load<Settings>(KEY, DEFAULT_SETTINGS);
+  // 0.3.13: ranked plays real history by default; earlier saves carried the old 'synthetic' default, so move them once.
+  if (!s.historyDefault) return { ...s, marketSource: 'historical' as const, historyDefault: true };
+  return s;
+};
 export const saveSettings = (s: Settings) => save(KEY, s);
 
 export function prefersReducedMotion(s: Settings) {

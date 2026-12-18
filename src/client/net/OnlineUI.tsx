@@ -160,11 +160,13 @@ export function OnlineSettings({ name, rank }: { name: string; rank?: string }) 
       <label className="set-row"><span>Server address</span>
         <input className="od-input mono" value={addr} spellCheck={false} onChange={(e) => setAddr(e.target.value)} onBlur={() => valid && addr !== s.prefs.server && online.setPrefs({ server: addr }, s.prefs.enabled ? { name, rank } : undefined)} placeholder="localhost:8787" data-testid="online-server" /></label>
       {!valid && <p className="down">That address is not valid.</p>}
-      <label className="set-row"><span>Online market</span>
-        <select value={s.prefs.market} onChange={(e) => online.setPrefs({ market: e.target.value as 'synthetic' | 'historical' })}>
-          <option value="synthetic">Synthetic practice</option>
-          <option value="historical" disabled={s.status === 'online' && !s.markets.includes('historical')}>Historical (if the server has packs)</option>
-        </select></label>
+      {s.status === 'online' && s.markets.length === 1
+        ? <div className="set-row"><span>Ranked market</span><b>{s.markets[0] === 'historical' ? 'Real history · date hidden' : 'Practice market (server has no history yet)'}</b></div>
+        : <label className="set-row"><span>Online market</span>
+          <select value={s.prefs.market} onChange={(e) => online.setPrefs({ market: e.target.value as 'synthetic' | 'historical' })}>
+            <option value="historical" disabled={s.status === 'online' && !s.markets.includes('historical')}>Real history (if the server has packs)</option>
+            <option value="synthetic">Practice market</option>
+          </select></label>}
       <div className="set-row"><span>Status</span><b className={`od-status st-${s.status}`}><i />{s.needAccount && s.status === 'error' ? 'Sign-in needed' : statusLabel[s.status]}{s.serverName ? ` · ${s.serverName}` : ''}</b></div>
       {s.error && s.status !== 'online' && <p className="faint">{s.error}</p>}
       <AccountBox />
