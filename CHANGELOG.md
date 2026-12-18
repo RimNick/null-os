@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.21 (2026-12-18): Autopilot trades on real market history again (fifth PC auto-update)
+
+- **Fixed: Autopilot models hardly bought anything on real history.** 0.3.19 made real Binance history the default in Personal Trading and custom lobbies, but the 0.3.20 models were tuned only on the practice market. On real prices their trigger (a 15-second market surge of 3.5 to 4 times normal) almost never fired: on one test session Balanced made 0 trades all match.
+- Second cause: real history sets liquidity tiers from genuine volume, so a model could find no coin in its tier (Conservative only buys the biggest coins) and sit out the whole match. It now falls back to the cheapest coins to trade.
+- **Real-market settings per model** (`EdgeConfig.real`, used when the market is real history): 30 to 60 second surges instead of 15-second jumps (which usually reverse on real prices), and buying the coins lagging behind a surge, which tended to catch up. Tuned on 11 real Binance sessions and checked on 10 held back. The model says in its feed when it switches to them.
+- Results on 21 real sessions (Standard and Blitz), average per session, against 0.3.20: Conservative 4.6 trades and −0.21% (was 2.2 and −0.15%), Balanced 8.0 and −0.30% (4.5, −0.64%), Aggressive 11.1 and −0.44% (5.1, −0.90%), Speculative 11.7 and −0.24% (15.7, −0.85%). Holding Bitcoin over the same sessions averaged −0.39%. Honest note: no signal tested earned money reliably on real history after fees; the losses are mostly the 0.1% fee each way.
+- Practice-market behaviour is unchanged.
+- "What it has learned" now includes each model's real-history behaviour and results.
+- Tests: 1 new (every model switches to its real-market settings and buys on a real-style surge).
+
 ## 0.3.20 (2026-12-18): stronger Autopilot models that learn (fourth PC auto-update)
 
 ### Much stronger premade models
