@@ -1,12 +1,22 @@
 # Changelog
 
-## Unreleased (0.3.18 candidate): Casual mode, with trading models and your Workshop strategies
+## 0.3.18 (2026-12-18): Casual mode and a tidier lobby (third PC auto-update)
+
+### Casual mode, with trading models and your Workshop strategies
 
 - **Casual queue** next to Ranked (switch above the lobby title; local and online). Same formats, match lengths, opponents and market rules as Ranked. Your profit or loss **counts towards your Seasonal Bank**, but **LP and rank never change** (the result's LP is always 0). Results say "Casual · no LP".
 - **Autopilot in Casual**: the four premade models (Conservative, Balanced, Aggressive, Speculative) **and your own Workshop strategies** can trade for you, with the live "What it's thinking" feed. Workshop strategies run exactly the rules you built (the same rules as their backtest), with no extra risk layer, and explain each check ("My dip buyer: LINK fell at least 1% in 15 min. My rule fires, buying."). They are also available in Personal Trading and custom lobbies. Still never in Ranked, Boss Battles or online ranked.
 - **Online Casual**: a separate server queue (`casual:` queue keys), so Casual players never land in a ranked match. The server runs each player's Autopilot on their seat, checks every Workshop strategy it receives (`sanitizeSpec`), rate-limits switches, and streams the thinking to that player only (`autopilot` message; resent in full after a reconnect). The server's Seasonal Bank records Casual matches (history entries marked `mode: 'casual'`). Clan Cup and Championship tallies count ranked matches only.
 - Fair play: a match where a model traded earns no achievements and completes no daily or weekly challenges (Seasonal Bank, XP and stats still count).
 - Tests: 6 new (Casual LP and bank, Workshop strategy on Autopilot with exact replay, strategy validation, server room Autopilot, boss refusal, and a real online Casual match over WebSocket).
+
+### Tidier lobby layout
+
+- **The lobby is now three clear bands.** Top: season, title and the other ways to play (Boss Battles, Personal Trading, Workshop, Clans). Middle: your party banners, centred in the free space. Bottom: one control deck with format and mode on the left, **Find Match** in the centre, and your season bank, rank and recent form on the right.
+- Format and mode are compact segmented pickers; the selected option's description shows next to its label instead of on every button.
+- The Local/Online switch moved from a floating box in the bottom-left corner to the top of the right-hand column, so it no longer covers the lobby.
+- Party banners size to the screen's height as well as its width, so they fit on 768p laptops and fill ultrawide screens.
+- The Ranked/Casual switch sits above the title.
 
 ## 0.3.17 (2026-12-18): Escape menu and livelier practice markets (second PC auto-update)
 

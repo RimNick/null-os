@@ -5,6 +5,7 @@ import { isMobileDevice } from './mobile/Mobile';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
+import './styles/lobby.css';
 
 /** Last-resort error boundary: the match itself is recoverable from local storage after a reload. */
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
