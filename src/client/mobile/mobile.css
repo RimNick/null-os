@@ -242,3 +242,16 @@ html.mobile #root { position: static; transform: none !important; width: auto; h
   .m-cols, .mr { grid-template-columns: 1fr; } .ml-list { grid-template-columns: 1fr; }
   .mm-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; } .mm-coins { flex-direction: row; overflow-x: auto; border-right: 0; } .mm-side { border-left: 0; border-top: 1px solid var(--ml); max-height: 48vh; }
 }
+/* 0.4.3 online */
+.mp-mode { margin-top: 6px; }
+.mp-signin { margin-top: 8px; width: 100%; }
+.m-find:disabled { opacity: .45; }
+.mo-online { display: grid; gap: 8px; }
+.mo-online input { height: 40px; border-radius: 10px; background: var(--ms); border: 1.5px solid var(--ml); color: inherit; padding: 0 12px; font-size: 15px; }
+.mo-online .mo-acct { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mo-online .mo-acct b { font-size: 16px; }
+.mo-online .mo-line { display: flex; gap: 6px; } .mo-online .mo-line input { flex: 1; }
+.mo-online button { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--ms); border: 1.5px solid var(--ml); color: inherit; font-weight: 700; }
+.mo-online .err { color: #ff8f95; font-size: 13px; }
+.m-notice { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 90; display: flex; gap: 12px; align-items: center; max-width: 90vw; padding: 10px 14px; border-radius: 12px; background: #142017; border: 1px solid #2d4935; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 14px; }
+.m-notice button { height: 32px; padding: 0 12px; border-radius: 8px; background: #baff86; color: #0a1409; font-weight: 800; }

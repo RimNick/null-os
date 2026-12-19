@@ -1,5 +1,13 @@
 # Changelog
 
+## NULL Mobile 0.4.3 (2026-12-20): online play on the phone
+
+- **Sign in on the phone:** the same sign-in page as the PC (compact for landscape phones), with email or **Continue with Google** (opens your phone's browser, as Google requires, then comes back signed in). Discord and Microsoft appear once the server has keys.
+- **Play online:** Play has a Local / Online switch and, when signed in, Ranked / Casual. Find Match queues on the NULL server against real players (bots fill empty seats), with the match-found countdown and Accept / Decline. Online matches use the phone's landscape match screen; results and LP come from the server.
+- **More → Online:** play online on or off, server address (defaults to the official server), signed-in account, change name, sign out.
+- Server notices (for example a match that was cancelled) show as a banner on the phone.
+- Android: adds `@capacitor/browser` for the system-browser sign-in. versionCode 403.
+
 ## 0.3.22 (2026-12-18, not released yet): Developer tab, real trading on Binance for the developer only
 
 Owner-approved exception to hard rule 1 (AGENTS.md 1c): a private tool for the developer. Players never see it and nothing in the game changes.

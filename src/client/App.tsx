@@ -44,6 +44,7 @@ import { online, useOnline } from './net/online';
 import { UpdateBanner } from './components/UpdateBanner';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
 import { SignInScreen, signInSkipped, STAY_KEY } from './screens/SignIn';
+import { MobileOnlineQueue, MobileOnlineSettings } from './mobile/MobileOnline';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
 import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
@@ -102,7 +103,7 @@ export function App() {
   /** 0.4.0: phones get the mobile interface (local play; online comes to mobile later). */
   const mobile = useRef(isMobileDevice()).current;
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
-  const playOnline = net.prefs.enabled && !mobile;
+  const playOnline = net.prefs.enabled; // 0.4.3: phones play online too
   // 0.3.16: one name everywhere. Signed in online, the profile name follows the account's callsign.
   useEffect(() => { if (net.account && net.account.callsign !== profile.name) setProfile({ ...profile, name: net.account.callsign }); }, [net.account?.callsign]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -153,7 +154,7 @@ export function App() {
     if (!settings.hasLaunchedBefore) setSettings({ ...settings, hasLaunchedBefore: true });
     setRecovery(loadRecovery());
     setScreen({ name: 'nav', target: 'play' });
-    if (!mobile) {
+    {
       let stay = true; try { stay = localStorage.getItem(STAY_KEY) !== '0'; } catch { /* storage unavailable */ }
       if (!stay && online.getSnapshot().account) void online.signOut();
       if ((!stay || !online.getSnapshot().account) && !signInSkipped()) setSignIn(true);
@@ -425,14 +426,15 @@ export function App() {
       <>
         {screen.name === 'nav' && (
           <MobileShell tab={mobileTab} setTab={setMobileTab} profile={profile} badge={claimable(chal, loadAcademy())}>
-            {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)} />}
+            {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
+              online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
             {mobileTab === 'learn' && <MobileLearn />}
             {mobileTab === 'season' && <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />}
             {mobileTab === 'profile' && <MobileProfile profile={profile} />}
-            {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} />}
+            {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
         )}
-        {screen.name === 'match' && !(screen.match instanceof RemoteMatch) && <MobileMatch key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
+        {screen.name === 'match' && <MobileMatch key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults result={screen.result} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} onDone={() => setScreen({ name: 'nav', target: 'play' })} />}
         {queue && <MobileQueue stage={queue.stage} format={format} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => setQueue(null)} />}
         {recovery && screen.name === 'nav' && !queue && (
@@ -443,6 +445,9 @@ export function App() {
             <button className="m-ghost" onClick={() => { clearRecovery(); setRecovery(null); }}>Abandon (no LP change)</button>
           </div></div>
         )}
+        {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue />}
+        {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
+        {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
         {loadError && <div className="m-over"><div className="m-card"><h2>Couldn't start</h2><p>{loadError}</p><button className="m-find" onClick={() => setLoadError(null)}>OK</button></div></div>}
       </>
     );

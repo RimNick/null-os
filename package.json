@@ -95,5 +95,8 @@
       "category": "Game"
     },
     "afterPack": "scripts/win/afterPack.cjs"
+  },
+  "dependencies": {
+    "@capacitor/browser": "^7.0.5"
   }
 }

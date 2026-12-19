@@ -23,10 +23,17 @@ import { clock, ordinal, pct, price as fmtPrice, signedPct, signedUsd, usd } fro
 import { NullMark, SLASH_A, SLASH_B } from '../components/Logo';
 import { AUDIO_FILES } from '../audio/engine';
 import { emitAudio } from '../audio/hooks';
+import type { RemoteMatch } from '../net/RemoteMatch';
 import './mobile.css';
 
+/** 0.4.3: online play on the phone. Built by App from the shared online client. */
+export type MobileOnline = {
+  enabled: boolean; status: string; callsign: string | null; mode: 'ranked' | 'casual';
+  setEnabled: (on: boolean) => void; setMode: (m: 'ranked' | 'casual') => void; onSignIn: () => void;
+};
+
 export type MobileTab = 'play' | 'learn' | 'season' | 'profile' | 'more';
-type MatchLike = LocalMatch;
+type MatchLike = LocalMatch | RemoteMatch;
 
 /** Phones and the Android app get the mobile interface; `?desktop` forces the PC layout, `?mobile` the phone one. */
 export function isMobileDevice(): boolean {
@@ -152,8 +159,9 @@ const FORMAT_ORDER: MatchFormat[] = ['solo', 'duel', 'twos', 'duo', 'trio', 'fiv
 
 export function MobilePlay(props: {
   profile: Profile; format: MatchFormat; setFormat: (f: MatchFormat) => void; preset: MatchLengthPreset; setPreset: (p: MatchLengthPreset) => void;
-  onFind: () => void; onPersonal: () => void;
+  onFind: () => void; onPersonal: () => void; online?: MobileOnline;
 }) {
+  const on = props.online;
   const p = props.profile;
   const bank = seasonBank(p);
   const last = p.history.slice(0, 4);
@@ -177,10 +185,23 @@ export function MobilePlay(props: {
             ))}
           </ul>
         )}
-        <p className="m-fine">Paper money only. On the phone, matches use the simulated practice market with simulated opponents; ranked on real price history is on PC and online.</p>
+        <p className="m-fine">Paper money only. {on?.enabled ? 'Online matches are played on the NULL server against real players, with bots filling empty seats.' : 'Local matches use the simulated practice market with simulated opponents. Switch to Online to play real players.'}</p>
       </div>
       <div className="m-col">
-        <h2 className="m-h2 first">Format</h2>
+        {on && <>
+          <h2 className="m-h2 first">Play</h2>
+          <div className="seg">
+            <button className={!on.enabled ? 'on' : ''} onClick={() => on.setEnabled(false)} data-testid="m-local"><b>Local</b><span>offline · simulated</span></button>
+            <button className={on.enabled ? 'on' : ''} onClick={() => on.setEnabled(true)} data-testid="m-online"><b>Online</b><span>{on.enabled ? on.status : 'real players'}</span></button>
+          </div>
+          {on.enabled && (on.callsign
+            ? <div className="seg mp-mode">
+                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')}><b>Ranked</b><span>LP and Seasonal Bank</span></button>
+                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')}><b>Casual</b><span>Bank counts · no LP</span></button>
+              </div>
+            : <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>)}
+        </>}
+        <h2 className="m-h2">Format</h2>
         <div className="chips" role="radiogroup">
           {FORMAT_ORDER.map((f) => (
             <button key={f} role="radio" aria-checked={props.format === f} className={`chip ${props.format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)}>
@@ -197,7 +218,7 @@ export function MobilePlay(props: {
           ))}
         </div>
         <div className="mp-go">
-          <button className="m-find" onClick={props.onFind} data-testid="m-find">Find match</button>
+          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
           <button className="m-ghost" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
         </div>
       </div>
@@ -207,12 +228,12 @@ export function MobilePlay(props: {
 
 
 // ---------------------------------------------------------------- queue / loading overlays
-export function MobileQueue(props: { stage: 'searching' | 'found' | 'loading'; secondsLeft?: number; format: MatchFormat; onAccept: () => void; onCancel: () => void }) {
+export function MobileQueue(props: { stage: 'searching' | 'found' | 'loading'; secondsLeft?: number; format: MatchFormat; onAccept: () => void; onCancel: () => void; subtitle?: string; accepted?: boolean }) {
   return (
     <div className="m-over">
       <div className="m-card">
-        {props.stage === 'searching' && <><div className="m-spin" /><h2>Finding match</h2><p>{FORMATS[props.format].label} · simulated opponents</p><button className="m-ghost" onClick={props.onCancel}>Cancel</button></>}
-        {props.stage === 'found' && <><h2>Match found</h2><div className="m-ring">{props.secondsLeft}</div><button className="m-find" onClick={props.onAccept} data-testid="m-accept">Accept</button><button className="m-ghost" onClick={props.onCancel}>Decline</button></>}
+        {props.stage === 'searching' && <><div className="m-spin" /><h2>Finding match</h2><p>{props.subtitle ?? `${FORMATS[props.format].label} · simulated opponents`}</p><button className="m-ghost" onClick={props.onCancel}>Cancel</button></>}
+        {props.stage === 'found' && <><h2>Match found</h2><div className="m-ring">{props.secondsLeft}</div>{props.subtitle && <p>{props.subtitle}</p>}{props.accepted ? <p>Accepted. Waiting for the other players…</p> : <><button className="m-find" onClick={props.onAccept} data-testid="m-accept">Accept</button><button className="m-ghost" onClick={props.onCancel}>Decline</button></>}</>}
         {props.stage === 'loading' && <><div className="m-spin" /><h2>Opening the market</h2><p>Preparation starts in a moment.</p></>}
       </div>
     </div>
@@ -533,7 +554,7 @@ export function MobileProfile({ profile }: { profile: Profile }) {
 }
 
 // ---------------------------------------------------------------- more
-export function MobileMore({ settings, setSettings, profile, setName }: { settings: Settings; setSettings: (s: Settings) => void; profile: Profile; setName: (n: string) => void }) {
+export function MobileMore({ settings, setSettings, profile, setName, online }: { settings: Settings; setSettings: (s: Settings) => void; profile: Profile; setName: (n: string) => void; online?: ReactNode }) {
   const [name, setN] = useState(profile.name);
   const row = (label: string, on: boolean, set: (v: boolean) => void) => (
     <label className="mo-row"><span>{label}</span><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /></label>
@@ -546,7 +567,7 @@ export function MobileMore({ settings, setSettings, profile, setName }: { settin
       {row('Music', !!settings.music, (v) => setSettings({ ...settings, music: v }))}
       {row('Reduced motion', settings.reducedMotion === 'on', (v) => setSettings({ ...settings, reducedMotion: v ? 'on' : 'system' }))}
       <h2 className="m-h2">Online</h2>
-      <p className="m-fine">Online play, accounts, friends and parties are on the PC build today. They come to mobile in a later update.</p>
+      {online ?? <p className="m-fine">Online play is not available here.</p>}
       <h2 className="m-h2">About</h2>
       <p className="m-fine">NULL {typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''} · mobile. Paper money only: no real money, no purchases. Practice markets are simulations and labelled as such.</p>
     </div>
