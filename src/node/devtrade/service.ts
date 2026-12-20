@@ -19,6 +19,10 @@ export type VaultCrypto = { available(): boolean; encrypt(plain: string): Buffer
 
 export const DEFAULT_WATCH = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'TRX', 'LINK', 'AVAX', 'LTC', 'DOT'];
 export const LIVE_PHRASE = 'TRADE REAL MONEY';
+/** 0.3.25: most coins the tab watches at once (one price request covers them all every 5 seconds). */
+export const MAX_WATCH = 150;
+/** Not worth watching: dollar and euro stablecoins, gold tokens, and leveraged tokens. */
+const SKIP_COIN = /^(USDC|FDUSD|TUSD|USDP|BUSD|DAI|EUR|EURI|AEUR|USDE|USD1|XUSD|BFUSD|PAXG|XAUT|PYUSD|RLUSD|UST|USTC|GBP|TRY|BRL)$|(UP|DOWN|BULL|BEAR)$/;
 const POLL_MS = 5000;
 const ACCOUNT_MS = 10_000;
 
@@ -83,7 +87,7 @@ export class DevTradeService {
     this.settings = {
       venue,
       limits: sanitizeLimits(saved.limits),
-      watch: Array.isArray(saved.watch) && saved.watch.length ? saved.watch.filter((s) => /^[A-Z0-9]{2,12}$/.test(s)).slice(0, 30) : DEFAULT_WATCH,
+      watch: Array.isArray(saved.watch) && saved.watch.length ? saved.watch.filter((s) => /^[A-Z0-9]{2,12}$/.test(s)).slice(0, MAX_WATCH) : DEFAULT_WATCH,
       autopilotToExchange: [], // models always start paper-only
     };
     this.kill = this.read<DevStatus['kill']>('kill.json') ?? { on: false };
@@ -200,7 +204,7 @@ export class DevTradeService {
   setWatch(list: unknown) {
     this.need();
     if (!Array.isArray(list)) return;
-    const w = [...new Set(list.map((s) => String(s).toUpperCase()).filter((s) => /^[A-Z0-9]{2,12}$/.test(s) && s !== 'USDT'))].slice(0, 30);
+    const w = [...new Set(list.map((s) => String(s).toUpperCase()).filter((s) => /^[A-Z0-9]{2,12}$/.test(s) && s !== 'USDT'))].slice(0, MAX_WATCH);
     if (!w.length) return;
     this.settings.watch = w; this.rulesVenue = null; this.lastStats = 0;
     this.saveSettings();
@@ -247,6 +251,20 @@ export class DevTradeService {
     this.rules.clear();
     for (const r of all) if (r.quote === 'USDT' && pairs.includes(r.symbol) && r.status === 'TRADING') this.rules.set(r.base, r);
     this.rulesVenue = key;
+  }
+
+  /** 0.3.25: the n most traded coins against USDT on the current market (stablecoins and leveraged tokens left out). */
+  async topCoins(n: unknown): Promise<string[]> {
+    this.need();
+    const k = Math.max(1, Math.min(MAX_WATCH, Math.round(Number(n) || 50)));
+    const all = await this.marketClient().tickers24h(null);
+    return all
+      .filter((x) => x.symbol.endsWith('USDT') && x.quoteVolume > 0)
+      .map((x) => ({ base: x.symbol.slice(0, -4), v: x.quoteVolume }))
+      .filter((x) => /^[A-Z0-9]{2,12}$/.test(x.base) && !SKIP_COIN.test(x.base))
+      .sort((a, b) => b.v - a.v)
+      .slice(0, k)
+      .map((x) => x.base);
   }
 
   async klines(symbol: string, interval: '1m' | '5m' | '15m') {

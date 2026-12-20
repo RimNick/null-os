@@ -56,3 +56,13 @@
 .nav-item.nav-dev.on { background: #ffb347; color: #1b1003; }
 .match.devtrade { grid-template-rows: 76px 32px minmax(0, 1fr) 262px; }
 @media (max-width: 1500px) { .match.devtrade { grid-template-rows: 60px 30px minmax(0, 1fr) 220px; } }
+
+/* 0.3.25 coin picker */
+.dev-coin-search { margin: 0 10px 8px; width: calc(100% - 20px); }
+.dev-picker { max-width: 640px; width: 92vw; }
+.dev-picker-top, .dev-picker-add { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.dev-picker-add input { flex: 1; min-width: 180px; }
+.dev-chips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 240px; overflow: auto; margin: 8px 0; }
+.dev-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border: 1px solid var(--line, #333); border-radius: 4px; font-size: 12px; }
+.dev-chip button { background: none; border: 0; color: inherit; opacity: 0.6; cursor: pointer; padding: 0 4px; }
+.dev-chip button:hover { opacity: 1; }

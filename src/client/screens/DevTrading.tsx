@@ -38,6 +38,8 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [safety, setSafety] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [find, setFind] = useState('');
   const [arming, setArming] = useState<null | { kind: 'venue' } | { kind: 'model'; model: string }>(null);
   const toastId = useRef(0);
   const notify = useCallback((text: string, error = false) => {
@@ -68,13 +70,27 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
   const [, setPilotTick] = useState(0);
   const mirror = useRef(new Map<string, Map<string, number>>()); // model -> coin -> quantity it bought on the exchange
   const stRef = useRef(st); stRef.current = st;
+  // The coins with live prices right now. A changed coin list rebuilds the market (0.3.25), restarting any running
+  // models on fresh paper accounts; what they learned is saved first and carried over.
+  const marketSyms = st?.unlocked ? st.watch.filter((s) => st.quotes[s]) : [];
+  const marketKey = marketSyms.join();
+  const builtKey = useRef('');
   useEffect(() => {
-    if (!st?.unlocked || market.current || !st.watch.length || !Object.keys(st.quotes).length) return;
-    const m = new LiveMarket(st.watch);
+    if (!marketSyms.length || builtKey.current === marketKey) return;
+    builtKey.current = marketKey;
+    const running = [...pilots.current.keys()] as AutopilotModelKey[];
+    if (running.length) saveLearning();
+    pilots.current.clear();
+    const vols = Object.fromEntries(marketSyms.map((s) => [s, st?.stats[s]?.volume24h ?? 0]));
+    const m = new LiveMarket(marketSyms, vols);
     market.current = m;
-    void Promise.all(st.watch.map((s) => dev.klines(s, '1m').then((k) => [s, k] as const).catch(() => [s, []] as const)))
-      .then((all) => { m.seed(Object.fromEntries(all)); setPilotTick((n) => n + 1); });
-  }, [dev, st?.unlocked, st?.watch.join(), !!st && Object.keys(st.quotes).length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+    void seedAll(marketSyms, (s) => dev.klines(s, '1m')).then((all) => {
+      if (market.current !== m) return; // the list changed again meanwhile
+      m.seed(all);
+      for (const k of running) startPilot(k, m);
+      setPilotTick((n) => n + 1);
+    });
+  }, [dev, marketKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const m = market.current;
     if (!m || !m.ready || !st) return;
@@ -125,9 +141,14 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
     const m = market.current;
     if (!m?.ready) { notify('Prices are still loading.'); return; }
     if (pilots.current.has(k)) { saveLearning(k); pilots.current.delete(k); if (st?.autopilotToExchange.includes(k)) void dev.setAutopilot(k, false); }
-    else { const p = new LivePilot(k, { model: k, memory: loadDevMemories()[k] }, m); p.onFill = (f) => void forward(k, f); pilots.current.set(k, p); }
+    else startPilot(k, m);
     setPilotTick((n) => n + 1);
   };
+  function startPilot(k: AutopilotModelKey, m: LiveMarket) {
+    const p = new LivePilot(k, { model: k, memory: loadDevMemories()[k] }, m);
+    p.onFill = (f) => void forward(k, f);
+    pilots.current.set(k, p);
+  }
 
   // ---------------------------------------------------------------- orders
   const send = async (order: DevOrder) => {
@@ -198,9 +219,11 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
 
       <aside className="m-left">
         <section className="panel discover">
-          <div className="panel-h"><h3>Coins</h3><span className="faint">vs USDT · {st.marketSource}</span></div>
+          <div className="panel-h"><h3>Coins</h3><span className="faint">{st.watch.length} vs USDT · {st.marketSource}</span>
+            <button className="btn small" onClick={() => setPicking(true)} data-testid="dev-coins-edit">Choose coins</button></div>
+          {st.watch.length > 12 && <input className="dev-coin-search" placeholder="Find a coin" value={find} onChange={(e) => setFind(e.target.value.toUpperCase())} data-testid="dev-coin-search" />}
           <div className="asset-list">
-            {st.watch.map((s) => {
+            {st.watch.filter((s) => !find || s.includes(find)).map((s) => {
               const x = st.quotes[s]; const ch = st.stats[s]?.change24h ?? 0;
               return (
                 <div key={s} className={`asset-row ${s === symbol ? 'on' : ''} ${bal(s) ? 'held' : ''}`} onClick={() => setSymbol(s)}>
@@ -314,6 +337,10 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
       {arming && <ArmLive kind={arming.kind} onCancel={() => setArming(null)} onArm={async (phrase) => {
         const r = arming.kind === 'venue' ? await dev.setVenue('live', phrase) : await dev.setAutopilot(arming.model, true, phrase);
         notify(r.message, !r.ok); if (r.ok) setArming(null);
+      }} />}
+      {picking && <CoinPicker current={st.watch} top={(n) => dev.topCoins(n)} onClose={() => setPicking(false)} onSave={async (list) => {
+        await dev.setWatch(list); setPicking(false); setFind('');
+        notify(`Now watching ${Math.min(list.length, MAX_WATCH)} coins.${pilots.current.size ? ' Running models restart on fresh paper money; what they learned is kept.' : ''}`);
       }} />}
       {safety && <SafetyPanel st={st} onClose={() => setSafety(false)} notify={notify} />}
       <div className="toast-stack">{toasts.map((t) => <div key={t.id} className={`toast ${t.error ? 'error' : ''}`}>{t.text}</div>)}</div>
@@ -450,6 +477,57 @@ function DevLearned({ mem }: { mem: ModelMemory | null | undefined }) {
     <div className="dev-ap-learned faint" data-testid="dev-ap-learned">
       <b>Learned on live prices:</b> {trades ? `about ${trades} closed trade${trades === 1 ? '' : 's'} remembered (saved on this PC, kept when you restart).` : 'nothing yet. It saves what it learns from every closed trade, and keeps it when you restart.'}
       {trades > 0 && lines.filter((l) => !l.startsWith('It has not')).map((l) => <div key={l}>{l}</div>)}
+    </div>
+  );
+}
+
+/** 0.3.25: most coins the tab can watch (kept in step with the main process's MAX_WATCH). */
+const MAX_WATCH = 150;
+
+/** Load 1-minute candles for many coins a few at a time, so a big list does not flood Binance. */
+async function seedAll(syms: string[], get: (s: string) => Promise<Kline[]>, at = 6) {
+  const out: Record<string, Kline[]> = {};
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(at, syms.length) }, async () => {
+    while (i < syms.length) { const s = syms[i++]; out[s] = await get(s).catch(() => []); }
+  }));
+  return out;
+}
+
+/** 0.3.25: choose the coins the tab watches and the models trade: the most traded on Binance, or your own. */
+function CoinPicker({ current, top, onClose, onSave }: { current: string[]; top: (n: number) => Promise<string[]>; onClose: () => void; onSave: (list: string[]) => void }) {
+  const [list, setList] = useState<string[]>(current);
+  const [add, setAdd] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const addCoins = () => {
+    const more = add.toUpperCase().split(/[\s,]+/).map((s) => s.replace(/USDT$/, '')).filter((s) => /^[A-Z0-9]{2,12}$/.test(s));
+    setList((l) => [...new Set([...l, ...more])].slice(0, MAX_WATCH)); setAdd('');
+  };
+  const useTop = async (n: number) => {
+    setBusy(true); setErr('');
+    try { const t = await top(n); if (t.length) setList(t); else setErr('Binance returned no coins.'); } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="dev-modal" role="dialog" aria-modal="true" data-testid="dev-coin-picker">
+      <div className="dev-modal-box dev-picker">
+        <div className="caps">Coins to watch</div>
+        <h2>{list.length} coin{list.length === 1 ? '' : 's'} <span className="faint">(up to {MAX_WATCH})</span></h2>
+        <div className="dev-picker-top">
+          <span className="faint">Most traded on Binance right now:</span>
+          {[25, 50, 100, 150].map((n) => <button key={n} className="btn small" disabled={busy} onClick={() => void useTop(n)} data-testid={`dev-top-${n}`}>Top {n}</button>)}
+        </div>
+        <div className="dev-picker-add">
+          <input placeholder="Add coins, e.g. PEPE, SUI, ARB" value={add} onChange={(e) => setAdd(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addCoins(); }} data-testid="dev-coin-add" />
+          <button className="btn small" onClick={addCoins}>Add</button>
+          <button className="btn small" onClick={() => setList([])}>Clear</button>
+        </div>
+        {err && <p className="dev-err">{err}</p>}
+        <div className="dev-chips">{list.map((s) => <span key={s} className="dev-chip mono">{s}<button aria-label={`Remove ${s}`} onClick={() => setList((l) => l.filter((x) => x !== s))}>×</button></span>)}</div>
+        <p className="faint">Stablecoins and leveraged tokens are left out of the top lists. Coins Binance does not trade against USDT are skipped. Changing the list restarts any running Autopilot models on fresh paper money; what they have learned is kept. More coins means more for the models to choose from, and the smaller ones cost more to trade.</p>
+        <div className="dev-modal-row"><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!list.length} onClick={() => onSave(list)} data-testid="dev-coin-save">Save</button></div>
+      </div>
     </div>
   );
 }

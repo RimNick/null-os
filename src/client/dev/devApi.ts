@@ -20,6 +20,8 @@ export type DevBridge = {
   setVenue(venue: Venue, phrase?: string): Promise<Msg>;
   setLimits(limits: Partial<Limits>): Promise<Limits>;
   setWatch(list: string[]): Promise<boolean>;
+  /** 0.3.25: the n most traded USDT coins on the current market. */
+  topCoins(n: number): Promise<string[]>;
   setKill(on: boolean): Promise<void>;
   setAutopilot(model: string, on: boolean, phrase?: string): Promise<Msg>;
   preview(order: DevOrder): Promise<Preview>;

@@ -8,6 +8,14 @@
 - Server notices (for example a match that was cancelled) show as a banner on the phone.
 - Android: adds `@capacitor/browser` for the system-browser sign-in. versionCode 403.
 
+## 0.3.25 (2026-12-21): a much larger market in the Developer tab
+
+- **Choose coins** on the Developer tab's coin list: pick the **top 25, 50, 100 or 150 most traded coins on Binance right now** (stablecoins, gold tokens and leveraged tokens left out), or type your own. Up to 150 coins (was 12, with no way to change them). One price request still covers every coin each 5 seconds; candles for the models' history load 6 coins at a time.
+- A search box appears above a long coin list.
+- Liquidity tiers on the live market now come from each coin's real 24-hour volume (top 5 tier 1, next 15 tier 2, next 30 tier 3, the rest tier 4), so each model's coin limits mean the same thing on a big list.
+- Changing the list restarts any running Autopilot models on fresh paper money; what they learned is saved first and kept.
+- Tests: top coins filter and order, the 150-coin limit, volume tiers.
+
 ## 0.3.24 (2026-12-21): Developer-tab Autopilot trades far less on live prices and keeps what it learns
 
 - **Live-market settings for every model** (`EdgeConfig.live`, used only in the Developer tab on live Binance prices). The models were tuned for 25-minute matches; running around the clock they made 85 to 195 trades a day and the 0.1% fee on each trade ate a small profit. Now they act only on market moves of 5 times normal over 5 to 15 minutes, buy the coins lagging behind, hold up to 4 hours with a wider stop and wait at least 30 minutes between buys. The model says so in its feed when it switches.

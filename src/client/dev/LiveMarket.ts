@@ -47,9 +47,13 @@ export class LiveMarket implements MarketSession {
   private times: number[] = [];
   private series = new Map<string, Series>();
 
-  constructor(symbols: string[]) {
+  /** volumes (24h, USDT) set liquidity tiers by rank when known: top 5 tier 1, next 15 tier 2, next 30 tier 3, the rest 4 (0.3.25). */
+  constructor(symbols: string[], volumes: Record<string, number> = {}) {
+    const ranked = symbols.filter((s) => volumes[s] > 0).sort((a, b) => volumes[b] - volumes[a]);
+    const byRank = ranked.length >= symbols.length / 2 ? new Map(ranked.map((s, i) => [s, (i < 5 ? 1 : i < 20 ? 2 : i < 50 ? 3 : 4) as 1 | 2 | 3])) : null;
     this.assets = symbols.map((s, i) => {
-      const [name, sector, tier] = NAMES[s] ?? [s, 'Unclassified' as Sector, 3];
+      const [name, sector, known] = NAMES[s] ?? [s, 'Unclassified' as Sector, 3];
+      const tier = byRank ? (byRank.get(s) ?? 4) : known;
       return { symbol: s, name, sector, tier, refPrice: 0, marketCap: 0, dailyVolume: 0, annualVol: 0, baseSpreadBps: 0, beta: 1, sectorLoading: 0, listingAgeDays: NaN, quote: 'USDT', _i: i } as Asset;
     });
     for (const s of symbols) this.series.set(s, { close: [], vol: [], bid: 0, ask: 0, vol24h: 0 });

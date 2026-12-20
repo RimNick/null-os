@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('nullDev', {
   setVenue: (venue, phrase) => ipcRenderer.invoke('null:dev:venue', venue, phrase),
   setLimits: (limits) => ipcRenderer.invoke('null:dev:limits', limits),
   setWatch: (list) => ipcRenderer.invoke('null:dev:watch', list),
+  topCoins: (n) => ipcRenderer.invoke('null:dev:top', n),
   setKill: (on) => ipcRenderer.invoke('null:dev:kill', on),
   setAutopilot: (model, on, phrase) => ipcRenderer.invoke('null:dev:autopilot', model, on, phrase),
   preview: (order) => ipcRenderer.invoke('null:dev:preview', order),
