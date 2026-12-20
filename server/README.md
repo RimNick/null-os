@@ -30,6 +30,8 @@ the firewall. Over the internet, forward TCP port 8787 on the router or use a pu
 | `ACCEPT_SECONDS` | 10 | Time to accept a found match. |
 | `PRESETS` | standard,short,quick | Match lengths players may queue for. |
 | `PACKS_DIR` | (none) | Historical packs (a `npm run data -- prepare --cache <dir>` folder). Empty = synthetic only. |
+| `AUTO_PACKS` | 0 | 0.3.23: with `PACKS_DIR` set, the server downloads real Binance sessions (random days, 1-second data from Binance Public Data) in the background, one about every 10 minutes, until it has this many. Each is 3 to 5 MB. 0 = off. |
+| `AUTO_PACK_ASSETS` | 40 | 0.3.23: coins per downloaded session. About 300 MB of memory while one downloads at 40; keep it there on a 512 MB plan. |
 | `MAX_ONLINE_ASSETS` | 80 | Asset cap for online historical matches (picked by pre-session volume only). |
 | `MAX_CLIENTS` | 500 | Connection limit. |
 | `SERVER_NAME` | NULL test server | Shown in the lobby. |

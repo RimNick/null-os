@@ -8,6 +8,13 @@
 - Server notices (for example a match that was cancelled) show as a banner on the phone.
 - Android: adds `@capacitor/browser` for the system-browser sign-in. versionCode 403.
 
+## 0.3.23 (2026-12-18): online matches use real market history (server only)
+
+- **Online matches can now replay real Binance prices.** The official server had no market history on its disk, so every online match (Casual included) ran on the practice market, where the Autopilot models are tuned to win. With `PACKS_DIR` and the new `AUTO_PACKS` set, the server downloads random real sessions (Binance Public Data, 1-second data) onto its persistent disk in the background, one at a time, about 10 minutes each, until it has that many. Each new one is available to matches right away; nothing else has to restart.
+- `render.yaml` now sets `PACKS_DIR=/data/packs` and `AUTO_PACKS=24` (about 100 MB of the existing 1 GB disk). New `AUTO_PACK_ASSETS` (default 40 coins) keeps memory near 300 MB while a session downloads, under the 512 MB Starter plan.
+- A failed download is retried after 10 minutes and never stops the server. `/health` lists `auto-packs`.
+- No change to the desktop program, so no PC update is needed.
+
 ## 0.3.22 (2026-12-18, not released yet): Developer tab, real trading on Binance for the developer only
 
 Owner-approved exception to hard rule 1 (AGENTS.md 1c): a private tool for the developer. Players never see it and nothing in the game changes.

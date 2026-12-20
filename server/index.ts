@@ -15,6 +15,7 @@ import { APP_VERSION, FEATURES } from './version';
 import { PRIVACY_PAGE, TERMS_PAGE } from './legal-pages';
 import { ADMIN_PAGE } from './admin-page';
 import { HistoricalSource } from './markets';
+import { startPackFill } from './packfill';
 import { PROTOCOL_VERSION } from '../src/core/net/protocol';
 
 export async function startServer(env: Record<string, string | undefined> = process.env, log: (m: string) => void = (m) => console.log(`${new Date().toISOString()} ${m}`)) {
@@ -57,12 +58,13 @@ export async function startServer(env: Record<string, string | undefined> = proc
   wss.on('connection', (ws) => hub.connect(ws));
   const beat = setInterval(() => hub.heartbeat(), 15_000);
   const refresh = historical ? setInterval(() => void historical.refresh(), 10 * 60_000) : null;
+  const fill = historical && cfg.autoPacks > 0 ? startPackFill({ packsDir: cfg.packsDir, target: cfg.autoPacks, maxAssets: Math.min(cfg.autoPackAssets, cfg.maxOnlineAssets), onPack: () => historical.refresh(), log }) : null;
   await new Promise<void>((resolve) => http.listen(cfg.port, cfg.host, resolve));
   const addr = http.address();
   const port = typeof addr === 'object' && addr ? addr.port : cfg.port;
   log(`NULL server ${SERVER_VERSION} listening on ${cfg.host}:${port} (ws path /ws, season ${cfg.seasonId}, queue wait ${cfg.queueWaitSeconds}s)`);
   const close = async () => {
-    clearInterval(beat); if (refresh) clearInterval(refresh);
+    clearInterval(beat); if (refresh) clearInterval(refresh); fill?.stop();
     hub.shutdown();
     for (const c of wss.clients) c.terminate();
     await new Promise<void>((r) => wss.close(() => r()));
