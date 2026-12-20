@@ -288,6 +288,10 @@ describe('Autopilot on the live market, paper-only (0.3.22)', async () => {
     }
     expect(m.push({}, {}, t + 100)).toBe(false); // too soon for a new tick
     for (const p of pilots) { expect(p.account.checkInvariants()).toEqual([]); expect(p.thoughts.length).toBeGreaterThan(0); }
+    // 0.3.24: on the live market every model switches to its slower live settings, and can hand back what it learned.
+    for (const p of pilots) { expect(p.thoughts.some((t) => /live Binance market/.test(t.text))).toBe(true); expect(p.learned()?.v).toBe(1); }
+    const restarted = new LivePilot('balanced', { model: 'balanced', memory: pilots[1].learned()! }, m);
+    expect(restarted.learned()?.matches).toBe((pilots[1].learned()?.matches ?? 0) + 1);
     expect(m.candles('BTC', 60).length).toBeGreaterThan(300);
     expect(m.stats('BTC').price).toBeGreaterThan(0);
   });

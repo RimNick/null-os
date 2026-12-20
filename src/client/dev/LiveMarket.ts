@@ -180,6 +180,8 @@ export class LivePilot {
     this.runner = new AutopilotRunner(model, this.account, (t) => { this.thoughts.push({ ...t, tick: market.tickIndex, time: market.now }); if (this.thoughts.length > 200) this.thoughts.shift(); });
     this.account.onFill = (f) => this.onFill?.(f);
   }
+  /** What it knows now: the memory it started with plus every trade it closed since (saved by the Developer tab). */
+  learned() { return this.runner.learned(); }
   step() {
     this.account.processTick();
     this.runner.step(this.market, this.rng, this.market.tickIndex, () => `dev-${this.key}-${++this.seq}`);

@@ -223,4 +223,10 @@ describe('Autopilot on real market history (0.3.21)', () => {
       expect(m.player.account.checkInvariants()).toEqual([]);
     }
   }, 60000);
+  it('0.3.24: memories saved before the trend signal existed still load, with trend rides starting fresh', () => {
+    const old = { v: 1, matches: 3, signals: { impulse: { n: 5, wins: 3, sumR: 0.02 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 } } };
+    const m = sanitizeMemory(old)!;
+    expect(m.signals.impulse.n).toBe(5);
+    expect(m.signals.trend).toEqual({ n: 0, wins: 0, sumR: 0 });
+  });
 });
