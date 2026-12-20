@@ -113,7 +113,9 @@ function fakeBinance(opts: { withdrawals?: boolean } = {}) {
       case '/api/v3/time': return ok({ serverTime: Date.now() });
       case '/api/v3/exchangeInfo': return ok({ symbols: ['BTC', 'ETH'].map((b) => ({ symbol: `${b}USDT`, baseAsset: b, quoteAsset: 'USDT', status: 'TRADING', filters: [{ filterType: 'LOT_SIZE', stepSize: '0.00001', minQty: '0.00001' }, { filterType: 'PRICE_FILTER', tickSize: '0.01' }, { filterType: 'NOTIONAL', minNotional: '5' }] })) });
       case '/api/v3/ticker/bookTicker': return ok(Object.entries(px).map(([symbol, [b, a]]) => ({ symbol, bidPrice: String(b), askPrice: String(a) })));
-      case '/api/v3/ticker/24hr': return ok(Object.keys(px).map((symbol) => ({ symbol, quoteVolume: '1000000000', priceChangePercent: '1.5' })));
+      case '/api/v3/ticker/24hr':
+        if (!params.has('symbols')) return ok([['BTCUSDT', 9e9], ['FDUSDUSDT', 8e9], ['ETHUSDT', 5e9], ['USDCUSDT', 4e9], ['PEPEUSDT', 2e9], ['BTCUPUSDT', 1e9], ['ETHBTC', 3e9], ['DEADUSDT', 0], ['SUIUSDT', 1.5e9]].map(([symbol, v]) => ({ symbol, quoteVolume: String(v), priceChangePercent: '1' })));
+        return ok(Object.keys(px).map((symbol) => ({ symbol, quoteVolume: '1000000000', priceChangePercent: '1.5' })));
       case '/api/v3/klines': return ok(Array.from({ length: 5 }, (_, i) => [Date.now() - (5 - i) * 60_000, '1', '2', '0.5', '1.5', '10']));
       case '/api/v3/account': return ok({ canTrade: true, balances: [{ asset: 'USDT', free: '10000', locked: '0' }, { asset: 'BTC', free: '0.5', locked: '0' }] });
       case '/sapi/v1/account/apiRestrictions': return ok({ enableWithdrawals: !!opts.withdrawals, enableSpotAndMarginTrading: true, enableReading: true, ipRestrict: false });
@@ -157,6 +159,15 @@ describe('developer trading service against a stand-in Binance (0.3.22)', () => 
     expect(svc.unlock(signGrant(generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'), 'x', 'Imposter'))).toBe(false);
     expect(svc.unlock(grant())).toBe(true);
     expect(svc.status().unlocked).toBe(true);
+  });
+
+  it('0.3.25: finds the most traded coins (no stablecoins, leveraged tokens or other quotes) and watches up to 150', async () => {
+    const { svc } = make(dirOf());
+    svc.unlock(grant());
+    expect(await svc.topCoins(3)).toEqual(['BTC', 'ETH', 'PEPE']);
+    expect(await svc.topCoins(50)).toEqual(['BTC', 'ETH', 'PEPE', 'SUI']);
+    svc.setWatch(Array.from({ length: 200 }, (_, i) => `C${i}`));
+    expect(svc.status().watch).toHaveLength(150);
   });
 
   it('paper mode by default: trades at live prices, enforces caps, confirm-each-order needs a preview token', async () => {
@@ -290,6 +301,8 @@ describe('Autopilot on the live market, paper-only (0.3.22)', async () => {
     for (const p of pilots) { expect(p.account.checkInvariants()).toEqual([]); expect(p.thoughts.length).toBeGreaterThan(0); }
     // 0.3.24: on the live market every model switches to its slower live settings, and can hand back what it learned.
     for (const p of pilots) { expect(p.thoughts.some((t) => /live Binance market/.test(t.text))).toBe(true); expect(p.learned()?.v).toBe(1); }
+    const tiered = new LiveMarket(['A', 'B', 'C', 'D', 'E', 'F'], { A: 6, B: 5, C: 4, D: 3, E: 2, F: 1 });
+    expect(tiered.assets.map((x) => x.tier)).toEqual([1, 1, 1, 1, 1, 2]);
     const restarted = new LivePilot('balanced', { model: 'balanced', memory: pilots[1].learned()! }, m);
     expect(restarted.learned()?.matches).toBe((pilots[1].learned()?.matches ?? 0) + 1);
     expect(m.candles('BTC', 60).length).toBeGreaterThan(300);

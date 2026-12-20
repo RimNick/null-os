@@ -292,6 +292,7 @@ function registerDevIpc() {
   ipcMain.handle('null:dev:venue', wrap((_e, venue, phrase) => svc().setVenue(venue, phrase)));
   ipcMain.handle('null:dev:limits', wrap((_e, limits) => svc().setLimits(limits)));
   ipcMain.handle('null:dev:watch', wrap((_e, list) => { svc().setWatch(list); return true; }));
+  ipcMain.handle('null:dev:top', wrap((_e, n) => svc().topCoins(n)));
   ipcMain.handle('null:dev:kill', wrap((_e, on) => svc().setKill(!!on)));
   ipcMain.handle('null:dev:autopilot', wrap((_e, model, on, phrase) => svc().setAutopilotToExchange(String(model), !!on, phrase)));
   ipcMain.handle('null:dev:preview', wrap((_e, order) => svc().preview(order)));

@@ -120,8 +120,9 @@ export class BinanceClient {
   async cancelOrder(symbol: string, orderId: number): Promise<ExOrder> { return order(await this.call<RawOrder>('DELETE', '/api/v3/order', { symbol, orderId }, true)); }
   async cancelAll(symbol: string): Promise<void> { await this.call('DELETE', '/api/v3/openOrders', { symbol }, true); }
   async getOrder(symbol: string, orderId: number): Promise<ExOrder> { return order(await this.call<RawOrder>('GET', '/api/v3/order', { symbol, orderId }, true)); }
-  async tickers24h(symbols: string[]): Promise<Array<{ symbol: string; quoteVolume: number; changePct: number }>> {
-    const j = await this.call<Array<{ symbol: string; quoteVolume: string; priceChangePercent: string }>>('GET', '/api/v3/ticker/24hr', { symbols: JSON.stringify(symbols) });
+  /** symbols = null: every pair (weight 80), used to find the most traded coins. */
+  async tickers24h(symbols: string[] | null): Promise<Array<{ symbol: string; quoteVolume: number; changePct: number }>> {
+    const j = await this.call<Array<{ symbol: string; quoteVolume: string; priceChangePercent: string }>>('GET', '/api/v3/ticker/24hr', symbols ? { symbols: JSON.stringify(symbols) } : {});
     return j.map((x) => ({ symbol: x.symbol, quoteVolume: +x.quoteVolume, changePct: +x.priceChangePercent }));
   }
   async openOrders(): Promise<ExOrder[]> { return (await this.call<RawOrder[]>('GET', '/api/v3/openOrders', {}, true)).map(order); }
