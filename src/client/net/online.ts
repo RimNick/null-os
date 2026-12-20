@@ -201,16 +201,27 @@ class OnlineService {
     if (!base) throw new Error('Set a server address first.');
     const bytes = new Uint8Array(32); crypto.getRandomValues(bytes);
     const poll = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    window.open(`${base}/api/oauth/${provider}/start?poll=${poll}`, '_blank', 'noopener');
+    const url = `${base}/api/oauth/${provider}/start?poll=${poll}`;
+    // Phone app (0.4.3): open the provider in the system browser (Custom Tabs). Google refuses sign-in inside an app's WebView.
+    if ((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) {
+      const { Browser } = await import('@capacitor/browser');
+      await Browser.open({ url });
+    } else window.open(url, '_blank', 'noopener');
     const until = Date.now() + 10 * 60_000;
     while (Date.now() < until && !signal?.aborted) {
       await new Promise((r) => setTimeout(r, 2000));
       let j: any;
       try { const r = await fetch(`${base}/api/oauth/poll`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ poll }) }); j = await r.json(); if (!r.ok) throw new Error(j.error ?? `The server said no (${r.status}).`); }
       catch (e) { if (e instanceof Error && /banned/i.test(e.message)) throw e; continue; }
-      if (j.token) { this.adopt(base, j); return true; }
+      if (j.token) { this.adopt(base, j); void this.closeBrowser(); return true; }
     }
     return false;
+  }
+  /** 0.4.3: clear the last server notice (phone banner). */
+  dismissNotice() { this.set({ notice: null }); }
+  private async closeBrowser() {
+    if (!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) return;
+    try { const { Browser } = await import('@capacitor/browser'); await Browser.close(); } catch { /* already closed */ }
   }
   /** 0.3.16: change the signed-in account's callsign. Returns the saved callsign. */
   async renameAccount(callsign: string): Promise<string> {

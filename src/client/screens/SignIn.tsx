@@ -81,7 +81,7 @@ export function SignInScreen({ name, rank, onDone }: { name: string; rank?: stri
         ) : (
           <form className="si-form" onSubmit={(e) => { e.preventDefault(); if (canSubmit) void submit(); }}>
             <h1>{tab === 'login' ? 'Sign in' : 'Create account'}</h1>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={tab === 'login' ? 'Email or callsign' : 'Email'} autoComplete="username" data-testid="signin-email" />
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type={tab === 'login' ? 'text' : 'email'} placeholder={tab === 'login' ? 'Email or callsign' : 'Email'} autoComplete={tab === 'login' ? 'username' : 'email'} autoCapitalize="none" data-testid="signin-email" />
             {tab === 'signup' && <input value={callsign} onChange={(e) => setCallsign(e.target.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16))} placeholder="Callsign" aria-label="Callsign (3 to 16 letters, numbers, _)" />}
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={tab === 'signup' ? 'Password (8+ characters)' : 'Password'} autoComplete={tab === 'login' ? 'current-password' : 'new-password'} data-testid="signin-password" />
             <div className="si-social" role="group" aria-label="Continue with">
