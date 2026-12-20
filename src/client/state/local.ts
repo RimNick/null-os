@@ -42,6 +42,13 @@ export const saveModelMemories = (learned: Record<string, ModelMemory>) => {
   if (!Object.keys(learned).length) return;
   save(AKEY, { models: { ...loadModelMemories(), ...learned } });
 };
+/** 0.3.24: what each model learned in the Developer tab on live Binance prices (kept apart from match learning). */
+const DKEY = 'null.dev-autopilot-memory.v1';
+export const loadDevMemories = () => load<{ models: Record<string, ModelMemory> }>(DKEY, { models: {} }).models;
+export const saveDevMemories = (learned: Record<string, ModelMemory>) => {
+  if (!Object.keys(learned).length) return;
+  save(DKEY, { models: { ...loadDevMemories(), ...learned } });
+};
 export const forgetModelMemory = (key: string) => {
   const models = loadModelMemories();
   delete models[key];

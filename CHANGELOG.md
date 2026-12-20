@@ -8,6 +8,15 @@
 - Server notices (for example a match that was cancelled) show as a banner on the phone.
 - Android: adds `@capacitor/browser` for the system-browser sign-in. versionCode 403.
 
+## 0.3.24 (2026-12-21): Developer-tab Autopilot trades far less on live prices and keeps what it learns
+
+- **Live-market settings for every model** (`EdgeConfig.live`, used only in the Developer tab on live Binance prices). The models were tuned for 25-minute matches; running around the clock they made 85 to 195 trades a day and the 0.1% fee on each trade ate a small profit. Now they act only on market moves of 5 times normal over 5 to 15 minutes, buy the coins lagging behind, hold up to 4 hours with a wider stop and wait at least 30 minutes between buys. The model says so in its feed when it switches.
+- Tested on real Binance 1-second data fed every 5 seconds, $1,000 paper per model. Tuned on Dec 11 to 17 2026, checked on Dec 4 to 10 (never used in tuning), per week: Conservative −0.6% with 7 trades (was −8.4% with 297), Balanced −0.9% with 15 (was −17.2% with 630), Aggressive −1.3% with 15 (was −16.9%), Speculative −1.2% with 20 (was −17.3%). Honest note: still slightly negative; no setting tested earned money reliably after fees.
+- **Learning is saved in the Developer tab.** Each model's record of how its setups paid off is stored on this PC (every 5 minutes, when stopped and on exit) and reloaded when it starts again, so leaving it running builds on itself across restarts. Kept apart from what the models learn in matches. Each model's card shows what it has learned on live prices.
+- New trend-ride signal in the engine (a coin climbing steadily on its own for a long time) for catching coins that run up all match. In 40 held-back Casual matches per model it added about 50% more trades but lowered average returns for every model, so it is not switched on by default.
+- New `gapMinutes` setting (time between entries). Match behaviour is unchanged.
+- Tests: live settings switch on in the Developer tab, saved learning reloads, memories saved before the trend signal still load.
+
 ## 0.3.23 (2026-12-18): online matches use real market history (server only)
 
 - **Online matches can now replay real Binance prices.** The official server had no market history on its disk, so every online match (Casual included) ran on the practice market, where the Autopilot models are tuned to win. With `PACKS_DIR` and the new `AUTO_PACKS` set, the server downloads random real sessions (Binance Public Data, 1-second data) onto its persistent disk in the background, one at a time, about 10 minutes each, until it has that many. Each new one is available to matches right away; nothing else has to restart.

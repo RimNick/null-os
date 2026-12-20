@@ -5,6 +5,8 @@ import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, usd } 
 import { AUTOPILOT_MODELS, AUTOPILOT_ORDER, type AutopilotModelKey } from '../../core/match/autopilot';
 import { devBridge, LIVE_PHRASE, type DevOrder, type DevStatus, type Kline, type Limits, type Venue } from '../dev/devApi';
 import { LiveMarket, LivePilot } from '../dev/LiveMarket';
+import { loadDevMemories, saveDevMemories } from '../state/local';
+import { describeMemory, type ModelMemory } from '../../core/match/edge';
 import type { Fill } from '../../core/trading/types';
 import './devtrading.css';
 
@@ -78,9 +80,22 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
     if (!m || !m.ready || !st) return;
     if (m.push(st.quotes, st.stats, st.updatedAt)) {
       for (const p of pilots.current.values()) p.step();
+      if (m.tickIndex % 60 === 0) saveLearning(); // every 5 minutes
       setPilotTick((n) => n + 1);
     }
   }, [st?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 0.3.24: keep what the models learn on live prices across restarts.
+  const saveLearning = useCallback((only?: string) => {
+    const out: Record<string, ModelMemory> = {};
+    for (const [k, p] of pilots.current) { if (only && k !== only) continue; const mem = p.learned(); if (mem) out[k] = mem; }
+    saveDevMemories(out);
+  }, []);
+  useEffect(() => {
+    const onExit = () => saveLearning();
+    window.addEventListener('beforeunload', onExit);
+    return () => { window.removeEventListener('beforeunload', onExit); saveLearning(); };
+  }, [saveLearning]);
 
   const forward = useCallback(async (model: string, f: Fill) => {
     const s = stRef.current;
@@ -109,8 +124,8 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
   const togglePilot = (k: AutopilotModelKey) => {
     const m = market.current;
     if (!m?.ready) { notify('Prices are still loading.'); return; }
-    if (pilots.current.has(k)) { pilots.current.delete(k); if (st?.autopilotToExchange.includes(k)) void dev.setAutopilot(k, false); }
-    else { const p = new LivePilot(k, k, m); p.onFill = (f) => void forward(k, f); pilots.current.set(k, p); }
+    if (pilots.current.has(k)) { saveLearning(k); pilots.current.delete(k); if (st?.autopilotToExchange.includes(k)) void dev.setAutopilot(k, false); }
+    else { const p = new LivePilot(k, { model: k, memory: loadDevMemories()[k] }, m); p.onFill = (f) => void forward(k, f); pilots.current.set(k, p); }
     setPilotTick((n) => n + 1);
   };
 
@@ -275,6 +290,7 @@ export function DevTradingScreen({ onExit, reducedMotion }: { onExit: () => void
                         </label>
                       )}
                       {p && <div className="dev-ap-last faint">{p.thoughts[p.thoughts.length - 1]?.text ?? 'Watching the market…'}</div>}
+                      <DevLearned mem={p ? p.learned() : loadDevMemories()[k]} />
                     </div>
                   );
                 })}
@@ -422,6 +438,18 @@ function SafetyPanel({ st, onClose, notify }: { st: DevStatus; onClose: () => vo
           <button className="btn small ghost" onClick={async () => { await dev.resetPaper(); notify('Paper account reset to $1,000.'); }}>Reset paper account to $1,000</button>
         </section>
       </div>
+    </div>
+  );
+}
+
+/** 0.3.24: what a model has learned on live prices so far (saved on this PC, survives restarts). */
+function DevLearned({ mem }: { mem: ModelMemory | null | undefined }) {
+  const lines = mem ? describeMemory(mem).slice(1) : [];
+  const trades = mem ? Math.round(Object.values(mem.signals).reduce((s, r) => s + r.n, 0)) : 0;
+  return (
+    <div className="dev-ap-learned faint" data-testid="dev-ap-learned">
+      <b>Learned on live prices:</b> {trades ? `about ${trades} closed trade${trades === 1 ? '' : 's'} remembered (saved on this PC, kept when you restart).` : 'nothing yet. It saves what it learns from every closed trade, and keeps it when you restart.'}
+      {trades > 0 && lines.filter((l) => !l.startsWith('It has not')).map((l) => <div key={l}>{l}</div>)}
     </div>
   );
 }

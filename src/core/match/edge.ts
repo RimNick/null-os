@@ -60,16 +60,46 @@ export type EdgeConfig = {
    * 0.3.21: settings used instead on real-history markets. Real prices behave differently from the practice market
    * (big surges are rarer, 15-second jumps usually reverse, laggards catch up), so the same model is tuned separately for them.
    */
-  real?: Partial<Omit<EdgeConfig, 'real' | 'label'>>;
+  real?: Partial<Omit<EdgeConfig, 'real' | 'live' | 'label'>>;
+  /**
+   * 0.3.24: settings on top of `real` for the Developer tab's live Binance market, where a model runs around the clock
+   * instead of for one match. Tuned to trade far less, because fees are what lost money there.
+   */
+  live?: Partial<Omit<EdgeConfig, 'real' | 'live' | 'label'>>;
+  /** Market minutes to wait after one entry before the next (default 0.5). */
+  gapMinutes?: number;
+  /**
+   * 0.3.24 trend rider: a coin climbing steadily on its own for many minutes, far more than its normal noise, tends to
+   * keep climbing for a while (in the practice market coins carry slow trends of their own). Bought with a wide trailing
+   * stop and a long time limit, because the big runs are slow.
+   */
+  trend?: TrendConfig;
 };
 
-export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze';
-export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze'];
-export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes' };
+export type TrendConfig = {
+  /** Market minutes the climb is measured over. */
+  lookMinutes: number;
+  /** How far beyond its normal noise the climb must be (z-score of the move, after taking out the market's move). */
+  minZ: number;
+  /** Highest liquidity tier, and widest half-spread (bps), it may buy for a trend ride. */
+  maxTier: number;
+  maxSpreadBps: number;
+  size: number;
+  picks: number;
+  /** Trailing stop as a multiple of the coin's normal move over the look window, clamped. */
+  trailSigmas: number;
+  trailMin: number;
+  trailMax: number;
+  holdMinutes: number;
+};
+
+export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze' | 'trend';
+export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze', 'trend'];
+export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes', trend: 'trend rides' };
 export type SignalRecord = { n: number; wins: number; sumR: number };
 /** What one model has learned for one player. n and sums decay a little each match so recent matches count more. */
 export type ModelMemory = { v: 1; matches: number; signals: Record<SignalKind, SignalRecord> };
-export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 } } });
+export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 }, trend: { n: 0, wins: 0, sumR: 0 } } });
 
 /** Learning balance (proposals, AGENTS.md rule 9). */
 export const LEARN = {
@@ -228,6 +258,8 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
   let coolUntil = -1;
   let lastScan = -1e9;
   let lastImpulse = -1e9;
+  let gap = 6;
+  let lastTrend = -1e9;
   let reboundArmed = -1e9;
   return {
     key: `edge:${base.label}`, label: base.label,
@@ -237,9 +269,13 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       const { market: m, account: a } = ctx;
       if (!chosen) {
         chosen = true;
-        cfg = m.kind === 'historical' && base.real ? { ...base, ...base.real } : base;
+        const pv = m.provenance;
+        const onLive = !!base.live && pv?.kind === 'historical' && pv.providerId === 'binance-live';
+        cfg = m.kind === 'historical' && base.real ? { ...base, ...base.real, ...(onLive ? base.live : {}) } : base;
         windows = cfg.windows ?? EDGE.windows;
-        if (m.kind === 'historical') say(ctx, `${base.label}: this is real market history. Real prices rarely surge like the practice market, so I use my real-market settings: I act on moves of ${cfg.zUp} times normal over ${windows.map((w) => w * m.config.tickSeconds).join(' or ')} seconds${cfg.pick === 'laggards' ? ', and buy coins that are lagging behind, which tend to catch up' : ''}.`, 'scan');
+        gap = Math.round((cfg.gapMinutes ?? 0.5) * (60 / m.config.tickSeconds));
+        if (onLive) say(ctx, `${base.label}: this is the live Binance market and I run around the clock, so I use my live settings: I act only on moves of ${cfg.zUp} times normal over ${windows.map((w) => w * m.config.tickSeconds).join(' or ')} seconds, hold up to ${cfg.holdMinutes} minutes and wait at least ${cfg.gapMinutes ?? 0.5} minutes between buys. Every trade costs fees, so fewer, bigger moves beat many small ones.`, 'scan');
+        else if (m.kind === 'historical') say(ctx, `${base.label}: this is real market history. Real prices rarely surge like the practice market, so I use my real-market settings: I act on moves of ${cfg.zUp} times normal over ${windows.map((w) => w * m.config.tickSeconds).join(' or ')} seconds${cfg.pick === 'laggards' ? ', and buy coins that are lagging behind, which tend to catch up' : ''}.`, 'scan');
       }
       // Learn from every trade of ours that closed since the last tick (trailing stop, time limit, stop order or by hand).
       if (seenTrades < 0) seenTrades = a.trades.length;
@@ -278,7 +314,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         held.delete(s);
       };
 
-      const buy = (s: string, share: number, kind: SignalKind, why: string): boolean => {
+      const buy = (s: string, share: number, kind: SignalKind, why: string, over?: { trail: number; holdTicks: number }): boolean => {
         if (a.position(s) || held.size >= cfg.maxPositions) return false;
         const q = m.quote(s);
         const tr = trust(live(kind));
@@ -289,14 +325,14 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         if (!a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'buy', type: 'market', quantity: qty }).ok) return false;
         const pos = a.position(s);
         if (!pos) return false;
-        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - cfg.hardStop) });
+        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - Math.max(cfg.hardStop, over ? Math.min(0.5, over.trail * 1.5) : 0)) });
         // Trailing distance scales with how much this coin normally moves in an hour.
         const p = m.recentPrices(s, 721);
         const r: number[] = [];
         for (let i = 1; i < p.length; i++) r.push(ln(p[i] / p[i - 1]));
         const hourly = stdev(r) * Math.sqrt(60 * tpm);
-        const trail = Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
-        const hold = Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
+        const trail = over ? over.trail : Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
+        const hold = over ? over.holdTicks : Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
         held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold });
         kindOf.set(s, kind);
         const sizeNote = Math.abs(tr.mult - 1) >= 0.05 ? ` Bet sized at ${Math.round(tr.mult * 100)}% of normal from what ${SIGNAL_LABEL[kind]} have earned me so far.` : '';
@@ -374,7 +410,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       }
 
       // 5. Market impulse: ride the coins reacting hardest.
-      if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > 6 && held.size < cfg.maxPositions) {
+      if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > gap && held.size < cfg.maxPositions) {
         const lag = cfg.pick === 'laggards';
         const react = lag ? laggards(m, tradable.map((x) => x.symbol), sh.w) : rank(m, tradable.map((x) => x.symbol), sh.w, 'up');
         let bought = 0;
@@ -385,7 +421,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       }
 
       // 6. Sector impulse.
-      if (cfg.sector && held.size < cfg.maxPositions && t - lastImpulse > 6) {
+      if (cfg.sector && held.size < cfg.maxPositions && t - lastImpulse > gap) {
         const bySector = new Map<Sector, string[]>();
         for (const x of crypto) if (x.tier <= 3 && x.sector !== 'Major') bySector.set(x.sector, [...(bySector.get(x.sector) ?? []), x.symbol]);
         for (const [sec, syms] of bySector) {
@@ -420,6 +456,36 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
           if (!(base > 0) || recent / base < EDGE.squeezeVolume) continue;
           if (buy(x.symbol, cfg.size, 'squeeze', `${x.symbol} has climbed ${fp(move)} over ${Math.round(W / tpm)} minutes, step after step, on ${(recent / base).toFixed(1)}× its normal volume. A steady climb like that is a squeeze, not a one-off spike.`)) break;
         }
+      }
+
+      // 8. Trend rider: a coin climbing steadily on its own, far beyond its normal noise.
+      const tc = cfg.trend;
+      if (tc && held.size < cfg.maxPositions && t % 6 === 0 && t - lastTrend >= 6) {
+        const L = Math.round(tc.lookMinutes * tpm);
+        const mk = n >= L ? ix[n] - ix[n - L] : 0;
+        const cands: { s: string; z: number; move: number; sig: number }[] = [];
+        for (const x of crypto) {
+          if (x.tier > tc.maxTier || a.position(x.symbol) || m.quote(x.symbol).halfSpreadBps > tc.maxSpreadBps) continue;
+          const p = m.recentPrices(x.symbol, L + 1);
+          if (p.length < L + 1 || !(p[0] > 0)) continue;
+          let s1 = 0, s2 = 0, hi = 0;
+          for (let i = 1; i <= L; i++) { const r = ln(p[i] / p[i - 1]); s1 += r; s2 += r * r; if (p[i] > hi) hi = p[i]; }
+          const sig = Math.sqrt(Math.max(0, s2 / L - (s1 / L) ** 2));
+          if (!(sig > 0)) continue;
+          const own = ln(p[L] / p[0]) - mk * (x.sector === 'Major' ? 1 : x.beta);
+          const z = own / (sig * Math.sqrt(L));
+          const h = L >> 1, q = L >> 2;
+          // Steady: higher at each quarter of the window and still close to its best.
+          if (z < tc.minZ + trust(live('trend')).strict || !(p[q] > p[0] && p[h] > p[q] && p[L] > p[h]) || p[L] < hi * (1 - sig * Math.sqrt(L) * 0.5)) continue;
+          cands.push({ s: x.symbol, z, move: p[L] / p[0] - 1, sig: sig * Math.sqrt(L) });
+        }
+        cands.sort((u, v) => v.z - u.z);
+        let bought = 0;
+        for (const c of cands.slice(0, tc.picks)) {
+          const trail = Math.min(tc.trailMax, Math.max(tc.trailMin, c.sig * tc.trailSigmas));
+          if (buy(c.s, tc.size, 'trend', `${c.s} has climbed ${fp(c.move)} over the last ${tc.lookMinutes} minutes on its own, step after step, about ${c.z.toFixed(1)} times its normal move. Coins on a run like that tend to keep running for a while, so I am riding it with room to breathe.`, { trail, holdTicks: Math.round(tc.holdMinutes * tpm) })) bought++;
+        }
+        if (bought) lastTrend = t;
       }
 
       // Narrate the scan now and then.
