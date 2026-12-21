@@ -1,6 +1,6 @@
 {
   "name": "null-os",
-  "version": "0.3.25",
+  "version": "0.3.26",
   "private": true,
   "description": "NULL//OS - competitive multiplayer crypto paper-trading game (development prototype)",
   "type": "module",

@@ -85,9 +85,25 @@ function tryFile(e: AudioEvent, vol: number): boolean {
 }
 const fileFailed = new Set<AudioEvent>();
 
+/**
+ * 0.3.26: cues that land on top of each other (a big sale fires the tier cue plus "target hit", "win streak",
+ * "new high" and "in the lead" in the same instant) used to stack into one loud, shrill blast. The first cue plays
+ * normally; each further cue inside STACK_MS plays quieter, and past MAX_STACK they are dropped.
+ */
+const STACK_MS = 350;
+const STACK_DUCK = 0.45;
+const MAX_STACK = 3;
+let stack = { t: -Infinity, n: 0 };
+function stackGain(): number {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (now - stack.t > STACK_MS) { stack = { t: now, n: 1 }; return 1; }
+  stack.n += 1;
+  return stack.n > MAX_STACK ? 0 : STACK_DUCK ** (stack.n - 1);
+}
+
 function play(e: AudioEvent) {
   if (!settings.enabled) return;
-  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1);
+  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * stackGain();
   if (vol <= 0) return;
   if (tryFile(e, vol)) return;
   const tone = TONES[e];
@@ -100,11 +116,11 @@ function play(e: AudioEvent) {
       const start = t0 + i * (tone.d + (tone.gap ?? 0.015));
       const o = ctx!.createOscillator();
       const g = ctx!.createGain();
-      o.type = tone.type ?? 'sine';
-      o.frequency.value = f;
-      const peak = 0.12 * (tone.gain ?? 0.3) * vol;
+      o.type = tone.type === 'square' ? 'triangle' : tone.type ?? 'sine';
+      o.frequency.value = f > 1000 ? f / 2 : f; // keep fallback tones out of the shrill register
+      const peak = 0.08 * (tone.gain ?? 0.3) * vol; // 0.3.26: softer fallback tones
       g.gain.setValueAtTime(0, start);
-      g.gain.linearRampToValueAtTime(peak, start + 0.006);
+      g.gain.linearRampToValueAtTime(peak, start + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, start + tone.d + 0.08);
       o.connect(g).connect(ctx!.destination);
       o.start(start);

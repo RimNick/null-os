@@ -74,9 +74,21 @@ def mix(*xs):
 def tail(x, d=0.02):
     n = int(d * SR); x = x.copy(); x[-n:] *= np.linspace(1, 0, n); return x
 
+# 0.3.26 "softer" pass (owner: sounds were piercing, worst on a big-profit sale and the Ready button).
+# Every effect goes through soften(): a warm low-pass that takes the edge off the 3-6 kHz band the ear is most sensitive
+# to, a short fade-in so nothing starts with a click, and a lower overall level. Music is softened in loop() instead.
+SFX_LEVEL = 0.62   # all effects ~4 dB quieter than 0.3.6
+SFX_LP = 3200      # Hz, gentle 4th-order knee
+def soften(x, lp=SFX_LP):
+    x = lp_fast(np.asarray(x, dtype=np.float64), lp)
+    n = min(len(x), int(0.004 * SR)); x[:n] *= np.linspace(0, 1, n)
+    return x
+
 def write(name, x, stereo=False, peak=0.8, q='5'):
     os.makedirs(OUT, exist_ok=True)
-    x = norm(np.asarray(x, dtype=np.float64), peak)
+    x = np.asarray(x, dtype=np.float64)
+    if not name.startswith('music.'): x = soften(x); peak *= SFX_LEVEL
+    x = norm(x, peak)
     if stereo and x.ndim == 1: x = np.stack([x, x], 1)
     data = (np.clip(x, -1, 1) * 32767).astype('<i2')
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: tmp = f.name
@@ -88,23 +100,28 @@ def write(name, x, stereo=False, peak=0.8, q='5'):
     print('wrote', out)
 
 def chime(notes, step=0.07, d=0.9, ratio=3.5, index=1.6, rv=0.22, gain=1.0):
+    # 0.3.26: rounder bells. Harmonic ratio (no clangy 3.0/3.5), half the FM brightness, and anything above C6
+    # drops an octave so no chime sits in the shrill register.
+    ratio = min(ratio, 2.0); index *= 0.5
     buf = np.zeros(int((len(notes) * step + d + 0.6) * SR))
-    for i, m in enumerate(notes): place(buf, fm_bell(note(m), d, ratio, index) * (0.85 ** i) * gain, i * step)
+    for i, m in enumerate(notes):
+        m = m - 12 if m > 84 else m
+        place(buf, fm_bell(note(m), d, ratio, index) * (0.85 ** i) * gain, i * step)
     return tail(reverb(buf, 1.0, rv))
 
 # ---------------- UI ----------------
 def sfx():
     write('ui.navigate', tail(mix(click(0.025, 3500, 0.5), 0.25 * sine(1800, 0.025) * env(int(0.025 * SR), 0.001, 0.01, 5))), peak=0.35)
-    write('ui.confirm', chime([79, 86], 0.05, 0.4, 2.0, 0.8, 0.15), peak=0.5)
+    write('ui.confirm', chime([72, 79], 0.05, 0.4, 2.0, 0.8, 0.15), peak=0.42)
     e = np.concatenate([pluck(note(50), 0.12, 0.2), pluck(note(49), 0.18, 0.2)])
     write('ui.error', tail(lp_fast(e, 1800)), peak=0.5)
     # Lobby / queue
     write('lobby.party.join', chime([72, 79], 0.06, 0.6, 2.0, 1.0, 0.2), peak=0.55)
-    write('lobby.ready', chime([76, 83], 0.05, 0.5, 2.0, 0.9, 0.2), peak=0.55)
+    write('lobby.ready', chime([64, 71], 0.06, 0.45, 1.0, 0.6, 0.2), peak=0.5)
     sw = noise(0.5) * env(int(0.5 * SR), 0.25, 0.25, 3)
     write('lobby.find_match', tail(reverb(lp_fast(sw, 2500) * 0.5 + np.concatenate([np.zeros(int(0.3 * SR)), fm_bell(note(84), 0.6, 2.0, 1.0)])[: len(sw)], 0.8, 0.3)), peak=0.55)
-    write('match.found', chime([72, 76, 79, 84], 0.085, 1.2, 3.0, 1.4, 0.3), peak=0.75)
-    write('match.accept', chime([84, 91], 0.05, 0.6, 2.0, 1.0, 0.2), peak=0.6)
+    write('match.found', chime([67, 72, 76, 79], 0.085, 1.2, 2.0, 1.2, 0.3), peak=0.6)
+    write('match.accept', chime([72, 79], 0.05, 0.55, 2.0, 0.8, 0.2), peak=0.48)
     # Match flow
     boom = sine(55, 1.2) * env(int(1.2 * SR), 0.002, 0.8, 3) + 0.4 * lp_fast(noise(1.2), 300) * env(int(1.2 * SR), 0.001, 0.3, 4)
     write('match.prep.start', tail(reverb(boom + 0.5 * np.pad(chime([60, 67], 0.1, 0.9, 2.0, 0.8, 0.0), (0, 0))[: len(boom)], 1.6, 0.3)), peak=0.7)
@@ -118,7 +135,7 @@ def sfx():
     write('match.end', tail(reverb(np.concatenate([fm_bell(note(72), 0.25, 2.0, 1.0), fm_bell(note(67), 0.25, 2.0, 1.0), fm_bell(note(60), 1.2, 2.0, 1.0)]), 1.6, 0.3)), peak=0.7)
     # Orders (neutral)
     write('order.submitted', tail(mix(click(0.02, 4000, 0.5), 0.4 * sine(1480, 0.05) * env(int(0.05 * SR), 0.001, 0.03, 4))), peak=0.4)
-    f = np.zeros(int(0.35 * SR)); place(f, click(0.015, 5000, 0.6), 0); place(f, fm_bell(note(88), 0.3, 1.0, 0.4) * 0.6, 0.01); place(f, fm_bell(note(95), 0.25, 1.0, 0.4) * 0.4, 0.05)
+    f = np.zeros(int(0.35 * SR)); place(f, click(0.015, 5000, 0.6), 0); place(f, fm_bell(note(79), 0.3, 1.0, 0.3) * 0.6, 0.01); place(f, fm_bell(note(84), 0.25, 1.0, 0.3) * 0.4, 0.05)
     write('order.filled', tail(reverb(f, 0.5, 0.15)), peak=0.5)
     write('order.rejected', tail(lp_fast(np.concatenate([pluck(note(41), 0.09, 0.1), pluck(note(41), 0.16, 0.1)]), 1200)), peak=0.45)
     write('order.cancelled', tail(lp_fast(np.concatenate([pluck(note(74), 0.06), pluck(note(69), 0.12)]), 4000)), peak=0.35)
@@ -126,25 +143,25 @@ def sfx():
     # Trade exits by TIER (quality of execution), not market direction
     write('trade.exit.crimson', tail(reverb(lp_fast(np.concatenate([pluck(note(57), 0.12, 0.2), pluck(note(53), 0.4, 0.2)]), 2500), 0.6, 0.15)), peak=0.45)
     write('trade.exit.silver', tail(reverb(pluck(note(74), 0.5, 0.5), 0.6, 0.15)), peak=0.45)
-    write('trade.exit.emerald', chime([74, 79], 0.07, 0.6, 2.0, 0.9, 0.18), peak=0.55)
-    write('trade.exit.amethyst', chime([74, 79, 83], 0.06, 0.8, 3.0, 1.2, 0.22), peak=0.6)
-    gold = chime([79, 83, 86, 91], 0.055, 1.2, 3.5, 1.8, 0.28)
-    sh = hp_fast(noise(len(gold) / SR), 7000) * env(len(gold), 0.01, 0.9, 3) * 0.08
-    write('trade.exit.gold', tail(gold + sh), peak=0.7)
+    write('trade.exit.emerald', chime([69, 74], 0.07, 0.6, 2.0, 0.9, 0.18), peak=0.48)
+    write('trade.exit.amethyst', chime([69, 74, 78], 0.06, 0.8, 2.0, 1.0, 0.22), peak=0.5)
+    gold = chime([67, 71, 74, 79], 0.07, 1.2, 2.0, 1.0, 0.3)
+    swell = sum(sine(note(m), len(gold) / SR) for m in (55, 62, 67)) * env(len(gold), 0.08, 0.9, 3) * 0.12
+    write('trade.exit.gold', tail(gold + swell), peak=0.5)
     # Market Wire: ONE neutral cue for every headline
-    w = np.zeros(int(0.45 * SR)); place(w, sine(1200, 0.06) * env(int(0.06 * SR), 0.002, 0.04, 4), 0); place(w, sine(1200, 0.06) * env(int(0.06 * SR), 0.002, 0.04, 4), 0.09)
+    w = np.zeros(int(0.45 * SR)); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0.09)
     write('wire.headline', tail(reverb(w, 0.5, 0.2)), peak=0.35)
     # Results
-    write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([72, 76, 79, 84, 88], 0.08, 1.8, 3.0, 1.6, 0.0)]), 1.8, 0.3)), peak=0.8)
+    write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([67, 72, 76, 79, 84], 0.08, 1.8, 2.0, 1.2, 0.0)]), 1.8, 0.3)), peak=0.62)
     write('results.defeat', tail(reverb(lp_fast(np.concatenate([pluck(note(64), 0.35, 0.3), pluck(note(60), 0.35, 0.3), pluck(note(55), 1.2, 0.3)]), 2500), 1.6, 0.3)), peak=0.6)
     write('results.lp.modifier', tail(mix(click(0.012, 5000, 0.4), 0.4 * sine(1760, 0.04) * env(int(0.04 * SR), 0.001, 0.02, 4))), peak=0.3)
     write('results.lp.total', chime([79, 84], 0.07, 0.7, 2.0, 1.0, 0.2), peak=0.55)
-    write('results.promotion', chime([72, 76, 79, 84, 88, 91], 0.07, 1.8, 3.5, 1.8, 0.3), peak=0.8)
+    write('results.promotion', chime([60, 64, 67, 72, 76, 79], 0.08, 1.8, 2.0, 1.2, 0.3), peak=0.62)
     # Moments
-    write('moment.streak', chime([76, 81, 86], 0.05, 0.7, 3.0, 1.2, 0.2), peak=0.55)
-    write('moment.high', chime([81, 88], 0.08, 0.8, 2.0, 1.0, 0.25), peak=0.55)
+    write('moment.streak', chime([67, 72, 76], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.45)
+    write('moment.high', chime([72, 79], 0.08, 0.8, 2.0, 1.0, 0.25), peak=0.45)
     write('moment.stop', tail(reverb(lp_fast(pluck(note(55), 0.5, 0.2), 2000), 0.6, 0.15)), peak=0.45)
-    write('moment.target', chime([79, 86], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.55)
+    write('moment.target', chime([71, 76], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.45)
     write('moment.rank_up', chime([76, 79, 84], 0.06, 0.8, 2.0, 1.0, 0.22), peak=0.55)
     write('moment.lead', chime([72, 79, 84], 0.07, 0.9, 3.0, 1.4, 0.25), peak=0.6)
     write('moment.rank_down', tail(reverb(lp_fast(np.concatenate([pluck(note(67), 0.1), pluck(note(62), 0.35)]), 3000), 0.6, 0.15)), peak=0.4)
@@ -171,14 +188,14 @@ def pad_chord(ms, d, fc=1200):
 def kick(d=0.45):
     tt = t(d); f = 120 * np.exp(-tt * 18) + 45
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(tt), 0.001, 0.3, 4)
-def hat(d=0.06): return hp_fast(noise(d), 8000) * env(int(d * SR), 0.0005, d * 0.6, 6)
+def hat(d=0.06): return hp_fast(noise(d), 6000) * env(int(d * SR), 0.0005, d * 0.6, 6)
 def loop(bars, bpm, chords, arp=True, drums=True, fc=1400, name='', bass=True, swing=0.0):
     beat = 60 / bpm; bar = beat * 4; L = int(bars * bar * SR)
     L2 = L + int(2 * SR)
     mixL = np.zeros(L2); mixR = np.zeros(L2)
     for i in range(bars):
         ch = chords[i % len(chords)]
-        p = pad_chord(ch, bar + 0.8, fc) * 0.22
+        p = pad_chord(ch, bar + 0.8, fc * 0.75) * 0.22
         place(mixL, p, i * bar); place(mixR, np.roll(p, 220), i * bar)
         if bass:
             for b in range(4 if drums else 2):
@@ -186,22 +203,23 @@ def loop(bars, bpm, chords, arp=True, drums=True, fc=1400, name='', bass=True, s
                 at = i * bar + b * beat * (1 if drums else 2)
                 place(mixL, bl, at); place(mixR, bl, at)
         if arp:
-            seq = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 24, ch[2] + 12, ch[1] + 12, ch[0] + 24, ch[2] + 12]
+            seq = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 12, ch[2], ch[1] + 12, ch[0] + 12, ch[2]]  # 0.3.26: an octave lower at the top
             for k in range(8):
                 at = i * bar + k * beat / 2 + (swing * beat / 2 if k % 2 else 0)
-                pl = pluck(note(seq[k]), 0.35, 0.7) * 0.12
+                pl = pluck(note(seq[k]), 0.35, 0.35) * 0.10
                 (place(mixL, pl * 1.0, at), place(mixR, pl * 0.6, at)) if k % 2 == 0 else (place(mixL, pl * 0.6, at), place(mixR, pl * 1.0, at))
         if drums:
             for b in range(4):
                 place(mixL, kick() * 0.5, i * bar + b * beat); place(mixR, kick() * 0.5, i * bar + b * beat)
-                hh = hat() * 0.12
+                hh = lp_fast(hat(), 9000) * 0.05
                 place(mixL, hh, i * bar + b * beat + beat / 2); place(mixR, hh * 0.8, i * bar + b * beat + beat / 2)
     # Wrap the tail into the start so the loop is seamless.
     mixL[: L2 - L] += mixL[L:]; mixR[: L2 - L] += mixR[L:]
     mixL = mixL[:L]; mixR = mixR[:L]
     wetL = reverb(mixL, 2.2, 0.28)[:L]; wetR = reverb(mixR, 2.3, 0.28)[:L]
+    wetL = lp_fast(wetL, 3500); wetR = lp_fast(wetR, 3500)  # 0.3.26: take the fizz off the top
     st = np.stack([wetL, wetR], 1)
-    write(name, st, peak=0.7, q='4')
+    write(name, st, peak=0.5, q='4')
 
 def music():
     # Lobby: calm, spacious (A minor-ish, 84 bpm, no drums).
