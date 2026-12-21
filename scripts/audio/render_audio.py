@@ -111,7 +111,7 @@ def chime(notes, step=0.07, d=0.9, ratio=3.5, index=1.6, rv=0.22, gain=1.0):
 
 # ---------------- UI ----------------
 def sfx():
-    write('ui.navigate', tail(mix(click(0.025, 3500, 0.5), 0.25 * sine(1800, 0.025) * env(int(0.025 * SR), 0.001, 0.01, 5))), peak=0.35)
+    write('ui.navigate', tail(mix(click(0.025, 1500, 0.25), 0.25 * sine(900, 0.03) * env(int(0.03 * SR), 0.003, 0.012, 5))), peak=0.3)
     write('ui.confirm', chime([72, 79], 0.05, 0.4, 2.0, 0.8, 0.15), peak=0.42)
     e = np.concatenate([pluck(note(50), 0.12, 0.2), pluck(note(49), 0.18, 0.2)])
     write('ui.error', tail(lp_fast(e, 1800)), peak=0.5)
@@ -119,20 +119,21 @@ def sfx():
     write('lobby.party.join', chime([72, 79], 0.06, 0.6, 2.0, 1.0, 0.2), peak=0.55)
     write('lobby.ready', chime([64, 71], 0.06, 0.45, 1.0, 0.6, 0.2), peak=0.5)
     sw = noise(0.5) * env(int(0.5 * SR), 0.25, 0.25, 3)
-    write('lobby.find_match', tail(reverb(lp_fast(sw, 2500) * 0.5 + np.concatenate([np.zeros(int(0.3 * SR)), fm_bell(note(84), 0.6, 2.0, 1.0)])[: len(sw)], 0.8, 0.3)), peak=0.55)
-    write('match.found', chime([67, 72, 76, 79], 0.085, 1.2, 2.0, 1.2, 0.3), peak=0.6)
+    # 0.3.27: the Play / Find Match whoosh was the loudest effect in the game; now a dark, quiet breath and a low bell.
+    write('lobby.find_match', tail(reverb(lp_fast(sw, 900) * 0.25 + np.concatenate([np.zeros(int(0.3 * SR)), fm_bell(note(72), 0.6, 2.0, 0.5)])[: len(sw)], 0.8, 0.3)), peak=0.26)
+    write('match.found', chime([67, 72, 76, 79], 0.085, 1.2, 2.0, 1.2, 0.3), peak=0.42)
     write('match.accept', chime([72, 79], 0.05, 0.55, 2.0, 0.8, 0.2), peak=0.48)
     # Match flow
     boom = sine(55, 1.2) * env(int(1.2 * SR), 0.002, 0.8, 3) + 0.4 * lp_fast(noise(1.2), 300) * env(int(1.2 * SR), 0.001, 0.3, 4)
     write('match.prep.start', tail(reverb(boom + 0.5 * np.pad(chime([60, 67], 0.1, 0.9, 2.0, 0.8, 0.0), (0, 0))[: len(boom)], 1.6, 0.3)), peak=0.7)
     rise = noise(1.0) * np.linspace(0, 1, SR) ** 2
     hit = np.zeros(int(1.8 * SR)); place(hit, lp_fast(rise, 3000) * 0.4, 0); place(hit, chime([67, 72, 79, 84], 0.04, 1.2, 3.0, 1.6, 0.0), 0.95); place(hit, sine(65.4, 0.8) * env(int(0.8 * SR), 0.002, 0.5, 3), 0.95)
-    write('match.live.start', tail(reverb(hit, 1.4, 0.25)), peak=0.8)
+    write('match.live.start', tail(reverb(hit, 1.4, 0.25)), peak=0.6)
     pulse = np.zeros(int(0.9 * SR))
     for i in range(2): place(pulse, sine(440, 0.12) * env(int(0.12 * SR), 0.003, 0.1, 3) + 0.3 * sine(880, 0.12) * env(int(0.12 * SR), 0.003, 0.08, 3), i * 0.22)
     write('match.final_minute', tail(reverb(pulse, 0.8, 0.2)), peak=0.55)
     write('match.countdown', tail(mix(click(0.02, 2000, 0.4), sine(1046, 0.08) * env(int(0.08 * SR), 0.001, 0.05, 4))), peak=0.45)
-    write('match.end', tail(reverb(np.concatenate([fm_bell(note(72), 0.25, 2.0, 1.0), fm_bell(note(67), 0.25, 2.0, 1.0), fm_bell(note(60), 1.2, 2.0, 1.0)]), 1.6, 0.3)), peak=0.7)
+    write('match.end', tail(reverb(np.concatenate([fm_bell(note(72), 0.25, 2.0, 1.0), fm_bell(note(67), 0.25, 2.0, 1.0), fm_bell(note(60), 1.2, 2.0, 1.0)]), 1.6, 0.3)), peak=0.45)
     # Orders (neutral)
     write('order.submitted', tail(mix(click(0.02, 4000, 0.5), 0.4 * sine(1480, 0.05) * env(int(0.05 * SR), 0.001, 0.03, 4))), peak=0.4)
     f = np.zeros(int(0.35 * SR)); place(f, click(0.015, 5000, 0.6), 0); place(f, fm_bell(note(79), 0.3, 1.0, 0.3) * 0.6, 0.01); place(f, fm_bell(note(84), 0.25, 1.0, 0.3) * 0.4, 0.05)
@@ -152,7 +153,7 @@ def sfx():
     w = np.zeros(int(0.45 * SR)); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0.09)
     write('wire.headline', tail(reverb(w, 0.5, 0.2)), peak=0.35)
     # Results
-    write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([67, 72, 76, 79, 84], 0.08, 1.8, 2.0, 1.2, 0.0)]), 1.8, 0.3)), peak=0.62)
+    write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([67, 72, 76, 79, 84], 0.08, 1.8, 2.0, 1.2, 0.0)]), 1.8, 0.3)), peak=0.5)
     write('results.defeat', tail(reverb(lp_fast(np.concatenate([pluck(note(64), 0.35, 0.3), pluck(note(60), 0.35, 0.3), pluck(note(55), 1.2, 0.3)]), 2500), 1.6, 0.3)), peak=0.6)
     write('results.lp.modifier', tail(mix(click(0.012, 5000, 0.4), 0.4 * sine(1760, 0.04) * env(int(0.04 * SR), 0.001, 0.02, 4))), peak=0.3)
     write('results.lp.total', chime([79, 84], 0.07, 0.7, 2.0, 1.0, 0.2), peak=0.55)
@@ -163,13 +164,13 @@ def sfx():
     write('moment.stop', tail(reverb(lp_fast(pluck(note(55), 0.5, 0.2), 2000), 0.6, 0.15)), peak=0.45)
     write('moment.target', chime([71, 76], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.45)
     write('moment.rank_up', chime([76, 79, 84], 0.06, 0.8, 2.0, 1.0, 0.22), peak=0.55)
-    write('moment.lead', chime([72, 79, 84], 0.07, 0.9, 3.0, 1.4, 0.25), peak=0.6)
+    write('moment.lead', chime([72, 79, 84], 0.07, 0.9, 3.0, 1.4, 0.25), peak=0.45)
     write('moment.rank_down', tail(reverb(lp_fast(np.concatenate([pluck(note(67), 0.1), pluck(note(62), 0.35)]), 3000), 0.6, 0.15)), peak=0.4)
     write('moment.close', tail(reverb(np.concatenate([sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3), np.zeros(int(0.08 * SR)), sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3)]), 0.6, 0.2)), peak=0.45)
     # Startup
     write('startup.flicker', tail(hp_fast(noise(0.25), 3000) * (rng.random(int(0.25 * SR)) > 0.7) * 0.4), peak=0.3)
     write('startup.glow', tail(reverb(lp_fast(noise(1.2), 600) * env(int(1.2 * SR), 0.6, 0.6, 3) + 0.4 * sine(110, 1.2) * env(int(1.2 * SR), 0.6, 0.6, 3), 1.5, 0.3)), peak=0.5)
-    write('startup.wordmark', chime([60, 67, 72, 79], 0.09, 1.6, 2.0, 1.2, 0.35), peak=0.7)
+    write('startup.wordmark', chime([60, 67, 72, 79], 0.09, 1.6, 2.0, 1.2, 0.35), peak=0.5)
 
 # ---------------- Music ----------------
 def saw(f, d, voices=3, detune=0.008):

@@ -4,7 +4,8 @@
 
 - **Nothing shrill any more:** every sound effect was re-rendered warmer and about 4 dB quieter. A gentle low-pass takes the edge off the 3 to 6 kHz range the ear is most sensitive to, chimes use rounder bells (no clangy inharmonic overtones, half the brightness), and no chime plays above C6.
 - **Big-profit sale (gold tier):** a warm low arpeggio with a soft swell, in place of the high bell run with a hiss on top. Emerald and amethyst moved down too, so tiers still escalate, just not upward into the treble.
-- **Ready button:** a low, soft two-note tap (was a bright high chime). Accept, confirm, match found, victory and promotion were lowered the same way; the Market Wire beep moved from 1200 Hz to 880 Hz (still one neutral cue).
+- **Ready button:** a low, soft two-note tap (was a bright high chime).
+- **Play / Find Match:** the whoosh that plays when you press Play was the loudest effect in the game. It is now a dark, quiet breath with a low bell, and the "match found" chime that follows is quieter too. Match end, match start, victory, promotion and the startup chime were brought down to the same level as everything else. Accept, confirm, match found, victory and promotion were lowered the same way; the Market Wire beep moved from 1200 Hz to 880 Hz (still one neutral cue).
 - **Cues no longer pile up:** a big sale used to fire the tier cue, "target hit", "win streak", "new high" and "in the lead" at the same instant. Now the first cue plays normally, the next two inside 350 ms play quieter, and any more are dropped.
 - **Music:** darker pads, the arpeggio an octave lower at the top and softer, quieter hi-hats, the top end rolled off, and a slightly lower level.
 - Fallback tones (used only if a sound file cannot play) are softer and lower too.
