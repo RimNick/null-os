@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
+
+- **Nothing shrill any more, still game-like:** every effect was re-rendered so the harsh 3 to 6 kHz edge is gone (energy up there is 15 to 30 dB lower than before) while the cues keep roughly their old loudness. Chimes use rounder bells (no clangy inharmonic overtones) and no chime plays above C6. The key cues gain a short, punchy low hit for weight, so they feel like a game rather than a notification ping.
+- **Big-profit sale (gold tier):** a warm arpeggio over a low hit and a soft swell, in place of the high bell run with a hiss on top. Emerald and amethyst also moved down and gained a hit, so tiers still escalate, just in weight instead of treble.
+- **Ready button:** a punchy low tap with a short three-note chime (was a bright high chime).
+- **Play / Find Match:** the whoosh was the harshest effect in the game. It is now a darker whoosh with a low hit and a two-note bell. "Match found" and Accept get the same treatment. Match end, match start, victory, promotion and the startup chime were levelled with the rest. The Market Wire beep moved from 1200 Hz to 880 Hz (still one neutral cue).
+- **Cues no longer pile up:** a big sale used to fire the tier cue, "target hit", "win streak", "new high" and "in the lead" at the same instant. Now the first cue plays normally, the next two inside 350 ms play quieter, and any more are dropped.
+- **Music:** darker pads, the arpeggio an octave lower at the top and softer, quieter hi-hats, the top end rolled off, and a slightly lower level.
+- Fallback tones (used only if a sound file cannot play) are softer and lower too.
+
 ## NULL Mobile 0.4.3 (2026-12-20): online play on the phone
 
 - **Sign in on the phone:** the same sign-in page as the PC (compact for landscape phones), with email or **Continue with Google** (opens your phone's browser, as Google requires, then comes back signed in). Discord and Microsoft appear once the server has keys.
