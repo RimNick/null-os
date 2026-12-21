@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.26 (2026-12-21): softer music and sound effects
+## 0.3.27 (2026-12-21): softer music and sound effects
 
 - **Nothing shrill any more:** every sound effect was re-rendered warmer and about 4 dB quieter. A gentle low-pass takes the edge off the 3 to 6 kHz range the ear is most sensitive to, chimes use rounder bells (no clangy inharmonic overtones, half the brightness), and no chime plays above C6.
 - **Big-profit sale (gold tier):** a warm low arpeggio with a soft swell, in place of the high bell run with a hiss on top. Emerald and amethyst moved down too, so tiers still escalate, just not upward into the treble.
