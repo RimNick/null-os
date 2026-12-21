@@ -228,5 +228,6 @@ describe('Autopilot on real market history (0.3.21)', () => {
     const m = sanitizeMemory(old)!;
     expect(m.signals.impulse.n).toBe(5);
     expect(m.signals.trend).toEqual({ n: 0, wins: 0, sumR: 0 });
+    expect(m.signals.tide).toEqual({ n: 0, wins: 0, sumR: 0 });
   });
 });

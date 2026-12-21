@@ -74,6 +74,22 @@ export type EdgeConfig = {
    * stop and a long time limit, because the big runs are slow.
    */
   trend?: TrendConfig;
+  /**
+   * 0.3.26 market climb ("tide"): the whole market rising steadily for several minutes, well beyond its normal noise
+   * but without one sharp surge. Lets a model join a climbing market early instead of waiting in cash for a surge.
+   */
+  tide?: TideConfig;
+};
+
+export type TideConfig = {
+  /** Market minutes the climb is measured over, and how far beyond normal noise it must be. */
+  lookMinutes: number;
+  minZ: number;
+  /** Only while holding fewer than this many positions (so it fills idle time rather than piling on). */
+  maxHeld: number;
+  size: number;
+  picks: number;
+  holdMinutes: number;
 };
 
 export type TrendConfig = {
@@ -93,13 +109,13 @@ export type TrendConfig = {
   holdMinutes: number;
 };
 
-export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze' | 'trend';
-export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze', 'trend'];
-export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes', trend: 'trend rides' };
+export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze' | 'trend' | 'tide';
+export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze', 'trend', 'tide'];
+export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes', trend: 'trend rides', tide: 'market climbs' };
 export type SignalRecord = { n: number; wins: number; sumR: number };
 /** What one model has learned for one player. n and sums decay a little each match so recent matches count more. */
 export type ModelMemory = { v: 1; matches: number; signals: Record<SignalKind, SignalRecord> };
-export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 }, trend: { n: 0, wins: 0, sumR: 0 } } });
+export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 }, trend: { n: 0, wins: 0, sumR: 0 }, tide: { n: 0, wins: 0, sumR: 0 } } });
 
 /** Learning balance (proposals, AGENTS.md rule 9). */
 export const LEARN = {
@@ -314,7 +330,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         held.delete(s);
       };
 
-      const buy = (s: string, share: number, kind: SignalKind, why: string, over?: { trail: number; holdTicks: number }): boolean => {
+      const buy = (s: string, share: number, kind: SignalKind, why: string, over?: { trail?: number; holdTicks: number }): boolean => {
         if (a.position(s) || held.size >= cfg.maxPositions) return false;
         const q = m.quote(s);
         const tr = trust(live(kind));
@@ -325,13 +341,13 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         if (!a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'buy', type: 'market', quantity: qty }).ok) return false;
         const pos = a.position(s);
         if (!pos) return false;
-        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - Math.max(cfg.hardStop, over ? Math.min(0.5, over.trail * 1.5) : 0)) });
+        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - Math.max(cfg.hardStop, over?.trail ? Math.min(0.5, over.trail * 1.5) : 0)) });
         // Trailing distance scales with how much this coin normally moves in an hour.
         const p = m.recentPrices(s, 721);
         const r: number[] = [];
         for (let i = 1; i < p.length; i++) r.push(ln(p[i] / p[i - 1]));
         const hourly = stdev(r) * Math.sqrt(60 * tpm);
-        const trail = over ? over.trail : Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
+        const trail = over?.trail ?? Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
         const hold = over ? over.holdTicks : Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
         held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold });
         kindOf.set(s, kind);
@@ -455,6 +471,25 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
           const base = median(vols.slice(0, -W)), recent = vols.slice(-W).reduce((s, v) => s + v, 0) / W;
           if (!(base > 0) || recent / base < EDGE.squeezeVolume) continue;
           if (buy(x.symbol, cfg.size, 'squeeze', `${x.symbol} has climbed ${fp(move)} over ${Math.round(W / tpm)} minutes, step after step, on ${(recent / base).toFixed(1)}× its normal volume. A steady climb like that is a squeeze, not a one-off spike.`)) break;
+        }
+      }
+
+      // 8a. Market climb: join a steady market-wide rise.
+      const td = cfg.tide;
+      if (td && held.size < Math.min(td.maxHeld, cfg.maxPositions) && t % 6 === 0 && t - lastImpulse > gap) {
+        const L = Math.round(td.lookMinutes * tpm);
+        const lix = indexSeries(m, majors, L);
+        const sig = noise.get('market')?.sig ?? 0;
+        if (lix.length > L && sig > 0) {
+          const k = lix.length - 1;
+          const z = (lix[k] - lix[k - L]) / (sig * Math.sqrt(L));
+          const mid = lix[k - (L >> 1)];
+          if (z > td.minZ + moodZ + trust(live('tide')).strict && mid > lix[k - L] && lix[k] > mid) {
+            const pick = rank(m, tradable.map((x) => x.symbol), L, 'up').slice(0, td.picks);
+            let bought = 0;
+            for (const s of pick) if (buy(s, td.size, 'tide', bought ? `${s} is also climbing with it.` : `the whole market has climbed ${fp(Math.expm1(lix[k] - lix[k - L]))} over ${td.lookMinutes} minutes, steadily, ${z.toFixed(1)} times its normal move. Rather than wait in cash for a sharp surge, I am joining the climb with a smaller bet, starting with ${s}.`, { holdTicks: Math.round(td.holdMinutes * tpm) })) bought++;
+            if (bought) lastImpulse = t;
+          }
         }
       }
 
