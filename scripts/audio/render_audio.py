@@ -77,8 +77,8 @@ def tail(x, d=0.02):
 # 0.3.26 "softer" pass (owner: sounds were piercing, worst on a big-profit sale and the Ready button).
 # Every effect goes through soften(): a warm low-pass that takes the edge off the 3-6 kHz band the ear is most sensitive
 # to, a short fade-in so nothing starts with a click, and a lower overall level. Music is softened in loop() instead.
-SFX_LEVEL = 0.62   # all effects ~4 dB quieter than 0.3.6
-SFX_LP = 3200      # Hz, gentle 4th-order knee
+SFX_LEVEL = 0.85   # 0.3.27: a touch under 0.3.6 (0.62 was too soft, owner asked for more game-like punch)
+SFX_LP = 4500      # Hz, gentle 4th-order knee: keeps some crispness, still cuts the shrill top
 def soften(x, lp=SFX_LP):
     x = lp_fast(np.asarray(x, dtype=np.float64), lp)
     n = min(len(x), int(0.004 * SR)); x[:n] *= np.linspace(0, 1, n)
@@ -99,10 +99,16 @@ def write(name, x, stereo=False, peak=0.8, q='5'):
     os.unlink(tmp)
     print('wrote', out)
 
+def thump(d=0.12, f0=190, f1=70, gain=1.0):
+    # Punchy low hit (pitch drop) that gives a cue game-like weight without adding treble.
+    tt = t(d); f = f1 + (f0 - f1) * np.exp(-tt * 40)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(tt), 0.001, d * 0.7, 4)
+    return (body + lp_fast(click(d, 300, 0.3), 2500)) * gain
+
 def chime(notes, step=0.07, d=0.9, ratio=3.5, index=1.6, rv=0.22, gain=1.0):
     # 0.3.26: rounder bells. Harmonic ratio (no clangy 3.0/3.5), half the FM brightness, and anything above C6
     # drops an octave so no chime sits in the shrill register.
-    ratio = min(ratio, 2.0); index *= 0.5
+    ratio = min(ratio, 2.0); index *= 0.7
     buf = np.zeros(int((len(notes) * step + d + 0.6) * SR))
     for i, m in enumerate(notes):
         m = m - 12 if m > 84 else m
@@ -117,12 +123,12 @@ def sfx():
     write('ui.error', tail(lp_fast(e, 1800)), peak=0.5)
     # Lobby / queue
     write('lobby.party.join', chime([72, 79], 0.06, 0.6, 2.0, 1.0, 0.2), peak=0.55)
-    write('lobby.ready', chime([64, 71], 0.06, 0.45, 1.0, 0.6, 0.2), peak=0.5)
+    write('lobby.ready', mix(thump(0.12, 200, 80, 0.7), chime([64, 71, 76], 0.05, 0.45, 2.0, 0.9, 0.2)), peak=0.6)
     sw = noise(0.5) * env(int(0.5 * SR), 0.25, 0.25, 3)
     # 0.3.27: the Play / Find Match whoosh was the loudest effect in the game; now a dark, quiet breath and a low bell.
-    write('lobby.find_match', tail(reverb(lp_fast(sw, 900) * 0.25 + np.concatenate([np.zeros(int(0.3 * SR)), fm_bell(note(72), 0.6, 2.0, 0.5)])[: len(sw)], 0.8, 0.3)), peak=0.26)
-    write('match.found', chime([67, 72, 76, 79], 0.085, 1.2, 2.0, 1.2, 0.3), peak=0.42)
-    write('match.accept', chime([72, 79], 0.05, 0.55, 2.0, 0.8, 0.2), peak=0.48)
+    write('lobby.find_match', tail(reverb(lp_fast(sw, 1600) * 0.4 + np.concatenate([np.zeros(int(0.3 * SR)), thump(0.15, 170, 60, 0.6) + fm_bell(note(72), 0.15, 2.0, 0.7)[: int(0.15 * SR)], fm_bell(note(79), 0.6, 2.0, 0.7)])[: len(sw)], 0.8, 0.3)), peak=0.5)
+    write('match.found', mix(thump(0.2, 160, 55, 0.8), chime([67, 72, 76, 79], 0.085, 1.2, 2.0, 1.2, 0.3)), peak=0.6)
+    write('match.accept', mix(thump(0.1, 220, 90, 0.6), chime([72, 79], 0.05, 0.55, 2.0, 0.8, 0.2)), peak=0.58)
     # Match flow
     boom = sine(55, 1.2) * env(int(1.2 * SR), 0.002, 0.8, 3) + 0.4 * lp_fast(noise(1.2), 300) * env(int(1.2 * SR), 0.001, 0.3, 4)
     write('match.prep.start', tail(reverb(boom + 0.5 * np.pad(chime([60, 67], 0.1, 0.9, 2.0, 0.8, 0.0), (0, 0))[: len(boom)], 1.6, 0.3)), peak=0.7)
@@ -144,11 +150,11 @@ def sfx():
     # Trade exits by TIER (quality of execution), not market direction
     write('trade.exit.crimson', tail(reverb(lp_fast(np.concatenate([pluck(note(57), 0.12, 0.2), pluck(note(53), 0.4, 0.2)]), 2500), 0.6, 0.15)), peak=0.45)
     write('trade.exit.silver', tail(reverb(pluck(note(74), 0.5, 0.5), 0.6, 0.15)), peak=0.45)
-    write('trade.exit.emerald', chime([69, 74], 0.07, 0.6, 2.0, 0.9, 0.18), peak=0.48)
-    write('trade.exit.amethyst', chime([69, 74, 78], 0.06, 0.8, 2.0, 1.0, 0.22), peak=0.5)
+    write('trade.exit.emerald', mix(thump(0.14, 190, 70, 0.5), chime([69, 74], 0.07, 0.6, 2.0, 0.9, 0.18)), peak=0.55)
+    write('trade.exit.amethyst', mix(thump(0.18, 170, 60, 0.6), chime([69, 74, 78], 0.06, 0.8, 2.0, 1.0, 0.22)), peak=0.6)
     gold = chime([67, 71, 74, 79], 0.07, 1.2, 2.0, 1.0, 0.3)
     swell = sum(sine(note(m), len(gold) / SR) for m in (55, 62, 67)) * env(len(gold), 0.08, 0.9, 3) * 0.12
-    write('trade.exit.gold', tail(gold + swell), peak=0.5)
+    g = mix(gold + swell, thump(0.25, 150, 50, 0.9)); write('trade.exit.gold', tail(g), peak=0.68)
     # Market Wire: ONE neutral cue for every headline
     w = np.zeros(int(0.45 * SR)); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0.09)
     write('wire.headline', tail(reverb(w, 0.5, 0.2)), peak=0.35)
