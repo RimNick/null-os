@@ -17,6 +17,14 @@
 - Server notices (for example a match that was cancelled) show as a banner on the phone.
 - Android: adds `@capacitor/browser` for the system-browser sign-in. versionCode 403.
 
+## 0.3.26 (2026-12-21): Autopilot starts trading sooner on the practice market
+
+- **New market-climb signal** for Conservative, Balanced and Aggressive: when the whole market rises steadily for 3 minutes (1.5 times its normal move, higher at each half), the model joins with a smaller bet on the 2 coins climbing hardest, held up to 10 minutes with its usual trailing stop, while it holds nothing else. Before, these models waited in cash for a sharp surge.
+- In 40 practice matches per model that the tuning never used: the first buy moved from 25% to 42% of the way through a Standard match to about 13% (Blitz: 11% to 15% → 5% to 7%), and no match went without a trade (before, up to 4 in 40 did). Profit about the same: Standard Conservative +3.5% (was +3.5%), Balanced +3.6% (+3.7%), Aggressive +3.6% (+3.8%); Blitz +7.3% (+7.3%), +6.1% (+6.5%), +7.0% (+7.4%).
+- **Speculative is unchanged**: it already starts earliest, and the signal lowered its results (Blitz +5.1% vs +6.1%).
+- **Not used on real market history**: every version tested there lost money (Balanced −0.5% to −0.8% a session vs −0.2%), so real-history matches and the Developer tab behave as before.
+- Tests: memories saved before this signal still load.
+
 ## 0.3.25 (2026-12-21): a much larger market in the Developer tab
 
 - **Choose coins** on the Developer tab's coin list: pick the **top 25, 50, 100 or 150 most traded coins on Binance right now** (stablecoins, gold tokens and leveraged tokens left out), or type your own. Up to 150 coins (was 12, with no way to change them). One price request still covers every coin each 5 seconds; candles for the models' history load 6 coins at a time.
