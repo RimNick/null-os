@@ -7,6 +7,10 @@ import type { SeasonStep } from '../../core/season/season';
 import { BankTab, BoardTab, SeasonStepCard } from '../season/SeasonBank';
 import { closeEverything, closeShare, flip, setTrail, trailOf, trailSteps, type Outcome } from '../match/actions';
 import { positionTag } from '../match/tradeWords';
+import { clearExit, exitOf, fitExits, resultAt, setExit } from '../match/exits';
+import type { ChartExits } from '../match/ExitGrips';
+import { useCharge } from '../match/useCharge';
+import { openedAt } from '../match/climb';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LocalMatch, MatchFormat, MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
@@ -373,6 +377,13 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
   const openMax = boost > 1 ? Math.min(acct.cash, acct.boostRoom()) : acct.cash;
   const trail = pos ? trailOf(match, symbol) : null;
   const quick = (r: Outcome) => { emitAudio(r.ok ? 'order.filled' : 'order.rejected'); say(r.text, r.ok ? 'ok' : 'bad'); };
+  const placed = (r: Outcome) => { emitAudio(r.ok ? 'order.submitted' : 'order.rejected'); if (!r.ok) say(r.text, 'bad'); setV((x) => x + 1); };
+  const exits: ChartExits | null = pos && live && !('spectating' in match && match.spectating) ? {
+    id: `${symbol}:${openedAt(acct.fills, symbol)}`, target: exitOf(match, symbol, 'target')?.triggerPrice ?? null, stop: exitOf(match, symbol, 'stop')?.triggerPrice ?? null,
+    paid: acct.breakEvenPrice(pos), now: acct.closePrice(pos), wipe: acct.wipePrice(pos), short: !!pos.short,
+    resultAt: (px) => resultAt(pos, px, match.config.execution.takerFeeRate),
+    onSet: (kind, px) => placed(setExit(match, symbol, kind, px)), onClear: (kind) => placed(clearExit(match, symbol, kind)),
+  } : null;
   const trade = (side: 'buy' | 'sell' | 'down', dollars: number | 'all') => {
     if (!live) { say(match.phase === 'prep' ? 'Trading opens when preparation ends.' : 'The match has ended.', 'bad'); return; }
     if (side === 'sell' && pos) {
@@ -387,7 +398,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
       if (!(e.fillableQty > 0)) { say(boost > 1 ? `At most ${pct(match.rules.boostShare, 0)} of your money can be boosted at once.` : 'Not enough cash.', 'bad'); return; }
       const r = match.submitOrder({ clientOrderId: `m-${Date.now().toString(36)}-${Math.floor(performance.now())}`, symbol, side: short ? 'sell' : 'buy', type: 'market', quantity: e.fillableQty, ...(short ? { short: true as const } : {}), ...(boost > 1 ? { boost } : {}) });
       quick(r.ok ? { ok: true, text: `${short ? 'Down' : 'Up'}${boost > 1 ? ` ${boost}x` : ''} on ${symbol}. Wiped out at ${fmtPrice(e.wipePrice)}` } : { ok: false, text: r.error });
-      if (r.ok) setSheet(null);
+      if (r.ok) { fitExits(match, symbol); setSheet(null); }
       return;
     }
     let quantity: number;
@@ -400,13 +411,19 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
     }
     if (!(quantity > 0)) { say(side === 'buy' ? 'Not enough cash.' : `You don't own any ${symbol}.`, 'bad'); return; }
     const r = match.submitOrder({ clientOrderId: `m-${Date.now().toString(36)}-${Math.floor(performance.now())}`, symbol, side, type: 'market', quantity });
-    if (r.ok) { emitAudio('order.filled'); setSheet(null); } // the chart marks the fill, and closing a trade says its result
+    if (r.ok) { fitExits(match, symbol); emitAudio('order.filled'); setSheet(null); } // the chart marks the fill, and closing a trade says its result
     else say(r.error ?? 'Order refused.', 'bad');
   };
 
   const frac = FRACTIONS[fracIdx];
   const buyDollars = frac.all ? openMax : openMax * frac.f;
   const sellDollars = frac.all ? posValue : posValue * frac.f;
+  // Holding Buy (Up, Down) puts in more, as on the PC.
+  const hold = { on: live && buyDollars >= 1, base: buyDollars, max: openMax };
+  const up = useCharge({ ...hold, key: `${symbol}:up:${boost}`, onRelease: (c) => trade('buy', c.full ? 'all' : c.amount) });
+  const down = useCharge({ ...hold, on: hold.on && canShort && !pos, key: `${symbol}:down:${boost}`, onRelease: (c) => trade('down', c.full ? 'all' : c.amount) });
+  const power = (c: typeof up.charge) => c && <i className="mm-power" style={{ ['--k' as string]: c.k }} aria-hidden />;
+  const held = (c: typeof up.charge) => (c ? `charging ${c.full ? 'full' : ''} ${c.away ? 'away' : ''}` : '');
 
   return (
     <div className="mm">
@@ -440,7 +457,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
             <div className="mm-tf">{[60, 300, 900].map((t) => <button key={t} className={tf === t ? 'on' : ''} onClick={() => setTf(t)}>{t / 60}m</button>)}</div>
           </div>
           <div className="mm-canvas">
-            <CandleChart candles={candles} timeframeSec={tf} indicators={{ ema20: true, ema50: false, bollinger: false, volume: true }} markers={markersFromFills(acct.fills, symbol, new Map())} headlines={m.headlines().filter((h) => isBig(h) && h.symbols.includes(symbol))} sessionOpen={m.sessionOpenTime} />
+            <CandleChart candles={candles} timeframeSec={tf} indicators={{ ema20: true, ema50: false, bollinger: false, volume: true }} markers={markersFromFills(acct.fills, symbol, new Map())} headlines={m.headlines().filter((h) => isBig(h) && h.symbols.includes(symbol))} sessionOpen={m.sessionOpenTime} exits={exits} />
           </div>
           {flash && <div className={`mm-flash ${flash.major ? 'major' : ''}`} onClick={() => { const c = coinOf(flash); if (c) setSymbol(c); setFlash(null); }} data-testid="m-news"><span>{flash.major === 'recap' ? 'What it was' : 'Big news'}</span><b>{plainTitle(flash)}</b><small>{flash.body}</small></div>}
           {toast && <div className={`m-toast ${toast.kind}`} role="status">{toast.text}</div>}
@@ -469,9 +486,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
                 <button className={trail ? 'on' : ''} disabled={!live} onClick={() => setTrailOpen(true)} data-testid="m-trail">{trail ? `Trail ${+(trail.trailPct! * 100).toFixed(1)}%` : 'Trail'}</button>
               </div>)}
           <div className="mm-trade">
-            <button className="buy" disabled={!live || buyDollars < 1} onClick={() => trade('buy', frac.all ? 'all' : buyDollars)} data-testid="m-buy"><b>{pos && (pos.short || pos.boost) ? 'Add' : canShort && !pos ? 'Up' : 'Buy'}</b><span>{usd(buyDollars, 0)}</span></button>
+            <button className={`buy ${held(up.charge)}`} disabled={!live || buyDollars < 1} {...up.bind} onClick={() => trade('buy', frac.all ? 'all' : buyDollars)} data-testid="m-buy">{power(up.charge)}<b>{pos && (pos.short || pos.boost) ? 'Add' : canShort && !pos ? 'Up' : 'Buy'}</b><span>{up.charge?.away ? 'Cancel' : usd(up.charge?.amount ?? buyDollars, 0)}</span></button>
             {canShort && !pos
-              ? <button className="sell" disabled={!live || buyDollars < 1} onClick={() => trade('down', frac.all ? 'all' : buyDollars)} data-testid="m-down"><b>Down</b><span>{usd(buyDollars, 0)}</span></button>
+              ? <button className={`sell ${held(down.charge)}`} disabled={!live || buyDollars < 1} {...down.bind} onClick={() => trade('down', frac.all ? 'all' : buyDollars)} data-testid="m-down">{power(down.charge)}<b>Down</b><span>{down.charge?.away ? 'Cancel' : usd(down.charge?.amount ?? buyDollars, 0)}</span></button>
               : <button className="sell" disabled={!live || !pos} onClick={() => trade('sell', frac.all ? 'all' : sellDollars)} data-testid="m-sell"><b>{pos && (pos.short || pos.boost) ? 'Close' : 'Sell'}</b><span>{pos ? usd(sellDollars, 0) : '–'}</span></button>}
           </div>
           <div className="mm-low">

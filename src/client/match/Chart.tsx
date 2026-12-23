@@ -7,6 +7,8 @@ import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown
 import { RollNum } from './fx';
 import { earnRank, type Climb, type Earn } from './climb';
 import { CityScene } from '../components/lobbyArt';
+import { ExitGrips, type ChartExits, type ChartScale } from './ExitGrips';
+import { isAbove, type ExitKind } from './exits';
 import { Drama, face, heatOf, moodOf, shattered, type Player, type RivalMark } from './chartScene';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
@@ -111,6 +113,8 @@ export function CandleChart(props: {
   headroom?: number;
   /** Your portrait, for your own trades (match look only). */
   me?: string;
+  /** Your open trade's exits, when you may set them by hand on the chart. */
+  exits?: ChartExits | null;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -137,6 +141,10 @@ export function CandleChart(props: {
   const climbEl = useRef<HTMLDivElement>(null);
   const fxEls = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  /** The scale as last drawn, and what is pinned to it (ExitGrips). */
+  const scale = useRef<ChartScale | null>(null);
+  const follow = useRef<(() => void) | null>(null);
+  const [pull, setPull] = useState<ExitKind | null>(null);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.max(200, e.contentRect.width), h: Math.max(160, e.contentRect.height) }));
@@ -178,6 +186,10 @@ export function CandleChart(props: {
   const mood = moodOf(heat);
   const climbing = !!props.climb && props.climb.pnl >= 0 && b === 0;
   const losing = big && !!props.climb && !climbing && b === 0;
+  const exits = b === 0 && !props.staticView ? props.exits ?? null : null;
+  const exitHi = Math.max(exits?.target ?? 0, exits?.stop ?? 0), exitLo = Math.min(exits?.target ?? Infinity, exits?.stop ?? Infinity);
+  /** Which way an exit is being pulled: the chart opens up there so it has somewhere to go. */
+  const reach = exits && pull ? (isAbove(pull, exits.short) ? 1 : -1) : 0;
   const layout = useMemo(() => {
     if (!data.length) return null;
     const volH = props.indicators.volume ? (size.h - axisH) * (big ? 0.1 : 0.16) : 0;
@@ -186,6 +198,11 @@ export function CandleChart(props: {
     for (const d of data) { hi = Math.max(hi, d.high); lo = Math.min(lo, d.low); }
     const pad = (hi - lo) * 0.1 || hi * 0.01;
     hi += pad; lo -= pad;
+    // Your exits stay in sight, unless they are so far off that the candles would shrink to nothing.
+    const span = hi - lo;
+    if (exitHi > hi) hi = Math.min(exitHi + span * 0.08, hi + span * 0.7);
+    if (exitLo < lo) lo = Math.max(exitLo - span * 0.08, lo - span * 0.7);
+    if (reach > 0) hi += span * 0.45; else if (reach < 0) lo -= span * 0.45;
     // Keep room above the price for the live profit while a trade is up.
     if (climbing) { const f = (wide ? 150 : CLIMB_ROOM) / priceH; hi = Math.max(hi, (data[data.length - 1].close - f * lo) / (1 - f)); }
     // The same below the price while it is down, so the loss keeps its place under the candles.
@@ -196,7 +213,7 @@ export function CandleChart(props: {
     const first = data[0].time;
     const idxOf = (t: number) => Math.floor((t - first) / tfMs);
     return { top: TOP, volH, priceH, hi, lo, y, x, tfMs, first, idxOf, invY: (py: number) => lo + (1 - (py - TOP) / priceH) * (hi - lo) };
-  }, [data, size, effW, props.indicators.volume, props.timeframeSec, climbing, losing, big, wide, axisH, TOP]);
+  }, [data, size, effW, props.indicators.volume, props.timeframeSec, climbing, losing, big, wide, axisH, TOP, exitHi, exitLo, reach]);
 
   useLayoutEffect(() => {
     const c = canvas.current!;
@@ -302,7 +319,7 @@ export function CandleChart(props: {
       if (yy < 8 || yy > plotBottom - volH - 4) continue;
       ctx.strokeStyle = P.grid;
       ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
-      if (Math.abs(yy - tagY) < (wide ? 28 : 17)) continue;
+      if (Math.abs(yy - tagY) < (wide ? 28 : 17) + (exits ? 24 : 0)) continue; // clear of the live price and the tabs on it
       ctx.fillStyle = P.axis;
       ctx.fillText(fmtPrice(p), plotW + 10, yy);
     }
@@ -602,6 +619,8 @@ export function CandleChart(props: {
       ctx.fillText(tl, x(hover.i) - 16, plotBottom + axisH / 2);
     }
     // DOM overlays follow the same picture
+    scale.current = { lo: V.lo, hi: V.hi, top: TOP, h: priceH, plotW, bottom: plotBottom, tagY, tagH };
+    follow.current?.();
     if (climbEl.current) {
       // Above the price while the trade is up, below it while it is down, so the number stays off its own line.
       const below = losing ? true : !climbing ? tagY < plotBottom - volH - 70 : tagY < TOP + 70;
@@ -642,7 +661,7 @@ export function CandleChart(props: {
       draw(now);
       raf.current = requestAnimationFrame(frame);
     } else { Object.assign(view.current!, target); draw(now); }
-  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, heat, props.headroom, props.effects]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, heat, props.headroom, props.effects, !exits]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hoverCandle = hover !== null ? data[hover.i] : data[data.length - 1];
   const hoverMarker = hover && layout ? props.markers.find((m) => m.time >= layout.first && layout.idxOf(m.time) === hover.i) : undefined;
@@ -652,7 +671,7 @@ export function CandleChart(props: {
   return (
     <div
       ref={wrap}
-      className={`chart-wrap ${big ? `chart-big ${wide ? 'chart-wide' : ''} mood-${mood}` : ''}`}
+      className={`chart-wrap ${pull ? 'pulling' : ''} ${big ? `chart-big ${wide ? 'chart-wide' : ''} mood-${mood}` : ''}`}
       data-testid="chart"
       onWheel={(e) => { if (!props.staticView) setCandleW((w) => Math.max(3, Math.min(40, (w || usualW) + (e.deltaY < 0 ? 1 : -1)))); }}
       onMouseDown={(e) => { if (!props.staticView) drag.current = { x: e.clientX, back: b }; }}
@@ -688,6 +707,7 @@ export function CandleChart(props: {
       {!props.staticView && lastPt && b === 0 && !props.reducedMotion && (
         <span ref={liveDot} className={`chart-live ${lastPt.up ? 'up' : 'down'}`} data-chart-live aria-hidden />
       )}
+      {layout && exits && <ExitGrips exits={exits} scale={scale} follow={follow} wrap={wrap} still={!!props.reducedMotion} onPull={setPull} />}
       {layout && b === 0 && props.climb && <ClimbRead at={climbEl} climb={props.climb} still={!!props.reducedMotion} />}
       {layout && fresh.map((f) => {
         if (f.time < layout.first) return null;
