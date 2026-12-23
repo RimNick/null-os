@@ -13,7 +13,7 @@ export function Backdrop({ target, tint }: { target: NavTarget; tint?: string })
     <div className="backdrop" style={{ ['--tint' as string]: tint ?? TINT[target] ?? 'var(--null-green)' }} aria-hidden>
       <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
         <defs>
-          <linearGradient id="bd-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--tint)" stopOpacity="0.1" /><stop offset="1" stopColor="var(--tint)" stopOpacity="0.03" /></linearGradient>
+          <linearGradient id="bd-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--tint)" stopOpacity="0.075" /><stop offset="1" stopColor="var(--tint)" stopOpacity="0.02" /></linearGradient>
         </defs>
         {TOWERS.map(([x, y, w]) => <g key={x}><rect x={x} y={y} width={w} height={900 - y} fill="url(#bd-t)" /><path d={`M${x + w / 2} ${y - 60}V${y}`} stroke="var(--tint)" strokeOpacity="0.06" strokeWidth="2" /></g>)}
         <path d="M1130 0 700 900M1190 0 760 900" stroke="var(--tint)" strokeOpacity="0.07" strokeWidth="1.5" />

@@ -18,6 +18,7 @@ import { Avatar, avatarOf } from '../components/Avatar';
 import { RevealSequence } from '../finish/Reveal';
 import { RankMark } from '../components/art';
 import type { FinishPair } from '../../core/cosmetics/finish-items';
+import { QueueFound, QueueSearching } from '../components/QueueMoment';
 import { myAvatar } from '../state/avatar';
 import { seasonBank } from '../state/profile';
 import type { Settings } from '../state/settings';
@@ -248,16 +249,15 @@ export function MobilePlay(props: {
 
 
 // ---------------------------------------------------------------- queue / loading overlays
-export function MobileQueue(props: { stage: 'searching' | 'found' | 'loading'; secondsLeft?: number; format: MatchFormat; onAccept: () => void; onCancel: () => void; subtitle?: string; accepted?: boolean }) {
-  return (
-    <div className="m-over">
-      <div className="m-card">
-        {props.stage === 'searching' && <><div className="m-spin" /><h2>Finding match</h2><p>{props.subtitle ?? `${FORMATS[props.format].label} · simulated opponents`}</p><button className="m-ghost" onClick={props.onCancel}>Cancel</button></>}
-        {props.stage === 'found' && <><h2>Match found</h2><div className="m-ring">{props.secondsLeft}</div>{props.subtitle && <p>{props.subtitle}</p>}{props.accepted ? <p>Accepted. Waiting for the other players…</p> : <><button className="m-find" onClick={props.onAccept} data-testid="m-accept">Accept</button><button className="m-ghost" onClick={props.onCancel}>Decline</button></>}</>}
-        {props.stage === 'loading' && <><div className="m-spin" /><h2>Opening the market</h2><p>Preparation starts in a moment.</p></>}
-      </div>
-    </div>
+export function MobileQueue(props: { stage: 'searching' | 'found' | 'loading'; secondsLeft?: number; format: MatchFormat; onAccept: () => void; onCancel: () => void; subtitle?: string; accepted?: boolean; avatar?: string }) {
+  const mode = props.subtitle ?? `${FORMATS[props.format].label} · simulated opponents`;
+  if (props.stage === 'searching') return <QueueSearching avatar={props.avatar} title="Finding match" mode={mode} note={null} cancel={props.onCancel} />;
+  if (props.stage === 'found') return (
+    <QueueFound avatar={props.avatar} mode={mode} left={props.secondsLeft ?? 0} total={10} testId="m-found" buttons={props.accepted
+      ? <span className="dim">Accepted. Waiting for the other players…</span>
+      : <><button className="btn primary" onClick={props.onAccept} data-testid="m-accept">Accept</button><button className="btn ghost" onClick={props.onCancel}>Decline</button></>} />
   );
+  return <div className="m-over"><div className="m-card"><div className="m-spin" /><h2>Opening the market</h2><p>Preparation starts in a moment.</p></div></div>;
 }
 
 // ---------------------------------------------------------------- match

@@ -6,6 +6,7 @@ import { FORMATS } from '../../core/match/match';
 import { normaliseServerUrl } from './connection';
 import type { RemoteMatch } from './RemoteMatch';
 import { Avatar, avatarOf } from '../components/Avatar';
+import { QueueFound, QueueSearching } from '../components/QueueMoment';
 import './online.css';
 
 export const money = (x: number) => `${x >= 0 ? '+' : '−'}$${Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
@@ -59,20 +60,21 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
 }
 
 /** Queue, match-found and notice modals for online play. */
-export function OnlineModals() {
+export function OnlineModals({ avatar: mine }: { avatar?: string }) {
   const s = useOnline();
   const [now, setNow] = useState(Date.now());
   const invitedAt = s.match ? undefined : s.invite?.at;
   useEffect(() => { if (invitedAt) emitAudio('social.invite'); }, [invitedAt]);
   useEffect(() => { if (!s.searching && !s.found) return; const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, [s.searching, s.found]);
   if (s.found) {
-    const left = Math.max(0, Math.ceil((s.found.at + s.found.deadlineMs - now) / 1000));
+    const left = Math.max(0, (s.found.at + s.found.deadlineMs - now) / 1000);
     const teams = FORMATS[s.found.format].teams;
     return (
-      <div className="modal-back"><div className="modal panel queue found online-found" data-testid="online-match-found">
-        <div className="caps faint">Online · {s.found.mode === 'standing' ? 'Last Trader Standing' : <>{s.found.mode === 'casual' ? 'Casual · ' : ''}{FORMATS[s.found.format].label}</>} · {s.found.market === 'historical' ? 'Historical market' : 'Synthetic market'}</div>
-        <h2>Match found</h2>
-        <div className="accept-ring mono" style={{ ['--p' as string]: Math.min(1, left / 10) }}>{left}</div>
+      <QueueFound avatar={mine} left={left} total={s.found.deadlineMs / 1000} testId="online-match-found"
+        mode={`${s.found.mode === 'standing' ? 'Last Trader Standing' : `${s.found.mode === 'casual' ? 'Casual' : 'Ranked'} ${FORMATS[s.found.format].label}`} · ${s.found.market === 'historical' ? 'real price history' : 'practice market'}`}
+        buttons={s.found.accepted
+          ? <span className="dim">Accepted. Waiting for the other players…</span>
+          : <><button className="btn primary" onClick={() => online.accept()} data-testid="online-accept">Accept</button><button className="btn ghost" onClick={() => online.decline()}>Decline</button></>}>
         <div className="of-seats">
           {Array.from({ length: teams }, (_, t) => (
             <div key={t} className="of-team">{s.found!.seats.filter((x) => x.teamId === t).map((x) => (
@@ -80,12 +82,7 @@ export function OnlineModals() {
             ))}</div>
           ))}
         </div>
-        <div className="queue-btns">
-          {s.found.accepted
-            ? <span className="dim">Accepted. Waiting for the other players…</span>
-            : <><button className="btn primary" onClick={() => online.accept()} data-testid="online-accept">Accept</button><button className="btn" onClick={() => online.decline()}>Decline</button></>}
-        </div>
-      </div></div>
+      </QueueFound>
     );
   }
   if (s.invite && !s.match) {
@@ -101,13 +98,8 @@ export function OnlineModals() {
   if (s.searching) {
     const secs = Math.ceil(s.searching.startsInMs / 1000);
     return (
-      <div className="modal-back"><div className="modal panel queue" data-testid="online-searching">
-        <div className="spinner" aria-hidden />
-        <h2>Finding players</h2>
-        <p className="dim">{s.searching.seats ? `${s.searching.humans} of ${s.searching.seats} seats taken by real players` : 'Joining the queue…'}</p>
-        {s.searching.seats > 0 && <p className="faint">{secs > 0 ? `Bots fill the empty seats in ${secs}s.` : 'Starting…'}</p>}
-        <button className="btn ghost" onClick={() => online.unqueue()}>Cancel</button>
-      </div></div>
+      <QueueSearching avatar={mine} title="Finding players" mode="Online" testId="online-searching" cancel={() => online.unqueue()}
+        note={<>{s.searching.seats ? `${s.searching.humans} of ${s.searching.seats} seats taken by real players` : 'Joining the queue…'}{s.searching.seats > 0 && <><br />{secs > 0 ? `Bots fill the empty seats in ${secs}s.` : 'Starting…'}</>}</>} />
     );
   }
   if (s.notice && !s.match) {

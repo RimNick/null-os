@@ -54,7 +54,7 @@ export function GameMenu(props: {
     <div className="gm-scrim" role="dialog" aria-modal="true" aria-label="Game menu" data-testid="game-menu" onMouseDown={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
       <div className="gm-box">
         {page === 'main' && <>
-          <div className="gm-head"><div className="caps faint">Menu</div><h2>{props.title}</h2>{props.subtitle && <p className="faint">{props.subtitle}</p>}</div>
+          <div className="gm-head"><h2>{props.title}</h2>{props.subtitle && <p className="faint">{props.subtitle}</p>}</div>
           <nav className="gm-items">
             <button ref={first} className="gm-item primary" onClick={props.onClose} data-testid="gm-resume">Resume <kbd>Esc</kbd></button>
             <button className="gm-item" onClick={() => setPage('settings')} data-testid="gm-settings">Settings</button>
@@ -67,7 +67,7 @@ export function GameMenu(props: {
         </>}
 
         {page === 'settings' && <>
-          <div className="gm-head"><div className="caps faint">Menu · Settings</div><h2>Settings</h2><p className="faint">Saved straight away on this device.</p></div>
+          <div className="gm-head"><h2>Settings</h2><p className="faint">Saved straight away on this device.</p></div>
           <div className="gm-settings">
             {props.displayMode && props.setDisplayMode && (
               <div className="gm-row"><span>Display mode</span>
@@ -95,7 +95,7 @@ export function GameMenu(props: {
         </>}
 
         {page === 'leave' && leave && !('disabled' in leave) && <>
-          <div className="gm-head"><div className="caps faint">Menu</div><h2>{leave.confirmTitle}</h2></div>
+          <div className="gm-head"><h2>{leave.confirmTitle}</h2></div>
           <div className="gm-text">{leave.confirmText}</div>
           <div className="gm-foot">
             <button ref={first} className="btn ghost" onClick={() => setPage('main')}>Cancel</button>
@@ -104,7 +104,7 @@ export function GameMenu(props: {
         </>}
 
         {page === 'quit' && <>
-          <div className="gm-head"><div className="caps faint">Menu</div><h2>Quit NULL?</h2></div>
+          <div className="gm-head"><h2>Quit NULL?</h2></div>
           <div className="gm-text">{props.quitNote ?? 'NULL will close.'}</div>
           <div className="gm-foot">
             <button ref={first} className="btn ghost" onClick={() => setPage('main')}>Cancel</button>

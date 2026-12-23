@@ -518,7 +518,7 @@ export function MatchScreen(props: {
       <button className={`star ${watch.includes(a.symbol) ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); setWatch((w) => (w.includes(a.symbol) ? w.filter((x) => x !== a.symbol) : [...w, a.symbol])); }} aria-label={`Toggle ${a.symbol} favourite`}>★</button>
       <Coin symbol={a.symbol} size={28} />
       <div className="asset-id"><b>{search ? <Hl text={a.symbol} q={search} /> : a.symbol}</b><span className="faint">{sort === 'mcap' ? capLabel(s.marketCap) : sort === 'volume' ? compact(s.volume24h) : sort === 'spread' ? `${(s.halfSpreadBps * 2).toFixed(1)}bp${historical ? ' est.' : ''}` : sort === 'age' ? (Number.isFinite(a.listingAgeDays) ? `${a.listingAgeDays}d` : '—') : sort === 'volatility' ? `σ ${pct(s.volatility1h, 1)}` : a.name}</span></div>
-      <div className="asset-px mono">{fmtPrice(s.price)}</div>
+      <div className={`asset-px mono ${fmtPrice(s.price).length > 9 ? 'long' : ''}`}>{fmtPrice(s.price)}</div>
       <div className={`asset-ch mono ${s.changeSession > 0 ? 'up' : s.changeSession < 0 ? 'down' : ''}`}>{signedPct(s.changeSession)}</div>
     </div>
   );
@@ -796,7 +796,7 @@ export function MatchScreen(props: {
       {settling && (
         <div className="settle-overlay">
           <div className="settle-box">
-            <div className="caps">Settlement</div>
+            <span className="settle-mark" aria-hidden />
             <h2>Match complete</h2>
             <p className="dim">Cancelling waiting orders and valuing your coins at final prices…</p>
           </div>

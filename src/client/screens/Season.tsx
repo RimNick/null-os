@@ -176,8 +176,7 @@ export function RecapModal({ recap, onClose, live }: { recap: SeasonRecap; onClo
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal panel recap-modal" onClick={(e) => e.stopPropagation()} data-testid="recap-modal">
-        <div className="caps faint">{live ? 'Season so far' : 'Season complete'}</div>
-        <h2>{recap.seasonName}</h2>
+        <h2>{recap.seasonName} {live ? 'so far' : 'complete'}</h2>
         <div className="recap-grid">
           <div><span className="caps faint">Matches</span><b className="mono">{recap.matches}</b></div>
           <div><span className="caps faint">Wins</span><b className="mono">{recap.wins}</b></div>

@@ -202,8 +202,8 @@
 .clan-app { min-height: 100%; display: flex; flex-direction: column; } .clan-app > .page { flex: 1; width: 100%; min-height: 0; }
 .app-body > .page { width: 100%; } .page > * { flex: none; }
 .page.settings, .app-body > .page:only-of-type:not(.season-page) { min-height: 100%; }
-.unlock-toast { right: auto; left: 50%; bottom: 20px; width: max-content; max-width: min(860px, 92vw); flex-wrap: nowrap; gap: 16px; padding: 10px 12px 10px 20px; transform: translateX(-50%); border-color: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); }
-.unlock-toast > div { flex: 1 1 auto; display: flex; align-items: baseline; gap: 12px; white-space: nowrap; overflow: hidden; } .unlock-toast b { font: 600 17px / 22px var(--font-display); color: var(--gold); } .unlock-toast .dim { overflow: hidden; text-overflow: ellipsis; }
+.unlock-toast { right: 20px; bottom: 20px; width: 320px; gap: 12px 8px; padding: 14px 16px; border-color: color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); }
+.unlock-toast b { font: 600 19px / 24px var(--font-display); color: var(--gold); } .unlock-toast .dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } .unlock-toast .btn { flex: 1; font-family: var(--font-display); font-weight: 600; }
 
 /* boss battles */
 .boss-stage { flex: 1 0 auto; grid-template-columns: minmax(380px, 27%) minmax(0, 1fr); } .boss-pick { grid-auto-rows: minmax(96px, 1fr); }
@@ -244,3 +244,33 @@
 .shop-start, .shop-tpls { flex: 1; } .shop-start { display: flex; flex-direction: column; } .shop-tpls { max-height: 460px; } .shop-tpls button { display: flex; flex-direction: column; } .shop-tpls button > svg { flex: 1; min-height: 130px; } .shop-tpls b { font-size: 22px; line-height: 28px; } .shop-tpls span { font-size: 15px; line-height: 21px; } .shop-steps { margin: 32px 0 20px; }
 .solo-markets button > b, .solo-times button > b { font-family: var(--font-display); font-weight: 600; }
 .me-page .me-hub { flex: 1; }
+.asset-px.long { font-size: 12.5px; }
+body:has(.chart-menu) .moment-stack { left: 36%; }
+
+/* cups, switched off: the whole bracket, meeting at the trophy */
+.cups-off { grid-template-columns: minmax(0, 520px) minmax(0, 560px); }
+.cups-off-art { height: auto; margin: 0; transform: none; } .cups-off-art svg:first-child { width: 100%; } .cups-off-art > * { grid-area: 1 / 1; }
+.cups-off-art svg:first-child rect { fill: color-mix(in srgb, var(--gold) 9%, transparent); stroke: color-mix(in srgb, var(--gold) 45%, transparent); stroke-width: 1.5; } .cups-off-art svg:first-child path { fill: none; stroke: color-mix(in srgb, var(--gold) 45%, transparent); stroke-width: 1.5; }
+
+/* settings use the width, and the account form gets proper fields */
+.set-layout { grid-template-columns: 240px minmax(0, 1080px); }
+.set-opt b { font-size: 17px; } .set-opt > span:first-child > span { font-size: 15px; line-height: 21px; }
+.set-ctl select, .set-ctl .btn, .set-body .set-row select { min-height: 42px; min-width: 240px; font-size: 15px; } .set-slide input { width: 300px !important; }
+.set-body .set-row { border-color: var(--edge); font-size: 17px; }
+.set-body .od-input { min-height: 42px; padding: 0 14px; border-radius: 3px; border-color: var(--edge); background: color-mix(in srgb, var(--bg) 70%, black); font-size: 15px; }
+.set-body .acct-box { gap: 12px; max-width: 560px; padding: 22px 24px 24px; border-width: 0; border-top: 3px solid var(--null-green); }
+.set-body .acct-head b { font: 600 20px / 26px var(--font-display); } .set-body .acct-tabs button { min-height: 34px; padding: 0 12px; border-radius: 3px; font-size: 14px; }
+.set-body .acct-box .btn.primary { min-height: 46px; border-radius: 3px; font: 600 17px / 22px var(--font-display); } .set-body .acct-note { font-size: 14px; line-height: 20px; }
+
+/* chart drills */
+.dr-seg button { font-size: 14px; } .dr-help { gap: 10px; font-size: 15px; color: var(--text); } .dr-rec { font-size: 15px; }
+.dr-main { grid-template-columns: minmax(0, 1fr) 420px; align-items: stretch; } .dr .panel { border-radius: 4px; border-color: var(--edge); }
+.dr .panel-h h3 { font: 600 17px / 22px var(--font-display); letter-spacing: 0; text-transform: none; }
+.dr-side { padding: 24px; border-top: 3px solid var(--null-green) !important; } .dr-side h3.dr-q { margin: 0 0 12px; font: 600 24px / 31px var(--font-display); } .dr-side p { font-size: 15px; line-height: 23px; } .dr-side .small-note { font-size: 14px; line-height: 20px; }
+.dr-actions .btn { min-height: 56px; border-radius: 3px; font: 600 19px / 24px var(--font-display); }
+.dr-grade { border-radius: 3px; padding: 5px 14px; font: 600 19px / 24px var(--font-display); letter-spacing: 0; text-transform: none; }
+.dr-facts .caps, .dr-sig-h { font: 500 14px / 18px var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--text-dim); } .dr-facts b { font-size: 22px; } .dr-signals li { font-size: 15px; line-height: 21px; } .dr-signals .tag { font-size: 12px; }
+
+/* workshop editor */
+.ws-plain { border-radius: 4px; } .ws-plain .caps { font: 600 16px / 21px var(--font-display); letter-spacing: 0; text-transform: none; color: var(--text); }
+.ws-run-chip { border-radius: 3px; }

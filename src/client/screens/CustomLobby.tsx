@@ -36,9 +36,8 @@ export function CustomLobbyModal(props: { format: MatchFormat; initial?: CustomS
   return createPortal(
     <div className="modal-back" onClick={props.onClose}>
       <div className="modal panel custom-modal" onClick={(e) => e.stopPropagation()} data-testid="custom-lobby">
-        <div className="caps faint">Custom lobby · unranked · {FORMATS[props.format].label}</div>
-        <h2>Your rules</h2>
-        <p className="dim">No LP, rank or Seasonal Bank changes. Simulated opponents fill the other seats.</p>
+        <h2>Custom {FORMATS[props.format].label} match</h2>
+        <p className="dim">Set your own rules. No LP, rank or Seasonal Bank changes. Simulated opponents fill the other seats.</p>
         <div className="cl-grid">
           <label className="cl-row"><span>Market</span>
             <span className="cl-chips">
