@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.3.28 (2026-12-23): sound effects rebuilt to be easy on the ears
+## 0.3.28 (2026-12-23): new "Mallet" sound set
 
-- **Even loudness:** every effect is now matched by how loud it *sounds* (K-weighted, loudest 100 ms) instead of by its peak sample, in three tiers: quiet (menu clicks, order ticks, countdown, Market Wire), normal, and big (match found/start/end, amethyst and gold sales, victory, defeat, promotion). Big cues sit about 5 dB below 0.3.27 and about 7 dB below the original 0.3.6 set. Nothing can jump out of the mix any more, and a soft limiter rounds off peaks.
-- **No sharp edge:** a ~7 dB dip around 3 kHz (where the ear canal resonates and sounds feel "sharp") on top of a 4 kHz roll-off. Clicks are a rounded "tok" instead of a hiss tick. The order-submitted, LP-tick, entry, silver and cancel cues moved down in pitch, and the startup crackle no longer hisses.
-- **Still a game:** the low punch on Ready, Play, Match found, Accept and the good sales stays; the countdown tick gained a small low knock and dropped from 1046 Hz to 659 Hz.
-- **Repeats:** the same cue fired again within 90 ms (fast menu clicking, a burst of fills) plays once.
-- Music files are unchanged from 0.3.27.
+The owner compared four styles by ear (arcade, sci-fi, mallet, cinematic) and picked Mallet. Every sound effect is new.
+- **Mallet sounds:** warm wooden marimba hits and runs, bright and lively but rounded, so nothing rings shrilly. Better trades get richer runs (silver one note, emerald two, amethyst four, gold a six-note run over a low hit and a ringing chord); crimson is a short muted knock. Play, Ready, Accept, match start and the big sales keep a low punch.
+- **Even loudness:** every effect is matched by how loud it *sounds* (K-weighted, loudest 100 ms) instead of by its peak sample, in three tiers: quiet (menu clicks, order ticks, countdown, LP ticks, Market Wire), normal, and big (match found/start/end, amethyst and gold sales, victory, defeat, promotion). Overall about as loud as 0.3.27, but nothing jumps out. A soft limiter rounds off peaks.
+- **Not harsh, not dull:** a 7.5 kHz roll-off and a mild 3 dB dip around 3 kHz (where sounds feel "sharp"), instead of 0.3.27's 4.5 kHz roll-off that dulled everything.
+- **Repeats:** the same cue fired again within 90 ms (fast menu clicking, a burst of fills) plays once. Cues landing together are still ducked (0.3.26).
+- Market Wire keeps one neutral cue (two soft equal knocks) for every headline. Music files are unchanged from 0.3.27.
 
 ## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
 

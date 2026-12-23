@@ -80,20 +80,20 @@ def tail(x, d=0.02):
 # 0.3.26 "softer" pass (owner: sounds were piercing, worst on a big-profit sale and the Ready button).
 # Every effect goes through soften(): a warm low-pass that takes the edge off the 3-6 kHz band the ear is most sensitive
 # to, a short fade-in so nothing starts with a click, and a lower overall level. Music is softened in loop() instead.
-SFX_LP = 4000      # Hz, gentle 4th-order knee
+SFX_LP = 7500      # Hz, gentle 4th-order knee (owner found a 4 kHz roll-off "too dull")
 def soften(x, lp=SFX_LP):
-    # 0.3.28: low-pass plus a ~7 dB dip around 3 kHz, where the ear canal resonates and sounds feel "sharp".
+    # Roll-off plus a mild 3 dB dip around 3 kHz, where the ear canal resonates and sounds feel "sharp".
     x = np.asarray(x, dtype=np.float64)
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
-    dip = 1 - 0.55 * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 3000) / 0.6) ** 2)
+    dip = 1 - 0.3 * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 3000) / 0.5) ** 2)
     x = np.fft.irfft(X * dip / (1 + (f / lp) ** 4), len(x))
-    n = min(len(x), int(0.004 * SR)); x[:n] *= np.linspace(0, 1, n)
-    return x
+    n = min(len(x), int(0.003 * SR)); x[:n] *= np.linspace(0, 1, n)
+    return tail(x)
 
 # 0.3.28 loudness levels. Every effect is matched by how loud it SOUNDS (K-weighted, loudest 100 ms), not by its peak
 # sample, so a bright cue can no longer jump out of the mix. Three tiers; anything unlisted is "normal".
-# Values are dBFS of the loudest 100 ms (before the player's own volume), about 4 to 5 dB below 0.3.27.
-SFX_LOUDNESS = {'quiet': -23.0, 'normal': -18.0, 'big': -16.0}
+# Values are dBFS of the loudest 100 ms (before the player's own volume): about as loud as 0.3.27, and evened out.
+SFX_LOUDNESS = {'quiet': -18.0, 'normal': -14.0, 'big': -12.0}
 QUIET = {'ui.navigate', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
          'wire.headline', 'startup.flicker'}
 BIG = {'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
@@ -144,68 +144,71 @@ def chime(notes, step=0.07, d=0.9, ratio=3.5, index=1.6, rv=0.22, gain=1.0):
         place(buf, fm_bell(note(m), d, ratio, index) * (0.85 ** i) * gain, i * step)
     return tail(reverb(buf, 1.0, rv))
 
-# ---------------- UI ----------------
+# ---------------- UI (0.3.28: "Mallet" set) ----------------
+# The owner picked the Mallet style by ear (2026-12-23): warm wooden marimba hits, bright and lively but rounded, so no
+# shrill ringing. A marimba note is a sine fundamental plus fast-decaying 4th and 10th partials (the "wood" strike).
+def marimba(f, d=0.5, damp=1.0):
+    tt = t(d); k = damp
+    x = (np.sin(2 * np.pi * f * tt) * np.exp(-tt * 9 * k) + 0.35 * np.sin(2 * np.pi * f * 4 * tt) * np.exp(-tt * 30 * k)
+         + 0.15 * np.sin(2 * np.pi * f * 10 * tt) * np.exp(-tt * 60 * k))
+    return x * env(len(tt), 0.002, d, 2)
+def run(notes, step=0.07, d=0.6, damp=1.0, fall=0.9, rv=0.0):
+    buf = np.zeros(int((step * len(notes) + d + 0.1) * SR))
+    for i, m in enumerate(notes): place(buf, marimba(note(m), d, damp) * fall ** i, i * step)
+    return reverb(buf, 1.0, rv) if rv else buf
+def chord(notes, d=1.2, damp=0.6, gain=0.5): return sum(marimba(note(m), d, damp) for m in notes) * gain
+def after(x, at, y): return mix(x, np.concatenate([np.zeros(int(at * SR)), y]))
+
 def sfx():
-    write('ui.navigate', tail(mix(click(0.025, 1500, 0.25), 0.25 * sine(900, 0.03) * env(int(0.03 * SR), 0.003, 0.012, 5))), peak=0.3)
-    write('ui.confirm', chime([72, 79], 0.05, 0.4, 2.0, 0.8, 0.15), peak=0.42)
-    e = np.concatenate([pluck(note(50), 0.12, 0.2), pluck(note(49), 0.18, 0.2)])
-    write('ui.error', tail(lp_fast(e, 1800)), peak=0.5)
+    # UI
+    write('ui.navigate', marimba(note(79), 0.08, 1.6))
+    write('ui.confirm', run([72, 79], 0.06, 0.35))
+    write('ui.error', run([50, 49], 0.1, 0.2, 2.5))
     # Lobby / queue
-    write('lobby.party.join', chime([72, 79], 0.06, 0.6, 2.0, 1.0, 0.2), peak=0.55)
-    write('lobby.ready', mix(thump(0.12, 200, 80, 0.7), chime([64, 71, 76], 0.05, 0.45, 2.0, 0.9, 0.2)), peak=0.6)
-    sw = noise(0.5) * env(int(0.5 * SR), 0.25, 0.25, 3)
-    # 0.3.27: the Play / Find Match whoosh was the loudest effect in the game; now a dark, quiet breath and a low bell.
-    write('lobby.find_match', tail(reverb(lp_fast(sw, 1600) * 0.4 + np.concatenate([np.zeros(int(0.3 * SR)), thump(0.15, 170, 60, 0.6) + fm_bell(note(72), 0.15, 2.0, 0.7)[: int(0.15 * SR)], fm_bell(note(79), 0.6, 2.0, 0.7)])[: len(sw)], 0.8, 0.3)), peak=0.5)
-    write('match.found', mix(thump(0.2, 160, 55, 0.8), chime([67, 72, 76, 79], 0.085, 1.2, 2.0, 1.2, 0.3)), peak=0.6)
-    write('match.accept', mix(thump(0.1, 220, 90, 0.6), chime([72, 79], 0.05, 0.55, 2.0, 0.8, 0.2)), peak=0.58)
+    write('lobby.party.join', run([67, 74], 0.07, 0.4))
+    write('lobby.ready', mix(thump(0.1, 200, 80, 0.5), run([64, 71, 76], 0.05, 0.4)))
+    write('lobby.find_match', after(marimba(note(60), 0.4), 0.4, run([67, 72, 76], 0.09, 0.6)))
+    write('match.found', mix(chord([48], 1.0, 0.8, 0.6), run([60, 64, 67, 72], 0.08, 0.7, rv=0.2)))
+    write('match.accept', mix(thump(0.1, 220, 90, 0.5), run([72, 79], 0.05, 0.4)))
     # Match flow
-    boom = sine(55, 1.2) * env(int(1.2 * SR), 0.002, 0.8, 3) + 0.4 * lp_fast(noise(1.2), 300) * env(int(1.2 * SR), 0.001, 0.3, 4)
-    write('match.prep.start', tail(reverb(boom + 0.5 * np.pad(chime([60, 67], 0.1, 0.9, 2.0, 0.8, 0.0), (0, 0))[: len(boom)], 1.6, 0.3)), peak=0.7)
-    rise = noise(1.0) * np.linspace(0, 1, SR) ** 2
-    hit = np.zeros(int(1.8 * SR)); place(hit, lp_fast(rise, 3000) * 0.4, 0); place(hit, chime([67, 72, 79, 84], 0.04, 1.2, 3.0, 1.6, 0.0), 0.95); place(hit, sine(65.4, 0.8) * env(int(0.8 * SR), 0.002, 0.5, 3), 0.95)
-    write('match.live.start', tail(reverb(hit, 1.4, 0.25)), peak=0.6)
-    pulse = np.zeros(int(0.9 * SR))
-    for i in range(2): place(pulse, sine(440, 0.12) * env(int(0.12 * SR), 0.003, 0.1, 3) + 0.3 * sine(880, 0.12) * env(int(0.12 * SR), 0.003, 0.08, 3), i * 0.22)
-    write('match.final_minute', tail(reverb(pulse, 0.8, 0.2)), peak=0.55)
-    write('match.countdown', tail(mix(click(0.02, 2000, 0.3), thump(0.06, 260, 140, 0.4), sine(659, 0.08) * env(int(0.08 * SR), 0.003, 0.05, 4))), peak=0.45)
-    write('match.end', tail(reverb(np.concatenate([fm_bell(note(72), 0.25, 2.0, 1.0), fm_bell(note(67), 0.25, 2.0, 1.0), fm_bell(note(60), 1.2, 2.0, 1.0)]), 1.6, 0.3)), peak=0.45)
+    write('match.prep.start', reverb(mix(thump(0.4, 120, 45, 0.9), chord([48, 55], 1.4, 0.5, 0.6)), 1.4, 0.25))
+    write('match.live.start', reverb(mix(thump(0.3, 160, 50, 0.8), run([55, 60, 64, 67, 72, 79], 0.05, 0.8)), 1.2, 0.22))
+    write('match.final_minute', run([69, 69], 0.22, 0.3, 1.2, 1.0))
+    write('match.countdown', marimba(note(72), 0.15, 1.3))
+    write('match.end', reverb(run([72, 67, 60], 0.16, 1.2, 0.7, 0.95), 1.4, 0.25))
     # Orders (neutral)
-    write('order.submitted', tail(mix(click(0.02, 4000, 0.5), 0.4 * sine(740, 0.05) * env(int(0.05 * SR), 0.003, 0.03, 4))), peak=0.4)
-    f = np.zeros(int(0.35 * SR)); place(f, click(0.015, 5000, 0.6), 0); place(f, fm_bell(note(79), 0.3, 1.0, 0.3) * 0.6, 0.01); place(f, fm_bell(note(84), 0.25, 1.0, 0.3) * 0.4, 0.05)
-    write('order.filled', tail(reverb(f, 0.5, 0.15)), peak=0.5)
-    write('order.rejected', tail(lp_fast(np.concatenate([pluck(note(41), 0.09, 0.1), pluck(note(41), 0.16, 0.1)]), 1200)), peak=0.45)
-    write('order.cancelled', tail(lp_fast(np.concatenate([pluck(note(67), 0.06, 0.3), pluck(note(62), 0.12, 0.3)]), 4000)), peak=0.35)
-    write('trade.entry', tail(mix(click(0.015, 3000, 0.4), 0.5 * pluck(note(69), 0.15, 0.3))), peak=0.35)
-    # Trade exits by TIER (quality of execution), not market direction
-    write('trade.exit.crimson', tail(reverb(lp_fast(np.concatenate([pluck(note(57), 0.12, 0.2), pluck(note(53), 0.4, 0.2)]), 2500), 0.6, 0.15)), peak=0.45)
-    write('trade.exit.silver', tail(reverb(pluck(note(69), 0.5, 0.25), 0.6, 0.15)), peak=0.45)
-    write('trade.exit.emerald', mix(thump(0.14, 190, 70, 0.5), chime([69, 74], 0.07, 0.6, 2.0, 0.9, 0.18)), peak=0.55)
-    write('trade.exit.amethyst', mix(thump(0.18, 170, 60, 0.6), chime([69, 74, 78], 0.06, 0.8, 2.0, 1.0, 0.22)), peak=0.6)
-    gold = chime([67, 71, 74, 79], 0.07, 1.2, 2.0, 1.0, 0.3)
-    swell = sum(sine(note(m), len(gold) / SR) for m in (55, 62, 67)) * env(len(gold), 0.08, 0.9, 3) * 0.12
-    g = mix(gold + swell, thump(0.25, 150, 50, 0.9)); write('trade.exit.gold', tail(g), peak=0.68)
+    write('order.submitted', marimba(note(76), 0.07, 1.8))
+    write('order.filled', run([72, 79], 0.06, 0.35))
+    write('order.rejected', run([41, 41], 0.1, 0.18, 2.5, 1.0))
+    write('order.cancelled', run([67, 62], 0.06, 0.25, 1.5))
+    write('trade.entry', marimba(note(69), 0.15, 1.4))
+    # Trade exits by TIER (quality of execution), not market direction: richer runs for better trades
+    write('trade.exit.crimson', run([57, 53], 0.1, 0.35, 1.8))
+    write('trade.exit.silver', marimba(note(69), 0.4))
+    write('trade.exit.emerald', run([69, 74], 0.07, 0.5))
+    write('trade.exit.amethyst', mix(thump(0.15, 170, 60, 0.4), run([69, 74, 78, 81], 0.06, 0.6, rv=0.15)))
+    write('trade.exit.gold', mix(thump(0.25, 150, 50, 0.6), run([60, 64, 67, 72, 76, 79], 0.07, 0.8, rv=0.2), after(np.zeros(1), 0.42, chord([60, 67], 1.0, 0.6, 0.25))))
     # Market Wire: ONE neutral cue for every headline
-    w = np.zeros(int(0.45 * SR)); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0); place(w, sine(880, 0.06) * env(int(0.06 * SR), 0.004, 0.04, 4), 0.09)
-    write('wire.headline', tail(reverb(w, 0.5, 0.2)), peak=0.35)
+    write('wire.headline', run([76, 76], 0.1, 0.2, 1.5, 0.8))
     # Results
-    write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([67, 72, 76, 79, 84], 0.08, 1.8, 2.0, 1.2, 0.0)]), 1.8, 0.3)), peak=0.5)
-    write('results.defeat', tail(reverb(lp_fast(np.concatenate([pluck(note(64), 0.35, 0.3), pluck(note(60), 0.35, 0.3), pluck(note(55), 1.2, 0.3)]), 2500), 1.6, 0.3)), peak=0.6)
-    write('results.lp.modifier', tail(mix(click(0.012, 5000, 0.4), 0.4 * sine(880, 0.04) * env(int(0.04 * SR), 0.001, 0.02, 4))), peak=0.3)
-    write('results.lp.total', chime([72, 79], 0.07, 0.7, 2.0, 1.0, 0.2), peak=0.55)
-    write('results.promotion', chime([60, 64, 67, 72, 76, 79], 0.08, 1.8, 2.0, 1.2, 0.3), peak=0.62)
+    write('results.victory', reverb(mix(run([60, 64, 67, 72, 76, 79, 84], 0.07, 0.9), after(np.zeros(1), 0.5, chord([48, 60, 64, 67], 1.6, 0.5, 0.35))), 1.6, 0.25))
+    write('results.defeat', reverb(run([64, 60, 55], 0.22, 1.0, 0.9, 0.95), 1.4, 0.25))
+    write('results.lp.modifier', marimba(note(79), 0.07, 1.8))
+    write('results.lp.total', run([72, 79], 0.07, 0.5))
+    write('results.promotion', reverb(mix(run([60, 64, 67, 72, 76, 79, 84], 0.06, 1.0), after(np.zeros(1), 0.45, chord([48, 60, 67, 72], 1.8, 0.45, 0.35))), 1.6, 0.3))
     # Moments
-    write('moment.streak', chime([67, 72, 76], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.45)
-    write('moment.high', chime([72, 79], 0.08, 0.8, 2.0, 1.0, 0.25), peak=0.45)
-    write('moment.stop', tail(reverb(lp_fast(pluck(note(55), 0.5, 0.2), 2000), 0.6, 0.15)), peak=0.45)
-    write('moment.target', chime([71, 76], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.45)
-    write('moment.rank_up', chime([76, 79, 84], 0.06, 0.8, 2.0, 1.0, 0.22), peak=0.55)
-    write('moment.lead', chime([72, 79, 84], 0.07, 0.9, 3.0, 1.4, 0.25), peak=0.45)
-    write('moment.rank_down', tail(reverb(lp_fast(np.concatenate([pluck(note(67), 0.1), pluck(note(62), 0.35)]), 3000), 0.6, 0.15)), peak=0.4)
-    write('moment.close', tail(reverb(np.concatenate([sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3), np.zeros(int(0.08 * SR)), sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3)]), 0.6, 0.2)), peak=0.45)
+    write('moment.streak', run([67, 72, 76], 0.05, 0.5))
+    write('moment.high', run([72, 79, 84], 0.07, 0.6))
+    write('moment.stop', marimba(note(55), 0.4, 1.4))
+    write('moment.target', run([71, 76], 0.06, 0.5))
+    write('moment.rank_up', run([64, 67, 72], 0.06, 0.5))
+    write('moment.lead', mix(thump(0.15, 170, 60, 0.4), run([60, 67, 72, 79], 0.07, 0.6)))
+    write('moment.rank_down', run([67, 62], 0.1, 0.4, 1.3))
+    write('moment.close', run([69, 69], 0.18, 0.3, 1.2, 1.0))
     # Startup
-    write('startup.flicker', tail(lp_fast(hp_fast(noise(0.25) * (rng.random(int(0.25 * SR)) > 0.7), 500), 1600) * 0.4), peak=0.3)  # 0.3.28: crackle filtered after gating, so no hiss
-    write('startup.glow', tail(reverb(lp_fast(noise(1.2), 600) * env(int(1.2 * SR), 0.6, 0.6, 3) + 0.4 * sine(110, 1.2) * env(int(1.2 * SR), 0.6, 0.6, 3), 1.5, 0.3)), peak=0.5)
-    write('startup.wordmark', chime([60, 67, 72, 79], 0.09, 1.6, 2.0, 1.2, 0.35), peak=0.5)
+    write('startup.flicker', tail(lp_fast(hp_fast(noise(0.25) * (rng.random(int(0.25 * SR)) > 0.7), 500), 1600) * 0.4))
+    write('startup.glow', tail(reverb(lp_fast(noise(1.2), 600) * env(int(1.2 * SR), 0.6, 0.6, 3) + 0.4 * sine(110, 1.2) * env(int(1.2 * SR), 0.6, 0.6, 3), 1.5, 0.3)))
+    write('startup.wordmark', reverb(mix(run([48, 55, 60, 67, 72], 0.09, 1.0), after(np.zeros(1), 0.4, chord([48, 60, 67], 1.6, 0.45, 0.3))), 1.6, 0.3))
 
 # ---------------- Music ----------------
 def saw(f, d, voices=3, detune=0.008):
