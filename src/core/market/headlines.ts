@@ -1,5 +1,6 @@
 import type { Rng } from '../rng';
 import type { HeadlineKind, MarketEventType } from './types';
+import type { StoryKind } from './moves';
 
 /**
  * FICTIONAL headline templates for simulated practice sessions only.
@@ -15,7 +16,9 @@ const SHARED = [
   'Analysts discuss positioning across {SEC} assets',
 ];
 
-const BY_TYPE: Record<MarketEventType, string[]> = {
+/** Big moves write their own headlines (moves.ts). */
+export type WireType = Exclude<MarketEventType, StoryKind>;
+const BY_TYPE: Record<WireType, string[]> = {
   crash: [
     'Heavy order flow reported across major spot exchanges',
     'Large liquidations recorded on derivatives venues',
@@ -64,7 +67,7 @@ const BODY: Record<HeadlineKind, string> = {
   markets: 'Trading desks reported the activity across several venues. Conditions remain under observation.',
 };
 
-export function headlineFor(type: MarketEventType, kind: HeadlineKind, symbols: string[], sector: string, r: Rng) {
+export function headlineFor(type: WireType, kind: HeadlineKind, symbols: string[], sector: string, r: Rng) {
   const tpl = r.pick(BY_TYPE[type]);
   const title = tpl.replaceAll('{S}', symbols[0] ?? 'BTC').replaceAll('{SEC}', sector);
   const body = `${BODY[kind]} This is a fictional headline generated for a simulated practice session; it is not real news.`;
