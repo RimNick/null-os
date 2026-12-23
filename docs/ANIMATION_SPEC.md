@@ -5,9 +5,9 @@ particles are not rendered, and cinematic sequences are replaced by static state
 
 | Moment | Implementation | Duration | Skip |
 |---|---|---|---|
-| Startup, first launch (0.3.37) | Dark room; the two slashes flicker like a failing light, each on its own rhythm, and catch; they move into place and NULL and OS slide out from behind them; one shine passes over the word | 4.25 s | Click / any key |
-| Startup, returning | The same timeline joined at 0.85 s and left at 3.7 s, so the flicker is not sped up | 2.85 s | Click / any key |
-| Startup, Effects: Calm | The light comes up once, no flicker or shine | 2.85 s | Click / any key |
+| Startup, first launch (0.3.37) | Pure black for 0.7 s (window and page too); the two slashes flicker like a failing light, each on its own rhythm, and catch; they move into place and NULL and OS slide out from behind them; one shine passes over the word | 4.5 s | Click / any key |
+| Startup, returning | The same timeline joined at 0.6 s and left at 3.7 s, so the flicker is not sped up | 3.1 s | Click / any key |
+| Startup, Effects: Calm | The light comes up once, no flicker or shine | 3.1 s | Click / any key |
 | Startup, reduced motion | Static NULL//OS | 0.8 s | Click / any key |
 | Lobby | Particles (rising slowly), banners slide in on party change and re-centre via flex | 0.45 s | n/a |
 | Queue | Spinner, accept countdown ring, loading bar | 1.7 s / 10 s / 2.2 s | Cancel / Decline |
@@ -43,3 +43,7 @@ Pending for animators: final logo flicker timing, emblem 3D/metal shaders, spark
 | Promotion | Badge turns and changes metal, name lands | up to 4 s |
 
 All of it needs Effects: Full and no reduced motion, and every full-screen step can be skipped with a click or key.
+
+## Menus (0.3.35)
+
+Sections fade or rise in within 0.45 s. Clan banners drop in (0.55 s), progress bars fill (up to 1.05 s), the war bar settles (1.2 s) and the boss line draws itself (0.9 s), once each on opening. Cards lift 2 to 3px on hover. None of these loop. Reduced motion makes all of them instant.

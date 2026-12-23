@@ -1,3 +1,4 @@
+import { emitAudio } from '../audio/hooks';
 import { useState, type ReactNode } from 'react';
 import { online, useOnline } from '../net/online';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TITLES, TRACK_LEVELS, XP_PER_LEVEL, titleName, xpIntoLevel } from '../state/progression';
@@ -254,7 +255,7 @@ export function CollectionScreen({ profile, setProfile, onAvatar }: { profile: P
             </>}
             {tab === 'titles' && <section className="col-pick"><header><h2>Titles</h2><span>{count(TITLES.map((t) => `title:${t.id}`))}</span></header>
               <div className="col-titles">{order('title', TITLES).map((t) => { const ok = has(`title:${t.id}`), on = (profile.title ?? 'trader') === t.id; return (
-                <button key={t.id} className={on ? 'on' : ''} disabled={!ok} aria-pressed={on} onClick={() => setProfile({ ...profile, title: t.id })}><b>{t.name}</b><span>{!ok && <Icon name="lock" size={14} />}{on ? 'Wearing it' : t.how}</span></button>); })}</div></section>}
+                <button key={t.id} className={on ? 'on' : ''} disabled={!ok} aria-pressed={on} onClick={() => { if (!on) emitAudio('cosmetic.equip'); setProfile({ ...profile, title: t.id }); }}><b>{t.name}</b><span>{!ok && <Icon name="lock" size={14} />}{on ? 'Wearing it' : t.how}</span></button>); })}</div></section>}
             {tab === 'featured' && <section className="col-pick"><header><h2>Featured achievements</h2><span>{profile.featured.length} of 3 on your banner</span></header>
               {Object.keys(profile.achievements).length === 0 ? <div className="me-empty"><p>Earn achievements in matches, then show off up to three here.</p></div> : <div className="col-titles">{ACHIEVEMENTS.filter((a) => profile.achievements[a.id]).map((a) => { const on = profile.featured.includes(a.id); return (
                 <button key={a.id} className={`feat-b ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && profile.featured.length >= 3} onClick={() => toggleFeatured(a.id)}><AchievementIcon icon={a.icon} size={30} /><b>{a.name}</b><span>{a.description}</span></button>); })}</div>}</section>}
@@ -282,7 +283,7 @@ function Picker({ title, note, small, children }: { title: string; note: string;
 
 function Tile({ name, on, lock, onPick, children }: { name: string; on: boolean; lock: string | null; onPick: () => void; children: ReactNode }) {
   return (
-    <button className={`col-tile ${on ? 'on' : ''}`} disabled={!!lock} aria-pressed={on} onClick={onPick}>
+    <button className={`col-tile ${on ? 'on' : ''}`} disabled={!!lock} aria-pressed={on} onClick={() => { if (!on) emitAudio('cosmetic.equip'); onPick(); }}>
       <span className="col-art">{children}{lock && <i><Icon name="lock" size={18} /></i>}</span><b>{name}</b><span>{lock ?? (on ? 'Equipped' : 'Unlocked')}</span>
     </button>
   );

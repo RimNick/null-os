@@ -1,3 +1,4 @@
+import { emitAudio } from '../audio/hooks';
 import { sparks } from '../components/sparks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
@@ -137,6 +138,7 @@ export function Badge({ id }: { id: string }) {
 
 /** End-of-season (or season-so-far) recap. */
 export function RecapModal({ recap, onClose, live }: { recap: SeasonRecap; onClose: () => void; live?: boolean }) {
+  useEffect(() => { emitAudio('ui.panel.open'); return () => emitAudio('ui.panel.close'); }, []);
   const wr = recap.matches ? recap.wins / recap.matches : null;
   const lines = useMemo(() => [
     recap.matches === 0 ? 'No ranked matches yet this season.' : `${recap.matches} ranked ${recap.matches === 1 ? 'match' : 'matches'}, ${recap.wins} ${recap.wins === 1 ? 'win' : 'wins'}${wr !== null ? ` (${Math.round(wr * 100)}%)` : ''}.`,

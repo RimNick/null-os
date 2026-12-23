@@ -18,7 +18,7 @@ const clickText = async (sel, text) => {
 };
 
 await page.goto(base);
-await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick' })); });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.signin.skip.v1', '1'); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick', walkthroughDone: true })); });
 await page.reload();
 await step('01-startup', () => wait(1800));
 await step('02-lobby', async () => { await page.waitForSelector('[data-testid=banner-row]', { timeout: 8000 }); await wait(600); });

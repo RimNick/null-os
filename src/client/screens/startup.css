@@ -1,7 +1,7 @@
 /* Startup (0.3.37). One timeline in ms; --skip joins it later, --end leaves it earlier. Only opacity, transform and fill move. */
-.startup { position: fixed; inset: 0; background: #040605; z-index: 100; cursor: pointer; overflow: hidden; }
+.startup { position: fixed; inset: 0; background: #000; z-index: 100; cursor: pointer; overflow: hidden; }
 .startup-skip { position: absolute; bottom: 28px; right: 32px; color: var(--text-faint); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
-.su-scene, .su-scene svg, .su-room, .su-room i, .su-green { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.su-scene, .su-dark, .su-scene svg, .su-room, .su-room i, .su-green { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .su-room i { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--null-green) 26%, transparent), color-mix(in srgb, var(--null-green) 9%, transparent) 30%, transparent 64%); }
 .su-green { opacity: 0; background: radial-gradient(ellipse 62% 44% at 50% 50%, color-mix(in srgb, var(--null-green) 20%, transparent), color-mix(in srgb, var(--null-green) 6%, transparent) 48%, transparent 76%); }
 .su-wall { opacity: 0.2; fill: var(--null-green); }
@@ -16,6 +16,9 @@
 .startup.still .su-wall-out, .startup.still .su-room, .startup.still .su-sweep { display: none; }
 .startup.still .su-green { opacity: 1; }
 
+/* Nothing at all on screen before the first strike; the skip hint waits until the light has caught. */
+.startup.run .su-dark { animation: su-in 1ms linear calc(var(--dark) - var(--skip)) both; }
+.startup.run .startup-skip { animation: su-in 500ms ease-out calc(1500ms - var(--skip)) both; }
 .startup.run .su-lit { animation: su-room-strike 2000ms linear calc(0ms - var(--skip)) both; }
 .startup.run .su-tube.a { animation: su-tube-a 2000ms linear calc(0ms - var(--skip)) both; }
 .startup.run .su-tube.b { animation: su-tube-b 2000ms linear calc(0ms - var(--skip)) both; }

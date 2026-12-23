@@ -8,11 +8,12 @@ import './startup.css';
  * Then they move into place and the rest of NULL//OS slides out from behind them. Skippable at any time.
  *
  * All styles share one timeline (startup.css). Returning players join it at `skip` and leave it at `end`, so the
- * flicker keeps its pace instead of being sped up: the room never brightens more than three times in a second.
+ * flicker keeps its pace instead of being sped up. The screen is pure black until `dark`, just before the first strike they
+ * see. The room never brightens more than three times in a second.
  */
 export const STARTUP = {
-  first: { skip: 0, end: 4250 },
-  returning: { skip: 850, end: 3700 },
+  first: { skip: -250, dark: 420, end: 4250 },
+  returning: { skip: 600, dark: 940, end: 3700 },
   stillMs: 800,
   /** Times on the shared timeline. The strikes match the peaks of su-room-strike. */
   strikes: [440, 960, 1420],
@@ -84,10 +85,10 @@ export function Startup({ returning, reducedMotion, calm = false, onDone }: { re
   return (
     <div
       className={`startup ${reducedMotion ? 'still' : calm ? 'run calm' : 'run'}`}
-      style={{ ['--skip' as string]: `${cut.skip}ms`, ['--end' as string]: `${cut.end}ms` }}
+      style={{ ['--skip' as string]: `${cut.skip}ms`, ['--end' as string]: `${cut.end}ms`, ['--dark' as string]: `${calm ? 840 : cut.dark}ms` }}
       onClick={finish} role="presentation" data-testid="startup"
     >
-      <div className="su-scene">
+      <div className="su-scene"><div className="su-dark">
         <div className="su-room"><i className="su-lit" /></div>
         <div className="su-green" />
         <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-label="NULL//OS" role="img">
@@ -122,7 +123,7 @@ export function Startup({ returning, reducedMotion, calm = false, onDone }: { re
           </g>
           <g clipPath="url(#su-word-clip)"><g transform="skewX(-25.6)"><rect className="su-sweep" x="0" y="360" width="170" height="180" fill="url(#su-shine)" /></g></g>
         </svg>
-      </div>
+      </div></div>
       <div className="startup-skip">Click or press any key to skip</div>
     </div>
   );
