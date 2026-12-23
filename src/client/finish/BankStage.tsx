@@ -47,7 +47,7 @@ export function BankStage({ result: r, bankBefore, bankAfter, calm, skip, onDone
         <div className={`bks-total mono ${tone(step >= 2 ? banked : total)}`}>{signedUsd(step >= 2 ? fall : full)}{!split && step >= 1 && mark}</div>
         {split && (
           <dl className="bks-parts">
-            <div><dt>Your trades</dt><dd className={`mono ${tone(own)}`}>{signedUsd(own)}</dd></div>
+            <div><dt>{r.player.bounty ? 'Your trades and bounties' : 'Your trades'}</dt><dd className={`mono ${tone(own)}`}>{signedUsd(own)}</dd></div>
             <div className="ap"><dt>Autopilot</dt><dd className="mono up">{signedUsd(step >= 2 ? part : pilot)}{step >= 1 && mark}</dd></div>
           </dl>
         )}

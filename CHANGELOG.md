@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: a reason to grow your Seasonal Bank
+
+- **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.
+- **Global leaderboard:** the most earned this season, across everyone on the server. It shows the top 100, your own place, who is just ahead and the exact amount you need to pass them. Real players only, never bots.
+- **Season-end prizes:** a Season 0 banner and title for 1st, the top 3 and the top 10, and a title for the top 100. Needs 10 finished online matches and a total above $0. Never given again.
+- **Where:** two new tabs on the Season page, on PC and phone. After an online match the results show milestones reached, places gained and the next target.
+- **Autopilot profits count half** toward the Seasonal Bank, and so on the leaderboard. After a match you first see everything you earned, then a −50% stamp lands on the Autopilot's part and the rest goes into the bank. Trades you open yourself and bounties count in full, and so do the Autopilot's losses. Your match result and place never change.
+- **What counts:** Ranked, Casual (boosted wins in full) and Last Trader Standing, played online. Bots, custom lobbies and offline play do not reach the leaderboard.
+- Online play needs the updated match server. All amounts are proposed numbers (`src/core/season/season.ts`).
+- Fix: an animated banner could be drawn far too large after its size was set once.
+- Tests: milestones paid once, places and gaps, season-end prizes, the Autopilot's half, and a real online match reaching the leaderboard.
+
 ## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
 
 ### Casual scenarios

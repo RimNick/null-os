@@ -36,6 +36,7 @@ src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execut
   integration/     Interfaces where the original engine or NULL Cloud plugs in.
   learn/           (0.3.6) Look-ahead-free indicators, Academy chart drills and grading, post-match Coach.
   clans/           (0.3.6) Clan War rules and settlement (paper Seasonal Bank only).
+  season/          Seasonal Bank rules, milestones, season-end prizes and their items.
 src/core/net/      Online protocol, revealed-data frames, MirrorMarketSession (shared by server and client).
 src/client/net/    Online client: connection + reconnect, RemoteMatch (LocalMatch stand-in), online service, lobby dock/HUD/settings.
 server/            Authoritative online match server (Node + ws): lobby, matchmaking, rooms, Seasonal Bank, accounts (accounts.ts, api.ts). See server/README.md.

@@ -75,6 +75,14 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - The game pays; nothing is taken from the leader. Bounties are part of the final money.
 - Balance check: the same 150 seeded bot matches with and without bounties, per mode. The same trader won 87% (Standard), 92% (Blitz) and 91% (Last Trader Standing). Making Most Wanted $300 instead of $500 did not change that. Most Wanted appeared in 9%, 21% and 19% of matches.
 
+## The Seasonal Bank (asked for by the owner; numbers are proposed)
+- The bank is the running total of what a player won or lost this season. It is a score and is never spent. Everything is paper money.
+- **Counts:** Ranked, Casual and Last Trader Standing. Boosted Casual wins count in full (owner's decision). Only online matches reach the server's bank, its milestones and the leaderboard; bots and custom lobbies never count.
+- **Autopilot profits count half** (owner's decision). A trade belongs to whoever opened it. The Autopilot's losses count in full, as do bounties and the player's own trades. The cut is never more than half of the match profit, so a winning match never lowers the bank. The results show the full earnings first.
+- **Milestones (P, `MILESTONES`):** 12, from $1,000 to $500,000, each paid once a season and kept if the bank drops.
+- **Global leaderboard:** most earned this season. Real players with at least one finished online match.
+- **Season-end prizes (P, `SEASON_PRIZES`):** 1st, top 3, top 10 and top 100, for players with 10 finished online matches and a total above $0.
+
 ## Information rules (approved)
 All competitors see identical market data; the client only receives data up to the current tick; news appears only at its timestamp;
 market conditions never react to player performance; no forced trades, prompts or speed bonuses.
