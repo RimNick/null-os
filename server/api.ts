@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { AccountError, isSupporter, publicAccount, type Account } from './accounts';
 import { CHAMPIONSHIP_RULES, CUP_RULES } from '../src/core/clans/cup';
+import { CURRENT_SEASON } from '../src/core/season/season';
 import { publicCup } from './cups';
 import { adminApi } from './admin';
 import { donePage, enabledProviders } from './oauth';
@@ -20,6 +21,7 @@ import type { Hub } from './hub';
  *   POST /api/auth/logout   (Bearer)                       -> { ok }
  *   POST /api/auth/delete   (Bearer)                       -> { ok }
  *   GET  /api/auth/developer (Bearer) -> { grant }  0.3.22: signed Developer-tab grant, only for DEVELOPER_ACCOUNTS (404 for everyone else)
+ *   GET  /api/season         (Bearer optional) -> SeasonBoard: the global leaderboard, and your own place and milestones
  * 0.3.12 Clan Cups and Supporter:
  *   GET  /api/cups                                       -> { cups, rules, billing }
  *   POST /api/cups/create { name, size, startsAt } (Bearer, Supporter)
@@ -80,7 +82,7 @@ function friendList(hub: Hub, a: Account) {
 
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
-  if (!url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
+  if (url !== '/api/season' && !url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
   const origin = req.headers.origin;
   const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
   const send = (status: number, data: unknown) => {
@@ -183,6 +185,11 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       if (url.startsWith('/api/billing/')) return await billingApi(url);
       if (url.startsWith('/api/oauth/')) return await oauthApi(url);
       if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
+      if (url === '/api/season') {
+        if (req.method !== 'GET') throw new AccountError('Not found.', 404);
+        const id = hub.cfg.seasonId;
+        return send(200, hub.store.board(hub.accounts.session(bearer)?.playerId ?? null, id === CURRENT_SEASON.id ? CURRENT_SEASON.endsAt : null));
+      }
       const route = url.slice('/api/auth/'.length);
       if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
       if (route === 'me' && req.method === 'GET') {

@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### The finishing pass: every screen, PC and phone
+## 0.3.46 (2026-12-23): The finishing pass, on PC and phone
 
 - **Match:** every coin has its own badge (NULL's own art), the strip under the chart shows the coin's high, low, last hour and volume, and the trade panel shows what a 2% or 5% move would make or lose before you trade. Open trades are redrawn. The whole leaderboard is always in view, and short messages no longer cover big news.
 - **Loading screen:** all players stand in a line-up with their avatar and banner.
@@ -12,8 +10,80 @@
 - **Season, Clans, Boss Battles, Workshop, Personal Trading, Academy and Settings** fill the window. Challenges and badges are cards, the clan roster shows full avatars, and an empty list says what will appear there.
 - **New items** are announced in the corner instead of over the page.
 - **Phone:** Play, Season, Profile and Settings are rebuilt in the PC's style, with your avatar at the top and tabs along the bottom when the phone is upright. Bots is a match type like the others. The phone uses the PC's loading screen.
+- **Loot and the Seasonal Bank** match the rest: after a match, wheel progress, milestones and your leaderboard place have their own rows under the result.
 - **Fixed on phones:** your avatar was missing from the avatar maker with the phone held sideways, the Ready button and online settings could run off the screen upright, and the amount panel was cut off.
 
+## 0.3.45 (2026-12-23): A reason to grow your Seasonal Bank
+
+- **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.
+- **Global leaderboard:** the most earned this season, across everyone on the server. It shows the top 100, your own place, who is just ahead and the exact amount you need to pass them. Real players only, never bots.
+- **Season-end prizes:** a Season 0 banner and title for 1st, the top 3 and the top 10, and a title for the top 100. Needs 10 finished online matches and a total above $0. Never given again.
+- **Where:** two new tabs on the Season page, on PC and phone. After an online match the results show milestones reached, places gained and the next target.
+- **Autopilot profits count half** toward the Seasonal Bank, and so on the leaderboard. After a match you first see everything you earned, then a −50% stamp lands on the Autopilot's part and the rest goes into the bank. Trades you open yourself and bounties count in full, and so do the Autopilot's losses. Your match result and place never change.
+- **What counts:** Ranked, Casual (boosted wins in full) and Last Trader Standing, played online. Bots, custom lobbies and offline play do not reach the leaderboard.
+- Online play needs the updated match server. All amounts are proposed numbers (`src/core/season/season.ts`).
+- Fix: an animated banner could be drawn far too large after its size was set once.
+- Tests: milestones paid once, places and gaps, season-end prizes, the Autopilot's half, and a real online match reaching the leaderboard.
+
+## 0.3.44 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
+
+- **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
+- **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.
+- **Rewards wheel after every real match.** The slices are as large as the real chances. Each win makes the Legendary slice half a point larger, from 2% up to 20%, until it hits. Then it starts again.
+- Ranked, Casual and Last Trader Standing give a full spin, win or lose. Matches against bots, with Autopilot or under four minutes count for a third of a spin.
+- **Daily chest:** better through the week, with a Legendary at the end of every fourth week. One missed day costs nothing. Each one after that takes you back a step, never out of the week you are in.
+- **Shards:** an item you already have becomes shards, and shards make the exact item you want.
+- **Other players see your banner**, moving ones too, in the party and on the loading screen.
+- Signed in, chests are rolled and kept on the server. Offline, this device keeps its own.
+- Chests are only ever earned. They cannot be bought or traded, and never change how you trade.
+- The server needs this version before online chests work. Until then the Loot tab uses the device's own chests.
+
+### Autopilot in every scenario
+
+- **Meme Mania fixed:** its rockets launch in the very smallest coins, which every Autopilot model was set to skip, so in 24 test matches they bought 0 of 42 rockets. All four models now watch those coins too. In 24 fresh matches they bought 161 of 168 and averaged +414% a match (was +3%).
+- **Keeps more of each rocket:** rides used to be sold at the first small dip, keeping about 15% of the move. They now hold through the dip part-way up, get more time (with a tighter stop) while still making new highs, and keep about a third of the move.
+- **Fewer Fake News traps:** a ride now also needs volume still climbing into the latest seconds. A fake-out's volume has already levelled off. Fake News went from about −1% and 3rd place on average to +49% and 1st.
+- **Bets on falls,** where the match allows them (on the practice market in Casual, Bots and Last Trader Standing): a coin collapsing on heavy volume and still at its low, the whole market sliding steadily, and the big coins falling hardest when the crash shield trips. Each bet has a stop above the price and closes itself when the price bounces off its low or after a few minutes. At most two are open at once, and every trade other than a rocket ride leaves 30% of the money in cash for the next rocket.
+- Only what a player can see is used: prices, volumes and spreads on the chart. Nothing changes on real market history or in Ranked.
+- **Popcorn and other quick pops:** a ride that stops making new highs for 2 minutes and slips back to within 10% of its buy price is sold, so a pop that is over does not ride all the way back down. A resting rocket, well above its buy price, keeps its ride.
+- **Results,** in 672 Casual Standard matches on seeds the tuning never used (6 of each of the 27 scenarios and 6 plain matches per model), average per match for the four models together:
+
+| Scenario | Before | After | Avg place before → after | Rockets bought before → after |
+|---|---|---|---|---|
+| No scenario | +16% | +52% | 2.4 → 1.2 | 19/24 → 20/24 |
+| Double Trouble | +10% | +31% | 2.3 → 1.6 | 22/32 → 20/32 |
+| Rollercoaster | +39% | +71% | 1.2 → 1.0 | 15/20 → 16/20 |
+| Breaking News | +6% | +38% | 2.0 → 1.0 | 25/32 → 19/32 |
+| Happy Hour | +16% | +39% | 1.3 → 1.1 | 19/20 → 20/20 |
+| Moon Season | +46% | +107% | 1.1 → 1.2 | 99/120 → 112/120 |
+| Crash Course | +30% | +83% | 1.1 → 1.0 | 19/24 → 24/24 |
+| Fake News | −1% | +48% | 3.4 → 1.0 | 22/24 → 23/24 |
+| Bull Run | +47% | +106% | 1.8 → 1.1 | 21/24 → 24/24 |
+| Boost Party | +33% | +59% | 1.2 → 1.2 | 27/32 → 28/32 |
+| Falling Sky | +33% | +62% | 1.7 → 1.1 | 12/20 → 15/20 |
+| Whale Wars | +30% | +75% | 1.2 → 1.0 | 17/20 → 20/20 |
+| Meme Mania | +3% | +414% | 3.7 → 1.0 | 0/168 → 161/168 |
+| Black Swan | +12% | +40% | 2.1 → 1.1 | (no rockets) |
+| Supernova | +23% | +32% | 1.9 → 1.8 | 17/24 → 17/24 |
+| Moonshot | +100% | +105% | 1.1 → 1.1 | (no rockets) |
+| Last Minute Madness | +11% | +37% | 1.7 → 1.0 | (no rockets) |
+| Popcorn | +34% | +27% | 1.0 → 1.1 | (no rockets) |
+| Disco Fever | +4% | +17% | 2.6 → 1.4 | (no rockets) |
+| Musical Chairs | +45% | +121% | 1.1 → 1.0 | (no rockets) |
+| Robin Hood | +6% | +14% | 4.0 → 2.2 | (no rockets) |
+| Coin Flip | +40% | +59% | 1.1 → 1.0 | (no rockets) |
+| Tug of War | +7% | +12% | 3.1 → 2.1 | (no rockets) |
+| Zombie Coin | +16% | +147% | 1.9 → 1.0 | (no rockets) |
+| Rug Pull | +44% | +576% | 1.1 → 1.0 | (no rockets) |
+| Piñata | +48% | +36% | 1.6 → 1.5 | (no rockets) |
+| Twin Rockets | +14% | +44% | 3.3 → 2.3 | (no rockets) |
+| One in a Million | +34% | +68% | 2.1 → 2.2 | 24/24 → 20/24 |
+
+- Per model, all 27 scenarios and plain matches together: Conservative +42% (was +18%), 132 of 168 wins (96); Balanced +99% (+30%), 147 (109); Aggressive +126% (+37%), 150 (116); Speculative +93% (+22%), 147 (99).
+- **Switched on part-way** (40% into the match, as a player might; the first 15 scenarios): Conservative +21% (was +10%), Balanced +44% (+15%), Aggressive +54% (+18%), Speculative +41% (+10%).
+- **Last Trader Standing** (20 matches per model): average place 1.0 to 1.1 (was 1.25 to 1.55).
+- Honest notes: Popcorn (+34% to +27%) and Piñata (+48% to +36%) are a little behind where they were, though the bots still win almost all of them; Supernova and One in a Million are better but the bots still keep only a small part of their single giant coin; Robin Hood and Tug of War are now the weakest; on a few seeds a model bets on a fall in a rocket's pullback and loses a little. These are practice-market results and the numbers are balancing proposals.
+- Tests: rides in Meme Mania's smallest coins, bets on falls in Crash Course that close themselves and make money, and no bet on a fall where shorts are off. Full suite 384 passed, engine validation 0 violations.
 ## 0.3.43 (2026-12-23): Twelve new Casual scenarios, and emotes
 
 ### Emotes and live rivalry

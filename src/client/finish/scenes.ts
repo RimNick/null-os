@@ -1,8 +1,11 @@
 import type { FinishKind } from '../../core/cosmetics/finish-items';
 import { DEFAULT_FINISH } from '../../core/cosmetics/finish-items';
 import { faceOf, type Scene } from './engine';
-import { LOSSES } from './losses';
-import { WINS } from './wins';
+import { CHEST_LOSSES, CHEST_WINS } from './chest-scenes';
+import { LOSSES as BASE_LOSSES } from './losses';
+import { WINS as BASE_WINS } from './wins';
+
+const WINS: Record<string, Scene> = { ...BASE_WINS, ...CHEST_WINS }, LOSSES: Record<string, Scene> = { ...BASE_LOSSES, ...CHEST_LOSSES };
 
 export const sceneOf = (kind: FinishKind, id: string): Scene => (kind === 'win' ? WINS[id] ?? WINS[DEFAULT_FINISH.win] : LOSSES[id] ?? LOSSES[DEFAULT_FINISH.loss]);
 export const hasScene = (kind: FinishKind, id: string) => !!(kind === 'win' ? WINS : LOSSES)[id];

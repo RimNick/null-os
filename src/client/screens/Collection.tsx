@@ -9,6 +9,9 @@ import { SubNav } from '../components/SubNav';
 import { FinishPicker, Still } from '../finish/FinishPicker';
 import { online, useOnline } from '../net/online';
 import { COSMETICS, cosmetic } from '../../core/cosmetics/catalog';
+import { LOOT_BANNERS, LOOT_HOW, LOOT_TITLES } from '../../core/cosmetics/loot-items';
+import { SEASON_BANNERS, SEASON_TITLES } from '../../core/season/items';
+import { RARITY } from '../../core/loot/loot';
 import { finishDef, type FinishKind } from '../../core/cosmetics/finish-items';
 import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar, type Avatar as Look } from '../../core/avatar/avatar';
 import { unlockText } from '../../core/avatar/unlocks';
@@ -18,6 +21,7 @@ import { myFinish, owns } from '../state/cosmetics';
 import { ACHIEVEMENTS, BANNERS, seasonBank, type Profile } from '../state/profile';
 import { ACCENTS, PATTERNS, SEASON_TRACK, TITLES, titleName } from '../state/progression';
 import { AvatarMaker } from './AvatarMaker';
+import { LootBannerArt } from '../loot/LootBannerArt';
 import { effectiveBorder } from './ProfileScreens';
 
 export type CollectionTab = 'loadout' | 'avatar' | 'banner' | 'border' | 'titles' | 'finish' | 'featured' | 'name';
@@ -27,10 +31,10 @@ const TABS: ReadonlyArray<{ id: CollectionTab; label: string }> = [
 ];
 type SetProfile = (p: Profile) => void;
 /** An item tried on without owning it. */
-type Trial = { wear: Partial<Profile>; name: string; how: string };
+type Trial = { wear: Partial<Profile>; name: string; how: string; /** It comes out of chests. */ chest?: boolean };
 
 /** Collection (0.3.41): one loadout page, and a page for each thing you can change. Your avatar or card is always in view. */
-export function CollectionScreen({ profile, setProfile, still = false, initial = 'loadout' }: { profile: Profile; setProfile: SetProfile; /** Reduced motion. */ still?: boolean; initial?: CollectionTab }) {
+export function CollectionScreen({ profile, setProfile, still = false, initial = 'loadout', onLoot }: { /** Go to the Loot tab. */ onLoot?: () => void; profile: Profile; setProfile: SetProfile; /** Reduced motion. */ still?: boolean; initial?: CollectionTab }) {
   useOnline(); // redraw when the server grants or takes away an item
   const [tab, setTab] = useState<CollectionTab>(initial);
   const [finish, setFinish] = useState<FinishKind>('win');
@@ -40,7 +44,7 @@ export function CollectionScreen({ profile, setProfile, still = false, initial =
   const go = (t: CollectionTab) => { setTrial(null); setTab(t); };
   const wear = (change: Partial<Profile>) => { setTrial(null); emitAudio('cosmetic.equip'); setProfile({ ...profile, ...change }); };
   const pick = (p: { key: string; on: boolean; wear: Partial<Profile>; name: string; how: string }) => {
-    if (!p.key || owns(profile, p.key)) { if (!p.on || trial) wear(p.wear); } else { emitAudio('ui.navigate'); setTrial({ wear: p.wear, name: p.name, how: p.how }); }
+    if (!p.key || owns(profile, p.key)) { if (!p.on || trial) wear(p.wear); } else { emitAudio('ui.navigate'); setTrial({ wear: p.wear, name: p.name, how: p.how, chest: p.how === LOOT_HOW }); }
   };
   const shared = { profile, mineOnly, trial, pick };
   const filters = tab === 'banner' || tab === 'border' || tab === 'titles';
@@ -54,7 +58,7 @@ export function CollectionScreen({ profile, setProfile, still = false, initial =
       {tab === 'finish' && <div className="page me-page co-finish"><FinishPicker key={finish} initial={finish} profile={profile} setProfile={setProfile} still={still} /></div>}
       {(filters || tab === 'featured' || tab === 'name') && (
         <div className="page me-page co-page">
-          <CardStage profile={{ ...profile, ...trial?.wear, ...(tab === 'name' && name.trim() ? { name: name.trim() } : {}) }} trial={trial} still={still} onStop={() => setTrial(null)} />
+          <CardStage profile={{ ...profile, ...trial?.wear, ...(tab === 'name' && name.trim() ? { name: name.trim() } : {}) }} trial={trial} still={still} onStop={() => setTrial(null)} onLoot={onLoot} />
           <div className="co-main" key={tab}>
             {tab === 'banner' && <Banners {...shared} />}
             {tab === 'border' && <Borders {...shared} />}
@@ -69,14 +73,14 @@ export function CollectionScreen({ profile, setProfile, still = false, initial =
 }
 
 /** Your player card, large, exactly as other players see it. */
-function CardStage({ profile, trial, still, onStop }: { profile: Profile; trial: Trial | null; still: boolean; onStop: () => void }) {
+function CardStage({ profile, trial, still, onStop, onLoot }: { profile: Profile; trial: Trial | null; still: boolean; onStop: () => void; onLoot?: () => void }) {
   const accent = ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color, tier = effectiveBorder(profile);
   return (
     <aside className="co-side">
       <Stage view="card" code="" tier={tier} banner={profile.banner} pattern={profile.pattern} accent={profile.accent} still={still}>
         <PlayerBanner uid="preview" seasonBank={seasonBank(profile)} {...myBanner(profile)} pattern={profile.pattern} accent={accent} title={titleName(profile.title)} border={tier} />
         <div className={`co-status ${trial ? 'trying' : ''}`} role="status">
-          {trial ? <><b><Icon name="lock" /> {trial.name}</b><span>{trial.how}</span><button className="btn" onClick={onStop}>Back to what you wear</button></> : <span>This is how other players see you.</span>}
+          {trial ? <><b><Icon name="lock" /> {trial.name}</b><span>{trial.how}</span>{trial.chest && onLoot && <button className="btn primary" onClick={onLoot}>See the chests</button>}<button className="btn" onClick={onStop}>Back to what you wear</button></> : <span>This is how other players see you.</span>}
         </div>
       </Stage>
     </aside>
@@ -173,6 +177,10 @@ function Banners(p: PickerProps) {
   return <>
     <Shelf title="Banner" note={count('banner', BANNERS)}>{order('banner', BANNERS).map((b) => { const how = achievement(b.unlock); return (
       <ItemTile key={b.id} name={b.name} on={profile.banner === b.id} trying={trial?.wear.banner === b.id} owned={has(`banner:${b.id}`)} how={how} onPick={() => pick({ key: `banner:${b.id}`, on: profile.banner === b.id, wear: { banner: b.id }, name: b.name, how })}><BannerArt id={b.id} uid={`pick-${b.id}`} /></ItemTile>); })}</Shelf>
+    <Shelf title="From chests" note={count('banner', LOOT_BANNERS)}>{order('banner', LOOT_BANNERS).map((b) => (
+      <ItemTile key={b.id} name={b.name} edge={RARITY[b.rarity].color} tag={b.animated ? 'Animated' : undefined} on={profile.banner === b.id} trying={trial?.wear.banner === b.id} owned={has(`banner:${b.id}`)} how={LOOT_HOW} onPick={() => pick({ key: `banner:${b.id}`, on: profile.banner === b.id, wear: { banner: b.id }, name: b.name, how: LOOT_HOW })}><LootBannerArt id={b.id} still /></ItemTile>))}</Shelf>
+    <Shelf title="Seasonal Bank" note={count('banner', SEASON_BANNERS)}>{order('banner', SEASON_BANNERS).map((b) => (
+      <ItemTile key={b.id} name={b.name} edge="var(--gold)" tag={b.animated ? 'Animated' : undefined} on={profile.banner === b.id} trying={trial?.wear.banner === b.id} owned={has(`banner:${b.id}`)} how={b.how} onPick={() => pick({ key: `banner:${b.id}`, on: profile.banner === b.id, wear: { banner: b.id }, name: b.name, how: b.how })}><LootBannerArt id={b.id} still /></ItemTile>))}</Shelf>
     <Shelf title="Accent colour" note={count('accent', ACCENTS)} kind="dots">{order('accent', ACCENTS).map((b) => { const how = trackLevel('accent', b.id), ok = has(`accent:${b.id}`), on = (profile.accent ?? 'default') === b.id; return (
       <button key={b.id} className={`co-dot ${on ? 'on' : ''} ${ok ? '' : 'locked'} ${trial?.wear.accent === b.id ? 'trying' : ''}`} aria-pressed={on} title={ok ? b.name : `${b.name}: ${how}`} onClick={() => pick({ key: `accent:${b.id}`, on, wear: { accent: b.id }, name: `${b.name} accent`, how })}>
         <i style={{ background: b.id === 'default' ? 'linear-gradient(135deg, #2a4433, #0c130f)' : b.color }}>{!ok && <Icon name="lock" size={15} />}</i><span>{b.name}</span></button>); })}</Shelf>
@@ -192,10 +200,11 @@ function Borders(p: PickerProps) {
   );
 }
 
+const ALL_TITLES = [...TITLES, ...LOOT_TITLES.map((t) => ({ id: t.id, name: t.name, how: LOOT_HOW })), ...SEASON_TITLES];
 function Titles(p: PickerProps) {
   const { profile, trial, pick } = p, { has, order, count } = useShelf(p);
   return (
-    <Shelf title="Titles" note={count('title', TITLES)} kind="rows">{order('title', TITLES).map((t) => { const ok = has(`title:${t.id}`), on = (profile.title ?? 'trader') === t.id; return (
+    <Shelf title="Titles" note={count('title', ALL_TITLES)} kind="rows">{order('title', ALL_TITLES).map((t) => { const ok = has(`title:${t.id}`), on = (profile.title ?? 'trader') === t.id; return (
       <button key={t.id} className={`co-row ${on ? 'on' : ''} ${ok ? '' : 'locked'} ${trial?.wear.title === t.id ? 'trying' : ''}`} aria-pressed={on} onClick={() => pick({ key: `title:${t.id}`, on, wear: { title: t.id }, name: t.name, how: t.how })}>
         <b>{t.name}</b><span>{t.how}</span><Mark on={on} owned={ok} /></button>); })}</Shelf>
   );

@@ -287,3 +287,9 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .match:not(.mode-advanced) .chart-bar { flex-wrap: nowrap; } .chart-sym { min-width: 0; } .chart-nm { min-width: 0; } .chart-nm .faint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1500px) { .chart-bar { gap: 6px 10px; padding: 0 12px; } .chart-bar .seg button { padding: 0 8px; } .chart-px { font-size: 20px; } .chart-bar .btn.small { padding: 0 10px; } }
 @media (max-width: 1340px) { .asset-row { grid-template-columns: 14px 22px minmax(38px, 1fr) auto 50px; gap: 5px; padding: 0 8px 0 6px; } .asset-row .asset-px, .asset-row .asset-px.long { font-size: 12.5px; } .asset-row .cn-badge { width: 22px; height: 22px; --cs: 22px !important; } }
+/* what the match gave you (chest, wheel progress): its own row under the header, never squeezed in beside the buttons */
+.res-strip { grid-column: 1 / -1; margin: 0 calc(-1 * max(28px, (100vw - 1640px) / 2)); padding: 10px max(28px, calc((100vw - 1640px) / 2)); border-top: 1px solid var(--edge); background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.res-strip .loot-line { padding: 0; border: 0; background: none; } .res-strip .loot-line > span:not(.loot-thirds) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.loot-page .btn, .loot-act .btn, .season-page .btn { border-radius: 4px; font-family: var(--font-display); font-weight: 600; }
+.results-hero .sb-step-card { padding: 14px 0; border-top-color: var(--edge); }
+@media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest svg { width: 140px; } }

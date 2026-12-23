@@ -35,11 +35,12 @@ export function AutopilotCard({ match, onOpen }: { match: AutopilotMatch; onOpen
         <button className="btn ghost sm" onClick={onOpen} data-testid="autopilot-open">{on ? 'See its thinking' : 'Choose a model'}</button>
       </div>
       {on && last && <p className="ap-last dim" title={last.text}>{last.text}</p>}
-      {!on && <p className="ap-last faint">Let a trading model trade for you and explain each move. Casual modes only.</p>}
+      {!on && <p className="ap-last faint">Let a trading model trade for you and explain each move. Casual modes only.{pays(match) && ' Its profits go into your Seasonal Bank at half.'}</p>}
     </div>
   );
 }
 
+const pays = (m: MatchView) => m.mode === 'casual' || m.mode === 'standing';
 /** Full panel in the bottom tabs: model picker and the thinking feed, newest first. */
 export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMatch; strategies?: StrategySpec[] }) {
   const current = match.autopilot?.model.key ?? null;
@@ -55,6 +56,7 @@ export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMat
   return (
     <div className="ap-panel" data-testid="autopilot-panel">
       <div className="ap-models">
+        {pays(match) && <p className="faint small-note">Autopilot profits go into your Seasonal Bank at half. Trades you open yourself count in full.</p>}
         {AUTOPILOT_ORDER.map((k) => {
           const m = AUTOPILOT_MODELS[k];
           return (

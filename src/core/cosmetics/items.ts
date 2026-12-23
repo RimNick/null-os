@@ -1,5 +1,9 @@
 /** Banners and the achievements that unlock them (moved from the client in 0.3.32 so the server can list them). */
-export type BannerId = 'obsidian' | 'verdant' | 'ember' | 'aurora' | 'meridian';
+import type { LootBannerId } from './loot-items';
+import type { SeasonBannerId } from '../season/items';
+/** Banners everyone starts with or earns with an achievement; chests hold the others (loot-items.ts). */
+export type BaseBannerId = 'obsidian' | 'verdant' | 'ember' | 'aurora' | 'meridian';
+export type BannerId = BaseBannerId | LootBannerId | SeasonBannerId;
 
 export type AchievementDef = { id: string; name: string; description: string; icon: 'trophy' | 'shield' | 'bolt' | 'candle' | 'crown' | 'eye' };
 export const ACHIEVEMENTS: AchievementDef[] = [
@@ -22,7 +26,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'hundred_trades', name: 'Centurion', description: 'Close 100 trades.', icon: 'candle' },
 ];
 
-export const BANNERS: Array<{ id: BannerId; name: string; unlock: string | null }> = [
+export const BANNERS: Array<{ id: BaseBannerId; name: string; unlock: string | null }> = [
   { id: 'obsidian', name: 'Obsidian', unlock: null },
   { id: 'verdant', name: 'Verdant', unlock: null },
   { id: 'meridian', name: 'Meridian', unlock: 'first_match' },

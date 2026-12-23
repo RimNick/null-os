@@ -1,3 +1,4 @@
+import { bankedProfit } from '../src/core/match/match';
 import type { FinishPair } from '../src/core/cosmetics/finish-items';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
 import { STRATEGIES } from '../src/core/match/bots';
@@ -18,7 +19,7 @@ export const START_BARS = 800;
 const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit', 'trailing_stop']);
 
 export type Sender = (msg: ServerMsg) => void;
-export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.44 */ banner?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
 type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; emotes: EmoteLimiter; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
@@ -182,7 +183,7 @@ export class Room {
   seatList(forPlayer?: string): Seat[] {
     return this.match.competitors.map((c) => {
       const h = this.seats.get(c.id);
-      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined, left: h?.left, avatar: h?.avatar };
+      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined, left: h?.left, avatar: h?.avatar, banner: h?.banner };
     });
   }
 
@@ -229,7 +230,7 @@ export class Room {
     this.toHumans({ t: 'seat', seatId: seat.seatId, connected: false, left: true });
     if (this.byPlayer.size) this.maybeSkipPrep();
     else this.finish(); // only bots remain: nobody is waiting for this match
-    return { playerId, result, profit: result.player.metrics.finalEquity - this.match.config.startingCapital, curves };
+    return { playerId, result, profit: bankedProfit(result), curves };
   }
   /** 0.3.30: this player was in the match and left. */
   hasLeft(playerId: string) { return [...this.seats.values()].some((s) => s.left && s.playerId === playerId); }
@@ -483,7 +484,7 @@ export class Room {
     for (const c of m.competitors) curves[c.id] = [...c.equityCurve, c.account.equity()];
     const results = [...this.seats.values()].filter((s) => !s.left).map((s) => {
       const result = m.resultFor(s.seatId);
-      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital + (result.bankRelief ?? 0), curves };
+      return { playerId: s.playerId, result, profit: bankedProfit(result), curves };
     });
     for (const id of [...this.spectators.keys()]) this.unspectate(id, 'The match is over.');
     this.log(`settled: ${results.map((r) => `${this.byPlayer.get(r.playerId)?.name} #${r.result.player.placement} ${r.profit.toFixed(2)}`).join(', ')}`);

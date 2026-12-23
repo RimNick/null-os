@@ -10,7 +10,9 @@ import { RemoteMatch } from './RemoteMatch';
 import { setCosmetics } from '../state/cosmetics';
 import type { GameSnapshot, QueuedOp } from '../../core/remote/remote';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
-import type { LiveMatch, LobbyPlayer, PartyInfo, QueueMode, SeasonBank, ServerMsg } from '../../core/net/protocol';
+import type { SeasonBoard } from '../../core/season/season';
+import type { LootBook } from '../../core/loot/loot';
+import type { LiveMatch, ClientMsg, LobbyPlayer, PartyInfo, QueueMode, SeasonBank, ServerMsg } from '../../core/net/protocol';
 import type { MatchFormat } from '../../core/match/match';
 import type { MatchLengthPreset } from '../../core/config';
 
@@ -75,6 +77,8 @@ export type OnlineSnapshot = {
   announcements: Array<Extract<ServerMsg, { t: 'announce' }>>;
   /** 0.3.32: cosmetics the server recorded, granted or blocked for the signed-in account (cached for offline use). */
   cosmetics: CosmeticsRecord | null;
+  /** 0.3.44: chests, shards and daily chest kept by the server, and how far its clock is ahead of ours (ms). Null = offline or an older server. */
+  loot: { book: LootBook; skew: number } | null;
   /** 0.3.34: the avatar saved with the account, as of the last connection. */
   avatar: string | null;
   /** 0.3.38: the win and loss animations saved with the account. */
@@ -86,6 +90,8 @@ export type OnlineSnapshot = {
   rematch: RematchState | null;
 };
 
+export type LootMsg = Extract<ServerMsg, { t: 'loot' }>;
+
 class OnlineService {
   private net: NetClient | null = null;
   private offs: Array<() => void> = [];
@@ -94,7 +100,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, avatar: null, finish: null, remote: [], off: [], calledOff: null, rematch: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, loot: null, avatar: null, finish: null, remote: [], off: [], calledOff: null, rematch: null };
     try { const u = normaliseServerUrl(prefs.server); if (u) { this.snap.account = loadSession(httpBase(u)); if (this.snap.account && trustedServer(u)) this.snap.cosmetics = loadCosmetics(httpBase(u)); } } catch { /* invalid address */ }
     setCosmetics(this.snap.cosmetics);
   }
@@ -129,11 +135,17 @@ class OnlineService {
     this.who = { name, rank };
     this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
-      net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
+      net.onStatus((s) => this.set({ ...(s === 'online' ? {} : { loot: null }), status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
       net.on('welcome', (m) => { this.set({ off: [], bank: m.bank, rematch: this.snap.rematch && { ...this.snap.rematch, wanted: false, closed: 'The connection dropped, so the rematch is off.' }, avatar: trustedServer(url) ? m.avatar ?? null : null, finish: trustedServer(url) ? m.finish ?? null : null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('cosmetics', (m) => { if (!trustedServer(url)) return; saveCosmetics(httpBase(url), m.cosmetics); this.set({ cosmetics: m.cosmetics }); }),
+      net.on('loot', (m) => {
+        // A stranger's server must never hand out chests.
+        if (!trustedServer(url)) return;
+        this.set({ loot: { book: m.book, skew: m.now - Date.now() } });
+        if (m.prize || m.made || m.daily || m.error || m.spin !== undefined) this.lootAnswer?.(m);
+      }),
       net.on('remote', (m) => { if (trustedServer(url)) this.set({ remote: m.ops }); }),
       net.on('switches', (m) => this.set({ off: m.off })),
       net.on('bank', (m) => this.set({ bank: m.bank })),
@@ -201,6 +213,18 @@ class OnlineService {
       return typeof j.grant === 'string' ? j.grant : null;
     } catch { return null; }
   }
+  /** The global leaderboard, with this account's own place when signed in. Throws with a readable message. */
+  async seasonBoard(): Promise<SeasonBoard> {
+    const base = this.base();
+    if (!base) throw new Error('Set a server address in Settings, Online.');
+    const sess = loadSession(base);
+    let r: Response;
+    try { r = await fetch(`${base}/api/season`, { headers: sess ? { authorization: `Bearer ${sess.token}` } : {} }); }
+    catch { throw new Error('Could not reach the NULL server. Check your connection.'); }
+    const j = await r.json().catch(() => null) as SeasonBoard | null;
+    if (!r.ok || !Array.isArray(j?.top)) throw new Error('This server is an older version without a global leaderboard.');
+    return j;
+  }
   /** 0.3.10 friends (accounts only). */
   async refreshFriends() { if (!this.snap.account) { if (this.snap.friends.length) this.set({ friends: [] }); return; } try { this.set({ friends: await this.friendsApi('friends') }); } catch { /* keep the last list */ } }
   async addFriend(callsign: string) { this.set({ friends: await this.friendsApi('friends', { callsign }) }); }
@@ -212,11 +236,25 @@ class OnlineService {
     this.net?.disconnect();
     this.net = null;
     if (this.friendTimer) { clearInterval(this.friendTimer); this.friendTimer = null; }
-    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null, remote: [], off: [], rematch: null });
+    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null, loot: null, remote: [], off: [], rematch: null });
+  }
+
+  private lootAnswer: ((m: LootMsg) => void) | null = null;
+  private lootQueue: Promise<unknown> = Promise.resolve();
+  /** 0.3.44: ask the server to open, make or collect something. One request at a time, so each answer belongs to its question. */
+  askLoot(msg: Extract<ClientMsg, { t: 'lootOpen' | 'lootMake' | 'lootDaily' | 'lootMatch' }>): Promise<LootMsg> {
+    const ask = () => new Promise<LootMsg>((resolve, reject) => {
+      const t = setTimeout(() => { this.lootAnswer = null; reject(new Error('The server did not answer. Nothing was used up unless your count changed.')); }, 8000);
+      this.lootAnswer = (m) => { clearTimeout(t); this.lootAnswer = null; if (m.error) reject(new Error(m.error)); else resolve(m); };
+      if (!this.net?.send(msg)) { clearTimeout(t); this.lootAnswer = null; reject(new Error('Not connected to the online server.')); }
+    });
+    const next = this.lootQueue.then(ask, ask);
+    this.lootQueue = next.catch(() => undefined);
+    return next;
   }
 
   /** 0.3.34: show this avatar online, and record the items earned on this device. */
-  sendAvatar(avatar: string | undefined, earned: string[], finish?: FinishPair) { this.net?.send({ t: 'avatar', avatar, earned, finish }); }
+  sendAvatar(avatar: string | undefined, earned: string[], finish?: FinishPair, banner?: string) { this.net?.send({ t: 'avatar', avatar, earned, finish, banner }); }
   /** 0.3.32: report this profile to the admin panel (official server or this PC only), and confirm applied changes. */
   sendProfile(profile: GameSnapshot) { if (this.connected && trustedServer(this.snap.url)) this.net?.send({ t: 'profile', profile }); }
   ackRemote(ids: string[]) { this.net?.send({ t: 'remoteAck', ids }); this.set({ remote: this.snap.remote.filter((q) => !ids.includes(q.id)) }); }

@@ -123,3 +123,8 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
   html.mobile .av-tabs { position: sticky; top: 50px; height: calc(100dvh - 62px); box-sizing: border-box; overflow-y: auto; gap: 8px; padding: 6px 0; scrollbar-width: none; } html.mobile .av-tabs button { height: 36px; flex: none; }
   html.mobile .av-scroll { padding: 0; } html.mobile .av-head { padding: 4px 0 10px; } html.mobile .av-head h2 { font-size: 20px; line-height: 26px; }
 }
+
+/* Loot and the season tabs in the phone's own shapes */
+html.mobile body .loot-page .subnav, html.mobile body .subnav { border-bottom: 1px solid var(--ml); } html.mobile body .subnav-tabs { gap: 0; } html.mobile body .subnav-tabs button, html.mobile body .subnav-tabs .on { min-height: 44px; padding: 0 14px; border: 0; border-radius: 0; background: none; color: var(--mm); font: 600 14px / 1 var(--font-display); } html.mobile body .subnav-tabs .on { color: var(--ma); box-shadow: inset 0 -2px 0 var(--ma); }
+html.mobile body .loot-page .btn, html.mobile body .loot-full .btn, html.mobile body .loot-page .loot-card, html.mobile body .loot-page .loot-hero, html.mobile body .loot-page .loot-shelf button { border-radius: 4px; } html.mobile body .loot-page .btn { font-family: var(--font-display); font-weight: 600; } .ms-tabs button { font-family: var(--font-display); }
+.m-main .season-card, .m-main .season-page .btn, html.mobile body .sb-callout .btn { border-radius: 4px; }

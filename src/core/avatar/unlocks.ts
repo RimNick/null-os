@@ -1,6 +1,6 @@
 /**
  * How avatar items are unlocked (0.3.34): free, or by reaching a count in something you already do in the game.
- * Nothing here can be bought and nothing is random (AGENTS.md hard rule 1).
+ * Nothing here can be bought and nothing is random (AGENTS.md hard rule 1). Chest items live in cosmetics/loot-items.ts.
  */
 export const METRICS = {
   matches: (n: number) => `Play ${n} ${n === 1 ? 'match' : 'matches'}`,
@@ -30,6 +30,8 @@ export const METRICS = {
   bear: () => 'Beat The Bear', bull: () => 'Beat The Bull', whale: () => 'Beat The Whale', phantom: () => 'Beat The Phantom',
   mirage: () => 'Beat The Mirage', hydra: () => 'Beat The Hydra', swan: () => 'Beat The Black Swan', kevin: () => 'Beat Kevin',
   online: (n: number) => `Play ${n} online ${n === 1 ? 'match' : 'matches'}`,
+  /** 0.3.44: from a chest, never from a task. */
+  chest: (_n: number) => 'Found in chests',
   onlineWins: (n: number) => `Win ${n} online ${n === 1 ? 'match' : 'matches'}`,
 } as const;
 export type Metric = keyof typeof METRICS;
@@ -37,7 +39,7 @@ export type Metrics = Partial<Record<Metric, number>>;
 /** null = free. */
 export type Unlock = null | [Metric, number];
 /** Counted by the server only: a client's word is never taken for these. */
-export const SERVER_METRICS: Metric[] = ['online', 'onlineWins'];
+export const SERVER_METRICS: Metric[] = ['online', 'onlineWins', 'chest'];
 
 export const unlockText = (u: Unlock) => (u ? METRICS[u[0]](u[1]) : 'Free');
 export const unlockMet = (u: Unlock, m: Metrics) => !u || (m[u[0]] ?? 0) >= u[1];

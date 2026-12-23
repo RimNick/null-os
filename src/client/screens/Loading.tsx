@@ -1,3 +1,4 @@
+import { LOOT_BANNERS } from '../../core/cosmetics/loot-items';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Backdrop } from '../components/Backdrop';
 import { avatarUrl, avatarOf } from '../components/Avatar';
@@ -22,6 +23,11 @@ export type LoadingPlayer = {
 export type LoadingGroup = { name: string; players: LoadingPlayer[]; mine: boolean };
 
 const SIM_BANNERS: BannerId[] = ['obsidian', 'meridian', 'verdant', 'ember', 'aurora'];
+/** 0.3.44: about one simulated trader in four carries a chest banner, always the same one, so there is something to spot. */
+function simBanner(name: string, i: number): BannerId {
+  let h = 7; for (const ch of name) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  return h % 4 === 0 ? LOOT_BANNERS[(h >>> 4) % LOOT_BANNERS.length].id : SIM_BANNERS[i % SIM_BANNERS.length];
+}
 
 /** Build loading-screen groups for a local match. */
 export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: string): LoadingGroup[] {
@@ -32,7 +38,7 @@ export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: s
     mine: t === 0,
     players: match.competitors.filter((c) => c.teamId === t).map((c, i): LoadingPlayer => c.isPlayer
       ? { id: c.id, name: c.name, isYou: true, simulated: false, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag, avatar: avatarOf(c) }
-      : { id: c.id, name: c.name, isYou: false, simulated: true, banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length], avatar: avatarOf(c) }),
+      : { id: c.id, name: c.name, isYou: false, simulated: true, banner: simBanner(c.name, t * 3 + i), avatar: avatarOf(c) }),
   }));
 }
 

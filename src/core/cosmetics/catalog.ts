@@ -1,13 +1,15 @@
 import { RANK_TIERS } from '../scoring/ranks';
 import { AVATAR_ITEMS } from './avatar-items';
 import { FINISH_ITEMS } from './finish-items';
+import { LOOT_ITEMS } from './loot-items';
+import { SEASON_ITEMS } from '../season/items';
 import { ACHIEVEMENTS, BANNERS } from './items';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TITLES, unlocked } from './progression';
 import type { CosmeticItem } from './types';
 
 /**
  * EVERY COSMETIC IN THE GAME (0.3.32), in one list. The admin panel shows this list, and the server refuses keys that
- * are not in it. Everything is free or earned by playing: nothing here is ever for sale (AGENTS.md rule 1).
+ * are not in it. Everything is free or earned by playing (also what chests hold): nothing here is ever for sale (AGENTS.md rule 1).
  */
 const startsWith = unlocked(0);
 const trackHow = (kind: string, id: string) => {
@@ -28,6 +30,8 @@ export const COSMETICS: CosmeticItem[] = [
   ...Object.entries(BADGES).map(([id, b]): CosmeticItem => ({ key: `badge:${id}`, kind: 'badge', name: b.name, how: id.endsWith('_finish') ? 'Play in the season until it ends.' : `Season Track level ${id.replace(/^.*lvl/, '')}.` })),
   ...AVATAR_ITEMS,
   ...FINISH_ITEMS,
+  ...LOOT_ITEMS,
+  ...SEASON_ITEMS,
 ];
 
 const byKey = new Map(COSMETICS.map((c) => [c.key, c]));
