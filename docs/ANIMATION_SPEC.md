@@ -27,3 +27,18 @@ particles are not rendered, and cinematic sequences are replaced by static state
 | LP breakdown | Modifiers appear one by one (650 ms), then total and rank bar | ~0.65 s × n | Skip button |
 
 Pending for animators: final logo flicker timing, emblem 3D/metal shaders, spark/ember systems, seasonal key art motion.
+
+## The loud layer (0.3.31)
+
+| Moment | What happens | Length |
+|---|---|---|
+| Open trade | Its line glows from the entry price; the live profit beside it grows a size with each colour (green, teal, purple, gold) | while open |
+| Sale at a profit | 4 to 16 coins fly from the card to your money | 0.6 s each, 45 ms apart |
+| Big win, Golden trade, Mega win | Full-screen takeover, profit counts up, confetti; Golden and Mega also nudge the chart. Big win rests 15 s between uses | 1.5, 2.1, 2.9 s |
+| First time in the lead (after a quarter of the match) | "1st place" takeover | 1.5 s |
+| Win streak from 2 | ×N badge, border glow in the ladder colour | until a loss |
+| Last 30 seconds | Gold clock that ticks, edge beat once a second, gap to the next place; red for the last 10 | 30 s |
+| Results | Standings turn over last to first, slower for the top three; then the outcome | about 5 s for 8 players |
+| Promotion | Badge turns and changes metal, name lands | up to 4 s |
+
+All of it needs Effects: Full and no reduced motion, and every full-screen step can be skipped with a click or key.

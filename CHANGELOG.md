@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.31 (2026-12-23): every trade feels like something
+
+- **Your trade climbs on the chart:** once you buy, the trade's own line lights up from the price you paid, with your live profit growing beside it. It steps through green, teal, purple and gold as you earn, and shrinks and turns red when the trade falls. Your coin cards use the same colours.
+- **Big wins take over the screen:** Big win, Golden trade and Mega win, with the profit counting up, coins flying to your money and confetti. Any click or key clears it, and you can keep trading underneath. A win needs a real profit after fees and real money behind it; a loss is never dressed up as one.
+- **Win streaks:** wins in a row build a ×2, ×3, ×4, ×5 badge and a glow around the desk. It is only for show and never changes your profit.
+- **The last 30 seconds:** the clock turns gold, then red, the screen edge beats, and the header shows exactly how far you are from the next place, or how big your lead is.
+- **Results from last to first:** the final standings turn over one by one before Victory or Defeat. The victory or defeat sound now waits for that moment.
+- **Rank-ups** get their own screen: the badge changes metal and the new rank lands.
+- **Small actions hit harder:** sparks when you buy or claim, firmer button presses, a breathing Find Match button, bigger messages.
+- **New setting, Effects: Full or Calm** (Settings and the in-game menu). Calm keeps the colours and messages without takeovers, coins, confetti or pulsing. Reduced motion still stops almost everything.
+- The Developer tab and the phone app are unchanged.
+
 ## 0.3.30 (2026-12-23): leave an online match
 
 - **Leave match works online** (Escape menu on the PC, a Leave button on the phone). The server cancels your orders, sells your coins, sends your result straight away and frees you to queue again; the match goes on for everyone else, who see a "Left" tag on you. Leaving is final. A dropped connection still keeps your seat with no penalty.

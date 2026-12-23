@@ -138,7 +138,7 @@ export function RevealSequence(props: {
   const { result: r } = props;
   const pl = r.player;
   const rows = useMemo(() => raceRows(r), [r]);
-  const [racing, setRacing] = useState(!props.calm && !r.forfeited && rows.length > 1);
+  const [racing, setRacing] = useState(!props.calm && !r.forfeited && !r.midMatch && rows.length > 1);
   const [rankUp, setRankUp] = useState(false);
   const [step, setStep] = useState(0);
   const done = useRef(props.onDone);
