@@ -42,6 +42,7 @@ import type { StrategySpec } from '../../core/workshop/strategy';
 import { BossGoal } from './BossGoal';
 import { hasLeft, onlineLeave } from './leave';
 import { boardOrder, onTheLine } from './board';
+import { PotStat } from './Pot';
 import { BountyBar, BountyShow, BountyStar, KnockoutStat, OutCard, useKnockouts } from './Standing';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { EmoteButton, EmoteCard, EmoteTray, useEmotes } from './Emotes';
@@ -557,12 +558,14 @@ export function MatchScreen(props: {
         ? { label: 'End session', confirmTitle: 'End this session?', confirmText: <p>Your open orders are cancelled and your coins are sold at today's prices. The session is saved to your journal as it stands.</p>, confirmLabel: 'End session', onConfirm: leaveNow }
         : match.mode === 'boss'
           ? { label: 'Give up', confirmTitle: `Give up against ${bossName}?`, confirmText: <p>Your coins are sold at current prices and this fight counts as a loss. No trophy. Boss Battles never change your rank.</p>, confirmLabel: 'Give up', onConfirm: leaveNow }
+          : match.pot
+            ? { label: 'Leave match', confirmTitle: `Give up your ${usd(match.pot.stake, 0)} stake?`, confirmText: <p>Your coins are sold and you finish last. <b>You lose your {usd(match.pot.stake, 0)} stake</b>, and the money you have now stays in the pot for whoever wins. Your LP and rank do not change.</p>, confirmLabel: 'Leave and lose my stake', onConfirm: leaveNow }
           : match.mode === 'casual' || match.mode === 'standing'
             ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: out ? <p>You are already out, so your place and your money stay as they are. You go straight to your results.</p> : <p>Your coins are sold at current prices and you {match.mode === 'standing' ? 'are knocked out now' : 'finish last'}. Your profit or loss still goes to your Seasonal Bank. Your LP and rank do not change.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
           : match.mode === 'custom' || match.mode === 'bots'
             ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: <p>Your coins are sold at current prices and you finish last. {match.mode === 'bots' ? 'Matches against bots' : 'Custom lobbies'} never change your LP or rank.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
             : { label: 'Forfeit match', confirmTitle: 'Forfeit this ranked match?', confirmText: <><p>Your coins are sold at current prices and the match counts as a <b>defeat in last place</b>: you lose LP as if you finished last.</p><p className="faint">Want a break instead? Quit to desktop keeps the match: you can resume it next time you open NULL.</p></>, confirmLabel: 'Forfeit', onConfirm: leaveNow };
-  const resumable = local && (match.mode === 'ranked' || match.mode === 'casual' || match.mode === 'standing' || match.mode === 'personal' || match.mode === 'bots') && !match.setup.universe;
+  const resumable = local && (match.mode === 'ranked' || match.mode === 'casual' || match.mode === 'standing' || match.mode === 'winner' || match.mode === 'personal' || match.mode === 'bots') && !match.setup.universe;
   const quitNote = !local
     ? (watching ? 'NULL will close.' : 'NULL will close. Your seat is kept until the match ends: open NULL again to rejoin.')
     : resumable ? 'NULL will close. This match is saved: next time you open NULL you can resume it where you left off.' : `NULL will close. This ${match.mode === 'boss' ? 'boss fight' : 'match'} can't be resumed and will be lost.`;
@@ -603,7 +606,8 @@ export function MatchScreen(props: {
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
           {!watching && <KnockoutStat match={match} />}
-          {chase && !match.config.knockout && <div className={`m-stat big chase ${chase.lead ? 'lead' : ''}`} data-testid="chase"><span className="caps">{chase.label}</span><span className="mono"><RollNum value={chase.gap} format={(v) => pct(v, 2)} disabled={props.reducedMotion} /></span></div>}
+          {!watching && <PotStat match={match} />}
+          {chase && !match.config.knockout && !match.pot && <div className={`m-stat big chase ${chase.lead ? 'lead' : ''}`} data-testid="chase"><span className="caps">{chase.label}</span><span className="mono"><RollNum value={chase.gap} format={(v) => pct(v, 2)} disabled={props.reducedMotion} /></span></div>}
           {streak >= 2 && <div className="streak earn-text" key={streak} data-testid="streak" title="Winning trades in a row. Just for show: it never changes your profit.">
             <b className="mono">×{streak}</b><span><em>Win streak</em><i aria-hidden>{[1, 2, 3, 4, 5].map((n) => <u key={n} className={n <= streak ? 'on' : ''} />)}</i></span></div>}
           {streak < 2 && streakLost > 0 && <div className="streak lost" aria-hidden><b className="mono">×{streakLost}</b><span><em>Streak over</em></span></div>}

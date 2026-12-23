@@ -5,7 +5,9 @@ import type { ChallengeView } from '../state/challenges';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { RANK_TIERS, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
-import type { MatchLengthPreset } from '../../core/config';
+import { isFixedMode, type MatchLengthPreset } from '../../core/config';
+import { POT_RULES } from '../../core/match/pot';
+import { potRange, StakePicker, stakeProblem } from '../match/Pot';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
 import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
@@ -13,7 +15,7 @@ import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../stat
 import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
 import { seasonLevel, seasonXp } from '../state/profile';
 import { xpIntoLevel, XP_PER_LEVEL } from '../state/progression';
-import { ordinal, signedUsd } from '../format';
+import { ordinal, signedUsd, usd } from '../format';
 import { emitAudio } from '../audio/hooks';
 import { CustomLobbyModal, type CustomSetup } from './CustomLobby';
 
@@ -76,6 +78,9 @@ export function Lobby(props: {
   modes: LobbyModeInfo[];
   queueMode: LobbyMode;
   setQueueMode: (m: LobbyMode) => void;
+  /** Winner Takes All: what you put in. */
+  stake: number;
+  setStake: (s: number) => void;
   /** 0.3.42: the real party on the online server. Takes the places beside you instead of the demo friends. */
   onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; banner?: string; you: boolean }>; pending: string[] } | null;
   /** Start a match against bots only, straight away. */
@@ -136,7 +141,10 @@ export function Lobby(props: {
 
   const bots = props.queueMode === 'bots';
   /** 0.3.40: one shape, so there is no format or length to pick. */
-  const standing = props.queueMode === 'standing';
+  const winner = props.queueMode === 'winner', bank = seasonBank(profile);
+  const standing = isFixedMode(props.queueMode);
+  /** Winner Takes All: why you cannot enter right now. */
+  const blocked = winner ? stakeProblem(bank, props.stake) : null;
   const startReadyCheck = () => {
     if (bots) { props.onPlayBots?.(); return; } // nobody to wait for
     emitAudio('lobby.ready');
@@ -170,6 +178,7 @@ export function Lobby(props: {
   const pending = (props.online && props.onlineParty?.pending) || [];
   const mode = props.modes.find((m) => m.id === props.queueMode)!;
   const form = profile.history.slice(0, 5).map((h) => ({ win: h.victory, text: `${h.victory ? 'Victory' : 'Defeat'}, ${ordinal(h.placement)}, ${signedUsd(h.profit ?? 0)}` }));
+  const partied = winner && !!props.online && mates.length > 0;
   const waiting = props.online && !bots && !leads;
   const next = formatFor(format, inParty + 2);
   const place = (i: number): CSSProperties => ({ order: PLACE_ORDER[i], ['--i' as string]: Math.abs(PLACE_ORDER[i] - 2) });
@@ -177,7 +186,7 @@ export function Lobby(props: {
   /** The four places beside you: real party members online, demo friends locally, hollow where nobody stands. */
   const beside = Array.from({ length: PARTY_PLACES - 1 }, (_, i) => {
     const at = i + 1;
-    // Last Trader Standing has no teams, so nobody can stand beside you there.
+    // Last Trader Standing and Winner Takes All have no teams, so nobody can stand beside you there.
     if (standing) return <div key={`s${i}`} className="play-place" style={place(at)}><EmptySlot uid={`s${i}`} label="Rival" note="Joins at the start" /></div>;
     if (props.online && mates[i]) {
       const m = mates[i];
@@ -223,7 +232,10 @@ export function Lobby(props: {
 
         <footer className="play-deck">
           <div className="deck-row">
-            {standing ? <div className="deck-set"><h2>How it works</h2><p>Eight traders start together. After two minutes, last place is knocked out every minute until one is left.</p></div> : <div className="deck-set">
+            {winner ? <div className="deck-set"><h2>Your stake <span>from your Seasonal Bank</span></h2>
+              <StakePicker className="deck-seg" stake={props.stake} setStake={props.setStake} bank={bank} disabled={checking} />
+              {(partied || blocked) && <p className="deck-why" data-testid="stake-problem">{partied ? 'Everyone plays for themselves here. Leave your party to enter.' : blocked}</p>}</div>
+              : standing ? <div className="deck-set"><h2>How it works</h2><p>Eight traders start together. After two minutes, last place is knocked out every minute until one is left.</p></div> : <div className="deck-set">
               <h2>Format <span>{FORMATS[format].description}</span></h2>
               <div className="deck-seg" role="radiogroup" aria-label="Party format">
                 {(Object.keys(FORMATS) as MatchFormat[]).map((f) => (
@@ -233,7 +245,7 @@ export function Lobby(props: {
             </div>}
 
             <div className="deck-go">
-              <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking || waiting} data-testid="find-match">
+              <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking || waiting || !!blocked || partied} data-testid="find-match">
                 {checking ? 'Ready check…' : waiting ? 'Leader starts' : bots ? 'Play now' : 'Find Match'}
               </button>
               <div className="deck-info">
@@ -246,7 +258,8 @@ export function Lobby(props: {
               </div>
             </div>
 
-            {standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
+            {winner ? <div className="deck-set end"><h2>First place takes everyone's money</h2><p>You trade with your {usd(props.stake, 0)}. The pot starts at {potRange(props.stake)}. Lose and your stake is gone. Make {POT_RULES.minTrades} trades to win.</p></div>
+              : standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
               <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span></h2>
               <div className="deck-pair">
                 <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">

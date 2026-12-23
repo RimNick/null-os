@@ -8,7 +8,8 @@ import { cosmetic } from '../src/core/cosmetics/catalog';
 import { cleanAvatar, withoutIcons, unlockedBy } from '../src/core/cosmetics/avatar-items';
 import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, nextMilestone, prizesFor, seasonName, type BoardRow, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
 import { isSeasonKey } from '../src/core/season/items';
-import { addChests, cleanBook, type LootBook, type Rarity } from '../src/core/loot/loot';
+import { addChests, cleanBook, dayOf, RARITY_ORDER, type LootBook, type Rarity } from '../src/core/loot/loot';
+import { DAY_WINDOW_MS, POT_RULES } from '../src/core/match/pot';
 import { isLootKey } from '../src/core/cosmetics/loot-items';
 import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
@@ -51,12 +52,16 @@ export type PlayerRecord = {
   loot?: LootBook;
   lootReports?: { day: number; count: number; at: number };
   /** Chests given as a reward, newest first. */
-  lootGiven?: Array<{ at: string; give: Partial<Record<Rarity, number>>; why: string }>;
+  lootGiven?: Array<{ at: string; give: Partial<Record<Rarity, number>>; shards?: number; why: string }>;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
+  /** 0.3.52 Winner Takes All: the real players met in the last 24 hours. */
+  rivals?: Array<{ at: number; id: string }>;
   /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
   game?: GameSnapshot & { at: string };
   remote?: QueuedOp[];
+  /** 0.3.54, set in the admin panel: not on the leaderboard (so no season prize either), or no emotes. */
+  flags?: { hidden?: true; muted?: true };
 };
 /** 0.3.41: player icons are gone. Records from earlier versions get the avatar background that replaced each one. */
 function dropIcons(p: PlayerRecord) {
@@ -65,12 +70,13 @@ function dropIcons(p: PlayerRecord) {
   if (p.remote) p.remote = p.remote.filter((q) => !(q.change.op === 'equip' && q.change.key.startsWith('emblem:')));
 }
 export const REMOTE_MAX = 200;
+export type LootChange = { chests?: Partial<Record<Rarity, number>>; shards?: number; grown?: number; step?: number; dailyReady?: boolean };
 export type SeasonResult = { seasonId: string; place: number | null; of: number; net: number };
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
 export type Trophy = { cupId: string; cup: string; tag: string; place: 1 | 2 | 3; trophy: 'gold' | 'silver' | 'bronze'; title: string; banner?: string; at: string };
-export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number; /** 0.3.18, absent = ranked. */ mode?: 'casual' | 'standing'; /** 0.3.30: the player left early. */ left?: true };
+export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number; /** 0.3.18, absent = ranked. */ mode?: 'casual' | 'standing' | 'winner'; /** 0.3.30: the player left early. */ left?: true };
 export const HISTORY_MAX = 20;
 
 type FileShape = { version: 1; players: PlayerRecord[] };
@@ -167,6 +173,20 @@ export class PlayerStore {
     return this.bank(p);
   }
 
+  // ---------------------------------------------------------------- 0.3.52 Winner Takes All
+  /** These players start a match for a pot together. */
+  metForPot(ids: string[], now = Date.now()) {
+    for (const id of ids) {
+      const p = this.byId.get(id);
+      if (p) p.rivals = [...(p.rivals ?? []).filter((r) => now - r.at < DAY_WINDOW_MS), ...ids.filter((x) => x !== id).map((x) => ({ at: now, id: x }))];
+    }
+    this.save();
+  }
+  /** Whether two players may still meet for a pot today. */
+  mayMeetForPot(a: string, b: string, now = Date.now(), perDay = POT_RULES.sameRivalPerDay) {
+    return (this.byId.get(a)?.rivals ?? []).filter((r) => r.id === b && now - r.at < DAY_WINDOW_MS).length < perDay;
+  }
+
   all() { return [...this.byId.values()]; }
 
   // ---------------------------------------------------------------- 0.3.32 admin panel
@@ -174,7 +194,9 @@ export class PlayerStore {
     const p = this.byId.get(id)!;
     if ((p.remote?.length ?? 0) >= REMOTE_MAX) throw new Error(`${p.name} already has ${REMOTE_MAX} changes waiting. They apply when the player next opens the game.`);
     const q: QueuedOp = { id: `op_${randomBytes(6).toString('hex')}`, at: new Date().toISOString(), change };
-    p.remote = [...(p.remote ?? []), q];
+    // A full reset covers a look that is still waiting for a newer game, so that look must not arrive after it.
+    const waiting = change.op === 'reset' && change.what === 'everything' ? (p.remote ?? []).filter((x) => x.change.op !== 'avatar') : p.remote ?? [];
+    p.remote = [...waiting, q];
     this.save();
     return q;
   }
@@ -186,6 +208,43 @@ export class PlayerStore {
     p.remote = p.remote.filter((q) => !ids.includes(q.id));
     this.save();
     return before - p.remote.length;
+  }
+  setFlag(id: string, flag: 'hidden' | 'muted', on: boolean) {
+    const p = this.byId.get(id)!;
+    p.flags = { ...p.flags, [flag]: on || undefined };
+    this.save();
+  }
+  clearRivals(id: string) {
+    for (const p of this.byId.values()) if (p.rivals?.length) p.rivals = p.id === id ? [] : p.rivals.filter((r) => r.id !== id);
+    this.save();
+  }
+  /**
+   * 0.3.54: change a player's chests, shards, wheel or daily chest. Chests and shards are added (or taken, below zero),
+   * never past zero; the rest is set. What was given or taken is kept with the reason. Call hub.lootChanged(id) afterwards.
+   */
+  changeLoot(id: string, c: LootChange, why: string): LootBook | null {
+    const p = this.byId.get(id);
+    if (!p) return null;
+    const b = cleanBook(p.loot), give: Partial<Record<Rarity, number>> = {}, chests = { ...b.chests };
+    for (const k of RARITY_ORDER) { const n = Math.max(-b.chests[k], c.chests?.[k] ?? 0); if (n) { chests[k] += n; give[k] = n; } }
+    const step = c.step ?? b.daily.step, today = dayOf(Date.now());
+    p.loot = cleanBook({ ...b, chests, shards: b.shards + (c.shards ?? 0), grown: c.grown ?? b.grown, daily: { step, last: c.dailyReady ? (step ? today - 1 : 0) : b.daily.last } });
+    const shards = p.loot.shards - b.shards;
+    if (Object.keys(give).length || shards) p.lootGiven = [{ at: new Date().toISOString(), give, ...(shards ? { shards } : {}), why }, ...(p.lootGiven ?? [])].slice(0, 50);
+    this.save();
+    return p.loot;
+  }
+  /** 0.3.54: give a milestone's reward and mark it reached, or make it unreached so that it can be earned again. */
+  setMilestone(id: string, at: number, on: boolean): boolean {
+    const p = this.byId.get(id), m = MILESTONES.find((x) => x.at === at);
+    if (!p || !m) return false;
+    this.rollSeason(p);
+    const paid = p.season.reached ?? [];
+    if (paid.includes(at) === on) return false;
+    p.season.reached = on ? [...paid, at].sort((a, b) => a - b) : paid.filter((x) => x !== at);
+    if (on) { if (m.chests) this.giveChests(id, m.chests, `Milestone given by the NULL team: $${at.toLocaleString('en-US')}`); if (m.items) this.markEarned(id, m.items); }
+    this.save();
+    return true;
   }
   removeTrophy(id: string, cupId: string): boolean {
     const p = this.byId.get(id);
@@ -229,7 +288,7 @@ export class PlayerStore {
 
   /** Everyone ranked this season, best first. Bots have no record here, so they can never appear. */
   standings(seasonId = this.seasonId): Standing[] {
-    return [...this.byId.values()].filter((p) => p.season.id === seasonId && p.season.matches >= BOARD.minMatches && !isBanned(p))
+    return [...this.byId.values()].filter((p) => p.season.id === seasonId && p.season.matches >= BOARD.minMatches && !isBanned(p) && !p.flags?.hidden)
       .map((p) => ({ id: p.id, name: p.name, net: p.season.bank, matches: p.season.matches })).sort(byEarnings);
   }
   private boardRow = (s: Standing, i: number, you?: string): BoardRow => ({ place: i + 1, name: s.name, net: s.net, matches: s.matches, avatar: this.byId.get(s.id)?.avatar, ...(s.id === you ? { you: true as const } : {}) });

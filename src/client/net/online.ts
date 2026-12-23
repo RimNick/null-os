@@ -12,9 +12,10 @@ import type { GameSnapshot, QueuedOp } from '../../core/remote/remote';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
 import type { SeasonBoard } from '../../core/season/season';
 import type { LootBook } from '../../core/loot/loot';
+import { QUEUE_LABEL } from '../../core/net/protocol';
 import type { LiveMatch, ClientMsg, LobbyPlayer, PartyInfo, QueueMode, SeasonBank, ServerMsg } from '../../core/net/protocol';
 import type { MatchFormat } from '../../core/match/match';
-import type { MatchLengthPreset } from '../../core/config';
+import { isFixedMode, type MatchLengthPreset } from '../../core/config';
 
 export type OnlinePrefs = { enabled: boolean; server: string; market: 'synthetic' | 'historical' };
 const PREFS_KEY = 'null.online.prefs';
@@ -221,7 +222,8 @@ class OnlineService {
     let r: Response;
     try { r = await fetch(`${base}/api/season`, { headers: sess ? { authorization: `Bearer ${sess.token}` } : {} }); }
     catch { throw new Error('Could not reach the NULL server. Check your connection.'); }
-    const j = await r.json().catch(() => null) as SeasonBoard | null;
+    const j = await r.json().catch(() => null) as (SeasonBoard & { error?: string }) | null;
+    if (r.status === 503 && j?.error) throw new Error(j.error);
     if (!r.ok || !Array.isArray(j?.top)) throw new Error('This server is an older version without a global leaderboard.');
     return j;
   }
@@ -342,8 +344,10 @@ class OnlineService {
     if (this.snap.prefs.enabled) this.start(this.who?.name ?? 'Player', this.who?.rank, true);
   }
 
-  queue(format: MatchFormat, preset: MatchLengthPreset, mode: QueueMode = 'ranked') {
-    if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market, mode })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
+  queue(format: MatchFormat, preset: MatchLengthPreset, mode: QueueMode = 'ranked', stake?: number) {
+    // An older server would not know the mode.
+    if (isFixedMode(mode) && this.net?.serverInfo && !this.net.serverInfo.modes?.includes(mode)) { this.set({ notice: `This server is an older version without ${QUEUE_LABEL[mode]}.` }); return false; }
+    if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market, mode, stake })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
     this.set({ searching: { t: 'queue', state: 'searching', key: '', humans: 1, seats: 0, startsInMs: 0 }, notice: null });
     return true;
   }

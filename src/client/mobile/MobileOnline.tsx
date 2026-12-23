@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { MobileQueue } from './Mobile';
 import { online, useOnline } from '../net/online';
+import { queueTitle } from '../../core/net/protocol';
+import { usd } from '../format';
 
 /** 0.4.3: the phone's Online settings: server address, account, name and sign-out. */
 export function MobileOnlineSettings({ name, rank, onSignIn }: { name: string; rank?: string; onSignIn: () => void }) {
@@ -36,7 +38,7 @@ export function MobileOnlineQueue({ avatar }: { avatar?: string }) {
   const f = s.found;
   const left = f ? Math.max(0, Math.ceil((f.at + f.deadlineMs - now) / 1000)) : undefined;
   const fmt = f?.format ?? (s.searching?.key.split(':').find((k) => k in FORMATS) as MatchFormat | undefined) ?? 'solo';
-  const sub = f ? `${f.mode === 'standing' ? 'Last Trader Standing' : `${f.mode === 'casual' ? 'Casual' : 'Ranked'} · ${FORMATS[f.format].label}`} · ${f.seats.filter((x) => x.human).length} real player${f.seats.filter((x) => x.human).length === 1 ? '' : 's'}`
+  const sub = f ? `${queueTitle(f.mode ?? 'ranked', `· ${FORMATS[f.format].label}`)}${f.pot ? ` · stake ${usd(f.pot.stake, 0)}, pot ${usd(f.pot.size, 0)}` : ''} · ${f.seats.filter((x) => x.human).length} real player${f.seats.filter((x) => x.human).length === 1 ? '' : 's'}`
     : `${FORMATS[fmt].label} · online · ${s.searching?.humans ?? 1} searching`;
   return <MobileQueue avatar={avatar} stage={f ? 'found' : 'searching'} format={fmt} secondsLeft={left} subtitle={sub} accepted={!!f?.accepted} onAccept={() => online.accept()} onCancel={() => (f ? online.decline() : online.unqueue())} />;
 }

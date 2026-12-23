@@ -10,9 +10,38 @@
 - **Season:** the next reward hangs in the gate. Challenges, badges and the leaderboard are easier to read.
 - **Profile:** you stand in the arch with your rank and season bank, with your best moments and recent matches.
 - **Results and the line-up** take place in the arena.
-- **Workshop:** your bot stands on the bench as a machine built from its own rules. What it buys sets its legs and colour, and how greedy it is sets its lamps and what it carries. The test results are larger.
+- **Workshop:** your bot sits on the bench as a sculpted character, in the same style as the bosses. What it buys picks who it is: a hound for rising coins, a deep diver for dips, a falcon for new highs, a tortoise for slow trends and a rocket pilot for rockets. The greedier it is, the more of its lamps light up. Greedy bots get gold trim, and All in turns the whole bot black and gold. The test results are larger.
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
+
+## 0.3.54 (2026-12-24): The admin panel covers every current feature
+
+- **Chests and milestones** (new tab on each player): give or take chests and shards, set the rewards wheel and the daily chest, let them collect again today, give a Seasonal Bank milestone or let them earn it again, and see every chest they were given and why. Chests and shards can also go to everyone.
+- **Match rules** (new page) for online Casual, Last Trader Standing and Winner Takes All: price swings, big moves, news, fees, the bounty, when traders are knocked out, which scenarios can be drawn (or one for every match), which stakes are on offer and how often the same two players may meet for a pot. New matches only. Ranked never changes.
+- **Inside a running match:** publish a headline, move one coin or the whole market, stop a player's Autopilot, or start trading early. Practice market only, never in ranked, and never on real price history.
+- **Start a match** now also offers Winner Takes All with a stake, and Casual with the scenario you pick.
+- **Season** (new page): the global leaderboard with the prizes as they stand now. Hide a player from it (they also win no season prize).
+- **New switches:** chests and wheel, leaderboard, rematches, seeing other players' trades, scenarios, the bounty, shorting and boosted trades.
+- **Players:** put on avatar pieces, set a whole look from a code, turn off someone's emotes, and four more statistics (1v1 wins and Gold, Amethyst and Emerald trades).
+- The overview shows the server's version and the PC update on offer.
+- Changes that an older game does not know wait on the server until that player has updated.
+- Fixed: the panel could miss some items of a player who owned more than 400. The rewards wheel no longer raises an error when a match starts while the Loot tab is open.
+- Not in the panel on purpose: the chances of chests and the wheel (the game shows them, so they must stay true), the season's end date (part of the game) and real-money trading.
+
+## 0.3.52 (2026-12-24): Winner Takes All
+
+- **A new, much riskier match type.** Eight traders each put in the same stake from their Seasonal Bank ($1,000, $5,000 or $25,000) and trade with it. First place keeps their own money and takes everyone else's, profits included. Everyone else loses their stake, never more. It is all paper money, as everywhere in NULL.
+- **The pot** is all the money in the match, so it grows and shrinks with every trade. You see it live. With $25,000 stakes and eight players it starts at $200,000.
+- **Bots** trade with the same stake, but only a quarter of their money counts: a $1,000 match against bots only starts at $2,750. A bot that finishes first takes the pot like anyone else.
+- The first amount in the trade panel is now a tenth of the money you started with, so it also fits custom lobbies with a small or large start.
+- **Ten wild minutes:** the practice market with bigger swings, two major events and boosts up to 20x. No LP, no Autopilot, no bounties and no parties.
+- **You need 3 finished trades to win,** so sitting in cash while the others lose never takes the pot. Trades still open at the end count.
+- Milestones you already reached stay yours, even if you lose the stake.
+- **Leaving gives up your stake.** Losing your connection does not: your seat and your trades are kept. A match an admin calls off costs nobody anything.
+- **Against passing a pot to a friend:** the same two players meet at most 3 times in 24 hours in this mode.
+- The pot is shown during the match with what you still need to win it, and as the last card of the result.
+- Works offline too, against bots, with the bank on your device. Online play needs the updated match server. All amounts are proposed numbers (`src/core/match/pot.ts`).
+- Tests: the pot's size, who wins it, ties and too few trades, leaving, and a real online match paid out.
 
 ## 0.3.51 (2026-12-24): A chart worth watching, and news you can't miss
 

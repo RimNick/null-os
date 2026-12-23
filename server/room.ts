@@ -6,6 +6,7 @@ import { historicalMatchConfigFor, matchConfigFor, withModeRules, type MatchConf
 import type { Headline, RevealedEvent } from '../src/core/market/types';
 import type { OrderRequest } from '../src/core/trading/types';
 import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
+import { QUEUE_LABEL } from '../src/core/net/protocol';
 import type { AccountDelta, AutopilotInfo, MatchExtras, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
 import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
 import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
@@ -14,6 +15,9 @@ import { EmoteLimiter, emoteById } from '../src/core/match/emotes';
 import { SEEN_TRADES_KEPT, TradeFeed } from '../src/core/match/rivalTrades';
 import type { HistoricalTape } from '../src/core/data/tape';
 import { historicalFactory } from './markets';
+import { tuneConfig, type MatchTuning } from '../src/core/match/tuning';
+import { exact } from '../src/core/match/twists';
+import { SimulatedMarketSession } from '../src/core/market/session';
 
 /** How many tick bars a (re)joining client gets for every asset; older bars are fetched per symbol on demand. */
 export const START_BARS = 800;
@@ -44,8 +48,14 @@ export type RoomOptions = {
   config?: MatchConfig;
   /** 0.3.18: 'casual' pays into the Seasonal Bank with no LP and allows the Autopilot. Default ranked. */
   mode?: QueueMode;
+  /** Winner Takes All: what each player puts in. */
+  stake?: number;
   /** False while the NULL team has emotes switched off. Default on. */
   emotesOn?: () => boolean;
+  /** 0.3.54: what the admin panel changed for this match. Ignored in ranked. */
+  tuning?: MatchTuning;
+  /** 0.3.54: false while players may not see each other's trades. Default on. */
+  tradesOn?: () => boolean;
   onSettled: (room: Room, results: SeatResult[]) => void;
   log?: (msg: string) => void;
 };
@@ -116,6 +126,12 @@ export class Room {
     const setup: MatchSetup = opts.historical
       ? { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(historicalMatchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
       : { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(matchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'synthetic' }, mode };
+    if (opts.stake) setup.stake = opts.stake;
+    if (opts.tuning && mode !== 'ranked') {
+      setup.config = tuneConfig(setup.config, opts.tuning, FORMATS[opts.format].teams);
+      setup.tuning = opts.tuning;
+      if (opts.tuning.twist !== undefined) setup.twist = opts.tuning.twist;
+    }
     this.match = new LocalMatch(setup);
     const order = humanSeatOrder(opts.format);
     const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
@@ -149,6 +165,7 @@ export class Room {
   }
 
   private get emotesOn() { return this.opts.emotesOn?.() ?? true; }
+  private get tradesOn() { return this.opts.tradesOn?.() ?? true; }
   /** A player uses an emote. Unknown ones, and too many too fast, are dropped. */
   emote(playerId: string, raw: unknown): boolean {
     const s = this.byPlayer.get(playerId), e = emoteById(raw);
@@ -236,6 +253,7 @@ export class Room {
     return { playerId, result, profit: bankedProfit(result), curves };
   }
   /** 0.3.30: this player was in the match and left. */
+  get leavers() { return [...this.seats.values()].filter((s) => s.left).map((s) => s.playerId); }
   hasLeft(playerId: string) { return [...this.seats.values()].some((s) => s.left && s.playerId === playerId); }
 
   private startMessage(seat: SyncTarget & { playerId: string }, spectator = false): MatchStart {
@@ -257,8 +275,9 @@ export class Room {
       spectator: spectator || undefined,
       ...(this.emotesOn ? { emotes: true as const } : {}),
       rules: m.rules,
-      trades: this.feed.shown.slice(-SEEN_TRADES_KEPT),
+      trades: this.tradesOn ? this.feed.shown.slice(-SEEN_TRADES_KEPT) : [],
       ...(m.twist ? { twist: m.twist.id } : {}),
+      ...(m.pot ? { pot: m.pot } : {}),
       ...(this.extras() ? { extras: this.extras() } : {}),
       ...(this.mode !== 'ranked' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
@@ -314,7 +333,9 @@ export class Room {
     const events = m.market.revealedEvents();
     const newEvents = events.length > this.lastEvents ? events.slice(this.lastEvents) : undefined;
     this.lastEvents = events.length;
-    const trades = this.feed.release(m.competitors, m.market.now, m.config.acceleration);
+    // Always released, so trades from while this was off do not all appear when it is back on.
+    const seen = this.feed.release(m.competitors, m.market.now, m.config.acceleration);
+    const trades = this.tradesOn ? seen : [];
     const msg: ServerMsg = {
       t: 'tick', tickIndex: m.market.tickIndex, frame: encodeFrameB64(m.market),
       headlines: this.pendingHeadlines.length ? this.pendingHeadlines : undefined, events: newEvents as RevealedEvent[] | undefined,
@@ -334,7 +355,7 @@ export class Room {
 
   /** 0.3.18: send a seat's new Autopilot thoughts (and model changes) since the last sync. */
   private syncPilot(s: HumanSeat, error?: string) {
-    if (!s.send || this.mode === 'ranked') return;
+    if (!s.send || !this.match.autopilotAllowed) return;
     const total = this.match.thoughtCountOf(s.seatId);
     const key = this.match.autopilotOf(s.seatId)?.model.key ?? null;
     if (total === s.sentThoughts && key === s.sentModel && !error) return;
@@ -351,7 +372,7 @@ export class Room {
   autopilot(playerId: string, raw: unknown): string | null {
     const s = this.byPlayer.get(playerId);
     if (!s) return 'You are not in this match.';
-    if (this.mode === 'ranked') return 'Autopilot is not available in Ranked matches.';
+    if (!this.match.autopilotAllowed) return `Autopilot is not available in ${QUEUE_LABEL[this.mode]} matches.`;
     if (this.match.isOut(s.seatId)) return 'You are out of this match.';
     if (this.match.phase === 'settled') return 'The match has ended.';
     const now = Date.now();
@@ -467,14 +488,59 @@ export class Room {
     this.log('called off by the NULL team');
   }
 
+  // ---------------------------------------------------------------- 0.3.54 admin panel: a running match
+  /** News and price moves only exist on the practice market, and ranked is always left alone. Returns why not, or the market. */
+  private practice(): SimulatedMarketSession | string {
+    const mk = this.match.market;
+    if (this.mode === 'ranked') return 'Ranked matches cannot be changed while they run: LP has to mean the same for everyone.';
+    if (!(mk instanceof SimulatedMarketSession)) return 'This match plays real price history, which is never changed.';
+    if (this.finished || this.match.phase !== 'live') return 'Trading has not started yet, or the match is over.';
+    return mk;
+  }
+  /** Publish a headline to everyone in the match. It moves no price. Returns an error, or null. */
+  addNews(title: string, body: string, symbol: string | null): string | null {
+    const mk = this.practice();
+    if (typeof mk === 'string') return mk;
+    if (symbol && !mk.hasAsset(symbol)) return 'That coin is not in this match.';
+    mk.inject({ at: 0, span: 0, move: 0, target: symbol ? { kind: 'symbol', symbol } : { kind: 'market' }, headline: { title, body } });
+    return null;
+  }
+  /** Move one coin, or the whole market (null), by about this much over some seconds of the match. Returns an error, or null. */
+  addMove(symbol: string | null, move: number, seconds: number): string | null {
+    const mk = this.practice();
+    if (typeof mk === 'string') return mk;
+    const asset = symbol ? mk.assets.find((a) => a.symbol === symbol) : null;
+    if (symbol && !asset) return 'That coin is not in this match.';
+    mk.inject({ at: 0, span: (seconds * 1000) / this.match.tickRealMs / mk.sessionTicks, move: asset ? exact(asset, move) : move, vol: 1.4, volume: 5, depth: 3, target: symbol ? { kind: 'symbol', symbol } : { kind: 'market' } });
+    return null;
+  }
+  /** Turn a player's Autopilot off. What it bought stays theirs. */
+  stopAutopilot(playerId: string): boolean {
+    const s = this.byPlayer.get(playerId);
+    if (!s || !this.match.setAutopilotFor(s.seatId, null)) return false;
+    this.syncPilot(s); this.syncAccount(s);
+    return true;
+  }
+  /** Start trading now, for everyone. */
+  openTrading(): boolean {
+    if (this.finished || this.match.phase !== 'prep') return false;
+    this.match.skipPrep();
+    this.lastPhase = this.match.phase;
+    this.broadcastPhase();
+    return true;
+  }
+
   /** 0.3.32 admin panel: standings with who is who. */
   overview() {
     return {
       id: this.id, format: this.format, preset: this.preset, mode: this.mode, market: this.match.market.kind, phase: this.match.phase,
       startedAt: new Date(this.startedAt).toISOString(), liveElapsedMs: Math.round(this.match.liveElapsedMs), liveMs: this.match.config.matchSeconds * 1000, spectators: this.spectators.size,
+      // 0.3.54
+      scenario: this.match.twist ? { name: this.match.twist.name, rule: this.match.twist.rule } : null, pot: this.match.pot, knockedOut: this.match.outs.length, nextOutMs: this.match.nextOutMs,
+      coins: this.match.market.kind === 'synthetic' ? this.match.market.assets.map((a) => a.symbol) : [],
       seats: this.match.competitors.map((c) => {
         const h = this.seats.get(c.id);
-        return { name: c.name, team: c.teamId, playerId: h && !h.left ? h.playerId : null, human: !!h, left: !!h?.left, connected: !!h?.send, equity: Math.round(c.account.equity() * 100) / 100, trades: c.account.trades.length, autopilot: this.match.autopilotOf(c.id)?.model.label ?? null };
+        return { name: c.name, team: c.teamId, playerId: h && !h.left ? h.playerId : null, human: !!h, left: !!h?.left, connected: !!h?.send, equity: Math.round(c.account.equity() * 100) / 100, trades: c.account.trades.length, out: this.match.isOut(c.id), autopilot: this.match.autopilotOf(c.id)?.model.label ?? null };
       }).sort((a, b) => b.equity - a.equity),
     };
   }

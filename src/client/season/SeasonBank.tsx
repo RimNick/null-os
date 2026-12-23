@@ -67,7 +67,7 @@ function NotRanked({ onSignIn, signedIn, onPlay }: { onSignIn?: () => void; sign
   return (
     <div className="sb-callout">
       <b>{signedIn ? 'Play one online match to get your place' : 'Sign in to climb'}</b>
-      <p>{signedIn ? 'Ranked, Casual and Last Trader Standing all count.' : 'Milestones and places are kept by the NULL server, so they need an account and online matches.'}</p>
+      <p>{signedIn ? 'Ranked, Casual and Last Trader Standing all count. Winner Takes All moves it by the pot.' : 'Milestones and places are kept by the NULL server, so they need an account and online matches.'}</p>
       {signedIn ? onPlay && <button className="btn primary" onClick={onPlay}>Play</button> : onSignIn && <button className="btn primary" onClick={onSignIn} data-testid="board-signin">Sign in</button>}
     </div>
   );
@@ -189,7 +189,7 @@ export function BoardTab({ onSignIn, onPlay }: Go) {
             </li>); })}</ul>
           <p className="faint">Needs {PRIZE_RULES.minMatches} finished online matches and a total above $0. Higher places also get the prizes below them.</p>
         </section>}
-        <p className="faint sb-rules">Ranked, Casual and Last Trader Standing count, boosted wins in full. Profits the Autopilot makes count half, its losses in full. Bots, custom lobbies and offline play do not count.</p>
+        <p className="faint sb-rules">Ranked, Casual and Last Trader Standing count, boosted wins in full. Profits the Autopilot makes count half, its losses in full. Winner Takes All adds the pot or takes your stake, whatever you made in the match. Matches on this PC against bots and custom lobbies do not count.</p>
       </aside>
     </div>
   );

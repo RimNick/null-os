@@ -1,3 +1,4 @@
+import { potLine } from '../match/Pot';
 import type { SeasonStep } from '../../core/season/season';
 import { SeasonStepCard } from '../season/SeasonBank';
 import { twistById } from '../../core/match/twists';
@@ -114,7 +115,8 @@ export function Results(props: {
   const custom = r.mode === 'custom' || bots;
   /** 0.3.18 Casual: like ranked, with the Seasonal Bank, but no LP. */
   const standing = r.mode === 'standing';
-  const casual = r.mode === 'casual' || standing;
+  const pot = r.pot ?? null;
+  const casual = r.mode === 'casual' || standing || r.mode === 'winner';
   const boss = r.mode === 'boss' ? r.boss ?? null : null;
   /** Personal Trading and Boss Battles: you alone (Kevin aside), no LP. */
   const solo = personal || !!boss;
@@ -154,7 +156,7 @@ export function Results(props: {
           <img className="rh-figure" src={avatarUrl(avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }), true)} alt="" draggable={false} />
           <div>
             <h1>{personal ? (r.forfeited ? 'Session ended early' : 'Session complete') : r.forfeited && !boss ? 'Forfeited' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} />{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
+            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : pot ? `Winner Takes All · ${usd(pot.stake, 0)} stake · no LP` : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} />{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
             {r.provenance.kind === 'historical' && (
               <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
             )}
@@ -167,15 +169,16 @@ export function Results(props: {
           <HeroStat i={2} label={<Term k="drawdown" side="bottom">Biggest dip</Term>} value={pct(m.maxDrawdown)} sub="from your high point" />
         </div>
         ) : (
-        <div className="rh-stats stagger">
+        <div className={`rh-stats stagger ${pot ? 'pot' : ''}`}>
           <HeroStat i={0} label={<Term k="placement" side="bottom">Place</Term>} value={ordinal(pl.placement)} sub={`of ${r.competitors.length}${pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)} of ${r.teams.length}` : ''}`} />
-          <HeroStat i={1} label={<Term k="return" side="bottom">Profit</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
-          {custom || casual ? <HeroStat i={2} label="Trades won" value={m.completedTrades ? `${Math.round((m.winRate ?? 0) * m.completedTrades)} of ${m.completedTrades}` : 'None'} sub={m.completedTrades ? `${pct(m.winRate ?? 0, 0)} of your trades` : 'no trades this match'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total > 0 ? 'lp-pos' : pl.lp.total < 0 ? 'lp-neg' : ''} sub={pl.lp.total === 0 ? 'your rank stays put' : pl.lp.total > 0 ? 'added to your rank' : 'taken from your rank'} />}
+          <HeroStat i={1} label={<Term k="return" side="bottom">{pot ? 'Match profit' : 'Profit'}</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
+          {pot ? <HeroStat i={2} label="The pot" value={signedUsd(pot.net)} cls={pot.net > 0 ? 'up' : 'down'} sub={pot.won ? `${usd(pot.size, 0)}, less your stake` : 'your stake'} count={pot.net} still={still} /> : custom || casual ? <HeroStat i={2} label="Trades won" value={m.completedTrades ? `${Math.round((m.winRate ?? 0) * m.completedTrades)} of ${m.completedTrades}` : 'None'} sub={m.completedTrades ? `${pct(m.winRate ?? 0, 0)} of your trades` : 'no trades this match'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total > 0 ? 'lp-pos' : pl.lp.total < 0 ? 'lp-neg' : ''} sub={pl.lp.total === 0 ? 'your rank stays put' : pl.lp.total > 0 ? 'added to your rank' : 'taken from your rank'} />}
           {props.bankAfter !== undefined && !custom && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
         </div>
         )}
         <div className="rh-rank">
           {custom ? <p className="faint rh-note">{bots ? 'Against bots' : 'Custom lobby'}: your rank and Seasonal Bank are unchanged.</p>
+            : pot ? <p className="faint rh-note">{potLine(r)}</p>
             : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : `${pl.bounty ? `Your profit includes ${usd(pl.bounty, 0)} in bounties. It` : 'Your profit'} counts towards your Seasonal Bank${r.autopilotCut ? `, less ${usd(r.autopilotCut)}: Autopilot profits count half` : ''}.`} Your rank and LP are unchanged.</p>
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
             : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>

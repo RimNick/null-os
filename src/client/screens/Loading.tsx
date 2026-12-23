@@ -1,3 +1,4 @@
+import { QUEUE_LABEL } from '../../core/net/protocol';
 import { LOOT_BANNERS } from '../../core/cosmetics/loot-items';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Scene } from '../art/scenes';
@@ -123,9 +124,9 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
 export function LoadingScreen({ match, profile, clanTag, reducedMotion }: { match: MatchView; profile: Profile; clanTag?: string; reducedMotion: boolean }) {
   const groups = useMemo(() => loadingGroupsFor(match, profile, clanTag), [match]); // eslint-disable-line react-hooks/exhaustive-deps
   const hist = match.market.kind === 'historical';
-  const title = match.mode === 'personal' ? 'Personal Trading' : match.mode === 'standing' ? 'Last Trader Standing' : `${match.mode === 'casual' ? 'Casual' : match.mode === 'bots' ? 'Against bots' : match.mode === 'custom' ? 'Custom lobby' : 'Ranked Arena'} · ${FORMATS[match.setup.format].label}`;
+  const title = match.mode === 'personal' ? 'Personal Trading' : match.mode === 'standing' || match.mode === 'winner' ? QUEUE_LABEL[match.mode] : `${match.mode === 'casual' ? 'Casual' : match.mode === 'bots' ? 'Against bots' : match.mode === 'custom' ? 'Custom lobby' : 'Ranked Arena'} · ${FORMATS[match.setup.format].label}`;
   const subtitle = hist
     ? `Historical session · ${match.market.provenance.kind === 'historical' ? match.market.provenance.providerName : ''} · ${match.market.assets.length} coins · date hidden until the end`
-    : `Practice market · ${match.market.assets.length} simulated coins · everyone starts with $${match.player.account.startingCapital.toLocaleString('en-US')}`;
+    : `Practice market · ${match.market.assets.length} simulated coins · everyone starts with $${match.player.account.startingCapital.toLocaleString('en-US')}${match.pot ? ` · pot $${match.pot.size.toLocaleString('en-US')}, first place takes it all` : ''}`;
   return <LoadingView groups={groups} title={title} subtitle={subtitle} reducedMotion={reducedMotion} />;
 }

@@ -127,4 +127,6 @@ account, so keep it private and change it on the host if it may have leaked. Eve
 - Settings changed in the panel are saved in `DATA_DIR/live.json` and win over the environment variables.
 - Resetting every bank first saves `players-before-bank-reset-<time>.json` in `DATA_DIR`.
 - A match that is called off closes by itself on 0.3.32 or later; older versions stay on the match screen until the player leaves it.
+- Match rules (0.3.54) apply to new online Casual, Last Trader Standing and Winner Takes All matches. Ranked and offline matches never change.
+- News and price moves inside a running match work on the practice market only, and never in ranked.
 - Real-money trading (the Developer tab) is not reachable from the panel, on purpose.

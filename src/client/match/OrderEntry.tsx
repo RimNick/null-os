@@ -28,7 +28,8 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
   const [side, setSide] = useState<Side>('buy');
   const [type, setType] = useState<OrderType>('market');
   const [boostPick, setBoostPick] = useState(1);
-  const [amount, setAmount] = useState('1000'); // USD to open a trade, coin quantity to close one
+  const usual = acct.startingCapital / 10; // what a buy starts at: a tenth of the starting money
+  const [amount, setAmount] = useState(String(usual)); // USD to open a trade, coin quantity to close one
   const [px, setPx] = useState('');
   const [attachSl, setAttachSl] = useState(false);
   const [slPct, setSlPct] = useState('2');
@@ -70,7 +71,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
   useEffect(() => {
     setPx('');
     if (!opening) setAmount(pos ? String(+pos.quantity.toPrecision(10)) : '0');
-    else setAmount(lastBuy.current ?? String(Math.min(1000, Math.floor(acct.cash))));
+    else setAmount(lastBuy.current ?? String(Math.min(usual, Math.floor(acct.cash))));
   }, [symbol, effSide, opening]); // eslint-disable-line react-hooks/exhaustive-deps
   // A position that is sold in full (or closed elsewhere) switches the panel back to Buy.
   const had = useRef<string | null>(null);

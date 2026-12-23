@@ -80,7 +80,7 @@ export class Sculpt {
       if (m.tex === 'fur') t += (hash(Math.floor(x + ny * 3), Math.floor(y / 3 + nx * 4)) - 0.5) * 0.24;
       if (m.tex === 'scale') t += ((x + (Math.floor(y / 3) % 2) * 2) % 4 === 0 || y % 3 === 0 ? -0.1 : 0.05);
       if (m.tex === 'groove') t += Math.floor(x + y * 0.35) % 5 === 0 ? -0.24 : 0;
-      if (m.tex === 'metal') { const h = nx * -0.3 + ny * -0.42 + nz * 0.86; t += h > 0.9 ? (h - 0.9) * 3.2 : 0; t += (hash(x, 7) - 0.5) * 0.05; }
+      if (m.tex === 'metal') { const h = nx * -0.3 + ny * -0.42 + nz * 0.86; t = t * 0.8 + (h > 0.94 ? (h - 0.94) * 4 : 0) + ((x + y) % 41 < 3 ? 0.07 : 0) - (y / N) * 0.08; }
       if (m.tex === 'cloth') t += Math.sin(x * 0.55 + Math.sin(y * 0.09) * 2) * 0.09;
       // Where one shape stands in front of another, the one behind falls into shadow.
       let edge = false, open = false;

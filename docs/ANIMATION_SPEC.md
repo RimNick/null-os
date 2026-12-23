@@ -77,9 +77,9 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Call-out** 3 s: slides over the rival strip on the leaderboard, at least 4 s apart. It waits for news, bounty cards, win takeovers and match banners, and is dropped if it is no longer true.
 - **Calm** and reduced motion: the same cards fade in and out.
 
-## Scenes, bosses and bots (0.3.53)
+## Scenes, bosses and bots (0.3.55)
 
 - **Scenes** move slowly and only at the sides: lamps, water, server lights, drifting cloud. Nothing moves behind words.
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.
-- **Bot machine:** drops onto the bench in 0.5 s when it is picked or its style changes, then idles (breathing 3 px, a blink every 5 s, its price shape drawn on the chest screen). The shape is a symbol of the rule, not a price.
+- **Bots:** drop onto the bench in 0.5 s when picked or when their style changes, then breathe (5 s) while their eyes and lamps glow slowly. A greed change repaints the metal at once.
 - **Calm** and reduced motion: all of it stands still.

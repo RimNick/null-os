@@ -20,6 +20,8 @@ export type Settings = {
   uiScale: number;
   displayMode: DisplayMode;
   matchLength: MatchLengthPreset;
+  /** Winner Takes All: the stake last picked. */
+  stake?: number;
   masterVolume: number;
   wireVolume: number;
   hasLaunchedBefore: boolean;

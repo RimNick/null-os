@@ -3,7 +3,7 @@ import type { BossId } from '../../core/boss/bosses';
 import { BOSS_FACE, bossPixels } from './bosses';
 import { trophyPixels } from './trophies';
 
-function paint(c: HTMLCanvasElement, px: (string | null)[], size: number) {
+export function paint(c: HTMLCanvasElement, px: (string | null)[], size: number) {
   c.width = c.height = size; const g = c.getContext('2d'); if (!g) return;
   px.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % size, Math.floor(i / size), 1, 1); } });
 }

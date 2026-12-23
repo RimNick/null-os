@@ -62,7 +62,7 @@ function DeskTop() {
 
 /**
  * Personal Trading. You alone on the market: no opponents, no LP, no effect on rank or the Seasonal Bank, and you can
- * pause. 0.3.53: your own desk. Sessions so far on the left screen, the next one in the middle, today's focus on the note.
+ * pause. 0.3.55: your own desk. Sessions so far on the left screen, the next one in the middle, today's focus on the note.
  */
 export function PersonalScreen(props: {
   journal: JournalEntry[];

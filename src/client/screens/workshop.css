@@ -32,32 +32,30 @@
 @media (max-width: 1500px) { .workshop .ws-edit .bot-kinds { gap: 8px; } .workshop .ws-edit .bot-kinds button { padding: 10px; } .workshop .ws-edit .bot-kinds span { display: none; } .workshop .ws-edit .bot-kinds b { font-size: 15px; line-height: 20px; } }
 @media (max-width: 1200px) { .bot-coins, .bot-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* The workbench (0.3.53): the bot stands under the lamp as a machine built from its own rules (art/BotFigure.tsx). */
-.bot-fig { display: block; overflow: visible; }
-.bot-fig .bot-line { stroke-dasharray: 1; animation: bot-line 4.5s linear infinite; } .bot-fig .bot-eyes { transform-origin: 120px 60px; animation: bot-blink 5s infinite; } .bot-fig .bot-top { animation: bot-idle 3.2s ease-in-out infinite; }
-.bot-fig .bot-flame { transform-origin: 120px 262px; animation: bot-flame 0.24s ease-in-out infinite alternate; }
-@keyframes bot-line { 0% { stroke-dashoffset: 1; } 45%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes bot-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } } @keyframes bot-idle { 50% { transform: translateY(3px); } } @keyframes bot-flame { from { transform: scaleY(0.72); } }
-.ws-item .bot-fig *, .shop-mine .bot-fig *, .reduced-motion .bot-fig, .reduced-motion .bot-fig *, .app:not(.fx-full) .bot-fig, .app:not(.fx-full) .bot-fig * { animation: none; } @media (prefers-reduced-motion: reduce) { .bot-fig * { animation: none; } }
+/* The workbench (0.3.55): the bot sits on it as a character sculpted from its own rules (art/bots.ts). */
+.workshop .bot-fig { display: block; flex: none; aspect-ratio: 1; height: 128px; } .workshop .bot-fig .bot-top { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: bf-breathe 5s ease-in-out infinite; }
+.bot-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; } .bot-glow { filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 14px currentColor); animation: bf-glow 3.4s ease-in-out infinite; }
+.workshop :is(.ws-item, .shop-mine) .bot-fig *, .reduced-motion .workshop .bot-fig, .reduced-motion .workshop .bot-fig *, .app:not(.fx-full) .workshop .bot-fig, .app:not(.fx-full) .workshop .bot-fig * { animation: none; } @media (prefers-reduced-motion: reduce) { .workshop .bot-fig, .workshop .bot-fig * { animation: none; } }
+@keyframes bf-breathe { 50% { transform: scaleY(1.012); } } @keyframes bf-glow { 50% { opacity: 0.55; } }
 .bot-stand { display: grid; place-items: end center; height: 250px; margin: -20px -20px 14px; padding: 18px 0 0; background: radial-gradient(60% 70% at 50% 60%, rgba(255, 200, 121, 0.2), transparent), linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.1)); border-bottom: 10px solid #6b4a24; }
-.bot-stand .bot-fig { height: 226px; margin-bottom: -7px; transition: transform 0.22s var(--ease); } .bot-kinds.big button:hover .bot-stand .bot-fig { transform: translateY(-6px) scale(1.03); }
+.workshop .bot-stand .bot-fig { height: 226px; margin-bottom: 0; transition: transform 0.22s var(--ease); } .workshop .bot-kinds.big button:hover .bot-stand .bot-fig { transform: translateY(-6px) scale(1.03); }
 .workshop .bot-kinds.big button, .workshop .bot-allin { background-color: rgba(9, 14, 11, 0.94); } .bot-kinds.big button { min-height: 0; overflow: hidden; }
-.bot-allin { grid-template-columns: 130px minmax(0, 1fr) auto; padding-block: 12px; } .bot-allin .bot-fig { height: 128px; margin: 6px auto 0; }
-.workshop .shop-mine button { flex-direction: row; align-items: center; gap: 16px; background-color: rgba(9, 14, 11, 0.94); } .shop-mine button > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .shop-mine .bot-fig { height: 72px; flex: none; }
+.bot-allin { grid-template-columns: 130px minmax(0, 1fr) auto; padding-block: 12px; } .workshop .bot-allin .bot-fig { height: 128px; margin: 6px auto 0; }
+.workshop .shop-mine button { flex-direction: row; align-items: center; gap: 16px; background-color: rgba(9, 14, 11, 0.94); } .shop-mine button > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .workshop .shop-mine .bot-fig { height: 72px; flex: none; }
 .ws-side { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .bench { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 16px 18px; border: 1px solid var(--edge); border-radius: 4px; background: radial-gradient(70% 52% at 50% 44%, rgba(255, 200, 121, 0.24), transparent), linear-gradient(180deg, transparent 60%, color-mix(in srgb, currentColor 12%, transparent)), rgba(9, 14, 11, 0.9); }
-.bench .bot-fig { width: 100%; max-height: 380px; margin-bottom: -10px; position: relative; z-index: 1; animation: bot-build 0.5s var(--ease) both; } @keyframes bot-build { from { opacity: 0; transform: translateY(-26px); } }
+.workshop .bench .bot-fig { width: 100%; height: auto; max-width: 380px; margin-bottom: 0; position: relative; z-index: 1; animation: bot-build 0.5s var(--ease) both; } @keyframes bot-build { from { opacity: 0; transform: translateY(-26px); } }
 .bench-top { width: calc(100% + 32px); height: 16px; margin-bottom: 18px; background: linear-gradient(180deg, #a87539, #6b4a24 40%, #3a2814); } .bench > b { max-width: 100%; font: 600 24px / 30px var(--font-display); color: var(--text); overflow-wrap: anywhere; } 
 .bench > span { font-size: 15px; line-height: 21px; color: currentColor; }
-.workshop .ws-list { border: 1px solid var(--edge); border-radius: 4px; background: rgba(9, 14, 11, 0.9); } .workshop .ws-item { flex-direction: row; align-items: center; gap: 14px; width: 100%; } .ws-item > span { display: flex; flex-direction: column; min-width: 0; } .ws-item .bot-fig { height: 48px; flex: none; } .workshop .ws-item b { overflow: hidden; text-overflow: ellipsis; }
+.workshop .ws-list { border: 1px solid var(--edge); border-radius: 4px; background: rgba(9, 14, 11, 0.9); } .workshop .ws-item { flex-direction: row; align-items: center; gap: 14px; width: 100%; } .ws-item > span { display: flex; flex-direction: column; min-width: 0; } .workshop .ws-item .bot-fig { height: 48px; flex: none; } .workshop .ws-item b { overflow: hidden; text-overflow: ellipsis; }
 html:not(.mobile) .workshop .ws-grid > .panel { background: rgba(9, 14, 11, 0.95); }
 .workshop .ws-spark { height: 220px !important; } .workshop .ws-verdict b { font-size: 30px; line-height: 36px; }
 @media (min-width: 1501px) { html:not(.mobile) .workshop .ws-grid { grid-template-columns: 300px minmax(0, 1fr) 420px; gap: 24px; } }
 @media (min-width: 2300px) {
   html:not(.mobile) .page.workshop { max-width: 2200px; } html:not(.mobile) .workshop .ws-grid { grid-template-columns: 420px minmax(0, 1fr) 640px; gap: 28px; } .workshop .ws-edit .bot-kinds button { padding: 18px; } .workshop .ws-edit .shop-art { height: 64px; } .workshop .ws-edit .bot-kinds span, .workshop .bot-coins span { font-size: 15px; line-height: 21px; }
-  .workshop .ws-rules { gap: 30px; } .workshop .ws-plain p { font-size: 16px; } .workshop .ws-spark { height: 320px !important; } .workshop .ws-verdict b { font-size: 40px; line-height: 46px; } .workshop .ws-stats b { font-size: 20px; } .bot-stand { height: 400px; } .bot-stand .bot-fig { height: 368px; } .bot-allin .bot-fig { height: 160px; } .bot-allin { grid-template-columns: 200px minmax(0, 1fr) auto; }
+  .workshop .ws-rules { gap: 30px; } .workshop .ws-plain p { font-size: 16px; } .workshop .ws-spark { height: 320px !important; } .workshop .ws-verdict b { font-size: 40px; line-height: 46px; } .workshop .ws-stats b { font-size: 20px; } .bot-stand { height: 400px; } .workshop .bot-stand .bot-fig { height: 380px; } .workshop .bot-allin .bot-fig { height: 160px; } .bot-allin { grid-template-columns: 200px minmax(0, 1fr) auto; }
 }
-@media (max-width: 1500px) { .bot-stand { height: 190px; } .bot-stand .bot-fig { height: 172px; } .bench .bot-fig { max-height: 220px; } .bench > b { font-size: 19px; line-height: 24px; } .bench > span { font-size: 13.5px; } .ws-item .bot-fig { display: none; } }
+@media (max-width: 1500px) { .bot-stand { height: 190px; } .workshop .bot-stand .bot-fig { height: 172px; } .workshop .bench .bot-fig { max-width: 200px; } .bench > b { font-size: 19px; line-height: 24px; } .bench > span { font-size: 13.5px; } .workshop .ws-item .bot-fig { display: none; } }
 /* the lamps and gears stay at the sides: nothing bright behind the words */
 .app:has(.workshop) .scene.quiet::after { background: linear-gradient(90deg, transparent, rgba(6, 8, 6, 0.9) 24%, rgba(6, 8, 6, 0.9) 76%, transparent), linear-gradient(180deg, transparent 70%, rgba(6, 8, 6, 0.6)); }
 @media (min-width: 2300px) { .app:has(.workshop) .scene.quiet::after { background: linear-gradient(90deg, transparent 12%, rgba(6, 8, 6, 0.88) 20%, rgba(6, 8, 6, 0.88) 80%, transparent 88%); } }
