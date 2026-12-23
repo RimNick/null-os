@@ -2,11 +2,13 @@
 
 ## 0.3.50 (2026-12-23): Winner Takes All
 
-- **A new, much riskier match type.** Eight traders each put in the same stake from their Seasonal Bank: $1,000, $5,000 or $25,000. First place takes the whole pot. Everyone else loses their stake. It is all paper money, as everywhere in NULL.
-- **The pot:** every player's stake, plus a quarter of a stake for each bot. That is $2,750 for a $1,000 stake against bots only, and $8,000 with eight players. A bot that finishes first takes the pot like anyone else.
+- **A new, much riskier match type.** Eight traders each put in the same stake from their Seasonal Bank ($1,000, $5,000 or $25,000) and trade with it. First place keeps their own money and takes everyone else's, profits included. Everyone else loses their stake, never more. It is all paper money, as everywhere in NULL.
+- **The pot** is all the money in the match, so it grows and shrinks with every trade. You see it live. With $25,000 stakes and eight players it starts at $200,000.
+- **Bots** trade with the same stake, but only a quarter of their money counts: a $1,000 match against bots only starts at $2,750. A bot that finishes first takes the pot like anyone else.
+- The first amount in the trade panel is now a tenth of the money you started with, so it also fits custom lobbies with a small or large start.
 - **Ten wild minutes:** the practice market with bigger swings, two major events and boosts up to 20x. No LP, no Autopilot, no bounties and no parties.
 - **You need 3 finished trades to win,** so sitting in cash while the others lose never takes the pot. Trades still open at the end count.
-- Your profit in the match only decides your place. Only the pot and the stake reach your Seasonal Bank. Milestones you already reached stay yours.
+- Milestones you already reached stay yours, even if you lose the stake.
 - **Leaving gives up your stake.** Losing your connection does not: your seat and your trades are kept. A match an admin calls off costs nobody anything.
 - **Against passing a pot to a friend:** the same two players meet at most 3 times in 24 hours in this mode.
 - The pot is shown during the match with what you still need to win it, and as the last card of the result.

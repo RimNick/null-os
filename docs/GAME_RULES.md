@@ -71,10 +71,11 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 
 ## Winner Takes All (0.3.50, asked for by the owner; numbers are proposed)
 - Solo, eight traders, the practice market, 10:00 at 24×, 30 s of preparation, bigger swings and boosts up to 20x **(P, preset `winner`, `HIGH_RISK_RULES`)**. No LP, Autopilot, bounty or parties.
+- The stake is also the money everyone in the match trades with, bots included (owner, 2026-12-24).
 - Stake $1,000, $5,000 or $25,000 **(P, `STAKES`)**, paper money from the Seasonal Bank, never more than the bank holds. Players only meet others with the same stake.
-- Pot = every player's stake + 25% of a stake per bot **(P, `POT_RULES.botShare`)**. First place takes all of it, also when that is a bot. Match profit decides places and never reaches the bank.
+- Pot = all the money in the match when it ends: every player's final money, own profits included, + 25% of each bot's **(P, `POT_RULES.botShare`)**. First place takes it, also when that is a bot: their bank changes by the pot minus their stake (owner, 2026-12-24). Everyone else's bank loses exactly the stake.
 - Winning takes at least 3 finished trades **(P, `POT_RULES.minTrades`)**. Anyone with fewer places below everyone who has them. Positions closed at the end count.
-- Leaving places last and the stake stays in the pot. A disconnect keeps the seat. Stakes are settled at the end, so a match lost in a server restart costs the players in it nothing. If an admin calls a match off, players who had left get their stake back too.
+- Leaving places last, costs the stake, and leaves what the player had in the pot. A disconnect keeps the seat. Stakes are settled at the end, so a match lost in a server restart costs the players in it nothing. If an admin calls a match off, players who had left get their stake back too.
 - The same two players meet at most 3 times in 24 hours **(P, `POT_RULES.sameRivalPerDay`)**; over that they get separate matches. No online rematch, only a new search.
 - Balance check: 50 simulated bot matches. The winner's match return was about +10% in the middle, from −13% to +67%, and every match's money added up.
 

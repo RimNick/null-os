@@ -78,7 +78,7 @@ export function OnlineModals({ avatar: mine }: { avatar?: string }) {
         buttons={s.found.accepted
           ? <span className="dim">Accepted. Waiting for the other players…</span>
           : <><button className="btn primary" onClick={() => online.accept()} data-testid="online-accept">Accept</button><button className="btn ghost" onClick={() => online.decline()}>Decline</button></>}>
-        {s.found.pot && <p className="of-pot">Your stake: <b>{usd(s.found.pot.stake, 0)}</b>. The pot: <b>{usd(s.found.pot.size, 0)}</b> if everyone accepts.<br />First place takes it all. Leaving does not get your stake back.</p>}
+        {s.found.pot && <p className="of-pot">Your stake: <b>{usd(s.found.pot.stake, 0)}</b>. You trade with it. The pot starts at <b>{usd(s.found.pot.size, 0)}</b> if everyone accepts.<br />First place takes all the money in the match. Leaving does not get your stake back.</p>}
         <div className="of-seats">
           {Array.from({ length: teams }, (_, t) => (
             <div key={t} className="of-team">{s.found!.seats.filter((x) => x.teamId === t).map((x) => (

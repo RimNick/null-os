@@ -24,7 +24,7 @@ describe('the pot', () => {
     expect(canStake(1_000, 1_000)).toBe(true);
   });
 
-  it('only the winner gains, and the match profit never reaches the bank', () => {
+  it('the winner keeps their money and takes all the other money; the others lose the stake', () => {
     for (let i = 0; i < 6; i++) {
       const m = start(`pot-${i}`);
       buy(m, 'a', 'BTC'); buy(m, 'b', 'ETH'); buy(m, 'c', 'SOL', 1);
@@ -32,7 +32,9 @@ describe('the pot', () => {
       const all = m.competitors.map((c) => m.resultFor(c.id));
       expect(all.filter((r) => r.victory)).toHaveLength(1);
       for (const r of all) {
-        expect(bankedProfit(r)).toBe(r.player.placement === 1 ? 1_750 : -1_000);
+        const others = r.competitors.filter((c) => c.id !== r.player.id).reduce((a, c) => a + c.metrics.finalEquity * (c.isBot ? 0.25 : 1), 0);
+        const own = r.player.metrics.finalEquity * (r.player.isBot ? 0.25 : 1);
+        if (r.player.placement === 1) expect(bankedProfit(r)).toBeCloseTo(own + others - 1_000, 1); else expect(bankedProfit(r)).toBe(-1_000);
         expect(r.victory).toBe(r.player.placement === 1);
         expect(r.player.lp.total).toBe(0);
       }
@@ -60,6 +62,16 @@ describe('the pot', () => {
     expect(r.victory).toBe(false);
   });
 
+  it('everyone trades with the stake', () => {
+    for (const stake of STAKES) {
+      const m = start('money', stake);
+      expect(m.competitors.map((c) => c.account.cash)).toEqual(Array(8).fill(stake));
+      m.update(1e9);
+      expect(m.result!.player.metrics).toMatchObject({ startingCapital: stake, finalEquity: stake });
+      for (const c of m.competitors) expect(c.account.checkInvariants()).toEqual([]);
+    }
+  });
+
   it('a room pays exactly one player, whoever left included in the pot', () => {
     let settled: SeatResult[] = [];
     const humans = ['a', 'b', 'c'].map((id) => ({ playerId: id, name: id.toUpperCase(), seasonBank: 5_000 }));
@@ -67,16 +79,17 @@ describe('the pot', () => {
     const got: ServerMsg[] = [];
     room.attach('a', (m) => got.push(m));
     const pot = { stake: 5_000, size: 5_000 * 3 + 5 * 1_250 };
-    expect(got.find((m) => m.t === 'matchStart')).toMatchObject({ mode: 'winner', pot });
+    expect(got.find((m) => m.t === 'matchStart')).toMatchObject({ mode: 'winner', pot, config: { startingCapital: 5_000 } });
     expect(room.autopilot('a', null)).toMatch(/Winner Takes All/);
     room.loop(31_000);
     const gone = room.leave('c')!;
     expect(gone.profit).toBe(-5_000);
     expect(room.leavers).toEqual(['c']);
-    expect(room.match.pot).toEqual(pot);
     room.loop(1e9);
     expect(settled.map((s) => s.playerId)).toEqual(['a', 'b']);
-    for (const s of settled) expect(s.profit).toBe(s.result.player.placement === 1 ? pot.size - 5_000 : -5_000);
+    for (const s of settled) expect(s.profit).toBe(s.result.player.placement === 1 ? s.result.pot!.size - 5_000 : -5_000);
+    // All of it was in cash for the humans; what the one who left had is still in the pot.
+    expect(settled[0].result.pot!.size).toBeCloseTo(15_000 + settled[0].result.competitors.filter((c) => c.isBot).reduce((a, c) => a + c.metrics.finalEquity / 4, 0), 1);
   });
 });
 
@@ -130,14 +143,16 @@ describe('on the server', () => {
     enter(a); enter(b);
     await until(() => !!a.match && !!b.match, 'match');
     expect(a.found[0].pot).toEqual(potOf(1_000, 2, 6));
-    expect(a.match!.pot).toEqual(potOf(1_000, 2, 6));
+    expect(a.match!.pot).toMatchObject({ stake: 1_000 });
+    expect(a.match!.pot!.size).toBeGreaterThan(2_000);
     expect(a.match!.autopilotAllowed).toBe(false);
     b.net.disconnect();
     await until(() => !!a.result, 'result');
     expect(a.result!.rematch).toBeUndefined();
-    expect(a.result!.profit).toBe(a.result!.result.player.placement === 1 ? 2_500 : -1_000);
+    const size = a.result!.result.pot!.size;
+    expect(a.result!.profit).toBe(a.result!.result.player.placement === 1 ? size - 1_000 : -1_000);
     expect(bankOf(a)).toBe(2_000 + a.result!.profit);
-    expect([1_000, 4_500]).toContain(bankOf(b));
+    expect([1_000, 1_000 + size]).toContain(bankOf(b));
     expect(srv.hub.store.get(a.id)!.history![0]).toMatchObject({ mode: 'winner', profit: a.result!.profit });
     expect(srv.hub.store.mayMeetForPot(a.id, b.id)).toBe(true);
     a.net.disconnect();

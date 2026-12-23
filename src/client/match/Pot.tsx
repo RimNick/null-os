@@ -35,7 +35,7 @@ export function PotStat({ match }: { match: MatchView }) {
   const s = potStatus(match);
   if (!s || !match.pot) return null;
   return (
-    <div className={`m-stat big pot-stat ${s.good ? 'good' : ''}`} data-testid="pot" title={`First place takes the whole pot. Everyone else loses their ${usd(match.pot.stake, 0)} stake. You need ${POT_RULES.minTrades} trades to be able to win.`}>
+    <div className={`m-stat big pot-stat ${s.good ? 'good' : ''}`} data-testid="pot" title={`All the money in the match. First place takes it, their own included. Everyone else loses their ${usd(match.pot.stake, 0)} stake. You need ${POT_RULES.minTrades} trades to be able to win.`}>
       <span className="caps">Pot <i>· {s.text}</i></span><span className="mono">{usd(match.pot.size, 0)}</span>
     </div>
   );
@@ -44,16 +44,16 @@ export function PotStat({ match }: { match: MatchView }) {
 /** Plain words for the results. */
 export function potLine(r: MatchResult): string {
   const p = r.pot!;
-  if (p.net > 0) return `You take the whole pot: ${usd(p.size, 0)}, with your own ${usd(p.stake, 0)} in it.`;
+  if (p.won) return `You keep your own ${usd(r.player.metrics.finalEquity, 0)} and take ${usd(p.size - r.player.metrics.finalEquity, 0)} from the others.`;
   const short = !r.forfeited && r.player.metrics.completedTrades < POT_RULES.minTrades;
-  if (r.midMatch || r.forfeited) return `You left, so your ${usd(p.stake, 0)} stake stays in the pot.`;
+  if (r.midMatch || r.forfeited) return `You left, so your money stays in the pot and your ${usd(p.stake, 0)} stake is gone.`;
   const first = r.competitors.find((c) => c.placement === 1);
-  return `${first?.name ?? 'First place'} takes the ${usd(p.size, 0)} pot, with your ${usd(p.stake, 0)} stake in it.${short ? ` You needed ${POT_RULES.minTrades} trades to be able to win.` : ''}`;
+  return `${first?.name ?? 'First place'} takes the ${usd(p.size, 0)} pot, with your ${usd(r.player.metrics.finalEquity, 0)} in it. You lose your ${usd(p.stake, 0)} stake.${short ? ` You needed ${POT_RULES.minTrades} trades to be able to win.` : ''}`;
 }
 
 /** The last card of the reveal: the stakes slide together, and go to you or away from you. */
 export function PotCard({ result: r, on, bankAfter }: { result: MatchResult; on: boolean; bankAfter?: number }) {
-  const p = r.pot!, won = p.net > 0;
+  const p = r.pot!, won = p.won;
   return (
     <div className={`rv-card pot-card ${on ? 'in' : ''} ${won ? 'won' : 'gone'}`} data-testid="pot-card">
       <div className="caps">{won ? 'The pot is yours' : 'Your stake is gone'}</div>

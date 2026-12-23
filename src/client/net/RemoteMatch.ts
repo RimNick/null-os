@@ -9,7 +9,7 @@
 import { FORMATS, type Competitor, type MatchFormat, type MatchPhase, type MatchResult, type MatchSetup } from '../../core/match/match';
 import { nextKnockoutMs, type Out } from '../../core/match/standing';
 import type { BountyView } from '../../core/match/bounty';
-import type { Pot } from '../../core/match/pot';
+import { potNow, type Pot } from '../../core/match/pot';
 import { SPOT_RULES, type MatchConfig, type TradeRules } from '../../core/config';
 import type { Headline } from '../../core/market/types';
 import { PaperAccount, type AccountState } from '../../core/trading/account';
@@ -58,7 +58,6 @@ export class RemoteMatch {
   sittingOut: string[] = [];
   bounty: BountyView | null = null;
   /** Winner Takes All: the stake and the pot, fixed when the match starts. */
-  readonly pot: Pot | null;
   phase: MatchPhase;
   prepElapsedMs = 0;
   liveElapsedMs: number;
@@ -93,7 +92,6 @@ export class RemoteMatch {
     this.spectating = !!start.spectator;
     this.mode = start.mode ?? 'ranked';
     this.setup = { seed: start.seed, format: start.format, config: start.config, playerName: net.name, partyNames: [], marketSource: start.market.kind === 'historical' ? { kind: 'historical', packId: 'server' } : { kind: 'synthetic' }, preset: start.preset, ...(start.pot ? { stake: start.pot.stake } : {}) };
-    this.pot = start.pot ?? null;
     this.teamNames = start.teamNames;
     this.market = new MirrorMarketSession(start.market, start.tickIndex, unpackFrame(start.frame));
     this.market.applyBars(start.barsFrom, b64ToF32(start.bars));
@@ -237,6 +235,8 @@ export class RemoteMatch {
   }
 
   // ---------------------------------------------------------------- LocalMatch-compatible surface
+  /** Winner Takes All: everyone's money as the leaderboard shows it. The server settles the real one. */
+  get pot(): Pot | null { return this.setup.stake ? potNow(this.setup.stake, this.competitors.map((c) => ({ isBot: c.isBot, money: c.account.equity() }))) : null; }
   get config(): MatchConfig { return this.setup.config; }
   get format(): MatchFormat { return this.setup.format; }
   get prepRemainingMs() { return Math.max(0, this.prepRemaining); }

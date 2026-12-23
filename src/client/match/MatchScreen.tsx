@@ -543,7 +543,7 @@ export function MatchScreen(props: {
         : match.mode === 'boss'
           ? { label: 'Give up', confirmTitle: `Give up against ${bossName}?`, confirmText: <p>Your coins are sold at current prices and this fight counts as a loss. No trophy. Boss Battles never change your rank.</p>, confirmLabel: 'Give up', onConfirm: leaveNow }
           : match.pot
-            ? { label: 'Leave match', confirmTitle: `Give up your ${usd(match.pot.stake, 0)} stake?`, confirmText: <p>Your coins are sold and you finish last. <b>Your {usd(match.pot.stake, 0)} stays in the pot</b> for whoever wins. Your LP and rank do not change.</p>, confirmLabel: 'Leave and lose my stake', onConfirm: leaveNow }
+            ? { label: 'Leave match', confirmTitle: `Give up your ${usd(match.pot.stake, 0)} stake?`, confirmText: <p>Your coins are sold and you finish last. <b>You lose your {usd(match.pot.stake, 0)} stake</b>, and the money you have now stays in the pot for whoever wins. Your LP and rank do not change.</p>, confirmLabel: 'Leave and lose my stake', onConfirm: leaveNow }
           : match.mode === 'casual' || match.mode === 'standing'
             ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: out ? <p>You are already out, so your place and your money stay as they are. You go straight to your results.</p> : <p>Your coins are sold at current prices and you {match.mode === 'standing' ? 'are knocked out now' : 'finish last'}. Your profit or loss still goes to your Seasonal Bank. Your LP and rank do not change.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
           : match.mode === 'custom' || match.mode === 'bots'

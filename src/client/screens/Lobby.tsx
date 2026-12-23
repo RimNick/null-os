@@ -15,7 +15,7 @@ import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../stat
 import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
 import { seasonLevel, seasonXp } from '../state/profile';
 import { xpIntoLevel, XP_PER_LEVEL } from '../state/progression';
-import { ordinal, signedUsd } from '../format';
+import { ordinal, signedUsd, usd } from '../format';
 import { emitAudio } from '../audio/hooks';
 import { CustomLobbyModal, type CustomSetup } from './CustomLobby';
 
@@ -258,7 +258,7 @@ export function Lobby(props: {
               </div>
             </div>
 
-            {winner ? <div className="deck-set end"><h2>First place takes the whole pot</h2><p>{potRange(props.stake)}. Everyone else loses their stake. Make {POT_RULES.minTrades} trades to be able to win.</p></div>
+            {winner ? <div className="deck-set end"><h2>First place takes everyone's money</h2><p>You trade with your {usd(props.stake, 0)}. The pot starts at {potRange(props.stake)}. Lose and your stake is gone. Make {POT_RULES.minTrades} trades to win.</p></div>
               : standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
               <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span></h2>
               <div className="deck-pair">

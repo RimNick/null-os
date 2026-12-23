@@ -235,7 +235,7 @@ export function MobilePlay(props: {
           ))}
         </div>
         {mode === 'winner'
-          ? <div className="mp-row"><h2>Your stake <span>from your Seasonal Bank</span></h2><StakePicker className="mp-seg" stake={props.stake} setStake={props.setStake} bank={bank} /><p className="mp-how pot">{blocked ?? `First place takes the whole pot: ${potRange(props.stake)}. Everyone else loses their stake. Make ${POT_RULES.minTrades} trades to be able to win.`}</p></div>
+          ? <div className="mp-row"><h2>Your stake <span>from your Seasonal Bank</span></h2><StakePicker className="mp-seg" stake={props.stake} setStake={props.setStake} bank={bank} /><p className="mp-how pot">{blocked ?? `You trade with your ${usd(props.stake, 0)}. First place keeps theirs and takes everyone else's. The pot starts at ${potRange(props.stake)}. Lose and your stake is gone. Make ${POT_RULES.minTrades} trades to be able to win.`}</p></div>
           : mode === 'standing'
           ? <p className="mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Hold first place to collect the bounty.</p>
           : <div className="mp-row">
@@ -505,7 +505,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
         </aside>
       </div>
 
-      {sheet && <AmountSheet side={sheet.side} symbol={symbol} max={sheet.side === 'buy' ? openMax : posValue} words={{ buy: pos && (pos.short || pos.boost) ? 'Add to' : canShort && !pos ? 'Up on' : 'Buy', sell: pos && (pos.short || pos.boost) ? 'Close' : 'Sell' }} onDown={canShort && !pos ? (d) => trade('down', d) : undefined} size={pos?.boost ?? (pos ? 1 : boost)} price={sheet.side === 'buy' ? q.ask : q.bid} canSell={!!pos} onSide={(s) => setSheet({ side: s })} onClose={() => setSheet(null)} onTrade={(d) => trade(sheet.side, d)} />}
+      {sheet && <AmountSheet usual={start / 10} side={sheet.side} symbol={symbol} max={sheet.side === 'buy' ? openMax : posValue} words={{ buy: pos && (pos.short || pos.boost) ? 'Add to' : canShort && !pos ? 'Up on' : 'Buy', sell: pos && (pos.short || pos.boost) ? 'Close' : 'Sell' }} onDown={canShort && !pos ? (d) => trade('down', d) : undefined} size={pos?.boost ?? (pos ? 1 : boost)} price={sheet.side === 'buy' ? q.ask : q.bid} canSell={!!pos} onSide={(s) => setSheet({ side: s })} onClose={() => setSheet(null)} onTrade={(d) => trade(sheet.side, d)} />}
       {leaving && leave && (
         <div className="m-sheet-back" onClick={() => setLeaving(false)}>
           <div className="m-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -521,9 +521,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
   );
 }
 
-function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number; price: number; canSell: boolean; words: { buy: string; sell: string }; onDown?: (d: number | 'all') => void; size: number; onSide: (s: 'buy' | 'sell') => void; onClose: () => void; onTrade: (d: number | 'all') => void }) {
-  const [amt, setAmt] = useState(() => Math.min(props.side === 'buy' ? 1000 : props.max, props.max));
-  useEffect(() => { setAmt(Math.min(props.side === 'buy' ? 1000 : props.max, props.max)); }, [props.side]); // eslint-disable-line react-hooks/exhaustive-deps
+function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number; /** What a buy starts at. */ usual: number; price: number; canSell: boolean; words: { buy: string; sell: string }; onDown?: (d: number | 'all') => void; size: number; onSide: (s: 'buy' | 'sell') => void; onClose: () => void; onTrade: (d: number | 'all') => void }) {
+  const [amt, setAmt] = useState(() => Math.min(props.side === 'buy' ? props.usual : props.max, props.max));
+  useEffect(() => { setAmt(Math.min(props.side === 'buy' ? props.usual : props.max, props.max)); }, [props.side]); // eslint-disable-line react-hooks/exhaustive-deps
   const steps = [0.1, 0.25, 0.5];
   const buy = props.side === 'buy';
   return (

@@ -21,7 +21,7 @@ import { pilotOrderId, pilotProfit } from './pilot-share';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 import type { ModelMemory } from './edge';
 import { BotEmoter, EmoteLimiter, type EmoteId } from './emotes';
-import { potOf, potResult, type Pot, type PotResult } from './pot';
+import { potNow, potResult, type Pot, type PotResult } from './pot';
 import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
@@ -212,7 +212,9 @@ export class LocalMatch {
     this.setup = setup;
     // Real price history is never altered, so scenarios need the practice market.
     this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed);
-    const cfg = (this.config = this.twist?.config?.(setup.config) ?? setup.config);
+    const base = this.twist?.config?.(setup.config) ?? setup.config;
+    // Winner Takes All: the stake is the money everyone trades with.
+    const cfg = (this.config = setup.mode === 'winner' && setup.stake ? { ...base, startingCapital: setup.stake } : base);
     this.prepElapsedMs = -introMsOf(this.twist);
     this.botEmoter = new BotEmoter(setup.seed, cfg.startingCapital);
     this.rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
@@ -325,11 +327,10 @@ export class LocalMatch {
     const need = ticksOf(this.config, k.tradeSeconds);
     return this.playing.filter((c) => (this.inMarket.get(c.id) ?? 0) < need).map((c) => c.id);
   }
-  /** Winner Takes All: what everyone put in. A seat a player left stays in it. */
+  /** Winner Takes All: everyone's money as it is now. What a player who left had stays in it. */
   get pot(): Pot | null {
     if (this.mode !== 'winner' || !this.setup.stake) return null;
-    const bots = this.competitors.filter((c) => c.isBot).length;
-    return potOf(this.setup.stake, this.competitors.length - bots, bots);
+    return potNow(this.setup.stake, this.competitors.map((c) => ({ isBot: c.isBot, money: c.account.equity() })));
   }
   get bounty(): BountyView | null { return this.bounties?.view() ?? null; }
 
@@ -701,5 +702,5 @@ export class LocalMatch {
   }
 }
 
-/** What a match adds to the Seasonal Bank. Winner Takes All: the pot or minus the stake. Otherwise its profit or loss, less half of what the Autopilot earned, plus any relief for a short-handed team. */
+/** What a match adds to the Seasonal Bank. Winner Takes All: everyone's match money less your stake, or minus the stake. Otherwise its profit or loss, less half of what the Autopilot earned, plus any relief for a short-handed team. */
 export const bankedProfit = (r: MatchResult) => r.pot ? r.pot.net : r.player.metrics.finalEquity - r.player.metrics.startingCapital + (r.bankRelief ?? 0) - (r.autopilotCut ?? 0);
