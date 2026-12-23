@@ -1,6 +1,5 @@
 # Changelog
 
-<<<<<<< HEAD
 ## Unreleased
 
 - **The home screen is alive.** Your avatar breathes, blinks and looks at your pointer, and so do your party members. Poke it and it reacts: where you poke decides what it does, and too many pokes make it dizzy. The phone's Play and Profile tabs have it too.
@@ -21,7 +20,7 @@
 - **Workshop:** your bot sits on the bench as a sculpted character, in the same style as the bosses. What it buys picks who it is: a hound for rising coins, a deep diver for dips, a falcon for new highs, a tortoise for slow trends and a rocket pilot for rockets. The greedier it is, the more of its lamps light up. Greedy bots get gold trim, and All in turns the whole bot black and gold. The test results are larger.
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
-=======
+
 ## Website V47 (2026-12-24): matches the videos on X
 
 - **New front page:** "This is a video game", a burning chart from a real match, and one main button: message @PLAYNULLOS on X to join the beta. The contact email is on the page too.
@@ -32,7 +31,6 @@
 - **Same lettering as the game** (Chakra Petch) for headings and buttons. On a phone the beta button stays at the top.
 - **Link previews:** sharing the address on X, Discord and similar shows a picture and a description.
 - Server: serves the website's pictures from `/site/`, and gives link-preview services the page instead of JSON. Privacy and terms pages name the contact email.
->>>>>>> origin/claude/project-thread-rrshhm
 
 ## 0.3.54 (2026-12-24): The admin panel covers every current feature
 
