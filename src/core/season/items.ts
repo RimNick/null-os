@@ -34,3 +34,5 @@ export const SEASON_ITEMS: CosmeticItem[] = [
 ];
 const names = new Map(SEASON_ITEMS.map((x) => [x.key, x.name]));
 export const seasonItemName = (key: string) => names.get(key) ?? key;
+/** Only the server gives these: a game's own claim to have earned one is never believed. */
+export const isSeasonKey = (key: string) => names.has(key);

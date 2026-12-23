@@ -6,8 +6,10 @@ import type { SeasonBank } from '../src/core/net/protocol';
 import type { GameSnapshot, QueuedOp, RemoteOp } from '../src/core/remote/remote';
 import { cosmetic } from '../src/core/cosmetics/catalog';
 import { cleanAvatar, withoutIcons, unlockedBy } from '../src/core/cosmetics/avatar-items';
-import { emptyBook, RARITY_ORDER, type LootBook } from '../src/core/loot/loot';
-import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, prizesFor, seasonName, type BoardRow, type ChestGift, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
+import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, prizesFor, seasonName, type BoardRow, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
+import { isSeasonKey } from '../src/core/season/items';
+import { addChests, cleanBook, type LootBook, type Rarity } from '../src/core/loot/loot';
+import { isLootKey } from '../src/core/cosmetics/loot-items';
 import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
 /**
@@ -28,8 +30,6 @@ export type PlayerRecord = {
   season: { id: string; bank: number; matches: number; pilot?: number; reached?: number[] };
   /** Final places of finished seasons, newest first. */
   pastSeasons?: SeasonResult[];
-  /** Chests, shards and the rewards wheel (src/core/loot/loot.ts). */
-  loot?: LootBook;
   /** Lifetime online matches (all seasons). */
   matches: number;
   /** Last rank label the client reported (display only; LP is applied client-side in this prototype). */
@@ -48,6 +48,13 @@ export type PlayerRecord = {
   avatar?: string;
   /** 0.3.38: chosen win and loss animations, always limited to owned items. */
   finish?: FinishPair;
+  /** 0.3.43: chosen banner. A chest banner only while they own it. */
+  banner?: string;
+  /** 0.3.43: chests, shards, wheel and daily chest, and how many matches against bots their game reported today. */
+  loot?: LootBook;
+  lootReports?: { day: number; count: number; at: number };
+  /** Chests given as a reward, newest first. */
+  lootGiven?: Array<{ at: string; give: Partial<Record<Rarity, number>>; why: string }>;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
   /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
@@ -210,16 +217,7 @@ export class PlayerStore {
   }
 
   // ---------------------------------------------------------------- season: milestones, leaderboard, prizes
-  /** Put chests in a player's book. */
-  giveChests(id: string, gift: ChestGift) {
-    const p = this.byId.get(id);
-    if (!p) return;
-    const book = p.loot ?? emptyBook();
-    p.loot = { ...book, chests: Object.fromEntries(RARITY_ORDER.map((k) => [k, book.chests[k] + (gift[k] ?? 0)])) as LootBook['chests'] };
-    this.save();
-  }
-
-  /** Pay every milestone the bank has reached and that was not paid yet this season. Returns the new ones. */
+  /** Pay every milestone the bank has reached and that was not paid yet this season. Returns the new ones. Use hub.payMilestones, which also tells the player. */
   payMilestones(id: string): number[] {
     const p = this.byId.get(id);
     if (!p) return [];
@@ -228,7 +226,7 @@ export class PlayerStore {
     if (!due.length) return [];
     // Marked as paid in the same write as the rewards: a crash can neither lose nor repeat one.
     p.season.reached = [...paid, ...due.map((m) => m.at)];
-    for (const m of due) { if (m.chests) this.giveChests(id, m.chests); if (m.items) this.markEarned(id, m.items); }
+    for (const m of due) { if (m.chests) this.giveChests(id, m.chests, `Seasonal Bank milestone: $${m.at.toLocaleString('en-US')}`); if (m.items) this.markEarned(id, m.items); }
     this.save();
     return due.map((m) => m.at);
   }
@@ -327,6 +325,39 @@ export class PlayerStore {
     const next = cleanFinish(raw, (key) => ownsItem(key, p.cosmetics));
     if (p.finish?.win === next.win && p.finish.loss === next.loss) return false;
     p.finish = next;
+    this.save();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- 0.3.43 chests
+  lootOf(id: string): LootBook { return cleanBook(this.byId.get(id)?.loot); }
+  setLoot(id: string, book: LootBook) {
+    const p = this.byId.get(id);
+    if (!p) return;
+    p.loot = book;
+    this.save();
+  }
+  /** Reward chests from the server (never from a client). `why` is kept so support can explain a chest. Call hub.lootChanged(id) afterwards. */
+  giveChests(id: string, give: Partial<Record<Rarity, number>>, why: string): LootBook | null {
+    const p = this.byId.get(id);
+    if (!p) return null;
+    p.loot = addChests(cleanBook(p.loot), give);
+    p.lootGiven = [{ at: new Date().toISOString(), give, why }, ...(p.lootGiven ?? [])].slice(0, 50);
+    this.save();
+    return p.loot;
+  }
+  /** Do they have this item already? A blocked one counts as had, so a chest never gives something they cannot use. */
+  hasItem(id: string, key: string): boolean { const c = this.cosmeticsOf(id); return c.blocked.includes(key) || ownsItem(key, c); }
+
+  /** Chest items must be owned on the server; everything else is only stopped by a block. */
+  mayShow(id: string, key: string): boolean { const c = this.cosmeticsOf(id); return isLootKey(key) || isSeasonKey(key) ? ownsItem(key, c) : !c.blocked.includes(key); }
+
+  /** Keep the banner a player shows to others. Chest banners must be owned; the rest unlock on the player's own device. */
+  setBanner(id: string, raw: unknown): boolean {
+    const p = this.byId.get(id), key = `banner:${raw}`;
+    if (!p || typeof raw !== 'string' || raw === p.banner || !cosmetic(key)) return false;
+    if (!this.mayShow(id, key)) return false;
+    p.banner = raw;
     this.save();
     return true;
   }

@@ -173,7 +173,7 @@ export class LocalMatch {
   private botRngs = new Map<string, ReturnType<typeof createRng>>();
   private personas = new Map<string, Persona>();
   private banked = new Map<string, Set<string>>();
-  private readonly tickRealMs: number;
+  readonly tickRealMs: number;
   /** 0.3.40 Last Trader Standing: who is out, in the order they went. */
   readonly outs: Out[] = [];
   /** Ticks each trader has been in the market this round. */
