@@ -4,6 +4,7 @@
 
 - The home screen, lobby and menus now have their own short, simple sounds, separate from the match sounds. The owner picked the style by ear from eleven candidates: a deep, tactile keyboard-style "thock" with a tiny electronic blip on each hit.
 - Covers menu clicks and tabs, confirm, errors, party join, Ready, Play / Find Match (a short key slide into a low thump), Match found and Accept.
+- **Find match makes one sound:** clicking Find match on your own used to play the Ready cue and the Find Match cue together, and the Find Match cue then played a second chime 0.4 s later. Now the click plays one clean thock, and Find Match is dropped when Ready has just covered the same click. With a party, Find Match plays its single hit once everyone is ready. "Match found" still plays when a match is found.
 - Same loudness tiers and gentle top-end shaping as the 0.3.28 set, so these sit at the same level as the match sounds.
 - Matches keep the Mallet set. Music is unchanged.
 

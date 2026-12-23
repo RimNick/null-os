@@ -112,8 +112,21 @@ function tooSoon(e: AudioEvent): boolean {
   return false;
 }
 
+/**
+ * 0.3.33: a cue that already covers the same click. Solo, the Find match button fires lobby.ready and then
+ * lobby.find_match in the same instant, which sounded like a click followed by a second chime. The second is dropped.
+ */
+const SUPERSEDED_BY: Partial<Record<AudioEvent, AudioEvent>> = { 'lobby.find_match': 'lobby.ready' };
+const SUPERSEDE_MS = 150;
+function covered(e: AudioEvent): boolean {
+  const by = SUPERSEDED_BY[e];
+  if (!by) return false;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  return now - (lastPlayed.get(by) ?? -Infinity) < SUPERSEDE_MS;
+}
+
 function play(e: AudioEvent) {
-  if (!settings.enabled || tooSoon(e)) return;
+  if (!settings.enabled || covered(e) || tooSoon(e)) return;
   const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * stackGain();
   if (vol <= 0) return;
   if (tryFile(e, vol)) return;

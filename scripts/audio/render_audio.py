@@ -178,7 +178,8 @@ def menu_sfx():
     write('ui.error', mix(thock(120, 0.06, 900), after(np.zeros(1), 0.09, thock(100, 0.08, 800))))
     write('lobby.party.join', mix(thock(180), after(np.zeros(1), 0.07, thock(240, 0.05))))
     write('lobby.ready', mix(thock(160, 0.07, 1400), after(np.zeros(1), 0.08, thock(240, 0.05)), 0.5 * thump(0.08, 200, 90, 1.0)))
-    write('lobby.find_match', mix(key_slide(0.18, 500, 1500), after(np.zeros(1), 0.16, mix(thock(140, 0.09, 1200), thump(0.18, 170, 55, 1.0)))))
+    # One clean hit, no second part (owner disliked a 'secondary chime' after clicking Find match).
+    write('lobby.find_match', mix(thock(140, 0.09, 1200), thump(0.18, 170, 55, 1.0)))
     write('match.found', mix(thock(160, 0.07, 1400), after(np.zeros(1), 0.09, thock(200, 0.06)), after(np.zeros(1), 0.18, mix(thock(260, 0.08), thump(0.25, 160, 50, 1.0)))))
     write('match.accept', mix(thock(200, 0.06), 0.5 * thump(0.1, 220, 90, 1.0)))
 
