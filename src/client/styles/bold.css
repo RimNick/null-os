@@ -65,7 +65,7 @@
 
 /* ---------- results: last place to first ---------- */
 .outcome.unknown { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--atmos) 45%, transparent), var(--bg) 60%); }
-.race { width: 620px; } .race > .caps { margin-bottom: 14px; font-size: 14px; color: var(--text-dim); }
+.race-reveal { width: 620px; } .race-reveal > .caps { margin-bottom: 14px; font-size: 14px; color: var(--text-dim); }
 .race-rows { display: grid; gap: 8px; }
 .race-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); text-align: left; font-size: 19px; opacity: 0.45; transition: opacity 0.3s; }
 .race-row > i { height: 10px; width: 42%; border-radius: 5px; background: color-mix(in srgb, var(--text) 10%, transparent); }
@@ -102,3 +102,4 @@
 .fx-full .moment-txt b { font-size: 21px; line-height: 26px; } .fx-full .moment-icon { width: 46px; height: 46px; font-size: 22px; }
 .fx-full .queue.found { border-color: var(--null-green); box-shadow: 0 0 90px color-mix(in srgb, var(--null-green) 32%, transparent); }
 .fx-full .queue.found h2 { font-size: 40px; color: var(--null-green); animation: hit-land 0.5s var(--ease) 0.15s; }
+.rv-card { width: 320px; } .rv-card .rank-bar-top { white-space: nowrap; }

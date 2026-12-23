@@ -138,8 +138,6 @@ export function MatchScreen(props: {
       const tier = classifyTrade(t);
       emitAudio(`trade.exit.${tier}` as const);
       setFlash({ time: Date.now(), tier });
-      // The chart already shows the result when that coin is open on it.
-      if (kb.current.symbol !== t.symbol) notify(`Sold ${t.symbol}  ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
       const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(t.netReturn, earning.current.get(t.symbol)), avg: t.avgEntryPrice, from: openedAt(match.player.account.fills, t.symbol) };
       setSold((x) => [...x, card]);
       setTimeout(() => setSold((x) => x.filter((y) => y !== card)), props.reducedMotion ? 900 : 1300);
@@ -155,6 +153,8 @@ export function MatchScreen(props: {
       // The smallest hit takes a rest between uses; bigger wins always get theirs.
       const takeover = full && !!size && (size !== 'big' || performance.now() - lastHit.current > 15_000);
       if (takeover) lastHit.current = performance.now();
+      // The chart (when that coin is open on it) or the takeover already shows the result.
+      if (kb.current.symbol !== t.symbol && !takeover) notify(`Sold ${t.symbol}  ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
       if (size && takeover) setHit({ id: Date.now(), look: size, title: size === 'mega' ? 'Mega win' : size === 'gold' ? 'Golden trade' : 'Big win', sub: `on ${t.symbol}`, pnl: t.netPnl, ret: t.netReturn, streak: streakRef.current });
       else if (size) pushMoment({ kind: 'bigwin', title: size === 'big' ? 'Big win!' : size === 'gold' ? 'Golden trade!' : 'Mega win!', sub: `${signedUsd(t.netPnl)} on ${t.symbol} (${signedPct(t.netReturn)})`, tone: 'gold', icon: '★' });
       else if (streakRef.current >= 2) { emitAudio('moment.streak'); pushMoment({ kind: 'streak', title: `${streakRef.current} wins in a row`, sub: streakRef.current >= 4 ? 'You are on fire' : 'Keep it going', tone: 'up', icon: '⚡' }); }

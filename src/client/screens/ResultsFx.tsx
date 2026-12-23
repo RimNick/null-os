@@ -93,7 +93,7 @@ function RaceReveal({ rows, onDone }: { rows: RaceRow[]; onDone: () => void }) {
   const mePlace = rows.findIndex((x) => x.me);
   useEffect(() => { if (open > 0) emitAudio('results.lp.modifier'); if (rows.length - open === mePlace) sparks(mine.current, 'var(--null-green)', 34, 90); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="race" data-testid="race">
+    <div className="race-reveal" data-testid="race">
       <div className="caps">Final standings</div>
       <div className="race-rows">
         {rows.map((x, i) => {
