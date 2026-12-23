@@ -1,3 +1,4 @@
+import { sparks } from '../components/sparks';
 import { useMemo } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xpIntoLevel, type SeasonRecap, type TrackReward } from '../state/progression';
@@ -155,7 +156,7 @@ function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void })
         <span className="mono faint ch-count">{fmt(have)} / {fmt(c.need)}</span>
       </div>
       {c.claimed ? <span className="ch-xp claimed mono">✓ +{c.xp} XP</span>
-        : c.done ? <button className="btn small primary" onClick={onClaim} data-testid={`claim-${c.id}`}>Claim +{c.xp} XP</button>
+        : c.done ? <button className="btn small primary" onClick={(e) => { sparks(e.currentTarget, 'var(--gold)', 30, 110); onClaim(); }} data-testid={`claim-${c.id}`}>Claim +{c.xp} XP</button>
         : <span className="ch-xp mono faint">+{c.xp} XP</span>}
     </div>
   );

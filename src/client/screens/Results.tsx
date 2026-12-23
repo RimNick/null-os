@@ -61,6 +61,8 @@ export function Results(props: {
   demoted: boolean;
   newAchievements: string[];
   reducedMotion: boolean;
+  /** Calm effects: no standings reveal or rank-up screen. */
+  calm?: boolean;
   onLobby: () => void;
   recap?: RecapEntry[];
   review?: ReviewData | null;
@@ -94,14 +96,16 @@ export function Results(props: {
   const [prevTab, setPrevTab] = useState<Tab>('overview');
   const still = props.reducedMotion;
   const review = props.review ?? null;
-  useEffect(() => { emitAudio(r.victory ? 'results.victory' : 'results.defeat'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const sayOutcome = () => emitAudio(r.victory ? 'results.victory' : 'results.defeat');
+  // With the reveal, the outcome cue waits until the outcome itself is on screen.
+  useEffect(() => { if (stage === 'details') sayOutcome(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const emblem = (size: number) => <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={size} />;
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} emblem={emblem(130)} bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
+      <RevealSequence result={r} emblem={emblem(130)} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome} bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
         onDone={() => setStage('details')}
-        background={<Particles color={r.victory ? '237,202,119' : '189,115,123'} count={r.victory ? 70 : 50} rise={r.victory ? 0.5 : 0.18} disabled={props.reducedMotion} />} />
+        background={(known) => <Particles key={String(known)} color={!known ? '186,255,134' : r.victory ? '237,202,119' : '189,115,123'} count={known && r.victory ? 110 : 50} rise={known && r.victory ? 0.7 : 0.18} disabled={props.reducedMotion} />} />
     );
   }
 

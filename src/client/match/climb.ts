@@ -28,3 +28,20 @@ export function openedAt(fills: Fill[], symbol: string): number | null {
 
 /** What the chart needs to draw a climb. */
 export type Climb = { id: string; from: number; avg: number; pnl: number; ret: number; earn: Earn; ended: boolean };
+
+/**
+ * How big a finished trade's win is, for the celebration only. It needs both a good return and real money behind it
+ * (as a share of the starting capital). `earn` is the colour the trade was showing when it closed, so the two agree; and a tiny position never sets off the big screen. A loss is never a win.
+ */
+export type WinSize = 'big' | 'gold' | 'mega';
+export function winSize(pnl: number, ret: number, startingCapital: number, earn: Earn = earnOf(ret)): WinSize | null {
+  const share = pnl / startingCapital;
+  if (!(pnl > 0)) return null;
+  if (share >= 0.05) return 'mega';
+  if (share >= 0.025 || (earn === 'gold' && share >= 0.002)) return 'gold';
+  if (share >= 0.01 || (earnRank(earn) >= earnRank('purple') && share >= 0.001)) return 'big';
+  return null;
+}
+
+/** Colour of a run of winning trades. Looks only: a streak never changes profit, orders or points. */
+export const streakEarn = (n: number): Earn => (n >= 5 ? 'gold' : n === 4 ? 'purple' : n === 3 ? 'teal' : 'green');

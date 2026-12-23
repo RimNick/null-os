@@ -1,0 +1,104 @@
+/* ===================================================================
+   0.3.31: the loud layer. Big win takeovers, streaks, the last 30 seconds, the results reveal and rank-ups.
+   Desktop only, like clean.css. Anything that pulses, flashes or bursts is scoped to .fx-full (Settings > Effects > Full,
+   and never with reduced motion). Pulses stay at or below two a second, well under the three-flash safety limit.
+   =================================================================== */
+.fx-dot { position: fixed; left: 0; top: 0; z-index: 85; pointer-events: none; will-change: transform; }
+.fx-dot.spark { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.fx-dot.coin { width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d8, var(--c) 45%, color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--c) 70%, #000); }
+
+/* ---------- the full-screen hit ---------- */
+.hit { --hc: var(--amethyst); position: fixed; inset: 0; z-index: 69; pointer-events: none; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--bg) 84%, transparent) 0 22%, color-mix(in srgb, var(--bg) 40%, transparent) 58%, color-mix(in srgb, var(--hc) 22%, transparent)); animation: fade-in 0.14s ease both; transition: opacity 0.24s ease; }
+.hit.out { opacity: 0; }
+.hit-gold, .hit-lead { --hc: var(--gold); } .hit-mega { --hc: #ffb13d; }
+.hit-rays { position: absolute; left: 50%; top: 46%; width: 1500px; height: 1500px; margin: -750px; border-radius: 50%; opacity: 0.5;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--hc) 34%, transparent) 0 7deg, transparent 7deg 20deg); mask-image: radial-gradient(circle, #000 8%, transparent 62%); animation: rays 14s linear infinite, fade-half 0.5s ease both; }
+@keyframes rays { to { transform: rotate(180deg); } }
+@keyframes fade-half { from { opacity: 0; } }
+.hit-big { background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--bg) 80%, transparent) 0 14%, transparent 44%); }
+.hit-big .hit-rays { opacity: 0.24; }
+.hit-box { position: relative; display: grid; justify-items: center; margin-top: -8vh; text-align: center; }
+.hit-title { display: flex; font-size: 54px; line-height: 1.1; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hc); text-shadow: 0 0 34px color-mix(in srgb, var(--hc) 60%, transparent), 0 3px 0 color-mix(in srgb, var(--hc) 35%, #000); }
+.hit-title span { animation: hit-letter 0.42s var(--spring) backwards; animation-delay: calc(var(--i) * 22ms); }
+@keyframes hit-letter { from { opacity: 0; transform: translateY(38px) scale(0.4) rotate(-8deg); } }
+.hit-gold .hit-title, .hit-lead .hit-title { font-size: 72px; } .hit-mega .hit-title { font-size: 96px; }
+.hit-usd { font-size: 92px; line-height: 1.12; font-weight: 700; color: var(--text); text-shadow: 0 0 44px color-mix(in srgb, var(--hc) 75%, transparent); font-variant-numeric: tabular-nums; }
+.hit-gold .hit-usd { font-size: 118px; } .hit-mega .hit-usd { font-size: 146px; }
+.hit.landed .hit-usd { animation: hit-land 0.42s var(--ease); }
+@keyframes hit-land { 0% { transform: scale(1); } 25% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.hit-sub { font-size: 22px; color: var(--text-dim); } .hit-sub b { color: var(--hc); }
+.hit-streak { margin-top: 14px; padding: 6px 18px; border-radius: 999px; font-size: 16px; font-weight: 750; color: var(--bg); background: var(--hc); animation: pill-pop 0.5s var(--ease) 0.3s both; }
+/* The takeover already shows the number, so the copy on the chart steps aside. */
+.match:has(> .hit) .climb.ended, .match:has(> .hit) .moment-stack, .match:has(> .hit) .moment-glow { visibility: hidden; }
+
+/* ---------- streaks ---------- */
+.streak { align-self: center; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--earn) 60%, transparent); background: color-mix(in srgb, var(--earn) 13%, transparent); animation: pill-pop 0.5s var(--ease) both; white-space: nowrap; }
+.streak b { font-size: 26px; line-height: 32px; font-weight: 750; }
+.streak span { display: grid; gap: 5px; } .streak em { font-style: normal; font-size: 12px; line-height: 14px; font-weight: 600; color: var(--text); }
+.streak i { display: flex; gap: 3px; } .streak u { width: 12px; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--text) 16%, transparent); } .streak u.on { background: var(--earn); }
+.streak.lost { --earn: var(--down); color: var(--down); animation: streak-lost 1.6s ease both; } .streak.lost b { text-decoration: line-through; }
+@keyframes streak-lost { 0% { transform: none; } 8% { transform: translateX(-5px); } 16% { transform: translateX(4px); } 24%, 70% { transform: none; opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
+.fx-full .streak:not(.lost) { box-shadow: 0 0 22px color-mix(in srgb, var(--earn) 45%, transparent); }
+.streaking { --heat: var(--earn); }
+.fx-full .streaking > .m-top, .fx-full .streaking > .m-center { border-color: color-mix(in srgb, var(--heat) 55%, transparent); box-shadow: 0 0 26px color-mix(in srgb, var(--heat) 20%, transparent); transition: border-color 0.5s, box-shadow 0.5s; }
+.fx-full .streaking.earn-gold > .m-top, .fx-full .streaking.earn-gold > .m-center { border-color: var(--heat); box-shadow: 0 0 40px color-mix(in srgb, var(--heat) 36%, transparent); }
+
+/* On smaller windows the header makes room: the walkthrough button and small print give way while these are up. */
+@media (max-width: 1560px) {
+  .match:is(.tense, .streaking) .m-tools > [data-testid=tour-open], .match:is(.tense, .streaking) .m-keys, .match:is(.tense, .streaking) .m-conn { display: none; }
+  .streak span { display: none; }
+  .match.tense .m-score .m-sub { display: none; }
+}
+
+/* ---------- the last 30 seconds ---------- */
+.match.tense .m-timer .t { color: var(--gold); animation: tick-pop 0.45s var(--ease); }
+.match.tense.critical .m-timer .t { color: var(--down); }
+.match.tense .m-progress i { background: var(--gold); box-shadow: none; } .match.tense.critical .m-progress i { background: var(--down); }
+.chase .mono { color: var(--gold); } .chase.lead .mono { color: var(--up); }
+.match.tense::after { box-shadow: inset 0 0 150px color-mix(in srgb, var(--gold) 20%, transparent); animation: none; }
+.match.tense.critical::after { box-shadow: inset 0 0 190px color-mix(in srgb, var(--down) 38%, transparent); }
+.fx-full .match.tense::after { animation: heart 1s ease-in-out infinite; }
+@keyframes heart { 0%, 100% { opacity: 0.35; } 18% { opacity: 1; } }
+.fx-full .match.tense .m-timer .t { animation-name: tick-hit; }
+@keyframes tick-hit { 0% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.fx-full .match.tense.critical .countdown-big { font-size: 260px; font-weight: 700; color: var(--down); }
+
+/* ---------- results: last place to first ---------- */
+.outcome.unknown { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--atmos) 45%, transparent), var(--bg) 60%); }
+.race { width: 620px; } .race > .caps { margin-bottom: 14px; font-size: 14px; color: var(--text-dim); }
+.race-rows { display: grid; gap: 8px; }
+.race-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); text-align: left; font-size: 19px; opacity: 0.45; transition: opacity 0.3s; }
+.race-row > i { height: 10px; width: 42%; border-radius: 5px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.race-row.next { opacity: 1; border-color: var(--line-strong); }
+.race-row.in { opacity: 1; background: var(--surface-2); animation: race-in 0.38s var(--spring); }
+@keyframes race-in { from { transform: scale(1.09); } }
+.race-place { color: var(--text-faint); } .race-row b { font-weight: 600; }
+.race-row em { font-style: normal; font-size: 13px; font-weight: 700; margin-left: 10px; padding: 2px 8px; border-radius: 5px; color: var(--bg); background: var(--null-green); }
+.race-row.me { border-color: var(--null-green); background: color-mix(in srgb, var(--null-green) 14%, var(--surface)); box-shadow: 0 0 34px color-mix(in srgb, var(--null-green) 28%, transparent); }
+.race-row.in.first { border-color: var(--gold); box-shadow: 0 0 40px color-mix(in srgb, var(--gold) 30%, transparent); } .race-row.in.first .race-place { color: var(--gold); }
+.fx-full .race-row.next.first { animation: next-first 0.52s ease-in-out infinite alternate; }
+@keyframes next-first { to { border-color: var(--gold); box-shadow: 0 0 30px color-mix(in srgb, var(--gold) 26%, transparent); } }
+.fx-full .outcome.victory .rv-card.in { animation: rv-slam 0.5s var(--spring); }
+@keyframes rv-slam { from { transform: scale(1.18); opacity: 0; } }
+
+/* ---------- a new rank ---------- */
+.rankup { --hc: var(--metal); display: grid; justify-items: center; }
+.rankup .hit-rays { opacity: 0; transition: opacity 0.8s; } .rankup.turned .hit-rays { opacity: 0.42; } .rankup.tier-up.turned .hit-rays { opacity: 0.7; }
+.rankup .hit-rays { animation: rays 14s linear infinite; }
+.rankup-badge { position: relative; animation: badge-charge 0.9s ease-in both; }
+.rankup.turned .rankup-badge { animation: badge-turn 0.7s var(--spring) both; filter: drop-shadow(0 0 46px color-mix(in srgb, var(--metal) 70%, transparent)); }
+@keyframes badge-charge { 0% { opacity: 0; transform: scale(0.9); } 40% { opacity: 1; transform: scale(1); } 100% { transform: scale(0.82) rotateY(85deg); } }
+@keyframes badge-turn { from { transform: scale(0.7) rotateY(-85deg); } to { transform: scale(1.12); } }
+.rankup .caps { position: relative; margin-top: 34px; font-size: 16px; color: var(--text-dim); }
+.rankup-name { position: relative; font-size: 40px; font-weight: 700; color: var(--text-dim); }
+.rankup.turned .rankup-name { font-size: 84px; line-height: 1.15; color: var(--metal); text-shadow: 0 0 40px color-mix(in srgb, var(--metal) 55%, transparent); animation: hit-land 0.5s var(--ease); }
+
+/* ---------- small actions ---------- */
+.fx-full .btn:not(:disabled):active, .fx-full .tp-side button:active, .fx-full .asset-row:active { transform: scale(0.955); }
+.fx-full .btn.primary:not(:disabled):hover, .fx-full .tp-submit:not(:disabled):hover { box-shadow: 0 0 26px color-mix(in srgb, var(--null-green) 45%, transparent); }
+.fx-full .find-match:not(:disabled) { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 54px color-mix(in srgb, var(--null-green) 55%, transparent); } }
+.fx-full .pos-card.earn-purple:not(.sold), .fx-full .pos-card.earn-gold:not(.sold) { border-color: color-mix(in srgb, var(--earn) 60%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--earn) 24%, transparent); }
+.fx-full .moment-txt b { font-size: 21px; line-height: 26px; } .fx-full .moment-icon { width: 46px; height: 46px; font-size: 22px; }
+.fx-full .queue.found { border-color: var(--null-green); box-shadow: 0 0 90px color-mix(in srgb, var(--null-green) 32%, transparent); }
+.fx-full .queue.found h2 { font-size: 40px; color: var(--null-green); animation: hit-land 0.5s var(--ease) 0.15s; }

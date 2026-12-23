@@ -13,6 +13,8 @@ export const THEMES: Array<{ id: Theme; label: string; note: string }> = [
 export type Settings = {
   version: 1;
   reducedMotion: 'system' | 'on' | 'off';
+  /** 0.3.31: how loud the celebrations are. 'calm' keeps the colours and banners but drops takeovers, coins, confetti and pulsing. Absent = full. */
+  effects?: 'full' | 'calm';
   uiScale: number;
   displayMode: DisplayMode;
   matchLength: MatchLengthPreset;
@@ -53,6 +55,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   reducedMotion: 'system',
+  effects: 'full',
   uiScale: 1,
   displayMode: 'essential',
   matchLength: 'standard',

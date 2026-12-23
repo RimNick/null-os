@@ -7,6 +7,8 @@ import { SECTORS, type Sector } from '../../core/market/assets';
 import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
+import { BigHit, type Hit } from './BigHit';
+import { coins, sparks } from '../components/sparks';
 import { Confetti, flyToken, Leaderboard, PnlTicker, pulse, RollNum, ShortcutHelp, useFlip } from './fx';
 import { earnOf, openedAt, type Climb, type Earn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
@@ -17,6 +19,7 @@ import { DEPARTMENTS, observe } from './intelligence';
 import { clock, compact, ordinal, pct, price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown, usd } from '../format';
 import { Term } from '../components/Term';
 import { Walkthrough } from './Walkthrough';
+import { streakEarn, winSize } from './climb';
 import { MomentLayer, useMoments } from './moments';
 import type { DisplayMode, Settings } from '../state/settings';
 import { GameMenu, type MenuLeave } from '../components/GameMenu';
@@ -36,6 +39,8 @@ export function MatchScreen(props: {
   mode: DisplayMode;
   setMode: (m: DisplayMode) => void;
   reducedMotion: boolean;
+  /** Full effects: big win takeovers, coins, confetti and the pulsing final seconds. Off at the calm level and with reduced motion. */
+  bold?: boolean;
   onPersist: () => void;
   onSettled: () => void;
   prefs?: Prefs;
@@ -75,6 +80,11 @@ export function MatchScreen(props: {
   const earning = useRef(new Map<string, Earn>());
   const sentAt = useRef(0); // when the player last pressed the trade button (its token starts there)
   const [streak, setStreak] = useState(0);
+  const [streakLost, setStreakLost] = useState(0);
+  const [hit, setHit] = useState<Hit | null>(null);
+  const boldRef = useRef(false);
+  const lastHit = useRef(-1e9);
+  boldRef.current = !!props.bold && !props.reducedMotion;
   const streakRef = useRef(0);
   // Favourites persist between matches (Settings); assets missing from this market are kept but not shown.
   const [watchAll, setWatchAll] = useState<string[]>(() => prefs.favorites);
@@ -132,15 +142,25 @@ export function MatchScreen(props: {
       setSold((x) => [...x, card]);
       setTimeout(() => setSold((x) => x.filter((y) => y !== card)), props.reducedMotion ? 900 : 1300);
       // Streaks and exit moments.
+      if (t.netPnl <= 0 && streakRef.current >= 2) { setStreakLost(streakRef.current); setTimeout(() => setStreakLost(0), 1600); }
       streakRef.current = t.netPnl > 0 ? streakRef.current + 1 : 0;
       setStreak(streakRef.current);
-      const big = tier === 'gold' || tier === 'amethyst' || t.netPnl >= 0.015 * match.player.account.startingCapital;
+      const size = winSize(t.netPnl, t.netReturn, match.player.account.startingCapital, card.earn);
+      const start = match.player.account.startingCapital;
+      const full = boldRef.current;
       if (t.closedBy === 'stop_loss') { emitAudio('moment.stop'); pushMoment({ kind: 'stop', title: 'Stop-loss triggered', sub: `${t.symbol} sold at ${signedUsd(t.netPnl)}: the loss stopped there`, tone: 'down', icon: '⛨' }); }
       else if (t.closedBy === 'take_profit') { emitAudio('moment.target'); pushMoment({ kind: 'target', title: 'Target hit!', sub: `${t.symbol} sold for ${signedUsd(t.netPnl)}`, tone: 'up', icon: '◎' }); }
-      if (big && t.netPnl > 0) pushMoment({ kind: 'bigwin', title: tier === 'gold' ? 'Golden trade!' : 'Big win!', sub: `${signedUsd(t.netPnl)} on ${t.symbol} (${signedPct(t.netReturn)})`, tone: 'gold', icon: '★' });
+      // The smallest hit takes a rest between uses; bigger wins always get theirs.
+      const takeover = full && !!size && (size !== 'big' || performance.now() - lastHit.current > 15_000);
+      if (takeover) lastHit.current = performance.now();
+      if (size && takeover) setHit({ id: Date.now(), look: size, title: size === 'mega' ? 'Mega win' : size === 'gold' ? 'Golden trade' : 'Big win', sub: `on ${t.symbol}`, pnl: t.netPnl, ret: t.netReturn, streak: streakRef.current });
+      else if (size) pushMoment({ kind: 'bigwin', title: size === 'big' ? 'Big win!' : size === 'gold' ? 'Golden trade!' : 'Mega win!', sub: `${signedUsd(t.netPnl)} on ${t.symbol} (${signedPct(t.netReturn)})`, tone: 'gold', icon: '★' });
       else if (streakRef.current >= 2) { emitAudio('moment.streak'); pushMoment({ kind: 'streak', title: `${streakRef.current} wins in a row`, sub: streakRef.current >= 4 ? 'You are on fire' : 'Keep it going', tone: 'up', icon: '⚡' }); }
-      // Big wins: gold/amethyst quality, or a single trade worth 1.5%+ of starting capital.
-      if (!props.reducedMotion && (tier === 'gold' || tier === 'amethyst' || t.netPnl >= 0.015 * match.player.account.startingCapital)) {
+      if (full && t.netPnl > 0) {
+        const n = Math.round(Math.min(16, 4 + (t.netPnl / start) * 400));
+        requestAnimationFrame(() => { const q = (x: string) => document.querySelector(`.match ${x}`); const money = q('[data-money]'); coins(q(`[data-card="${t.symbol}"]`) ?? q('[data-tab="positions"]'), money, `var(--gold)`, n, () => pulse(money, 'up')); });
+      }
+      if (size && full) {
         const css = getComputedStyle(document.documentElement);
         const c = (v: string) => css.getPropertyValue(v).trim();
         setConfetti((k) => ({ n: k.n + 1, colors: card.earn === 'gold' ? [c('--gold'), '#fff3c4', c('--up')] : card.earn === 'purple' ? [c('--amethyst'), '#e9d8ff', c('--up')] : [c('--up'), c('--emerald'), '#ffffff'] }));
@@ -213,6 +233,7 @@ export function MatchScreen(props: {
       const card = q(`[data-card="${g.symbol}"]`) ?? q('[data-tab="positions"]');
       const desk = byHand ? q('[data-testid=submit-order]') : q('[data-chart-live]');
       const money = q('[data-money]');
+      if (g.buy && byHand) sparks(desk, 'var(--buy)', 22, 60);
       if (g.buy) flyToken(desk, card, `${usd(g.value, 0)} ${g.symbol}`, 'buy');
       else flyToken(card, money, `${usd(g.value, 0)} cash`, 'sell', () => pulse(money, 'up'));
     }
@@ -335,12 +356,14 @@ export function MatchScreen(props: {
     }
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastPlace = useRef<number | null>(null);
+  const ledOnce = useRef(false);
   useEffect(() => {
     if (personal || match.phase !== 'live' || match.liveElapsedMs < 4000) { lastPlace.current = standings.place; return; }
     const prev = lastPlace.current;
     lastPlace.current = standings.place;
     if (prev === null || prev === standings.place) return;
-    if (standings.place === 1) { emitAudio('moment.lead'); pushMoment({ kind: 'rank', title: "You're in the lead!", sub: `1st of ${match.competitors.length}`, tone: 'gold', icon: '♛' }, 5000); }
+    if (standings.place === 1 && boldRef.current && !ledOnce.current && match.liveElapsedMs > match.config.matchSeconds * 250) { ledOnce.current = true; emitAudio('moment.lead'); setHit((h) => h ?? { id: Date.now(), look: 'lead', title: '1st place', sub: 'You have taken the lead' }); }
+    else if (standings.place === 1) { emitAudio('moment.lead'); pushMoment({ kind: 'rank', title: "You're in the lead!", sub: `1st of ${match.competitors.length}`, tone: 'gold', icon: '♛' }, 5000); }
     else if (standings.place < prev) { emitAudio('moment.rank_up'); pushMoment({ kind: 'rank', title: `Up to ${ordinal(standings.place)}`, sub: `Passed ${prev - standings.place === 1 ? 'one player' : `${prev - standings.place} players`}`, tone: 'up', icon: '↑' }, 6000); }
     else if (prev === 1) { emitAudio('moment.rank_down'); pushMoment({ kind: 'rank', title: 'Lost the lead', sub: `Now ${ordinal(standings.place)}`, tone: 'down', icon: '↓' }, 6000); }
   }, [standings]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -357,6 +380,20 @@ export function MatchScreen(props: {
     if (gapDown < T) return `${(gapDown * 100).toFixed(2)}% ahead of ${ordinal(i + 2)}`;
     return null;
   }, [standings, match.inFinalPhase]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The last 30 seconds of a match with opponents: the gap that matters most is always on screen. */
+  const tense = !personal && match.phase === 'live' && match.liveRemainingMs <= 30_000;
+  const chase = useMemo(() => {
+    if (!tense || match.competitors.length < 2) return null;
+    const i = standings.rows.findIndex((x) => x.c.isPlayer);
+    const me = standings.rows[i]?.r ?? 0;
+    return i > 0 ? { label: `To catch ${ordinal(i)}`, gap: standings.rows[i - 1].r - me, lead: false } : { label: 'Your lead', gap: me - (standings.rows[1]?.r ?? me), lead: true };
+  }, [standings, tense]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tenseSaid = useRef(false);
+  useEffect(() => {
+    if (!tense || tenseSaid.current) return;
+    tenseSaid.current = true;
+    pushMoment({ kind: 'close', title: 'Last 30 seconds', sub: standings.place === 1 ? 'Hold your lead' : `You are ${ordinal(standings.place)}`, tone: 'gold', icon: '◷' });
+  }, [tense]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeAnnounced = useRef(false);
   useEffect(() => {
     if (closeRace && !closeAnnounced.current) { closeAnnounced.current = true; emitAudio('moment.close'); pushMoment({ kind: 'close', title: 'Close finish!', sub: closeRace, tone: 'info', icon: '⚑' }); }
@@ -469,7 +506,7 @@ export function MatchScreen(props: {
     : resumable ? 'NULL will close. This match is saved: next time you open NULL you can resume it where you left off.' : `NULL will close. This ${match.mode === 'boss' ? 'boss fight' : 'match'} can't be resumed and will be lost.`;
 
   return (
-    <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''} ${personal ? 'personal' : ''}`} data-testid="match-screen">
+    <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''} ${tense ? 'tense' : ''} ${streak >= 2 ? `streaking earn-${streakEarn(streak)}` : ''} ${personal ? 'personal' : ''}`} data-testid="match-screen">
       {menu && props.settings && props.setSettings && (
         <GameMenu title={match.mode === 'boss' ? bossName : match.mode === 'personal' ? 'Personal Trading' : watching ? 'Watching a match' : `${FORMATS[match.setup.format].label} match`}
           subtitle={match.phase === 'prep' ? 'Preparation' : personal ? 'Paused while the menu is open' : 'The match keeps running while the menu is open'}
@@ -487,7 +524,7 @@ export function MatchScreen(props: {
         <div className={`m-timer ${match.phase}`} data-testid="match-timer" data-tour="timer">
           <div className="m-timer-txt">
             <span className="caps">{match.phase === 'prep' ? (tour ? 'Preparation · paused' : 'Preparation') : final ? 'Final minute' : 'Time left'}</span>
-            <span className="mono t" key={critical ? Math.ceil(timer / 1000) : 'n'}>{clock(timer)}</span>
+            <span className="mono t" key={critical || tense ? Math.ceil(timer / 1000) : 'n'}>{clock(timer)}</span>
           </div>
           <span className="m-progress" aria-hidden><i style={{ width: `${Math.min(100, progress * 100)}%` }} /></span>
           {match.phase === 'prep' && <button className="btn small primary" onClick={() => match.skipPrep()}>Ready</button>}
@@ -502,8 +539,11 @@ export function MatchScreen(props: {
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
             : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
-              {closeRace && <span className="close-tag">{closeRace}</span>}</div>}
-          {streak >= 2 && <div className={`streak-pill ${streak >= 4 ? 'hot' : ''}`} key={streak} title="Winning trades in a row"><span aria-hidden>⚡</span> {streak} streak</div>}
+              {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
+          {chase && <div className={`m-stat big chase ${chase.lead ? 'lead' : ''}`} data-testid="chase"><span className="caps">{chase.label}</span><span className="mono"><RollNum value={chase.gap} format={(v) => pct(v, 2)} disabled={props.reducedMotion} /></span></div>}
+          {streak >= 2 && <div className="streak earn-text" key={streak} data-testid="streak" title="Winning trades in a row. Just for show: it never changes your profit.">
+            <b className="mono">×{streak}</b><span><em>Win streak</em><i aria-hidden>{[1, 2, 3, 4, 5].map((n) => <u key={n} className={n <= streak ? 'on' : ''} />)}</i></span></div>}
+          {streak < 2 && streakLost > 0 && <div className="streak lost" aria-hidden><b className="mono">×{streakLost}</b><span><em>Streak over</em></span></div>}
           {mode === 'advanced' && <>
             <div className="m-stat"><span className="caps"><Term k="cash" side="bottom">Cash</Term></span><span className="mono">{usd(acct.cash)}</span></div>
             <div className="m-stat"><span className="caps"><Term k="fee" side="bottom">Fees</Term> + <Term k="slippage" side="bottom">slippage</Term></span><span className="mono">{usd(acct.feesPaid + acct.slippagePaid)}</span></div>
@@ -684,6 +724,7 @@ export function MatchScreen(props: {
       </section>
 
       <Confetti fire={confetti.n} colors={confetti.colors} />
+      {hit && <BigHit key={hit.id} hit={hit} onDone={() => setHit(null)} />}
       <MomentLayer moments={moments} reducedMotion={props.reducedMotion} />
       {paused && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}

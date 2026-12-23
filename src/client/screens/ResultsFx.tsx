@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
+import { emitAudio } from '../audio/hooks';
+import { RANK_METAL } from '../components/art';
+import { sparks } from '../components/sparks';
 import { ordinal, price as fmtPrice, signedUsd, simTime, upDown, usd } from '../format';
 import type { ReviewData } from '../match/review';
 
@@ -66,26 +69,98 @@ export function RankBar({ before, after, promoted, demoted, play, still }: { bef
   );
 }
 
-/** Full-screen reveal: outcome, then placement, then profit, then LP and rank. Click or any key skips ahead. */
+type RaceRow = { key: string; place: number; name: string; ret: number; me: boolean };
+
+/** Final standings for the reveal: people, or teams (average return) in team formats. */
+function raceRows(r: MatchResult): RaceRow[] {
+  const rows = r.player.teamPlacement
+    ? r.teams.map((t) => { const m = r.competitors.filter((c) => c.teamId === t.teamId); return { key: `t${t.teamId}`, place: t.placement, name: t.name, ret: m.reduce((s, c) => s + c.metrics.netReturn, 0) / Math.max(1, m.length), me: t.teamId === r.player.teamId }; })
+    : r.competitors.map((c) => ({ key: c.id, place: c.placement, name: c.name, ret: c.metrics.netReturn, me: c.isPlayer }));
+  return rows.sort((a, b) => a.place - b.place);
+}
+
+/** The final standings turn over one by one, from last place up to first, slower near the top (0.3.31). */
+function RaceReveal({ rows, onDone }: { rows: RaceRow[]; onDone: () => void }) {
+  const [open, setOpen] = useState(0);
+  const done = useRef(onDone);
+  done.current = onDone;
+  const left = rows.length - open;
+  useEffect(() => {
+    const t = setTimeout(() => (left > 0 ? setOpen((n) => n + 1) : done.current()), open === 0 ? 800 : left === 0 ? 1100 : left === 1 ? 1050 : left === 2 ? 760 : left === 3 ? 560 : 380);
+    return () => clearTimeout(t);
+  }, [open, left]);
+  const mine = useRef<HTMLDivElement>(null);
+  const mePlace = rows.findIndex((x) => x.me);
+  useEffect(() => { if (rows.length - open === mePlace) sparks(mine.current, 'var(--null-green)', 34, 90); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="race" data-testid="race">
+      <div className="caps">Final standings</div>
+      <div className="race-rows">
+        {rows.map((x, i) => {
+          const shown = i >= left;
+          return (
+            <div key={x.key} ref={x.me ? mine : undefined} className={`race-row ${shown ? 'in' : ''} ${i === left - 1 ? 'next' : ''} ${shown && x.me ? 'me' : ''} ${i === 0 ? 'first' : ''}`}>
+              <span className="mono race-place">{ordinal(x.place)}</span>
+              {shown ? <><b>{x.name}{x.me && <em>You</em>}</b><span className={`mono ${x.ret > 0 ? 'up' : x.ret < 0 ? 'down' : ''}`}>{upDown(x.ret)}</span></> : <i aria-hidden />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** A new rank: the badge changes metal and the new name lands. Only shown for a real promotion. */
+function RankUp({ before, after, art }: { before: Rank; after: Rank; art: (tier: Rank['tier'], size: number) => ReactNode }) {
+  const [turned, setTurned] = useState(false);
+  const badge = useRef<HTMLDivElement>(null);
+  const light = RANK_METAL[after.tier][1];
+  useEffect(() => { const t = setTimeout(() => { setTurned(true); emitAudio('results.promotion'); sparks(badge.current, light, 48, 220); }, 900); return () => clearTimeout(t); }, [light]);
+  const tierUp = before.tier !== after.tier;
+  return (
+    <div className={`rankup ${turned ? 'turned' : ''} ${tierUp ? 'tier-up' : ''}`} style={{ ['--metal' as string]: light }} data-testid="rank-up">
+      <div className="hit-rays" aria-hidden />
+      <div className="rankup-badge" ref={badge}>{art(turned ? after.tier : before.tier, 190)}</div>
+      <div className="caps">{turned ? (tierUp ? 'New tier' : 'Rank up') : 'Your rank'}</div>
+      <div className="rankup-name" key={turned ? 'new' : 'old'}>{rankLabel(turned ? after : before)}</div>
+    </div>
+  );
+}
+
+/**
+ * Full-screen reveal: the standings from last to first, then the outcome, place, profit, LP and (after a promotion) the
+ * new rank. Click or any key skips ahead. `calm` starts at the outcome.
+ */
 export function RevealSequence(props: {
-  result: MatchResult; emblem: ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
-  onDone: () => void; background: ReactNode; bankBefore?: number; bankAfter?: number;
+  result: MatchResult; emblem: ReactNode; art: (tier: Rank['tier'], size: number) => ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
+  calm?: boolean; onOutcome: () => void; onDone: () => void; background: (known: boolean) => ReactNode; bankBefore?: number; bankAfter?: number;
 }) {
   const { result: r } = props;
   const pl = r.player;
+  const rows = useMemo(() => raceRows(r), [r]);
+  const [racing, setRacing] = useState(!props.calm && !r.forfeited && rows.length > 1);
+  const [rankUp, setRankUp] = useState(false);
   const [step, setStep] = useState(0);
   const done = useRef(props.onDone);
   done.current = props.onDone;
+  const outcome = useRef(props.onOutcome);
+  outcome.current = props.onOutcome;
   useEffect(() => {
-    const ts = [setTimeout(() => setStep((s) => Math.max(s, 1)), 1300), setTimeout(() => setStep((s) => Math.max(s, 2)), 2300), setTimeout(() => setStep((s) => Math.max(s, 3)), 3400), setTimeout(() => setStep((s) => Math.max(s, 4)), 5200)];
+    if (racing) return;
+    outcome.current();
+    const ts = [1300, 2300, 3400, 5200].map((ms, i) => setTimeout(() => setStep((s) => Math.max(s, i + 1)), ms));
     return () => ts.forEach(clearTimeout);
-  }, []);
+  }, [racing]);
+  // After the numbers: a promotion gets its own screen, then the match review opens.
+  const leave = () => { if (props.promoted && !props.calm && !rankUp) setRankUp(true); else done.current(); };
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
   useEffect(() => {
     if (step < 4) return;
-    const t = setTimeout(() => done.current(), 3200);
+    const t = setTimeout(() => leaveRef.current(), rankUp ? 4200 : props.promoted && !props.calm ? 900 : 3200);
     return () => clearTimeout(t);
-  }, [step]);
-  const advance = () => (step < 4 ? setStep(4) : done.current());
+  }, [step, rankUp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const advance = () => (racing ? setRacing(false) : step < 4 ? setStep(4) : leave());
   useEffect(() => {
     const k = (e: KeyboardEvent) => { e.preventDefault(); advance(); };
     window.addEventListener('keydown', k);
@@ -97,9 +172,18 @@ export function RevealSequence(props: {
   const money = useCountUp(profit, { play: step >= 2, ms: 1200 });
   const lp = useCountUp(pl.lp.total, { play: step >= 3, ms: 1000 });
   const skip = step >= 4;
+  if (racing || rankUp) {
+    return (
+      <div className="outcome unknown" onClick={advance} data-testid="outcome">
+        {props.background(false)}
+        <div className="outcome-inner">{racing ? <RaceReveal rows={rows} onDone={() => setRacing(false)} /> : <RankUp before={props.rankBefore} after={props.rankAfter} art={props.art} />}</div>
+        <div className="startup-skip rv-hint">{racing ? 'Click or press any key to skip' : 'Click or press any key to see your match review'}</div>
+      </div>
+    );
+  }
   return (
     <div className={`outcome ${r.victory ? 'victory' : 'defeat'} rv-step-${step}`} onClick={advance} data-testid="outcome">
-      {props.background}
+      {props.background(true)}
       <div className="outcome-inner">
         <div className="outcome-emblem">{props.emblem}</div>
         <h1>{r.victory ? 'Victory' : 'Defeat'}</h1>

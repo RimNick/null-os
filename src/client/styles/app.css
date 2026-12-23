@@ -1020,10 +1020,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .moment-glow.tone-gold { box-shadow: inset 0 0 160px color-mix(in srgb, var(--gold) 50%, transparent); }
 .moment-glow.tone-info { box-shadow: inset 0 0 140px color-mix(in srgb, var(--historical) 40%, transparent); }
 @keyframes moment-glow { from { opacity: 1; } to { opacity: 0; } }
-.streak-pill { align-self: center; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; color: var(--bg); background: linear-gradient(90deg, var(--gold), var(--up)); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 50%, transparent); animation: pill-pop 0.5s var(--ease) both; white-space: nowrap; }
-.streak-pill.hot { background: linear-gradient(90deg, #ff9d4d, var(--gold)); animation: pill-pop 0.5s var(--ease) both, hot 1.2s ease-in-out infinite 0.5s; }
 @keyframes pill-pop { from { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); } to { transform: none; opacity: 1; } }
-@keyframes hot { 50% { box-shadow: 0 0 30px color-mix(in srgb, #ff9d4d 70%, transparent); } }
 .m-stat.close-race { position: relative; }
 .close-tag { position: absolute; left: 0; top: 100%; font-size: 11px; color: var(--historical); white-space: nowrap; animation: hint-pulse 1s ease-in-out infinite; }
 .m-personal { font-size: 16px !important; color: var(--historical); }

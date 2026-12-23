@@ -44,6 +44,11 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra }:
             <input type="checkbox" checked={settings.advancedTrade} onChange={(e) => set('advancedTrade', e.target.checked)} /></label>
           <div className="set-row"><span>First-match walkthrough</span>
             <button className="btn small" onClick={() => set('walkthroughDone', false)} disabled={!settings.walkthroughDone}>{settings.walkthroughDone ? 'Show it next match' : 'Will show next match'}</button></div>
+          <label className="set-row"><span>Effects <span className="faint">(big wins, coins, confetti)</span></span>
+            <select value={settings.effects ?? 'full'} onChange={(e) => set('effects', e.target.value as Settings['effects'])} data-testid="effects">
+              <option value="full">Full</option><option value="calm">Calm</option>
+            </select></label>
+          <p className="faint">Calm keeps the colours and messages, without the full-screen wins, confetti or pulsing. Reduced motion goes further and stops almost all movement.</p>
           <label className="set-row"><span>Reduced motion</span>
             <select value={settings.reducedMotion} onChange={(e) => set('reducedMotion', e.target.value as Settings['reducedMotion'])}>
               <option value="system">Follow system</option><option value="on">On</option><option value="off">Off</option>
