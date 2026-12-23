@@ -144,7 +144,7 @@ export function MatchScreen(props: {
       const tier = classifyTrade(t);
       emitAudio(`trade.exit.${tier}` as const);
       setFlash({ time: Date.now(), tier });
-      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(plainReturn(t.netReturn, t.boost), earning.current.get(t.symbol)), avg: t.avgEntryPrice, wiped: t.closedBy === 'wiped', from: openedAt(match.player.account.fills, t.symbol) };
+      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(plainReturn(t.netReturn, t.boost), earning.current.get(t.symbol)), avg: t.avgEntryPrice, wiped: t.closedBy === 'wiped', tag: positionTag(t), from: openedAt(match.player.account.fills, t.symbol) };
       setSold((x) => [...x, card]);
       setTimeout(() => setSold((x) => x.filter((y) => y !== card)), props.reducedMotion ? 900 : 1300);
       // Streaks and exit moments.
@@ -327,10 +327,10 @@ export function MatchScreen(props: {
     const from = openedAt(acct.fills, symbol);
     if (p && from !== null) {
       const pnl = acct.pnlOf(p);
-      return { id: `${symbol}:${from}`, from, avg: acct.breakEvenPrice(p), pnl, ret: pnl / p.costBasis, earn: earning.current.get(symbol) ?? 'even', ended: false };
+      return { id: `${symbol}:${from}`, from, avg: acct.breakEvenPrice(p), pnl, ret: pnl / p.costBasis, earn: earning.current.get(symbol) ?? 'even', ended: false, tag: positionTag(p) };
     }
     const s = [...sold].reverse().find((x) => x.symbol === symbol);
-    return s && s.from !== null ? { id: `${symbol}:${s.from}`, from: s.from, avg: s.avg, pnl: s.pnl, ret: s.ret, earn: s.earn, ended: true } : null;
+    return s && s.from !== null ? { id: `${symbol}:${s.from}`, from: s.from, avg: s.avg, pnl: s.pnl, ret: s.ret, earn: s.earn, ended: true, tag: s.tag } : null;
   }, [version, symbol, sold]); // eslint-disable-line react-hooks/exhaustive-deps
   const ret = equity / acct.startingCapital - 1;
   const fmt = FORMATS[match.setup.format];
@@ -710,7 +710,7 @@ export function MatchScreen(props: {
                     <tr key={t.id}>
                       <td><span className={`tier-dot tier-${tier}`} /> <b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
                       <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className="mono">{usd(t.fees)}</td>
-                      <td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({upDown(t.netReturn, 1)})</td>
+                      <td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({positionTag(t) ? signedPct(t.netReturn, 1) : upDown(t.netReturn, 1)})</td>
                       {mode === 'advanced' && <td className="mono">{pct(t.maxAdverse)}</td>}<td>{CLOSED_BY[t.closedBy]}</td>
                     </tr>
                   );
