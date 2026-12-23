@@ -159,6 +159,29 @@ def run(notes, step=0.07, d=0.6, damp=1.0, fall=0.9, rv=0.0):
 def chord(notes, d=1.2, damp=0.6, gain=0.5): return sum(marimba(note(m), d, damp) for m in notes) * gain
 def after(x, at, y): return mix(x, np.concatenate([np.zeros(int(at * SR)), y]))
 
+# ---------------- Menu sounds (0.3.33: "Electronic Thock") ----------------
+# The owner wanted the home screen and lobby to sound different from matches: short, simple, slightly electronic. Picked
+# by ear from several styles: a deep, tactile key "thock" (filtered noise strike + a quickly damped low resonance) with a
+# tiny electronic blip two octaves up on each hit. Matches keep the Mallet set.
+_thock_rng = np.random.default_rng(31)
+def thock(f=180, d=0.05, bright=1800, elec=0.35):
+    bright *= 1.2
+    n = _thock_rng.standard_normal(int(d * SR)); body = lp_fast(n, bright) * env(len(n), 0.0008, d * 0.25, 6)
+    tt = t(d); x = body * 0.6 + np.sin(2 * np.pi * f * tt) * np.exp(-tt * 70)
+    return mix(x, elec * np.sin(2 * np.pi * f * 4 * t(0.04)) * env(int(0.04 * SR), 0.002, 0.02, 4))
+def key_slide(d, f0, f1):
+    n = _thock_rng.standard_normal(int(d * SR)); fc = (f0 * f1) ** 0.5 * 1.2
+    return lp_fast(hp_fast(n, fc * 0.6), fc * 1.4) * np.sin(np.pi * np.linspace(0, 1, len(n))) ** 2 * 0.5
+def menu_sfx():
+    write('ui.navigate', thock(220, 0.04))
+    write('ui.confirm', mix(thock(200), after(np.zeros(1), 0.07, thock(260, 0.05))))
+    write('ui.error', mix(thock(120, 0.06, 900), after(np.zeros(1), 0.09, thock(100, 0.08, 800))))
+    write('lobby.party.join', mix(thock(180), after(np.zeros(1), 0.07, thock(240, 0.05))))
+    write('lobby.ready', mix(thock(160, 0.07, 1400), after(np.zeros(1), 0.08, thock(240, 0.05)), 0.5 * thump(0.08, 200, 90, 1.0)))
+    write('lobby.find_match', mix(key_slide(0.18, 500, 1500), after(np.zeros(1), 0.16, mix(thock(140, 0.09, 1200), thump(0.18, 170, 55, 1.0)))))
+    write('match.found', mix(thock(160, 0.07, 1400), after(np.zeros(1), 0.09, thock(200, 0.06)), after(np.zeros(1), 0.18, mix(thock(260, 0.08), thump(0.25, 160, 50, 1.0)))))
+    write('match.accept', mix(thock(200, 0.06), 0.5 * thump(0.1, 220, 90, 1.0)))
+
 def sfx():
     # UI
     write('ui.navigate', marimba(note(79), 0.08, 1.6))
@@ -270,5 +293,5 @@ def music():
 
 if __name__ == '__main__':
     what = os.environ.get('NULL_AUDIO', 'all')
-    if what in ('all', 'sfx'): sfx()
+    if what in ('all', 'sfx'): sfx(); menu_sfx()  # menu set overrides the Mallet menu cues
     if what in ('all', 'music'): music()

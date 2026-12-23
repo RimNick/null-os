@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.33 (2026-12-23): new home screen and menu sounds ("Electronic Thock")
+
+- The home screen, lobby and menus now have their own short, simple sounds, separate from the match sounds. The owner picked the style by ear from eleven candidates: a deep, tactile keyboard-style "thock" with a tiny electronic blip on each hit.
+- Covers menu clicks and tabs, confirm, errors, party join, Ready, Play / Find Match (a short key slide into a low thump), Match found and Accept.
+- Same loudness tiers and gentle top-end shaping as the 0.3.28 set, so these sit at the same level as the match sounds.
+- Matches keep the Mallet set. Music is unchanged.
+
 ## 0.3.31 (2026-12-23): every trade feels like something
 
 - **Your trade climbs on the chart:** once you buy, the trade's own line lights up from the price you paid, with your live profit growing beside it. It steps through green, teal, purple and gold as you earn, and shrinks and turns red when the trade falls. Your coin cards use the same colours.
