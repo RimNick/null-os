@@ -1,0 +1,33 @@
+/* Bot maker (0.3.49): the start screen, the Simple questions and the test panel. The page frame lives in client.css. */
+.bot-start { margin-top: 28px; } .bot-start > p { margin: 4px 0 16px; font-size: 15px; } .bot-start .shop-mine { margin-top: 14px; }
+.bot-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.bot-kinds button, .bot-coins button { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; text-align: left; border: 1px solid var(--edge); border-radius: 4px; background: var(--plate); color: var(--text); transition: border-color 0.16s, background 0.16s; }
+.bot-kinds button:hover, .bot-coins button:hover, .bot-allin:hover { border-color: var(--null-green); }
+.bot-kinds button.on, .bot-coins button.on { border-color: var(--null-green); box-shadow: inset 0 0 0 1px var(--null-green); background: color-mix(in srgb, var(--null-green) 9%, var(--plate)); }
+.bot-kinds b, .bot-coins b, .bot-allin b { font: 600 17px / 22px var(--font-display); }
+.bot-kinds span, .bot-coins span { font-size: 13.5px; line-height: 18px; color: var(--text-dim); }
+.bot-kinds .shop-art { height: 40px; margin-bottom: 8px; }
+.bot-kinds.big { gap: 14px; } .bot-kinds.big button { padding: 20px; min-height: 230px; } .bot-kinds.big .shop-art { height: 96px; margin-bottom: 20px; } .bot-kinds.big b { font-size: 20px; line-height: 26px; } .bot-kinds.big span { font-size: 15px; line-height: 21px; }
+.bot-allin { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; align-items: center; gap: 28px; width: 100%; margin: 14px 0 36px; padding: 18px 24px 18px 20px; text-align: left; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%), var(--plate); color: var(--text); }
+.bot-allin .shop-art { height: 56px; margin: 0; } .bot-allin > span { display: flex; flex-direction: column; gap: 3px; } .bot-allin b { font-size: 20px; line-height: 26px; } .bot-allin span span { font-size: 15px; line-height: 21px; color: var(--text-dim); } .bot-allin em { font-style: normal; font-weight: 600; color: var(--null-green); }
+
+.bot-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--edge); }
+.bot-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-dim); font: 600 16px / 20px var(--font-display); }
+.bot-tabs button:hover { color: var(--text); } .bot-tabs button.on { color: var(--text); border-bottom-color: var(--null-green); }
+.bot-q { min-width: 0; } .bot-q h3 { margin: 0 0 10px; font: 600 18px / 24px var(--font-display); letter-spacing: 0; text-transform: none; color: var(--text); } .bot-q > p { margin: 10px 0 0; font-size: 14px; line-height: 20px; }
+.bot-coins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.bot-pick { width: 100%; margin-top: 10px; } .bot-pick input { width: 220px; min-height: 36px; } .bot-pick > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 148px; overflow: auto; scrollbar-width: thin; }
+.bot-pick button { min-height: 30px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 3px; background: var(--plate); color: var(--text-dim); font-size: 13.5px; } .bot-pick button:hover:not(:disabled) { border-color: var(--null-green); color: var(--text); } .bot-pick button.on { border-color: var(--null-green); color: var(--text); background: color-mix(in srgb, var(--null-green) 14%, transparent); }
+
+/* greed: a bar that fills and warms up towards All in */
+.bot-greed { --gc: var(--null-green); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .bot-greed.g4 { --gc: var(--gold); } .bot-greed.g5 { --gc: #ff9a3d; }
+.bot-greed button { padding: 0 4px 4px; border: 0; background: none; color: var(--text-dim); font: 600 16px / 22px var(--font-display); } .bot-greed i { display: block; height: 14px; margin-bottom: 8px; border-radius: 2px; background: color-mix(in srgb, var(--text) 12%, transparent); transition: background 0.2s; }
+.bot-greed button:hover { color: var(--text); } .bot-greed button:hover i { background: color-mix(in srgb, var(--gc) 40%, transparent); } .bot-greed .under i, .bot-greed .on i { background: var(--gc); } .bot-greed .on { color: var(--gc); }
+.bot-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; } .bot-facts dt { font-size: 13.5px; line-height: 18px; color: var(--text-dim); } .bot-facts dd { margin: 0; font: 600 18px / 24px var(--font-display); }
+.bot-q > .bot-warn { margin-top: 16px; padding: 12px 16px; border-left: 3px solid #ff9a3d; background: color-mix(in srgb, #ff9a3d 9%, transparent); }
+
+.bot-testset { display: grid; grid-template-columns: 1fr 110px; gap: 10px; } .bot-testset label { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--text-dim); } .bot-testset select { width: 100%; min-height: 40px; }
+.bot-run { min-height: 50px; font: 600 18px / 24px var(--font-display); } .ws-test-body > p { margin: 0; font-size: 14.5px; line-height: 21px; } .ws-res.stale > :not(p:first-child) { opacity: 0.45; } .workshop .ws-stats { justify-content: space-between; } .workshop .ws-stats > span { display: flex; flex-direction: column; }
+
+@media (max-width: 1500px) { .workshop .ws-edit .bot-kinds { gap: 8px; } .workshop .ws-edit .bot-kinds button { padding: 10px; } .workshop .ws-edit .bot-kinds span { display: none; } .workshop .ws-edit .bot-kinds b { font-size: 15px; line-height: 20px; } }
+@media (max-width: 1200px) { .bot-coins, .bot-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -2,7 +2,7 @@ import type { Rng } from '../rng';
 import type { MarketSession } from '../market/marketSession';
 import type { PaperAccount } from '../trading/account';
 import { applySkill, buyWithProtection, fp, mins, ret, say, STRATEGIES, type BotStrategy, type Persona, type Standing, type ThoughtKind } from './bots';
-import { describeStrategy, entrySignal, type EntryRule, type StrategySpec } from '../workshop/strategy';
+import { botCoins, coinsToBuy, describeStrategy, trailWatcher, type EntryRule, type StrategySpec } from '../workshop/strategy';
 import { edgeStrategy, sanitizeMemory, type EdgeConfig, type EdgeStrategy, type ModelMemory } from './edge';
 
 /**
@@ -157,7 +157,7 @@ export function resolveAutopilot(choice: AutopilotChoice): AutopilotModel | null
   }
   const spec = sanitizeSpec(choice);
   if (!spec) return null;
-  return { key: `custom:${spec.id}`, label: spec.name, blurb: `Your Workshop strategy. ${describeStrategy(spec).join(' ')}`, strategies: [workshopStrategy(spec)], skill: 1, size: 1, k: 1, discipline: false };
+  return { key: `custom:${spec.id}`, label: spec.name, blurb: `Your own bot. ${describeStrategy(spec).join(' ')}`, strategies: [workshopStrategy(spec)], skill: 1, size: 1, k: 1, discipline: false };
 }
 
 const num = (v: unknown, lo: number, hi: number, int = false): number | null => {
@@ -180,6 +180,7 @@ export function sanitizeSpec(raw: unknown): StrategySpec | null {
   const u = r.universe as Record<string, unknown> | undefined;
   let universe: StrategySpec['universe'];
   if (u?.kind === 'top') { const c = num(u.count, 1, 60, true); if (c === null) return null; universe = { kind: 'top', count: c }; }
+  else if (u?.kind === 'small') universe = { kind: 'small' };
   else if (u?.kind === 'list' && Array.isArray(u.symbols)) {
     const symbols = u.symbols.filter((x): x is string => typeof x === 'string').map((x) => x.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20)).filter(Boolean).slice(0, 30);
     if (!symbols.length) return null; universe = { kind: 'list', symbols };
@@ -189,11 +190,13 @@ export function sanitizeSpec(raw: unknown): StrategySpec | null {
   if (e?.kind === 'momentum' || e?.kind === 'dip') { const m = num(e.minutes, 1, 240), p = num(e.pct, 0.05, 50); if (m === null || p === null) return null; entry = { kind: e.kind, minutes: m, pct: p }; }
   else if (e?.kind === 'breakout') { const m = num(e.minutes, 1, 240); if (m === null) return null; entry = { kind: 'breakout', minutes: m }; }
   else if (e?.kind === 'trend') { const f = num(e.fast, 1, 120), sl = num(e.slow, 2, 240); if (f === null || sl === null || f >= sl) return null; entry = { kind: 'trend', fast: f, slow: sl }; }
+  else if (e?.kind === 'rocket') { const m = num(e.minutes, 1, 30), p = num(e.pct, 1, 100), v = num(e.volume, 1, 50); if (m === null || p === null || v === null) return null; entry = { kind: 'rocket', minutes: m, pct: p, volume: v }; }
   else return null;
   const size = num(r.size, 0.01, 1), maxPositions = num(r.maxPositions, 1, 10, true), every = num(r.checkEveryMinutes, 0.5, 60);
-  const stopPct = optNum(r.stopPct, 0.1, 50), takeProfitPct = optNum(r.takeProfitPct, 0.1, 200), maxHoldMinutes = optNum(r.maxHoldMinutes, 1, 600);
-  if (size === null || maxPositions === null || every === null || stopPct === undefined || takeProfitPct === undefined || maxHoldMinutes === undefined) return null;
-  return { id, name, universe, entry, size, maxPositions, stopPct, takeProfitPct, maxHoldMinutes, checkEveryMinutes: every };
+  const stopPct = optNum(r.stopPct, 0.1, 50), takeProfitPct = optNum(r.takeProfitPct, 0.1, 1000), maxHoldMinutes = optNum(r.maxHoldMinutes, 1, 600);
+  const trailPct = r.trailPct === undefined ? null : optNum(r.trailPct, 0.5, 60);
+  if (size === null || maxPositions === null || every === null || stopPct === undefined || takeProfitPct === undefined || maxHoldMinutes === undefined || trailPct === undefined) return null;
+  return { id, name, universe, entry, size, maxPositions, stopPct, takeProfitPct, trailPct, maxHoldMinutes, checkEveryMinutes: every };
 }
 
 /**
@@ -203,32 +206,33 @@ export function sanitizeSpec(raw: unknown): StrategySpec | null {
 export function workshopStrategy(spec: StrategySpec): BotStrategy {
   const opened = new Map<string, number>();
   let symbols: string[] | null = null;
+  const trail = trailWatcher(spec.trailPct);
   return {
     key: `custom:${spec.id}`, label: spec.name,
     act(ctx) {
       const { market: m, account: a } = ctx;
       const tpm = 60 / m.config.tickSeconds;
-      symbols ??= spec.universe.kind === 'top'
-        ? [...m.assets].filter((x) => !x.assetClass).sort((x, y) => x.tier - y.tier || m.stats(y.symbol).marketCap - m.stats(x.symbol).marketCap).slice(0, spec.universe.count).map((x) => x.symbol)
-        : spec.universe.symbols.filter((x) => m.hasAsset(x));
-      for (const s of [...opened.keys()]) { const p = a.position(s); if (!p || p.base !== undefined) opened.delete(s); }
-      if (spec.maxHoldMinutes !== null) {
-        for (const [s, t] of opened) {
-          if (m.sessionTick - t < spec.maxHoldMinutes * tpm) continue;
-          for (const o of a.openOrders()) if (o.symbol === s && o.side === 'sell') a.cancel(o.id);
-          const p = a.position(s);
-          if (p && a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'market', quantity: p.quantity }).ok) say(ctx, `${spec.name}: held ${s} for ${spec.maxHoldMinutes} minutes, my time limit. Selling.`, 'sell');
-          opened.delete(s);
-        }
+      symbols ??= botCoins(m, spec.universe, true);
+      for (const [s, t] of [...opened]) {
+        const p = a.position(s);
+        // Closed already, or turned into a short or a boosted trade by the player, which is theirs to manage.
+        if (!p || p.base !== undefined) { opened.delete(s); trail.forget(s); continue; }
+        const why = trail.fell(s, m.quote(s).bid) ? `${s} fell ${spec.trailPct}% from its best price`
+          : spec.maxHoldMinutes !== null && m.sessionTick - t >= spec.maxHoldMinutes * tpm ? `held ${s} for ${spec.maxHoldMinutes} minutes, my time limit` : null;
+        if (!why) continue;
+        for (const o of a.openOrders()) if (o.symbol === s && o.side === 'sell') a.cancel(o.id);
+        if (a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'market', quantity: p.quantity }).ok) say(ctx, `${spec.name}: ${why}. Selling.`, 'sell');
+        if (a.position(s)) continue; // a small coin could not take it all: sell the rest next tick
+        opened.delete(s);
+        trail.forget(s);
       }
       const every = Math.max(1, Math.round(spec.checkEveryMinutes * tpm));
       if (m.sessionTick % every !== 0) return;
       if (!symbols.length) { say(ctx, `${spec.name}: none of my coins trade in this market. Nothing to do.`); return; }
       if (opened.size >= spec.maxPositions) { say(ctx, `${spec.name}: holding ${opened.size} of my ${spec.maxPositions} positions. Waiting for one to close.`); return; }
       let fired = 0;
-      for (const s of symbols) {
+      for (const s of coinsToBuy(m, symbols.filter((x) => !a.position(x)), spec.entry, tpm, every)) {
         if (opened.size >= spec.maxPositions) break;
-        if (a.position(s) || !entrySignal(m, s, spec.entry, tpm)) continue;
         fired++;
         say(ctx, `${spec.name}: ${s} ${ruleText(spec.entry)}. My rule fires, buying.`, 'idea');
         const before = a.position(s)?.quantity ?? 0;
@@ -244,6 +248,7 @@ function ruleText(e: EntryRule): string {
   if (e.kind === 'momentum') return `rose at least ${e.pct}% in ${e.minutes} min`;
   if (e.kind === 'dip') return `fell at least ${e.pct}% in ${e.minutes} min`;
   if (e.kind === 'breakout') return `made a new ${e.minutes}-minute high`;
+  if (e.kind === 'rocket') return `climbed at least ${e.pct}% in ${e.minutes} min on ${e.volume}× normal volume`;
   return `had its ${e.fast}-min average cross above its ${e.slow}-min average`;
 }
 

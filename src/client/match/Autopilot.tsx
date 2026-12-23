@@ -2,7 +2,7 @@ import { AUTOPILOT_LEARNED, AUTOPILOT_MODELS, AUTOPILOT_ORDER, type AutopilotCho
 import { describeMemory } from '../../core/match/edge';
 import { loadModelMemories } from '../state/local';
 import { useState } from 'react';
-import type { StrategySpec } from '../../core/workshop/strategy';
+import { GREED_NAMES, greedOf, type StrategySpec } from '../../core/workshop/strategy';
 import type { MatchView } from '../net/view';
 import { simTime } from '../format';
 
@@ -40,6 +40,7 @@ export function AutopilotCard({ match, onOpen }: { match: AutopilotMatch; onOpen
   );
 }
 
+const botLabel = (s: StrategySpec) => { const g = greedOf(s); return g ? GREED_NAMES[g] : 'Your own rules'; };
 const pays = (m: MatchView) => m.mode === 'casual' || m.mode === 'standing';
 /** Full panel in the bottom tabs: model picker and the thinking feed, newest first. */
 export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMatch; strategies?: StrategySpec[] }) {
@@ -68,19 +69,19 @@ export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMat
           );
         })}
         <div className="ap-mine">
-          <div className="caps faint">My Workshop strategies</div>
-          {strategies.length === 0 && <span className="faint">None yet. Build one in Workshop and it appears here.</span>}
+          <div className="caps faint">My bots</div>
+          {strategies.length === 0 && <span className="faint">None yet. Make one in Workshop and it appears here.</span>}
           {strategies.map((s) => {
             const key = `custom:${s.id}`;
             return (
               <button key={s.id} className={`ap-model mine ${current === key ? 'on' : ''}`} disabled={settled} onClick={() => toggle(key, s)} data-testid="autopilot-custom" aria-pressed={current === key}>
-                <span className="ap-model-h"><b>{s.name}</b><span className="faint">Your rules</span></span>
+                <span className="ap-model-h"><b>{s.name}</b><span className="faint">{botLabel(s)}</span></span>
                 <span className="ap-model-go">{current === key ? 'Running · stop' : current ? 'Switch' : 'Turn on'}</span>
               </button>
             );
           })}
         </div>
-        <p className="dim ap-blurb">{match.autopilot ? match.autopilot.model.blurb : 'Pick a model or one of your strategies to trade your account for you. Hover a model to see how it trades.'}</p>
+        <p className="dim ap-blurb">{match.autopilot ? match.autopilot.model.blurb : 'Pick a model or one of your bots to trade your account for you. Hover a model to see how it trades.'}</p>
         <p className="faint ap-note">
           Paper trading. Casual, Personal Trading, custom lobbies and bot matches only, never ranked. It trades your account with the same fees, spreads and data as you and never sees the future.
           You can still trade yourself. Turning it off leaves its coins and orders with you.
