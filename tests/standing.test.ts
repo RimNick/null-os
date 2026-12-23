@@ -11,7 +11,7 @@ const standing = () => withModeRules(matchConfigFor('standing'), 'standing');
 const play = (seed: string, extra: Partial<MatchConfig> = {}) => { const m = new LocalMatch({ seed, format: 'solo', mode: 'standing', config: { ...standing(), ...extra }, playerName: 'Me' }); m.skipPrep(); return m; };
 const buy = (m: LocalMatch, id = 'b1', dollars = 3000) => m.submitOrder({ clientOrderId: id, symbol: 'BTC', side: 'buy', type: 'market', quantity: dollars / m.market.quote('BTC').ask });
 
-describe('Last Trader Standing (0.3.41)', () => {
+describe('Last Trader Standing (0.3.40)', () => {
   it('knocks out one trader at two minutes and one each minute after that, until one is left', () => {
     const m = play('ko-clock');
     const seen: number[] = [];
@@ -95,7 +95,7 @@ describe('Last Trader Standing (0.3.41)', () => {
   }, 30000);
 });
 
-describe('the bounty on the leader (0.3.41)', () => {
+describe('the bounty on the leader (0.3.40)', () => {
   const cfg = withModeRules(matchConfigFor('standard'), 'casual'), b = cfg.bounty!;
   const perSecond = cfg.acceleration / cfg.market.tickSeconds;
   const total = Math.round(cfg.matchSeconds * perSecond);

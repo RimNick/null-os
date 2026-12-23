@@ -1,7 +1,7 @@
 import type { MatchConfig } from '../config';
 
 /**
- * Last Trader Standing (0.3.41): last place is knocked out on a fixed clock until one trader is left. The clock comes from
+ * Last Trader Standing (0.3.40): last place is knocked out on a fixed clock until one trader is left. The clock comes from
  * `MatchConfig.knockout`, so the server, a local match and the client's countdown all read the same rule.
  */
 export type Out = { id: string; /** Final place, fixed the moment they are out. */ place: number; tick: number };

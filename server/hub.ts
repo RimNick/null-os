@@ -542,7 +542,7 @@ export class Hub {
   // ---------------------------------------------------------------- matchmaking
   private joinQueue(c: Conn, msg: Extract<ClientMsg, { t: 'queue' }>) {
     const mode: QueueMode = msg.mode === 'casual' || msg.mode === 'standing' ? msg.mode : 'ranked';
-    // 0.3.41: Last Trader Standing has one shape: eight traders, its own length, the practice market.
+    // 0.3.40: Last Trader Standing has one shape: eight traders, its own length, the practice market.
     if (mode === 'standing') msg = { ...msg, format: 'solo', preset: 'standing' };
     const p = c.player!;
     if (this.inRoom.has(p.id)) return this.send(c, { t: 'queue', state: 'idle', reason: 'You are already in a match.' });

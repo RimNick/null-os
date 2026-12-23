@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.43 (unreleased): Casual scenarios
+## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
+
+### Casual scenarios
 
 - **A surprise in every Casual match:** each one draws one of 15 scenarios that changes how it plays, from no fees (Happy Hour) to a hidden coin that goes up around 10 times over (Supernova). Everyone in the match gets the same one. Ranked, Boss Battles, Personal Trading and custom lobbies never have them.
 - **Rarities:** common 55%, uncommon 28%, rare 12%, epic 4%, legendary 1% of Casual matches (proposed numbers).
@@ -13,7 +15,7 @@
 - Online play needs the updated match server; with an older one there are no scenarios.
 - Tests: the odds, identical draws for everyone, each scenario's effect on the market, Ranked staying untouched, the clock waiting for the opening, and nothing private reaching clients.
 
-## Unreleased: Last Trader Standing, and a bounty on the leader
+### Last Trader Standing, and a bounty on the leader
 
 - **Last Trader Standing:** a new choice beside Ranked, Casual and Bots, on the PC, the phone and online. Eight traders start together on the practice market. After two minutes last place is knocked out, then one more every minute, until one is left. A match lasts at most eight minutes. The Seasonal Bank counts; LP does not change.
 - **No winning by waiting:** whoever has not held a trade this round goes out first. "Held" means at least 5% of your money in trades for 10 seconds.
@@ -26,16 +28,7 @@
 - The admin panel can start Last Trader Standing matches and switch the mode off. Online play needs the updated match server; an older server refuses the new mode.
 - Tests: the knockout clock, sitting out, leaving, resuming, every bounty size and rule, swapping first place back and forth, and an online room.
 
-## Unreleased: play bots at once, and rematch
-
-- **Bots:** a third choice beside Ranked and Casual, and a Play bots button on the phone. Every opponent is a bot, so there is no search and nothing to accept: a 1.5-second loading screen, then 10 seconds to look around, which Ready skips. All formats and lengths. It runs on your own device on the practice market, also while you are set to Online, and without a server.
-- **What it counts for:** no LP, rank or Seasonal Bank, the same as a custom lobby. The Autopilot and your Workshop strategies are allowed. An interrupted match can be resumed.
-- **Online is unchanged:** empty seats are still filled with bots after the short search.
-- **Rematch:** one button on the results, on the PC and the phone. You get the same mode, format, rules and bots on a new market, without a search. Personal Trading and Boss Battles have it too.
-- **Online rematch:** the other real players see who asked and have 15 seconds to join. Seats of players who don't come back go to bots. In Ranked it needs at least one other real player; otherwise it searches for a new match, so LP can't be collected from the same bots over and over.
-- The admin panel can switch bot matches off. The online rematch needs the updated match server; on an older server the button finds a new match instead.
-- Tests: bot matches in every format, no LP, resuming, and rematches online and on one device.
-## 0.3.40 (2026-12-23): bet on a fall, boost a trade
+### Bet on a fall, boost a trade
 
 - **Down:** in Casual, custom lobbies and Personal Trading you can now bet that a coin falls. If it drops, you win. A crash is a chance, not only a danger.
 - **Boosts:** run a trade at 2x, 5x or 10x. Wins and losses multiply, and if the price goes too far against you the trade is wiped out. You always see the wipe-out price first, you can never lose more than you put in, and at most a quarter of your money can be in boosted trades at once.
@@ -47,11 +40,8 @@
 - The Autopilot and Workshop strategies still only buy and sell.
 - Online play needs the updated match server; with an older one the new tools stay hidden.
 - Tests: accounting through thousands of random orders and violent prices, wipe-outs across price jumps, stops on both sides, crash recovery, and an online match.
-## Unreleased
 
-- **Play screen layout fixed:** in a wide window, the five party slots ran under Today's challenges and your rank bar. The slots now take only the space between the two sides, at any window size. On shorter windows they also no longer touch the title or the Find Match panel.
-- The line under the title says "Practice market" when the next match uses simulated prices. It used to say "Real markets" every time.
-## Unreleased: play bots at once, and rematch
+### Play bots at once, and rematch
 
 - **Bots:** a third choice beside Ranked and Casual, and a Play bots button on the phone. Every opponent is a bot, so there is no search and nothing to accept: a 1.5-second loading screen, then 10 seconds to look around, which Ready skips. All formats and lengths. It runs on your own device on the practice market, also while you are set to Online, and without a server.
 - **What it counts for:** no LP, rank or Seasonal Bank, the same as a custom lobby. The Autopilot and your Workshop strategies are allowed. An interrupted match can be resumed.
@@ -60,6 +50,11 @@
 - **Online rematch:** the other real players see who asked and have 15 seconds to join. Seats of players who don't come back go to bots. In Ranked it needs at least one other real player; otherwise it searches for a new match, so LP can't be collected from the same bots over and over.
 - The admin panel can switch bot matches off. The online rematch needs the updated match server; on an older server the button finds a new match instead.
 - Tests: bot matches in every format, no LP, resuming, and rematches online and on one device.
+
+### Fixes
+
+- **Play screen layout fixed:** in a wide window, the five party slots ran under Today's challenges and your rank bar. The slots now take only the space between the two sides, at any window size. On shorter windows they also no longer touch the title or the Find Match panel.
+- The line under the title says "Practice market" when the next match uses simulated prices. It used to say "Real markets" every time.
 
 ## 0.3.39 (2026-12-23): coins explode, coins crash, and news you can't miss
 

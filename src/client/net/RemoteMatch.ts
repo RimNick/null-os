@@ -47,9 +47,9 @@ export class RemoteMatch {
   /** 0.3.40: from the server. A server that sends none is older: no shorts, boosts or trailing stops. */
   readonly rules: TradeRules;
   readonly trailing: boolean;
-  /** 0.3.43 Casual: the server's scenario. Null when there is none, or when this version does not know it. */
+  /** 0.3.40 Casual: the server's scenario. Null when there is none, or when this version does not know it. */
   readonly twist: TwistDef | null;
-  /** 0.3.41 Last Trader Standing and the bounty, as the server last sent them. */
+  /** 0.3.40 Last Trader Standing and the bounty, as the server last sent them. */
   outs: Out[] = [];
   sittingOut: string[] = [];
   bounty: BountyView | null = null;

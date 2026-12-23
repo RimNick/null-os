@@ -312,7 +312,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
   const equity = acct.equity();
   const profit = equity - start;
   const standings = boardOrder(match).map((c) => ({ c, eq: c.account.equity() }));
-  // 0.3.41 Last Trader Standing and the bounty.
+  // 0.3.40 Last Trader Standing and the bounty.
   useKnockouts(match, (title, sub) => say(`${title}. ${sub}.`));
   const out = match.isOut(match.player.id), bounty = match.bounty;
   const line = match.phase === 'settled' ? null : onTheLine(match), nextOut = match.nextOutMs;

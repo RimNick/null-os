@@ -10,7 +10,7 @@ import { onTheLine } from './board';
 import './standing.css';
 
 /**
- * Last Trader Standing and the bounty on the leader, on screen (0.3.41): the knockout clock, the bounty tag, a card for
+ * Last Trader Standing and the bounty on the leader, on screen (0.3.40): the knockout clock, the bounty tag, a card for
  * each bounty from a small Bronze badge up to the wanted poster, the payout, and what a knocked-out player sees. The
  * cards sit over the coin list (PC) or the lower side panel (phone), never over the chart or the trade buttons, and
  * never take the pointer. `bold` (full effects) adds movement, sparks and coins; the calm level only fades.

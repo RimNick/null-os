@@ -1,4 +1,4 @@
-/* 0.3.41 Last Trader Standing and the bounty on the leader (match/Standing.tsx). */
+/* 0.3.40 Last Trader Standing and the bounty on the leader (match/Standing.tsx). */
 .b-star { flex: none; vertical-align: -4px; --bs: #c98a58; --bd: #5d3419; }
 .b-star.silver { --bs: #ccd5d0; --bd: #55605a; } .b-star.gold { --bs: #edca77; --bd: #6d5114; } .b-star.wanted { --bs: #e2574c; --bd: #57130f; }
 .b-star polygon { fill: var(--bs); stroke: var(--bd); } .b-star .b-in { fill: none; stroke: var(--bd); stroke-width: 1.2; opacity: 0.65; } .b-star text { fill: var(--bd); font-family: var(--font-ui); }

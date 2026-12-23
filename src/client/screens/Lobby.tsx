@@ -110,7 +110,7 @@ export function Lobby(props: {
   const remove = (id: string) => setParty(party.filter((p) => p.id !== id));
 
   const bots = props.queueMode === 'bots';
-  /** 0.3.41: one shape, so there is no format or length to pick. */
+  /** 0.3.40: one shape, so there is no format or length to pick. */
   const standing = props.queueMode === 'standing';
   const startReadyCheck = () => {
     if (bots) { props.onPlayBots?.(); return; } // nobody to wait for

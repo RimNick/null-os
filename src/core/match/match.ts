@@ -95,7 +95,7 @@ export type MatchSetup = {
  * 'casual' (0.3.18): the same queue, opponents and Seasonal Bank as ranked, but no LP or rank change, and the
  * Autopilot (premade models and Workshop strategies) is allowed.
  */
-/** 'standing' (0.3.41): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock.
+/** 'standing' (0.3.40): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock.
  * 'bots': an instant match on this device where every other seat is a simulated opponent. Same limits as 'custom': no LP, rank or Seasonal Bank. */
 export type MatchMode = 'ranked' | 'casual' | 'standing' | 'personal' | 'custom' | 'boss' | 'bots';
 
@@ -105,9 +105,9 @@ export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; pack
 export type CompetitorResult = {
   id: string; name: string; isPlayer: boolean; isBot: boolean; teamId: number; strategy?: string; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair;
   metrics: PerformanceMetrics; placement: number; trades: CompletedTrade[];
-  /** 0.3.41: bounties collected in this match (part of the final money). Absent = none. */
+  /** 0.3.40: bounties collected in this match (part of the final money). Absent = none. */
   bounty?: number;
-  /** 0.3.41 Last Trader Standing: the market tick at which they were knocked out. */
+  /** 0.3.40 Last Trader Standing: the market tick at which they were knocked out. */
   outTick?: number;
 };
 export type TeamResult = { teamId: number; name: string; memberIds: string[]; score: number; placement: number };
@@ -174,7 +174,7 @@ export class LocalMatch {
   private personas = new Map<string, Persona>();
   private banked = new Map<string, Set<string>>();
   private readonly tickRealMs: number;
-  /** 0.3.41 Last Trader Standing: who is out, in the order they went. */
+  /** 0.3.40 Last Trader Standing: who is out, in the order they went. */
   readonly outs: Out[] = [];
   /** Ticks each trader has been in the market this round. */
   private inMarket = new Map<string, number>();
@@ -294,7 +294,7 @@ export class LocalMatch {
     }
   }
 
-  // ---------------------------------------------------------------- 0.3.41 Last Trader Standing and the bounty
+  // ---------------------------------------------------------------- 0.3.40 Last Trader Standing and the bounty
   isOut(id: string) { return this.outs.some((o) => o.id === id); }
   /** Everyone still playing: not knocked out and not gone. */
   private get playing() { return this.competitors.filter((c) => !this.isOut(c.id) && !this.left.has(c.id)); }
@@ -514,7 +514,7 @@ export class LocalMatch {
     return this.settle();
   }
 
-  /** 0.3.41: knocked out and not staying to watch. The others finish the match at once, and your place stands. */
+  /** 0.3.40: knocked out and not staying to watch. The others finish the match at once, and your place stands. */
   skipToEnd(): MatchResult {
     while (!this.over) this.stepTick();
     return this.settle();

@@ -33,7 +33,7 @@ Queue availability will be introduced gradually by population (Phase 5); locally
 - One-tap trades (0.3.40) in every mode: sell half, sell all, sell everything. Flip needs shorts.
 - Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.
 
-## Casual scenarios (0.3.43, owner asked for them; rarities and numbers are proposed)
+## Casual scenarios (0.3.40, owner asked for them; rarities and numbers are proposed)
 Every Casual match on the practice market draws one scenario, the same for everyone in it. Ranked never does. First the rarity is drawn, then one scenario within it.
 
 | Rarity | Share | Scenarios (▲ good news, ▼ bad news, ▲▼ either way) |
@@ -60,13 +60,13 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - Rematch: same mode, format, rules, seats and bots, on a new market. Online the offer stands for 120 s, and the others get 15 s once somebody asks **(P, `REMATCH_RULES`)**.
 - Ranked online rematch needs two real players. Alone, the player goes back to the queue.
 
-## Last Trader Standing (0.3.41, asked for by the owner; numbers are proposed)
+## Last Trader Standing (0.3.40, asked for by the owner; numbers are proposed)
 - Solo, eight traders, the practice market at 24×, 30 s of preparation and at most 8:00 of trading **(P, preset `standing`)**. Casual's rules: Seasonal Bank, no LP, Autopilot allowed.
 - First knockout at 2:00, then every minute **(P, `KNOCKOUT_RULES`)**. Out goes the least money, except that anyone who sat the round out goes first. Taking part means at least 5% of your money in trades for 10 s of the round **(P)**.
 - A knocked-out trader's orders are cancelled, their coins sold and their place fixed. Victory is first place only.
 - Leaving while still in is a knockout and a forfeit. Leaving after being knocked out is neither.
 
-## The bounty on the leader (0.3.41, rules agreed with the owner)
+## The bounty on the leader (0.3.40, rules agreed with the owner)
 - Casual, Last Trader Standing and bot matches. Never Ranked, custom, Personal or bosses.
 - Sizes for a $10,000 start **(P, `BOUNTY_RULES`)**: Bronze $100, first held for 10 s. Silver $200, first for a quarter of the match or 3 winning trades in a row. Gold $300, first for half the match or a Mega win (5% of the starting money in one trade). Most Wanted $500, Gold and at least 15% of the starting money ahead of second.
 - First place counts only with a profit. A bounty only grows while the same player (or team) holds it. Rank, level and cosmetics never matter.

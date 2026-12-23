@@ -245,7 +245,7 @@ export class Room {
     };
   }
 
-  /** 0.3.41: knockouts and the bounty, for the clients of a match that has them. */
+  /** 0.3.40: knockouts and the bounty, for the clients of a match that has them. */
   private extras(): MatchExtras | undefined {
     const m = this.match;
     return m.config.knockout || m.config.bounty ? { outs: m.outs, sittingOut: m.sittingOut, bounty: m.bounty } : undefined;

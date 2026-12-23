@@ -82,7 +82,7 @@ export function MatchScreen(props: {
   const [chartMenu, setChartMenu] = useState(false);
   const personal = match.mode === 'personal';
   const boss = match.mode === 'boss' ? match.setup.boss : undefined;
-  /** 0.3.41 Last Trader Standing: you were knocked out and only watch now. */
+  /** 0.3.40 Last Trader Standing: you were knocked out and only watch now. */
   const out = match.isOut(match.player.id);
   // Personal Trading can pause (there are no opponents to wait for). Ranked matches never pause.
   const [paused, setPaused] = useState(false);

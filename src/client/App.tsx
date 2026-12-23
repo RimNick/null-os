@@ -359,7 +359,7 @@ export function App() {
   const findMatch = () => {
     emitAudio('lobby.find_match');
     if (queueMode === 'bots') { startBots(); return; }
-    // 0.3.41: Last Trader Standing has one shape: eight traders and its own length.
+    // 0.3.40: Last Trader Standing has one shape: eight traders and its own length.
     if (playOnline) { if (queueMode === 'standing') online.queue('solo', 'standing', 'standing'); else online.queue(format, settings.matchLength, queueMode); return; }
     if (queueMode !== 'ranked' && net.off.includes(queueMode)) { setLoadError('That mode is switched off right now.'); return; }
     setQueue({ stage: 'searching' });

@@ -1,7 +1,7 @@
 import type { MatchConfig } from '../config';
 
 /**
- * The bounty on the leader (0.3.41, rules agreed with the owner). Holding first puts a bounty on you, and what you do in
+ * The bounty on the leader (0.3.40, rules agreed with the owner). Holding first puts a bounty on you, and what you do in
  * the match makes it bigger: Bronze, Silver, Gold, Most Wanted. Taking first and keeping it for a while pays the bounty and
  * starts it again from nothing; holding first to the end pays the leader their own; nothing can be claimed in the last
  * seconds. The money comes from the game, never from the leader. Sizes never depend on rank, level or cosmetics.

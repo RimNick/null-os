@@ -4,7 +4,7 @@ import { hasLeft } from './leave';
 
 /**
  * The live order of a match: everyone still playing by money, then players who left, then the knocked out by the place
- * they already have (0.3.41 Last Trader Standing).
+ * they already have (0.3.40 Last Trader Standing).
  */
 export function boardOrder(match: MatchView): MatchView['competitors'] {
   const out = new Map(match.outs.map((o) => [o.id, o.place]));

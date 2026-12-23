@@ -37,7 +37,7 @@ export const isProtective = (t: string) => t === 'stop_loss' || t === 'take_prof
 
 /** Serializable PaperAccount state (see exportState/importState). */
 export type AccountState = {
-  /** 0.3.41: bounties received (absent = none). */
+  /** 0.3.40: bounties received (absent = none). */
   bonus?: number;
   cash: number; reserved: number; realizedPnl: number; feesPaid: number; slippagePaid: number;
   positions: Position[]; orders: Order[]; fills: Fill[]; trades: CompletedTrade[];
@@ -65,7 +65,7 @@ export class PaperAccount {
   cash: number;
   reserved = 0;
   realizedPnl = 0;
-  /** 0.3.41: bounties paid into this account. Paper money from the game, not from trading. */
+  /** 0.3.40: bounties paid into this account. Paper money from the game, not from trading. */
   bonus = 0;
   feesPaid = 0;
   slippagePaid = 0;

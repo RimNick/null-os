@@ -4,7 +4,7 @@ import type { Asset } from '../market/assets';
 import type { MarketScenario, ScenarioBeat } from '../market/scenario';
 
 /**
- * CASUAL SCENARIOS (0.3.43): every Casual match on the practice market draws one special rule, some far rarer than
+ * CASUAL SCENARIOS (0.3.40): every Casual match on the practice market draws one special rule, some far rarer than
  * others. Everyone in the match gets the same one. Ranked, Boss Battles, Personal Trading and custom lobbies never do.
  *
  * The code calls them "twists" because `MarketScenario` is already the scripted market behind Boss Battles, which some

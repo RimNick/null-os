@@ -80,9 +80,9 @@ export type MatchConfig = {
   /** Market acceleration (market seconds per real second). */
   acceleration: number;
   finalPhaseSeconds: number;
-  /** Last Trader Standing (0.3.41): when last place is knocked out. Absent = nobody is. */
+  /** Last Trader Standing (0.3.40): when last place is knocked out. Absent = nobody is. */
   knockout?: { firstSeconds: number; everySeconds: number; /** Each round, hold trades worth this share of your money for this long, or you go out first. */ tradeShare: number; tradeSeconds: number };
-  /** The bounty on the leader (0.3.41). Absent = none. See match/bounty.ts. Seconds are real time. */
+  /** The bounty on the leader (0.3.40). Absent = none. See match/bounty.ts. Seconds are real time. */
   bounty?: BountyConfig;
   market: MarketConfig;
   execution: ExecutionConfig;
@@ -220,11 +220,11 @@ export const MATCH_LENGTH_PRESETS = {
   blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2, bigMoves: 7 },
   short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1, bigMoves: 6 },
   quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1, bigMoves: 6 },
-  // 0.3.41: Last Trader Standing always uses its own length: eight traders, first out at 2:00, then one a minute until 8:00.
+  // 0.3.40: Last Trader Standing always uses its own length: eight traders, first out at 2:00, then one a minute until 8:00.
   standing: { label: 'Last Trader Standing 8:00 (24×)', short: 'Last Trader Standing', matchSeconds: 480, acceleration: 24, prepSeconds: 30, playerFacing: false, volatilityMult: 1.15, majorEvents: 1, bigMoves: 8 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
-/** 0.3.41: lengths a player can pick. Last Trader Standing has its own and is never offered elsewhere. */
+/** 0.3.40: lengths a player can pick. Last Trader Standing has its own and is never offered elsewhere. */
 export type LengthChoice = Exclude<MatchLengthPreset, 'standing'>;
 export const LENGTH_CHOICES = (Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).filter((k): k is LengthChoice => k !== 'standing');
 export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;
@@ -233,9 +233,9 @@ export const presetMarketSeconds = (p: MatchLengthPreset) => presetDef(p).matchS
 /** Longest market span any preset needs: historical packs are prepared to cover it. */
 export const MAX_PRESET_MARKET_SECONDS = Math.max(...Object.values(MATCH_LENGTH_PRESETS).map((d) => d.matchSeconds * d.acceleration));
 
-/** 0.3.41: when Last Trader Standing knocks out last place. */
+/** 0.3.40: when Last Trader Standing knocks out last place. */
 export const KNOCKOUT_RULES = { firstSeconds: 120, everySeconds: 60, tradeShare: 0.05, tradeSeconds: 10 };
-/** 0.3.41: the bounty on the leader. Short matches move faster, so they get half the waiting times. */
+/** 0.3.40: the bounty on the leader. Short matches move faster, so they get half the waiting times. */
 export const BOUNTY_RULES: BountyConfig = { worth: [0.01, 0.02, 0.03, 0.05], holdSeconds: 10, closedSeconds: 30, silverShare: 0.25, streak: 3, goldShare: 0.5, farAhead: 0.15 };
 export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds < 400 ? { ...BOUNTY_RULES, holdSeconds: BOUNTY_RULES.holdSeconds / 2, closedSeconds: BOUNTY_RULES.closedSeconds / 2 } : { ...BOUNTY_RULES });
 /** The rules a mode adds to a match config: the bounty in Casual, against bots and Last Trader Standing, and the knockouts. Ranked gets neither. */

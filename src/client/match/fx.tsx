@@ -129,7 +129,7 @@ export function Confetti({ fire, colors }: { fire: number; colors: string[] }) {
   return <canvas ref={ref} className="confetti" aria-hidden />;
 }
 
-type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string; /** 0.3.41: the bounty star. */ badge?: ReactNode; /** 0.3.41 Last Trader Standing: knocked out, or next to go. */ state?: 'out' | 'last' };
+type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string; /** 0.3.40: the bounty star. */ badge?: ReactNode; /** 0.3.40 Last Trader Standing: knocked out, or next to go. */ state?: 'out' | 'last' };
 
 /** Live leaderboard: rows slide to their new place and show a rank-change badge. */
 export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; reducedMotion?: boolean; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {

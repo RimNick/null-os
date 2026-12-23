@@ -57,7 +57,7 @@ Order: final tally, winner's moment (only when someone else came first), your Vi
 - **Rules:** no coins, reels or other casino pictures, and no new sounds. A loss animation may be funny but never mocks the player.
 - **Calm:** no tally or animation, a still avatar with the result. **Reduced motion:** straight to the match review.
 
-## Bounties and knockouts (0.3.41)
+## Bounties and knockouts (0.3.40)
 
 One card at a time, over the coin list on the PC and the lower side panel on the phone, never over the chart or the trade buttons. They ignore the pointer.
 
