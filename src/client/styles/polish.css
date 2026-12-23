@@ -293,3 +293,22 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .loot-page .btn, .loot-act .btn, .season-page .btn { border-radius: 4px; font-family: var(--font-display); font-weight: 600; }
 .results-hero .sb-step-card { padding: 14px 0; border-top-color: var(--edge); }
 @media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest svg { width: 140px; } }
+
+/* The match chart: a dim city behind it that takes the mood of the price. */
+.chart-big { --mood: var(--null-green); }
+.chart-big.mood-calm { --mood: color-mix(in srgb, var(--null-green) 55%, var(--silver)); }
+.chart-big.mood-rocket { --mood: #ffb347; }
+.chart-big:is(.mood-down, .mood-crash) { --mood: var(--down); }
+.chart-scene { position: absolute; inset: 0; color: var(--mood); opacity: 0.3; pointer-events: none; overflow: hidden; transition: color 1.2s, opacity 1.2s; -webkit-mask-image: linear-gradient(180deg, transparent 4%, #000 60%), linear-gradient(90deg, #000 72%, rgba(0, 0, 0, 0.35) 94%); mask-image: linear-gradient(180deg, transparent 4%, #000 60%), linear-gradient(90deg, #000 72%, rgba(0, 0, 0, 0.35) 94%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.chart-scene svg { position: absolute; left: 0; top: 0; width: 100%; height: 137%; } /* the shoreline falls just below the chart, so it is never mistaken for a price */
+.mood-rocket .chart-scene { opacity: 0.34; }
+.chart-dark { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
+.mood-crash .chart-scene { opacity: 0.42; }
+.mood-crash .chart-dark { opacity: 1; background: radial-gradient(ellipse at 88% 70%, transparent 18%, rgba(4, 2, 3, 0.55) 78%), linear-gradient(0deg, rgba(120, 24, 34, 0.24), transparent 60%); }
+.chart-big .climb-edge { box-shadow: none; }
+.chart-big .chart-live { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #fff; box-shadow: 0 0 10px 3px currentColor, 0 0 34px 10px color-mix(in srgb, currentColor 60%, transparent); }
+@media (min-width: 1900px) {
+  .chart-big .climb { --size: 44px; } .chart-big .climb.earn-teal { --size: 50px; } .chart-big .climb.earn-purple { --size: 58px; } .chart-big .climb.earn-gold { --size: 70px; }
+  .chart-big .climb-ret { font-size: 20px; line-height: 28px; padding: 0 10px; }
+  .chart-big .chart-ohlc { font-size: 14px; }
+}
