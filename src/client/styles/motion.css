@@ -20,8 +20,8 @@
   .topnav .nav-item.on::after { display: none; }
   .topnav:has(.nav-item.on)::after { content: ''; position: absolute; position-anchor: --nav-on; left: calc(anchor(left) + 14px); right: calc(anchor(right) + 14px); bottom: -1px; height: 2px; border-radius: 1px; background: var(--null-green); transition: left 0.38s var(--ease), right 0.38s var(--ease); }
 
-  .match .tabs > button.on, .ac-tabs > button.on { anchor-name: --tab-on; border-bottom-color: transparent; }
-  .match .tabs, .ac-tabs { position: relative; }
+  .match .tabs > button.on { anchor-name: --tab-on; border-bottom-color: transparent; }
+  .match .tabs { position: relative; }
   .match .tabs:has(> .on)::after, .ac-tabs:has(> .on)::after { content: ''; position: absolute; position-anchor: --tab-on; left: anchor(left); right: anchor(right); bottom: -1px; height: 2px; border-radius: 1px; background: var(--null-green); transition: left 0.3s var(--ease), right 0.3s var(--ease); }
 }
 .nav-item.on::after { box-shadow: none; }
@@ -33,12 +33,12 @@
 .chart-menu { transform-origin: top right; animation: menu-in 0.18s var(--ease); }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 .app-body > * { animation-duration: 0.32s; }
-.page > .panel, .season-lower > .panel, .bb-grid > *, .v36-strip > *, .profile-main > .panel { animation: rise-in 0.42s var(--ease) backwards; }
+.page > .panel { animation: rise-in 0.42s var(--ease) backwards; }
 .bb-grid > :nth-child(2), .v36-strip > :nth-child(2) { animation-delay: 0.04s; } .bb-grid > :nth-child(3), .v36-strip > :nth-child(3) { animation-delay: 0.08s; }
 .bb-grid > :nth-child(4), .v36-strip > :nth-child(4) { animation-delay: 0.12s; } .bb-grid > :nth-child(5) { animation-delay: 0.16s; } .bb-grid > :nth-child(6) { animation-delay: 0.2s; }
 .bb-grid > :nth-child(7) { animation-delay: 0.24s; } .bb-grid > :nth-child(8) { animation-delay: 0.28s; }
 .tab-body > * { animation: fade-in 0.22s ease; }
-.pick.on, .pt-choice.on, .mode-chip.on { animation: chosen 0.3s var(--ease); }
+.pick.on, .mode-chip.on { animation: chosen 0.3s var(--ease); }
 @keyframes chosen { 40% { transform: scale(0.975); } }
 
 /* ---------- queue ---------- */
@@ -128,4 +128,4 @@
 .settle-box .caps, .settle-box p { animation: fade-in 0.6s ease 0.2s both; }
 
 /* ---------- reduced motion ---------- */
-.reduced-motion .seg::before, .reduced-motion .topnav::after, .reduced-motion .tabs::after, .reduced-motion .ac-tabs::after { transition: none; }
+.reduced-motion .seg::before, .reduced-motion .topnav::after, .reduced-motion .tabs::after { transition: none; }

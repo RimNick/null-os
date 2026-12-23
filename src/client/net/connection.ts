@@ -91,7 +91,7 @@ export class NetClient {
         this.setStatus('online');
         this.startPing();
       } else if (msg.t === 'pong') this.rttMs = Date.now() - msg.c;
-      else if (msg.t === 'result') this.bank = msg.bank;
+      else if (msg.t === 'result' || msg.t === 'bank') this.bank = msg.bank;
       else if (msg.t === 'error') { this.lastError = msg.message; if (msg.code === 'protocol' || msg.code === 'account') this.wanted = false; }
       const set = this.handlers.get(msg.t);
       if (set) for (const f of [...set]) f(msg);

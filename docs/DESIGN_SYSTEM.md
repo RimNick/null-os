@@ -23,15 +23,29 @@ Original geometry is preserved verbatim in `src/client/components/Logo.tsx` and 
 `M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z` on a 128 box (tile #090A0C, rx 26).
 
 ## Typography
-System stacks only (offline desktop, no font downloads): UI `Inter / Segoe UI Variable`, display `Segoe UI Variable Display` light with wide tracking
-for titles, numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular figures. Licensed brand fonts can be dropped in via the CSS variables.
+Fonts are bundled, nothing is downloaded. Display: `Chakra Petch` (SIL OFL, desktop only, `--font-display`) for names, titles and menus. Reading text: `Inter / Segoe UI Variable`. Numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular figures. Licensed brand fonts can be dropped in via the CSS variables.
+
+## Client layout (0.3.35, owner chose League of Legends as the base)
+Styles are in `styles/client.css`, loaded last and on the desktop only. The phone has its own screens in `mobile/`.
+- **Menu bar** (`screens/TopNav.tsx`): Play button left, main tabs, icon tabs (Profile, Collection, Settings), avatar and name right.
+- **Section strip** (`components/SubNav.tsx`): every tab with more than one section uses this one component. Do not add tab rows inside a page.
+- **Backdrop** (`components/Backdrop.tsx`): one lit scene behind every page, tinted per tab.
+- **Surfaces:** content sits on the backdrop. Use a filled plate (`--plate`, `--edge`, 4px corners) only for things you act on or compare. A coloured left or top edge carries state (won, live, gold).
+- **One main thing per page**, large and lit (war, boss, championship, next reward), with the rest quieter around it.
+- **Headings** in sentence case. Capitals only in the menu bar and section strip.
+- **Clan heraldry** (`components/Crest.tsx`): 4 shapes, 8 symbols and the clan colour. Anything clan-coloured reads `--clan`.
 
 ## Principles applied
 - Dark industrial atmosphere, thin 1px lines at low-alpha green instead of grey cards.
 - Restrained glow only on primary states (active nav, Find Match, final-minute timer).
 - Lobby is spacious: key art, centred banners, a single primary action.
 - Trading screen: chart is the largest region; sidebars are dense but quiet.
-- Avoid: SaaS dashboards, heavy neon, slot machines, chips, dice or other literal casino props, avatars/mascots, military terms.
+- Avoid: SaaS dashboards, heavy neon, slot machines, chips, dice or other literal casino props, mascots, military terms.
+
+## Avatars (0.3.34, owner asked for them)
+- Pixel portraits on a 40×40 grid in the website's style: dark outline, light from the left, muted greens by default. Draw new parts with `src/core/avatar/pen.ts`, never with image files.
+- Beside a name at 20 to 34 px; 80 px and up on profiles, with hard pixel edges. Emblems stay on banners.
+- A locked part looks dimmed, with a lock and its task in words. Never sell parts or hand them out at random.
 
 ## Excitement (0.3.31)
 
@@ -68,4 +82,4 @@ Trading grid: left 270px (discovery + standings), centre chart + bottom panel (2
 Focus mode narrows sidebars and hides standings/intelligence; Advanced widens and adds analytics. Interface scale 80–130% via `--ui-scale`.
 
 ## Not implemented
-Draggable/resizable panels and saved workspace layouts; seasonal art rotation; clan heraldry.
+Draggable/resizable panels and saved workspace layouts; seasonal art rotation.

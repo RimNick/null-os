@@ -1,5 +1,7 @@
 import { load, save } from '../storage';
 import type { StrategySpec } from '../../core/workshop/strategy';
+import type { ClanTotals } from '../../core/clans/progress';
+import type { CrestShape, CrestSymbol } from '../components/Crest';
 import type { ModelMemory } from '../../core/match/edge';
 
 // ---------------------------------------------------------------- Personal Trading journal
@@ -25,7 +27,13 @@ export const saveStrategies = (strategies: StrategySpec[]) => save(WKEY, { strat
  * Local clan (first version). Created and stored on this device. Other members are simulated stand-ins,
  * labelled as such, until the online service exists. Only your own matches count towards clan progress.
  */
-export type Clan = { name: string; tag: string; color: string; motto: string; createdAt: string; seed: string };
+export type Clan = {
+  name: string; tag: string; color: string; motto: string; createdAt: string; seed: string;
+  /** Crest shape and symbol (0.3.35). Clans founded earlier fall back to the hexagon with the slash mark. */
+  shape?: CrestShape; symbol?: CrestSymbol;
+  /** Banked clan totals (0.3.35), see core/clans/progress.ts. */
+  totals?: ClanTotals;
+};
 const CKEY = 'null.clan.v1';
 export const loadClan = () => load<{ clan: Clan | null }>(CKEY, { clan: null }).clan;
 export const saveClan = (clan: Clan | null) => save(CKEY, { clan });
@@ -49,6 +57,8 @@ export const saveDevMemories = (learned: Record<string, ModelMemory>) => {
   if (!Object.keys(learned).length) return;
   save(DKEY, { models: { ...loadDevMemories(), ...learned } });
 };
+/** 0.3.32: forget everything every model learned in matches. */
+export const forgetAllModelMemories = () => save(AKEY, { models: {} });
 export const forgetModelMemory = (key: string) => {
   const models = loadModelMemories();
   delete models[key];

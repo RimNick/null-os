@@ -6,6 +6,8 @@
     <link rel="icon" href="./assets/null-logo.svg" />
     <title>NULL preview</title>
     <meta name="claude:search" content="Playable web preview of NULL, a dark competitive crypto paper-trading game in the style of a PC game client. Players form a party in a cinematic lobby, queue for a simulated 15-minute match, trade on a candlestick chart with a news wire, and review victory or defeat with LP results. All markets, news and opponents are simulated." />
+    <!-- Pure black until the first screen is drawn, so the startup begins from nothing. -->
+    <style>html { background: #000; } #root:empty { position: fixed; inset: 0; z-index: 100; background: #000; }</style>
   </head>
   <body>
     <div id="root"></div>

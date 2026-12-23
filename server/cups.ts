@@ -84,6 +84,17 @@ export class CupStore {
     return cup;
   }
 
+  /** 0.3.32 admin: start a cup now (hub.tickCups then makes the first round). Needs at least two clans. */
+  startNow(cupId: unknown): Cup {
+    const cup = this.get(cupId);
+    if (!cup) throw new AccountError('No such cup.', 404);
+    if (cup.status !== 'open') throw new AccountError('That cup has already started.');
+    if (cup.entries.length < 2) throw new AccountError('A cup needs at least two clans to start.');
+    cup.startsAt = new Date().toISOString();
+    this.save();
+    return cup;
+  }
+
   /** Admin: cancel a cup that has not finished. No prizes are given. */
   cancel(cupId: unknown): Cup {
     const cup = this.get(cupId);

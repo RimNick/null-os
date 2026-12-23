@@ -1,6 +1,6 @@
 {
   "name": "null-os",
-  "version": "0.3.31",
+  "version": "0.3.38",
   "private": true,
   "description": "NULL//OS - competitive multiplayer crypto paper-trading game (development prototype)",
   "type": "module",
@@ -31,6 +31,7 @@
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@fontsource/chakra-petch": "^5.3.1",
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",

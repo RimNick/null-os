@@ -7,9 +7,14 @@
  * - Historical market data (Binance Public Data) is downloaded, checksum-verified and
  *   cached HERE, in the main process; the renderer never gets network or disk access.
  */
-const { app, BrowserWindow, session, ipcMain, screen, net, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, session, ipcMain, screen, net, shell, safeStorage, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+
+// 0.3.37: a dark window frame, and no white frame while the window opens.
+nativeTheme.themeSource = 'dark';
+// On Linux the GTK toolkit paints the window once in its own light theme before the page is drawn.
+if (process.platform === 'linux') process.env.GTK_THEME ||= 'Adwaita:dark';
 
 const isDev = process.argv.includes('--dev');
 // Test hook: isolate profile + market-data cache (used by scripts/smoke-historical.mjs).
@@ -38,7 +43,7 @@ function createWindow() {
     y: saved?.y,
     minWidth: 1280,
     minHeight: 720,
-    backgroundColor: '#090e0b',
+    backgroundColor: '#000000', // the startup begins in pure black
     title: 'NULL',
     autoHideMenuBar: true,
     show: false,
@@ -49,8 +54,11 @@ function createWindow() {
       sandbox: true,
     },
   });
-  if (saved?.maximized) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  // maximize() also shows the window, so it waits for the first drawn (black) page too.
+  win.once('ready-to-show', () => {
+    if (saved?.maximized) win.maximize();
+    win.show();
+  });
   const persist = () => {
     try {
       fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));

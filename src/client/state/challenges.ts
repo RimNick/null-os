@@ -126,11 +126,17 @@ function drillsSince(a: AcademyProgress | null, since: Date) {
 }
 function periodStart(key: string) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); }
 
+/** 0.3.32: finish every challenge of the current day and week (admin panel). The player still claims the XP. */
+export function completeAll(s: ChallengeState): ChallengeState {
+  const fill = (p: Period): Period => ({ ...p, progress: { ...p.progress, ...Object.fromEntries(p.ids.map((id) => [id, Math.max(p.progress[id] ?? 0, def(id).need)])) } });
+  return { version: 1, daily: fill(s.daily), weekly: fill(s.weekly) };
+}
+
 export type ChallengeView = { id: string; text: string; have: number; need: number; money: boolean; done: boolean; claimed: boolean; xp: number; period: 'daily' | 'weekly' };
 export function view(s: ChallengeState, academy: AcademyProgress | null): ChallengeView[] {
   const row = (p: Period, period: 'daily' | 'weekly') => p.ids.map((id) => {
     const d = def(id);
-    const have = d.drills ? drillsSince(academy, periodStart(p.key)) : (p.progress[id] ?? 0);
+    const have = Math.max(d.drills ? drillsSince(academy, periodStart(p.key)) : -Infinity, p.progress[id] ?? (d.drills ? -Infinity : 0));
     return { id, text: d.text, have, need: d.need, money: !!d.money, done: have >= d.need, claimed: p.claimed.includes(id), xp: period === 'daily' ? CHALLENGE_RULES.dailyXp : CHALLENGE_RULES.weeklyXp, period };
   });
   return [...row(s.daily, 'daily'), ...row(s.weekly, 'weekly')];

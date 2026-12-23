@@ -2,7 +2,7 @@ import type { MatchResult } from '../../core/match/match';
 import type { MatchView } from '../net/view';
 
 /** One competitor's line in "The race" chart (return since the start, downsampled). */
-export type RaceLine = { id: string; name: string; isPlayer: boolean; placement: number; returns: number[]; /** Settled net return (what the standings show). */ final: number };
+export type RaceLine = { id: string; name: string; isPlayer: boolean; isBot?: boolean; avatar?: string | null; placement: number; returns: number[]; /** Settled net return (what the standings show). */ final: number };
 export type Mover = { symbol: string; name: string; change: number; traded: boolean };
 
 /**
@@ -35,7 +35,7 @@ export function buildReview(match: MatchView, result: MatchResult): ReviewData {
   const placement = new Map(result.competitors.map((c) => [c.id, c.placement]));
   const finals = new Map(result.competitors.map((c) => [c.id, c.metrics.netReturn]));
   const race = match.competitors
-    .map((c) => ({ id: c.id, name: c.name, isPlayer: c.isPlayer, placement: placement.get(c.id) ?? 99, returns: downsample(c.equityCurve.map((e) => e / c.account.startingCapital - 1)), final: finals.get(c.id) ?? 0 }))
+    .map((c) => ({ id: c.id, name: c.name, isPlayer: c.isPlayer, isBot: c.isBot, avatar: c.avatar, placement: placement.get(c.id) ?? 99, returns: downsample(c.equityCurve.map((e) => e / c.account.startingCapital - 1)), final: finals.get(c.id) ?? 0 }))
     .sort((a, b) => a.placement - b.placement);
   // Keep the chart readable: the top three plus the player.
   const shown = race.filter((r, i) => i < 3 || r.isPlayer);

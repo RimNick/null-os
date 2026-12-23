@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Avatar, avatarOf } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel } from '../../core/scoring/ranks';
@@ -13,7 +14,7 @@ import { seasonBank, type BannerId, type EmblemId, type Profile } from '../state
 export type LoadingPlayer = {
   id: string; name: string; isYou: boolean; simulated: boolean;
   emblem: EmblemId; banner: BannerId;
-  rank?: string; lp?: number; seasonBank?: number; clanTag?: string;
+  rank?: string; lp?: number; seasonBank?: number; clanTag?: string; avatar: string;
   /** 0..1 when the online layer reports real loading progress; omitted = local cosmetic progress. */
   progress?: number;
 };
@@ -30,8 +31,8 @@ export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: s
     name: match.mode === 'personal' ? 'Personal Trading' : fmt.teamSize === 1 ? '' : match.teamName(t),
     mine: t === 0,
     players: match.competitors.filter((c) => c.teamId === t).map((c, i): LoadingPlayer => c.isPlayer
-      ? { id: c.id, name: c.name, isYou: true, simulated: false, emblem: profile.emblem, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag }
-      : { id: c.id, name: c.name, isYou: false, simulated: true, emblem: SIM_EMBLEMS[(t + i) % SIM_EMBLEMS.length], banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length] }),
+      ? { id: c.id, name: c.name, isYou: true, simulated: false, emblem: profile.emblem, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag, avatar: avatarOf(c) }
+      : { id: c.id, name: c.name, isYou: false, simulated: true, emblem: SIM_EMBLEMS[(t + i) % SIM_EMBLEMS.length], banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length], avatar: avatarOf(c) }),
   }));
 }
 
@@ -105,7 +106,7 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
       <div className="ls2-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
       <div className="ls2-emblem"><Emblem id={p.emblem} tier={p.isYou ? 'NULL' : 'Silver'} size={56} /></div>
       <div className="ls2-info">
-        <div className="ls2-name">{p.clanTag && <span className="mono ls2-clan">[{p.clanTag}]</span>}{p.name}{p.isYou && <span className="tag up">You</span>}</div>
+        <div className="ls2-name"><Avatar code={p.avatar} size={28} />{p.clanTag && <span className="mono ls2-clan">[{p.clanTag}]</span>}<span className="ls2-nm">{p.name}</span>{p.isYou && <span className="tag up">You</span>}</div>
         {p.simulated
           ? <div className="ls2-meta"><span className="tag bot">Simulated</span></div>
           : <>

@@ -1,7 +1,12 @@
+import { cleanFinish, type FinishPair } from '../src/core/cosmetics/finish-items';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { SeasonBank } from '../src/core/net/protocol';
+import type { GameSnapshot, QueuedOp, RemoteOp } from '../src/core/remote/remote';
+import { cosmetic } from '../src/core/cosmetics/catalog';
+import { cleanAvatar, unlockedBy } from '../src/core/cosmetics/avatar-items';
+import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
 /**
  * Player records and the authoritative Seasonal Bank.
@@ -27,7 +32,19 @@ export type PlayerRecord = {
   banned?: { reason: string; at: string; until: string | null };
   inbox?: InboxMessage[];
   adjustments?: Array<{ at: string; delta: number; reason: string }>;
+  /** 0.3.32: cosmetics earned, and granted or blocked by the admin panel. */
+  cosmetics?: CosmeticsRecord;
+  /** 0.3.34: avatar code, always limited to owned items. */
+  avatar?: string;
+  /** 0.3.38: chosen win and loss animations, always limited to owned items. */
+  finish?: FinishPair;
+  /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
+  online?: { played: number; won: number };
+  /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
+  game?: GameSnapshot & { at: string };
+  remote?: QueuedOp[];
 };
+export const REMOTE_MAX = 200;
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
@@ -129,6 +146,101 @@ export class PlayerStore {
   }
 
   all() { return [...this.byId.values()]; }
+
+  // ---------------------------------------------------------------- 0.3.32 admin panel
+  queueOp(id: string, change: RemoteOp): QueuedOp {
+    const p = this.byId.get(id)!;
+    if ((p.remote?.length ?? 0) >= REMOTE_MAX) throw new Error(`${p.name} already has ${REMOTE_MAX} changes waiting. They apply when the player next opens the game.`);
+    const q: QueuedOp = { id: `op_${randomBytes(6).toString('hex')}`, at: new Date().toISOString(), change };
+    p.remote = [...(p.remote ?? []), q];
+    this.save();
+    return q;
+  }
+  /** The player's game confirmed these changes (or the panel withdrew them). */
+  dropOps(id: string, ids: string[]) {
+    const p = this.byId.get(id);
+    if (!p?.remote?.length) return 0;
+    const before = p.remote.length;
+    p.remote = p.remote.filter((q) => !ids.includes(q.id));
+    this.save();
+    return before - p.remote.length;
+  }
+  removeTrophy(id: string, cupId: string): boolean {
+    const p = this.byId.get(id);
+    const left = (p?.trophies ?? []).filter((t) => t.cupId !== cupId);
+    if (!p || left.length === (p.trophies ?? []).length) return false;
+    p.trophies = left; this.save();
+    return true;
+  }
+  /** Set every Seasonal Bank (and season match count) to zero, after saving a copy of all players. Returns the copy's file name. */
+  resetBanks(reason: string): string {
+    this.flush();
+    const copy = `players-before-bank-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    copyFileSync(this.file, join(dirname(this.file), copy));
+    const at = new Date().toISOString();
+    for (const p of this.byId.values()) {
+      this.rollSeason(p);
+      if (p.season.bank) p.adjustments = [{ at, delta: -p.season.bank, reason }, ...(p.adjustments ?? [])].slice(0, 100);
+      p.season = { id: this.seasonId, bank: 0, matches: 0 };
+    }
+    this.save();
+    return copy;
+  }
+
+  // ---------------------------------------------------------------- 0.3.32 cosmetics
+  cosmeticsOf(id: string): CosmeticsRecord { return this.byId.get(id)?.cosmetics ?? emptyCosmetics(); }
+
+  /** Admin panel only. Throws on an unknown item. Call hub.cosmeticsChanged(id) afterwards. */
+  changeItems(id: string, change: ItemChange, what: 'all' | string[]): CosmeticsRecord | null {
+    const p = this.byId.get(id);
+    if (!p) return null;
+    p.cosmetics = changeItems(p.cosmetics, change, what);
+    this.save();
+    return p.cosmetics;
+  }
+
+  /** Record items a player earned by completing a task. Unknown keys are ignored. Returns whether anything changed. */
+  markEarned(id: string, keys: string[]): boolean {
+    const p = this.byId.get(id);
+    if (!p) return false;
+    const c = p.cosmetics ?? emptyCosmetics();
+    const fresh = [...new Set(keys)].filter((k) => cosmetic(k) && !c.earned.includes(k));
+    if (!fresh.length) return false;
+    p.cosmetics = { ...c, earned: [...c.earned, ...fresh] };
+    this.save();
+    return true;
+  }
+
+  /** 0.3.34: keep a player's avatar, with anything they do not own swapped out. Returns whether it changed. */
+  setAvatar(id: string, code: unknown): boolean {
+    const p = this.byId.get(id);
+    const next = p && cleanAvatar(code, (key) => ownsItem(key, p.cosmetics));
+    if (!p || !next || next === p.avatar) return false;
+    p.avatar = next;
+    this.save();
+    return true;
+  }
+
+  /** 0.3.38: keep a player's win and loss animations, with anything they do not own swapped out. Returns whether it changed. */
+  setFinish(id: string, raw: unknown): boolean {
+    const p = this.byId.get(id);
+    if (!p || !raw || typeof raw !== 'object') return false;
+    const next = cleanFinish(raw, (key) => ownsItem(key, p.cosmetics));
+    if (p.finish?.win === next.win && p.finish.loss === next.loss) return false;
+    p.finish = next;
+    this.save();
+    return true;
+  }
+
+  /** 0.3.34: count a finished online match and record any item it unlocks. Returns whether something was unlocked. */
+  countOnline(id: string, won: boolean): boolean {
+    const p = this.byId.get(id);
+    if (!p) return false;
+    const c = p.online ?? { played: Math.max(0, p.matches - 1), won: 0 };
+    p.online = { played: c.played + 1, won: c.won + (won ? 1 : 0) };
+    this.save();
+    return this.markEarned(id, unlockedBy({ online: p.online.played, onlineWins: p.online.won }));
+  }
 
   addInbox(id: string, m: InboxMessage) {
     const p = this.byId.get(id);

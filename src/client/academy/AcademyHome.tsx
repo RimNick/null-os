@@ -4,6 +4,7 @@ import { COURSE, figureCandles, type Lesson } from './course';
 import { CandleChart } from './CandleChart';
 import { DrillsView } from './Drills';
 import { drillAccuracy, loadAcademy, saveAcademy, type AcademyProgress } from '../state/academy';
+import { SubNav } from '../components/SubNav';
 import { pct } from '../format';
 import { emitAudio } from '../audio/hooks';
 
@@ -30,35 +31,27 @@ export function AcademyScreen(props: { onPlay: () => void; onPersonal: () => voi
   const acc = drillAccuracy(prog);
   const openLesson = (id: string) => { setLessonId(id); setTab('course'); };
   return (
+    <>
+    <SubNav label="Academy" active={tab} onPick={setTab} tabs={[{ id: 'course', label: 'Lessons' }, { id: 'drills', label: 'Chart drills' }, { id: 'basics', label: 'How NULL works' }]}>
+      <button onClick={props.onPersonal}>Practise alone</button>
+    </SubNav>
     <div className="page academy wide" data-testid="academy">
-      <div className="ac-hero">
-        <div>
-          <span className="caps faint">Academy</span>
-          <h1>Learn when to buy and when to sell</h1>
-          <p className="dim">Twelve short lessons, chart drills on real and practice markets, and the rules of NULL. Paper trading only: everything here is practice.</p>
-        </div>
-        <div className="ac-progress">
-          <div className="ac-ring" style={{ ['--p' as string]: done / COURSE.length }}><b className="mono">{done}/{COURSE.length}</b><span className="faint">lessons</span></div>
-          <div className="ac-stats">
-            <div><span className="caps faint">Quiz</span><b className="mono">{quizRight}/{quizTotal}</b></div>
-            <div><span className="caps faint">Drills</span><b className="mono">{prog.drills.played}</b></div>
-            <div><span className="caps faint">Good calls</span><b className="mono">{acc === null ? '—' : pct(acc, 0)}</b></div>
-            <div><span className="caps faint">Best streak</span><b className="mono">{prog.drills.bestStreak}</b></div>
-          </div>
-        </div>
-      </div>
-      <nav className="ac-tabs" role="tablist">
-        {([['course', 'When to buy and sell'], ['drills', 'Chart drills'], ['basics', 'How NULL works']] as Array<[Tab, string]>).map(([t, l]) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { emitAudio('ui.navigate'); setTab(t); }} data-testid={`ac-tab-${t}`}>{l}</button>
-        ))}
-        <span className="ac-tabs-fill" />
-        <button className="btn small" onClick={props.onPersonal}>Practise in Personal Trading</button>
-        <button className="btn primary small" onClick={props.onPlay}>Play a match</button>
-      </nav>
+      <header className="ac-top">
+        <div><h1>{tab === 'course' ? 'When to buy and when to sell' : tab === 'drills' ? 'Chart drills' : 'How NULL works'}</h1>
+          <p>{tab === 'course' ? 'Twelve short lessons, each with a chart and a quick quiz.' : tab === 'drills' ? 'Read a chart, make the call, then see what happened.' : 'The rules, costs and scoring behind every match.'}</p></div>
+        <dl>
+          <div className="wide"><dt>Lessons</dt><dd>{done} of {COURSE.length}</dd><span className="ss-bar"><i style={{ width: `${(done / COURSE.length) * 100}%` }} /></span></div>
+          <div><dt>Quiz answers</dt><dd>{quizRight} of {quizTotal}</dd></div>
+          <div><dt>Drills played</dt><dd>{prog.drills.played}</dd></div>
+          <div><dt>Good calls</dt><dd>{acc === null ? 'None yet' : pct(acc, 0)}</dd></div>
+          <div><dt>Best streak</dt><dd>{prog.drills.bestStreak}</dd></div>
+        </dl>
+      </header>
       {tab === 'course' && <CourseView lessonId={lessonId} setLessonId={setLessonId} prog={prog} setProg={setProg} reducedMotion={props.reducedMotion} onDrills={() => setTab('drills')} />}
       {tab === 'drills' && <DrillsView prog={prog} setProg={setProg} historicalPackId={props.historicalPackId} reducedMotion={props.reducedMotion} openLesson={(title) => { const l = COURSE.find((x) => x.title.startsWith(title)); if (l) openLesson(l.id); }} />}
       {tab === 'basics' && <BasicsView />}
     </div>
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { FinishPair } from '../src/core/cosmetics/finish-items';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
 import { STRATEGIES } from '../src/core/match/bots';
 import { historicalMatchConfigFor, matchConfigFor, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
@@ -16,7 +17,7 @@ export const START_BARS = 800;
 const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 
 export type Sender = (msg: ServerMsg) => void;
-export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.11: fixed seat (parties). */ seatId?: string };
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
 type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
@@ -116,7 +117,7 @@ export class Room {
     opts.humans.forEach((h) => {
       const want = h.seatId ?? free.shift();
       const c = this.match.competitors.find((x) => x.id === want)!;
-      c.name = h.name; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
+      c.name = h.name; c.avatar = h.avatar; c.finish = h.finish; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
       const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0, sentThoughts: 0, sentModel: null, pilotTimes: [] };
       this.seats.set(c.id, seat);
       this.byPlayer.set(h.playerId, seat);
@@ -163,7 +164,7 @@ export class Room {
   seatList(forPlayer?: string): Seat[] {
     return this.match.competitors.map((c) => {
       const h = this.seats.get(c.id);
-      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined, left: h?.left };
+      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined, left: h?.left, avatar: h?.avatar };
     });
   }
 
@@ -415,6 +416,31 @@ export class Room {
     if (!s?.send || typeof symbol !== 'string' || !this.match.market.hasAsset(symbol)) return;
     const b = encodeBars(this.match.market, 0, [symbol]);
     s.send({ t: 'history', symbol, barsFrom: b.barsFrom, bars: b.bars });
+  }
+
+  /** 0.3.32 admin panel: end the match now. It settles normally on the current standings. */
+  endNow() { this.finish(); }
+
+  /** 0.3.32 admin panel: call the match off. Nobody gets a result, LP or money. */
+  callOff(reason: string) {
+    if (this.finished) return;
+    this.finished = true;
+    this.stop();
+    for (const id of [...this.spectators.keys()]) this.unspectate(id, reason);
+    this.toHumans({ t: 'matchCancelled', reason, requeued: false, matchId: this.id });
+    this.log('called off by the NULL team');
+  }
+
+  /** 0.3.32 admin panel: standings with who is who. */
+  overview() {
+    return {
+      id: this.id, format: this.format, preset: this.preset, mode: this.mode, market: this.match.market.kind, phase: this.match.phase,
+      startedAt: new Date(this.startedAt).toISOString(), liveElapsedMs: Math.round(this.match.liveElapsedMs), liveMs: this.match.config.matchSeconds * 1000, spectators: this.spectators.size,
+      seats: this.match.competitors.map((c) => {
+        const h = this.seats.get(c.id);
+        return { name: c.name, team: c.teamId, playerId: h && !h.left ? h.playerId : null, human: !!h, left: !!h?.left, connected: !!h?.send, equity: Math.round(c.account.equity() * 100) / 100, trades: c.account.trades.length, autopilot: this.match.autopilotOf(c.id)?.model.label ?? null };
+      }).sort((a, b) => b.equity - a.equity),
+    };
   }
 
   private finish() {

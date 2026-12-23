@@ -12,6 +12,12 @@ import type { CompletedTrade } from '../../core/trading/types';
 import { classifyTrade } from '../../core/scoring/tiers';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import type { Profile } from '../state/profile';
+import { Avatar, avatarOf } from '../components/Avatar';
+import { RevealSequence } from '../finish/Reveal';
+import { Emblem } from '../components/art';
+import type { FinishPair } from '../../core/cosmetics/finish-items';
+import type { EmblemId } from '../../core/cosmetics/items';
+import { myAvatar } from '../state/avatar';
 import { seasonBank } from '../state/profile';
 import type { Settings } from '../state/settings';
 import { view as challengeView, type ChallengeState } from '../state/challenges';
@@ -382,7 +388,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
                 </button>); }))}
             {tab === 'board' && (
               <ol className="mm-board">{standings.map((x, i) => (
-                <li key={x.c.id} className={x.c.isPlayer ? 'me' : ''}><b>{i + 1}</b><span>{x.c.name}{hasLeft(x.c) ? <em>left</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
+                <li key={x.c.id} className={x.c.isPlayer ? 'me' : ''}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{hasLeft(x.c) ? <em>left</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
               ))}</ol>
             )}
             {tab === 'news' && (headlines.length === 0 ? <p className="m-empty">No headlines yet.</p> : (
@@ -436,10 +442,14 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; onDone: () => void }) {
+export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
+  // 0.3.38: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
+  const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
+  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
+    rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
   return (
     <div className="mr">
       <div className="mr-left">
@@ -457,7 +467,7 @@ export function MobileResults(props: { result: MatchResult; rankBefore: Rank; ra
       <div className="mr-right">
         <h2 className="m-h2 first">{r.midMatch ? 'Standings when you left' : 'Final standings'}</h2>
         <ol className="mm-board">{[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
-          <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span>{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
+          <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span><Avatar code={avatarOf(c)} size={24} />{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
         ))}</ol>
         <button className="m-find" onClick={props.onDone} data-testid="m-done">Continue</button>
       </div>
@@ -534,7 +544,7 @@ export function MobileSeason({ profile, challenges, onClaim }: { profile: Profil
 }
 
 // ---------------------------------------------------------------- profile
-export function MobileProfile({ profile }: { profile: Profile }) {
+export function MobileProfile({ profile, onAvatar, onFinish }: { profile: Profile; onAvatar: () => void; onFinish: () => void }) {
   const l = profile.lifetime;
   const winRate = l.matches ? l.wins / l.matches : 0;
   const tradeRate = l.trades ? l.profitableTrades / l.trades : 0;
@@ -542,10 +552,12 @@ export function MobileProfile({ profile }: { profile: Profile }) {
     <div className="mpf m-cols">
       <div className="m-col">
       <div className="mpf-card">
-        <NullMark size={44} />
+        <Avatar code={myAvatar(profile)} size={96} />
         <h1>{profile.name}</h1>
         <span>{rankLabel(profile.rank)} · {profile.rank.lp} LP</span>
         <span className="dim">Best {rankLabel(profile.highestRank)}</span>
+        <button className="m-ghost" onClick={onAvatar} data-testid="m-avatar">Edit avatar</button>
+        <button className="m-ghost" onClick={onFinish} data-testid="m-finish">Win and loss animations</button>
       </div>
       </div>
       <div className="m-col">

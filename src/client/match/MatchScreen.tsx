@@ -9,6 +9,7 @@ import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import { BigHit, type Hit } from './BigHit';
 import { coins, sparks } from '../components/sparks';
+import { avatarOf } from '../components/Avatar';
 import { Confetti, flyToken, Leaderboard, PnlTicker, pulse, RollNum, ShortcutHelp, useFlip } from './fx';
 import { earnOf, openedAt, type Climb, type Earn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
@@ -336,10 +337,10 @@ export function MatchScreen(props: {
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
     }).sort((a, b) => b.r - a.r || a.t - b.t);
     const lbRows = fmt.teamSize === 1
-      ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: hasLeft(x.c) ? 'Left' : x.c.isBot ? 'Bot' : undefined }))
+      ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : x.c.isBot ? 'Bot' : undefined }))
       : teams.flatMap((t) => [
           { id: `team-${t.t}`, name: t.name, r: t.r, isPlayer: t.t === 0 },
-          ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: hasLeft(x.c) ? 'Left' : x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true })) : []),
+          ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true })) : []),
         ]);
     return { rows, teams, lbRows, place: rows.findIndex((x) => x.c.isPlayer) + 1, teamPlace: teams.findIndex((x) => x.t === 0) + 1 };
   }, [Math.floor(match.liveElapsedMs / 750), match.phase]); // eslint-disable-line react-hooks/exhaustive-deps

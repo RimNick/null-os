@@ -100,7 +100,7 @@ export class RemoteMatch {
 
   private makeCompetitor(s: Seat, cfg: MatchConfig, mine: boolean): RemoteCompetitor {
     const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine);
-    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
+    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, avatar: s.avatar, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
   }
 
   /** Full state from the server: first join, or resync after a reconnect. */

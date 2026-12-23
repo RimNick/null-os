@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { matchConfigFor } from '../../core/config';
 import { backtest, describeStrategy, STRATEGY_TEMPLATES, type BacktestResult, type EntryRule, type StrategySpec } from '../../core/workshop/strategy';
-import { PageHead, Spark } from '../components/Spark';
+import { Spark } from '../components/Spark';
 import { pct, price as fmtPrice, signedUsd, simTime, upDown } from '../format';
 
 const newId = () => `s-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`;
@@ -39,9 +39,27 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
 
   return (
     <div className="page workshop" data-testid="workshop">
-      <PageHead eyebrow="Strategy builder" title="Workshop"
-        sub="Turn an idea into simple rules and test it on simulated market sessions. Strategies only run here: they never trade for you in ranked matches." />
-      <div className="ws-grid">
+      <header className="section-head"><div><h1>Workshop</h1><p>Turn an idea into simple rules and test it on simulated sessions. Strategies never trade for you in ranked matches.</p></div>
+        {sel && <div className="section-end"><button className="btn" onClick={() => { setSelId(null); setResult(null); }}>New strategy</button></div>}</header>
+      {!sel && (
+        <div className="shop-start">
+          <h2>{strategies.length ? 'Start another from a template' : 'Pick a template to start'}</h2>
+          <div className="shop-tpls">
+            {STRATEGY_TEMPLATES.map((t, i) => (
+              <button key={t.label} onClick={() => create(t.spec)} data-testid="ws-template"><TemplateArt i={i} /><b>{t.label}</b><span>{t.blurb}</span><em>Use this template</em></button>
+            ))}
+          </div>
+          {strategies.length > 0 ? <>
+            <h2>Your strategies</h2>
+            <div className="shop-mine">{strategies.map((s) => <button key={s.id} onClick={() => setSelId(s.id)}><b>{s.name}</b><span>{describeStrategy(s)[0]}</span></button>)}</div>
+          </> : <ol className="shop-steps">
+            <li><b>Set the rules</b><span>When to buy, how much, and when to get out.</span></li>
+            <li><b>Run the backtest</b><span>The same sessions every time, so any change comes from your rules.</span></li>
+            <li><b>Read the result</b><span>Check the win rate and the worst dip, not just the total.</span></li>
+          </ol>}
+        </div>
+      )}
+      {sel && <div className="ws-grid">
         <aside className="panel ws-list rise" style={{ ['--i' as string]: 0 }}>
           <div className="panel-h"><h3>My strategies</h3><span className="faint">{strategies.length}</span></div>
           <div className="ws-items">
@@ -50,17 +68,9 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
                 <b>{s.name}</b><span className="faint">{describeStrategy(s)[0]}</span>
               </button>
             ))}
-            {strategies.length === 0 && <div className="pad faint">No strategies yet. Start from a template below.</div>}
-          </div>
-          <div className="panel-h ws-tpl-h"><h3>Start from a template</h3></div>
-          <div className="ws-tpls">
-            {STRATEGY_TEMPLATES.map((t) => (
-              <button key={t.label} className="ws-tpl" onClick={() => create(t.spec)} data-testid="ws-template"><b>{t.label}</b><span className="faint">{t.blurb}</span></button>
-            ))}
           </div>
         </aside>
 
-        {sel ? (
           <section className="panel ws-edit rise" style={{ ['--i' as string]: 1 }} key={sel.id}>
             <div className="panel-h">
               <input className="ws-name" value={sel.name} onChange={(e) => update({ name: e.target.value })} aria-label="Strategy name" />
@@ -112,18 +122,6 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
               </div>
             </div>
           </section>
-        ) : (
-          <section className="panel ws-edit ws-empty rise" style={{ ['--i' as string]: 1 }}>
-            <div className="pad"><h2>Build your first strategy</h2><p className="dim">Pick a template on the left. You can change every rule, then backtest it to see how it would have done.</p>
-              <ol className="v36-steps">
-                <li><span className="v36-step-n mono">1</span><div><b>Entry rule</b><p className="faint">When to buy, e.g. “price is 3% above its 30-minute low and volume is rising”.</p></div></li>
-                <li><span className="v36-step-n mono">2</span><div><b>Exit rules</b><p className="faint">A stop-loss to cap the loss, a target to bank the gain, and a time limit.</p></div></li>
-                <li><span className="v36-step-n mono">3</span><div><b>Backtest</b><p className="faint">Run it on the same simulated sessions every time, so a change in the result comes from your change in the rules.</p></div></li>
-                <li><span className="v36-step-n mono">4</span><div><b>Read the result</b><p className="faint">Look at win rate and the worst drawdown, not just the total. The Academy lessons on stops, position size and taking profit cover this.</p></div></li>
-              </ol>
-            </div>
-          </section>
-        )}
 
         <section className="panel ws-test rise" style={{ ['--i' as string]: 2 }}>
           <div className="panel-h"><h3>Backtest</h3><span className="faint">Simulated sessions · $10,000 each</span></div>
@@ -162,9 +160,21 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
             )}
           </div>
         </section>
-      </div>
+      </div>}
     </div>
   );
+}
+
+/** The shape each template looks for. Drawn by hand, not market data. */
+const TEMPLATE_ART = [
+  ['M0 74 40 66 70 70 110 48 140 54 180 30 210 36 250 14 300 4', 'var(--null-green)'],
+  ['M0 18 40 14 80 20 110 16 140 64 160 72 185 50 215 54 250 32 300 24', 'var(--historical)'],
+  ['M0 62 40 48 75 58 115 44 150 54 185 42 205 20 235 24 265 10 300 6', 'var(--amethyst)'],
+  ['M0 66 60 60 100 64 150 44 200 40 250 22 300 14', 'var(--gold)'],
+] as const;
+function TemplateArt({ i }: { i: number }) {
+  const [d, color] = TEMPLATE_ART[i % TEMPLATE_ART.length];
+  return <svg className="shop-art" viewBox="-2 0 304 80" preserveAspectRatio="none" aria-hidden>{i === 2 && <path d="M0 40H300" stroke={color} strokeOpacity="0.45" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}<path d={d} fill="none" stroke={color} strokeWidth="2.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
 function defaultEntry(kind: EntryRule['kind']): EntryRule {
