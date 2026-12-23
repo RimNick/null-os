@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.41 (2026-12-23): Avatars instead of player icons
+
+- **Your avatar is your picture everywhere:** the player card on Play, the party, the loading screen, results, clans, the spectator panel and the phone all show it, for simulated players too. The card keeps your rank as text, in its metal frame and in the ring around the avatar.
+- **Player icons are gone**, and so is the page to pick one. Collection now has a Border page in its place.
+- **Nobody loses a reward:** the four icons unlocked by achievements are now avatar backgrounds with the same tasks: Candle Crown (In the Green), Orbiter (Capital Keeper), Ledger (Safety Net) and Apex (Golden Execution). Whoever earned or was given one of those icons has the background. The two icons everyone had are simply gone.
+- Online, the match server needs this update to carry earned icons over.
+
 ## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
 
 ### Casual scenarios
