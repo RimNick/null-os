@@ -45,7 +45,7 @@ export type TwistId =
   | 'boost_party' | 'falling_sky' | 'whale_wars'
   | 'meme_mania' | 'black_swan'
   | 'supernova' | 'moonshot'
-  // 0.3.41
+  // 0.3.43
   | 'last_minute' | 'popcorn' | 'disco_fever'
   | 'musical_chairs' | 'robin_hood' | 'coin_flip' | 'tug_of_war'
   | 'zombie_coin' | 'rug_pull' | 'pinata'
@@ -215,7 +215,7 @@ export const TWISTS: TwistDef[] = [
       return { beats };
     },
   },
-  // ---------- 0.3.41 ----------
+  // ---------- 0.3.43 ----------
   {
     id: 'last_minute', name: 'Last Minute Madness', rarity: 'common', mood: 'either',
     rule: 'A calm match, until everything goes wild in the final minute.', tip: 'Being in front with a minute left means nothing.',

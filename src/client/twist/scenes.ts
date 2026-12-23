@@ -5,7 +5,7 @@ import { PARTY } from './party';
 export { ME, type Crowd, type Seat } from './kit';
 
 /**
- * The scenario intros (the ones added in 0.3.41 are in party.ts). Like the win and loss animations they are pure functions of time, drawn with the same kit,
+ * The scenario intros (the ones added in 0.3.43 are in party.ts). Like the win and loss animations they are pure functions of time, drawn with the same kit,
  * with everyone in the match on screen. `t` starts when the roll lands. The name and rule sit in the upper part of the
  * screen, so the action stays around the avatars. No scene flashes: brightness jumps happen at most once or twice.
  */

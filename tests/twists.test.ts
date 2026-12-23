@@ -108,7 +108,7 @@ describe('Casual scenarios', () => {
   }, 60_000);
 });
 
-describe('the scenarios added in 0.3.41', () => {
+describe('the scenarios added in 0.3.43', () => {
   const lows = (m: LocalMatch) => m.market.assets.map((a) => { const p = path(m, a.symbol), low = Math.min(...p); return { low, end: p[p.length - 1], top: Math.max(...p) }; });
   it('Zombie Coin buries three coins and brings one back', () => {
     for (const seed of ['z1', 'z2']) { const dead = lows(long('zombie_coin', seed)).filter((p) => p.low < 0.4); expect(dead.length).toBeGreaterThanOrEqual(3); expect(dead.filter((p) => p.end > p.low * 2).length).toBeGreaterThanOrEqual(1); }

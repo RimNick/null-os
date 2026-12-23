@@ -33,7 +33,7 @@ Queue availability will be introduced gradually by population (Phase 5); locally
 - One-tap trades (0.3.40) in every mode: sell half, sell all, sell everything. Flip needs shorts.
 - Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.
 
-## Casual scenarios (0.3.40, twelve more in 0.3.41, owner asked for them; rarities and numbers are proposed)
+## Casual scenarios (0.3.40, twelve more in 0.3.43, owner asked for them; rarities and numbers are proposed)
 Every Casual match on the practice market draws one scenario, the same for everyone in it. Ranked never does. First the rarity is drawn, then one scenario within it.
 
 | Rarity | Share | Scenarios (▲ good news, ▼ bad news, ▲▼ either way) |
@@ -45,7 +45,7 @@ Every Casual match on the practice market draws one scenario, the same for every
 | Legendary | 1% | Supernova ▲, Moonshot ▲▼ |
 | Mythic | 0.5% | One in a Million ▲▼: one hidden coin climbs 1000% to 2000%, then holds or crashes |
 
-Supernova's hidden coin goes up around 500% since 0.3.41 (it was around 1000%), so One in a Million stands alone.
+Supernova's hidden coin goes up around 500% since 0.3.43 (it was around 1000%), so One in a Million stands alone.
 
 Players are told the rule, never the plan: which coin, when, and which way stay hidden. The opening is added in front of the preparation time.
 

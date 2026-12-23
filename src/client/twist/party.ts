@@ -2,7 +2,7 @@ import type { TwistId } from '../../core/match/twists';
 import { add, back, body, bounce, burst, clamp, glow, in3, inOut, mix, motes, out3, portrait, pulse, rays, rgba, ring, rnd, seg, shock, TAU, wash } from '../finish/engine';
 import { all, ambience, at, candles, ME, mid, poly, sky, stars, text, type Crowd, type Draw, type Seat } from './kit';
 
-/** The scenario intros added in 0.3.41. Same rules as scenes.ts: pure functions of time, everyone takes part, no flashing. */
+/** The scenario intros added in 0.3.43. Same rules as scenes.ts: pure functions of time, everyone takes part, no flashing. */
 export type PartyId = Extract<TwistId, 'last_minute' | 'popcorn' | 'disco_fever' | 'musical_chairs' | 'robin_hood' | 'coin_flip' | 'tug_of_war' | 'zombie_coin' | 'rug_pull' | 'pinata' | 'twin_rockets' | 'one_in_a_million'>;
 
 type C = CanvasRenderingContext2D;

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.41 (unreleased): twelve more Casual scenarios
+## 0.3.43 (unreleased): twelve more Casual scenarios
 
 - **Party scenarios:** Popcorn, Disco Fever, Coin Flip, Tug of War, Musical Chairs and Piñata. Loud, quick and easy to read.
 - **More trouble:** Last Minute Madness, Robin Hood, Zombie Coin, Rug Pull and Twin Rockets.
