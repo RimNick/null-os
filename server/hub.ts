@@ -26,6 +26,10 @@ type Party = { id: string; leader: string; members: string[]; invited: Map<strin
 export const PARTY_RULES = { maxSize: 5, inviteSeconds: 120 };
 type Queue = { key: string; format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; /** 0.3.18 */ mode?: QueueMode; entries: QueueEntry[]; formAt: number | null };
 type Pending = { id: string; queue: Queue; players: string[]; plan: Map<string, string>; accepted: Set<string>; declined: Set<string>; deadline: number; timer: NodeJS.Timeout };
+/** A finished match whose players may play each other again. `answers`: true = wants it, false = no. */
+type Rematch = { room: Pick<Room, 'format' | 'preset' | 'mode' | 'rosterSeed'> & { market: 'synthetic' | 'historical' }; seats: Map<string, string>; answers: Map<string, boolean>; startsAt: number | null; timer: NodeJS.Timeout };
+/** Proposed: how long the offer stands, and how long the others get once somebody asks for it. */
+export const REMATCH_RULES = { offerSeconds: 120, answerSeconds: 15 };
 type HeldResult = { msg: ServerMsg; until: number };
 
 const NAME_RE = /[^\p{L}\p{N} _.\-]/gu;
@@ -55,6 +59,7 @@ export class Hub {
   private parties = new Map<string, Party>();
   private partyOf = new Map<string, string>();
   private held = new Map<string, HeldResult>();
+  private rematches = new Map<string, Rematch>();
   private lobbyDirty = false;
   private timers: NodeJS.Timeout[] = [];
   private rng = createRng(`hub:${Date.now()}`);
@@ -79,6 +84,7 @@ export class Hub {
     for (const t of this.timers) clearInterval(t);
     for (const r of this.rooms.values()) r.stop();
     for (const p of this.pending.values()) clearTimeout(p.timer);
+    for (const r of this.rematches.values()) clearTimeout(r.timer);
     this.store.flush();
     this.accounts.flush();
     this.cups.flush();
@@ -312,6 +318,7 @@ export class Hub {
     if (roomId) this.rooms.get(roomId)?.detach(p.id);
     this.stopWatching(p.id, false);
     this.leaveParty(p.id);
+    this.dropRematch(p.id);
     this.lobbyDirty = true;
   }
 
@@ -457,6 +464,7 @@ export class Hub {
         return;
       }
       case 'remoteAck': if (Array.isArray(msg.ids)) this.store.dropOps(p.id, msg.ids.slice(0, 500).map(String)); return;
+      case 'rematch': return this.answerRematch(p.id, String(msg.matchId), msg.want === true);
       case 'leave': { if (!room) return; const r = room.leave(p.id); if (r) this.payOut(room, r, true); this.lobbyDirty = true; return; }
     }
   }
@@ -550,7 +558,7 @@ export class Hub {
     if (party && party.leader !== p.id) return this.send(c, { t: 'queue', state: 'idle', reason: 'Your party leader starts the search for everyone.' });
     if (group.some((m) => this.inRoom.has(m))) return this.send(c, { t: 'queue', state: 'idle', reason: 'Someone in your party is still in a match.' });
     if (group.length > this.seatsFor(msg.format)) return this.send(c, { t: 'queue', state: 'idle', reason: `Your party has ${group.length} players; pick a format with at least that many seats.` });
-    for (const m of group) { this.leaveQueue(m); this.stopWatching(m, false); }
+    for (const m of group) { this.leaveQueue(m); this.stopWatching(m, false); this.dropRematch(m); }
     const key = queueKey(msg.format, msg.preset, market, mode);
     let q = this.queues.get(key);
     if (!q) this.queues.set(key, (q = { key, format: msg.format, preset: msg.preset, market, mode, entries: [], formAt: null }));
@@ -639,7 +647,7 @@ export class Hub {
     }
   }
 
-  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>) {
+  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
       return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, finish: rec.finish, seatId: plan?.get(pid) };
@@ -650,7 +658,8 @@ export class Hub {
     const historical = q.market === 'historical' && this.historical ? await this.historical.pick(() => this.rng.next()) : undefined;
     const room = new Room({
       id, format: q.format, preset: q.preset, mode: q.mode ?? 'ranked', humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
-      seed: `online-${id}-${randomBytes(12).toString('hex')}`, // secret: the players only ever see the match id
+      // The seed is secret (it generates every price): players only ever see the match id.
+      seed: `online-${id}-${randomBytes(12).toString('hex')}`, rosterSeed,
       onSettled: (r, results) => this.settled(r, results),
       log: this.log,
     });
@@ -663,7 +672,7 @@ export class Hub {
   }
 
   /** Bank a player's result and send it (or hold it until they reconnect). Frees them for the next match. */
-  private payOut(room: Room, r: SeatResult, left = false) {
+  private payOut(room: Room, r: SeatResult, left = false, rematch?: { matchId: string; others: number }) {
     const pm = r.result.player;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
     const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode === 'casual' ? { mode: 'casual' } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
@@ -671,18 +680,86 @@ export class Hub {
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode !== 'casual' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
-    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
+    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, ...(rematch ? { rematch } : {}) };
     this.inRoom.delete(r.playerId);
     if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
     else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
   }
 
   private settled(room: Room, results: SeatResult[]) {
-    for (const r of results) this.payOut(room, r);
+    const here = results.filter((r) => this.online.has(r.playerId));
+    if (here.length) this.offerRematch(room, here);
+    for (const r of results) this.payOut(room, r, false, here.includes(r) ? { matchId: room.id, others: here.length - 1 } : undefined);
     for (const [pid, rid] of this.watching) if (rid === room.id) this.watching.delete(pid);
     this.rooms.delete(room.id);
     for (const [k, h] of this.held) if (h.until < Date.now()) this.held.delete(k);
     this.lobbyDirty = true;
+  }
+
+  // ---------------------------------------------------------------- rematch
+  /** The players still here may play again: same seats, same bots, new market. Seats of players who don't return go to bots. */
+  private offerRematch(room: Room, here: SeatResult[]) {
+    const seats = new Map(here.map((r) => [r.playerId, room.byPlayer.get(r.playerId)!.seatId]));
+    const market = room.match.market.kind === 'historical' ? 'historical' : 'synthetic';
+    this.rematches.set(room.id, {
+      room: { format: room.format, preset: room.preset, mode: room.mode, rosterSeed: room.rosterSeed, market }, seats, answers: new Map(), startsAt: null,
+      timer: setTimeout(() => this.closeRematch(room.id, 'The rematch offer has run out.'), REMATCH_RULES.offerSeconds * 1000),
+    });
+  }
+
+  private closeRematch(id: string, reason: string, tell?: string[]) {
+    const m = this.rematches.get(id);
+    if (!m) return;
+    clearTimeout(m.timer);
+    this.rematches.delete(id);
+    for (const pid of tell ?? m.seats.keys()) if (m.answers.get(pid) !== false && !this.inRoom.has(pid)) this.sendTo(pid, { t: 'rematch', matchId: id, state: 'closed', reason });
+  }
+
+  /** This player is doing something else (queueing, gone): the others should not wait for them. */
+  private dropRematch(playerId: string) {
+    for (const [id, m] of this.rematches) if (m.seats.has(playerId) && m.answers.get(playerId) !== false) this.answerRematch(playerId, id, false);
+  }
+
+  private answerRematch(playerId: string, id: string, want: boolean) {
+    const m = this.rematches.get(id);
+    if (!m || !m.seats.has(playerId) || (want && (this.inRoom.has(playerId) || [...this.pending.values()].some((x) => x.players.includes(playerId))))) {
+      if (want) this.sendTo(playerId, { t: 'rematch', matchId: id, state: 'closed', reason: 'The rematch offer has run out.' });
+      return;
+    }
+    const closed = want ? this.closedReason(m.room.mode, m.room.format, m.room.preset) : null;
+    if (closed) return this.sendTo(playerId, { t: 'rematch', matchId: id, state: 'closed', reason: closed });
+    if (want) { this.leaveQueue(playerId); this.stopWatching(playerId, false); }
+    m.answers.set(playerId, want);
+    const left = [...m.seats.keys()].filter((pid) => m.answers.get(pid) !== false && !this.inRoom.has(pid));
+    const ready = left.filter((pid) => m.answers.get(pid));
+    if (!left.length) return this.closeRematch(id, '');
+    if (!ready.length) {
+      // Whoever asked changed their mind: the offer stands, but nothing is counting down.
+      if (m.startsAt !== null) { clearTimeout(m.timer); m.startsAt = null; m.timer = setTimeout(() => this.closeRematch(id, 'The rematch offer has run out.'), REMATCH_RULES.offerSeconds * 1000); }
+    } else if (ready.length === left.length) return void this.startRematch(id);
+    else if (m.startsAt === null) {
+      clearTimeout(m.timer);
+      m.startsAt = Date.now() + REMATCH_RULES.answerSeconds * 1000;
+      m.timer = setTimeout(() => void this.startRematch(id), REMATCH_RULES.answerSeconds * 1000);
+    }
+    const names = ready.map((pid) => this.store.get(pid)?.name ?? 'Player');
+    for (const pid of left) this.sendTo(pid, { t: 'rematch', matchId: id, state: 'open', ready: names, startsInMs: m.startsAt === null ? 0 : Math.max(0, m.startsAt - Date.now()) });
+  }
+
+  private async startRematch(id: string) {
+    const m = this.rematches.get(id);
+    if (!m) return;
+    const going = [...m.seats.keys()].filter((pid) => m.answers.get(pid) && this.online.has(pid) && !this.inRoom.has(pid));
+    this.closeRematch(id, 'The rematch started without you.', [...m.seats.keys()].filter((pid) => !going.includes(pid)));
+    if (!going.length) return;
+    // Ranked needs a real opponent: alone, you go back to the queue, so LP can't be farmed from the same bots without a search.
+    if (m.room.mode === 'ranked' && going.length < 2) return this.joinQueue(this.online.get(going[0])!, { t: 'queue', format: m.room.format, preset: m.room.preset, market: m.room.market, mode: 'ranked' });
+    try {
+      await this.startRoom(m.room, going, undefined, new Map(going.map((pid) => [pid, m.seats.get(pid)!])), m.room.rosterSeed);
+    } catch (e) {
+      this.log(`rematch start failed: ${(e as Error).message}`);
+      for (const pid of going) this.sendTo(pid, { t: 'rematch', matchId: id, state: 'closed', reason: 'The server could not start the rematch.' });
+    }
   }
 }
 

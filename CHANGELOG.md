@@ -29,6 +29,15 @@
 
 - **Play screen layout fixed:** in a wide window, the five party slots ran under Today's challenges and your rank bar. The slots now take only the space between the two sides, at any window size. On shorter windows they also no longer touch the title or the Find Match panel.
 - The line under the title says "Practice market" when the next match uses simulated prices. It used to say "Real markets" every time.
+## Unreleased: play bots at once, and rematch
+
+- **Bots:** a third choice beside Ranked and Casual, and a Play bots button on the phone. Every opponent is a bot, so there is no search and nothing to accept: a 1.5-second loading screen, then 10 seconds to look around, which Ready skips. All formats and lengths. It runs on your own device on the practice market, also while you are set to Online, and without a server.
+- **What it counts for:** no LP, rank or Seasonal Bank, the same as a custom lobby. The Autopilot and your Workshop strategies are allowed. An interrupted match can be resumed.
+- **Online is unchanged:** empty seats are still filled with bots after the short search.
+- **Rematch:** one button on the results, on the PC and the phone. You get the same mode, format, rules and bots on a new market, without a search. Personal Trading and Boss Battles have it too.
+- **Online rematch:** the other real players see who asked and have 15 seconds to join. Seats of players who don't come back go to bots. In Ranked it needs at least one other real player; otherwise it searches for a new match, so LP can't be collected from the same bots over and over.
+- The admin panel can switch bot matches off. The online rematch needs the updated match server; on an older server the button finds a new match instead.
+- Tests: bot matches in every format, no LP, resuming, and rematches online and on one device.
 
 ## 0.3.39 (2026-12-23): coins explode, coins crash, and news you can't miss
 

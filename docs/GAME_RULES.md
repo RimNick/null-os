@@ -55,6 +55,11 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - Team score: **mean net return of members (P, pending)**; team placement descending.
 - Victory: team formats = team placement 1. Solo = top half of 8 **(P, pending decision)**.
 
+## Matches against bots, and rematch
+- Bots: every other seat is a simulated opponent, on the player's own device and the practice market. No search or accept step; loading 1.5 s and preparation 10 s **(P, `BOT_MATCH`)**. No LP, rank or Seasonal Bank.
+- Rematch: same mode, format, rules, seats and bots, on a new market. Online the offer stands for 120 s, and the others get 15 s once somebody asks **(P, `REMATCH_RULES`)**.
+- Ranked online rematch needs two real players. Alone, the player goes back to the queue.
+
 ## Information rules (approved)
 All competitors see identical market data; the client only receives data up to the current tick; news appears only at its timestamp;
 market conditions never react to player performance; no forced trades, prompts or speed bonuses.

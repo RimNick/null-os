@@ -44,6 +44,9 @@ function saveCosmetics(base: string, c: CosmeticsRecord | null) { try { localSto
 /** 0.3.10: a friend on this server, with live presence (never their email). */
 export type Friend = { callsign: string; online: boolean; status: 'offline' | 'idle' | 'queue' | 'match'; matchId?: string; rank: string | null; seasonBank: number; avatar?: string };
 
+/** The rematch offer of the online match that just ended. `startsAt` is set once somebody asked for it. */
+export type RematchState = { matchId: string; others: number; wanted: boolean; ready: string[]; startsAt: number | null; closed: string | null };
+
 export type OnlineSnapshot = {
   prefs: OnlinePrefs;
   status: NetStatus;
@@ -80,6 +83,7 @@ export type OnlineSnapshot = {
   remote: QueuedOp[];
   off: string[];
   calledOff: string | null;
+  rematch: RematchState | null;
 };
 
 class OnlineService {
@@ -90,7 +94,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, avatar: null, finish: null, remote: [], off: [], calledOff: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, avatar: null, finish: null, remote: [], off: [], calledOff: null, rematch: null };
     try { const u = normaliseServerUrl(prefs.server); if (u) { this.snap.account = loadSession(httpBase(u)); if (this.snap.account && trustedServer(u)) this.snap.cosmetics = loadCosmetics(httpBase(u)); } } catch { /* invalid address */ }
     setCosmetics(this.snap.cosmetics);
   }
@@ -126,7 +130,7 @@ class OnlineService {
     this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
       net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
-      net.on('welcome', (m) => { this.set({ off: [], bank: m.bank, avatar: trustedServer(url) ? m.avatar ?? null : null, finish: trustedServer(url) ? m.finish ?? null : null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
+      net.on('welcome', (m) => { this.set({ off: [], bank: m.bank, rematch: this.snap.rematch && { ...this.snap.rematch, wanted: false, closed: 'The connection dropped, so the rematch is off.' }, avatar: trustedServer(url) ? m.avatar ?? null : null, finish: trustedServer(url) ? m.finish ?? null : null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('cosmetics', (m) => { if (!trustedServer(url)) return; saveCosmetics(httpBase(url), m.cosmetics); this.set({ cosmetics: m.cosmetics }); }),
@@ -141,7 +145,7 @@ class OnlineService {
       net.on('party', (m) => this.set({ party: m.party })),
       net.on('partyInvite', (m) => this.set({ invite: { ...m, at: Date.now() } })),
       net.on('announce', (m) => { if (!this.snap.announcements.some((x) => x.id === m.id)) this.set({ announcements: [...this.snap.announcements, m] }); }),
-      net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null })),
+      net.on('queue', (m) => this.set(m.state === 'searching' ? { searching: m } : { searching: null, notice: m.reason ?? null, ...(m.reason && this.snap.rematch?.wanted ? { rematch: { ...this.snap.rematch, wanted: false, closed: m.reason } } : {}) })),
       net.on('matchFound', (m) => this.set({ searching: null, found: { ...m, at: Date.now(), accepted: false } })),
       net.on('matchCancelled', (m) => {
         // 0.3.32: with a match id, the match you are in was called off: leave it without a result.
@@ -152,9 +156,13 @@ class OnlineService {
         // Resync is handled by the match itself, except when a watcher switches to another seat.
         if (this.snap.match && this.snap.match.matchId === m.matchId && !(m.spectator && this.snap.match.player.id !== m.seatId)) return;
         this.snap.match?.dispose();
-        this.set({ found: null, searching: null, match: new RemoteMatch(net, m) });
+        this.set({ found: null, searching: null, rematch: null, match: new RemoteMatch(net, m) });
       }),
-      net.on('result', (m) => this.set({ bank: m.bank })),
+      net.on('result', (m) => this.set({ bank: m.bank, rematch: m.rematch ? { ...m.rematch, wanted: false, ready: [], startsAt: null, closed: null } : null })),
+      net.on('rematch', (m) => {
+        const r = this.snap.rematch;
+        if (r?.matchId === m.matchId) this.set({ rematch: m.state === 'closed' ? { ...r, wanted: false, closed: m.reason } : { ...r, ready: m.ready, startsAt: m.ready.length ? Date.now() + m.startsInMs : null } });
+      }),
       net.on('error', (m) => {
         if (m.code === 'account') { if (account) saveSession(httpBase(url), null); this.set({ needAccount: true, account: null, error: m.message }); }
         else if (m.code === 'party') this.set({ notice: m.message, invite: null });
@@ -204,7 +212,7 @@ class OnlineService {
     this.net?.disconnect();
     this.net = null;
     if (this.friendTimer) { clearInterval(this.friendTimer); this.friendTimer = null; }
-    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null, remote: [], off: [] });
+    this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null, remote: [], off: [], rematch: null });
   }
 
   /** 0.3.34: show this avatar online, and record the items earned on this device. */
@@ -300,6 +308,13 @@ class OnlineService {
     if (!this.net?.send({ t: 'queue', format, preset, market: this.snap.prefs.market, mode })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
     this.set({ searching: { t: 'queue', state: 'searching', key: '', humans: 1, seats: 0, startsInMs: 0 }, notice: null });
     return true;
+  }
+  /** Answer the rematch offer. false = no thanks, so the others don't wait. */
+  rematch(want: boolean) {
+    const r = this.snap.rematch;
+    if (!r) return;
+    const sent = r.closed ? false : this.net?.send({ t: 'rematch', matchId: r.matchId, want });
+    this.set({ rematch: !want ? null : sent ? { ...r, wanted: true } : { ...r, closed: r.closed ?? 'Not connected to the online server.' } });
   }
   unqueue() { this.net?.send({ t: 'unqueue' }); this.set({ searching: null }); }
   accept() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'accept', matchId: f.matchId }); this.set({ found: { ...f, accepted: true } }); }
