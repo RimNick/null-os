@@ -11,6 +11,7 @@ import { matchConfigFor } from '../src/core/config';
 import { LocalMatch } from '../src/core/match/match';
 import { collectUnlocks, metricsOf, myAvatar, progressOf } from '../src/client/state/avatar';
 import { owns, wearOnlyOwned } from '../src/client/state/cosmetics';
+import { applyOp, type LocalState } from '../src/client/state/remote';
 import { DEFAULT_PROFILE, type Profile } from '../src/client/state/profile';
 import { NetClient } from '../src/client/net/connection';
 import type { ServerMsg } from '../src/core/net/protocol';
@@ -96,6 +97,15 @@ describe('avatar unlocks (0.3.34)', () => {
     const next = wearOnlyOwned(p, blockedAll);
     expect(decodeAvatar(next.avatar)).toEqual({ ...look, hat: 'none' });
     expect(cleanAvatar('junk', () => true)).toBeNull();
+  });
+
+  it('resets the avatar with the whole profile, so the account\'s saved look does not come back', () => {
+    const p: Profile = { ...fresh(), avatar: encodeAvatar({ ...DEFAULT_AVATAR, hair: 'none' }), earnedItems: ['avatar.hat:crown'] };
+    const s = { profile: p, challenges: {}, academy: {}, bosses: {}, clan: null } as unknown as LocalState;
+    expect(applyOp(s, { op: 'reset', what: 'season' }, []).profile.avatar).toBe(p.avatar);
+    const after = applyOp(s, { op: 'reset', what: 'everything' }, []).profile;
+    expect(after.avatar).toBe(encodeAvatar(DEFAULT_AVATAR));
+    expect(after.earnedItems).toBeUndefined();
   });
 
   it('carries the player\'s avatar into the match result', () => {
