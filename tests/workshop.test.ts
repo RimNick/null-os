@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { backtest, backtestOnce, describeStrategy, STRATEGY_TEMPLATES, type StrategySpec } from '../src/core/workshop/strategy';
+import { ALL_IN_ROCKET, backtest, backtestOnce, describeStrategy, GREED_NAMES, greedOf, rulesForGreed, STRATEGY_TEMPLATES, testSession, withStyle, type Greed, type StrategySpec } from '../src/core/workshop/strategy';
 import { matchConfigFor } from '../src/core/config';
+import { sanitizeSpec } from '../src/core/match/autopilot';
 
 const cfg = matchConfigFor('quick');
 const specs: StrategySpec[] = STRATEGY_TEMPLATES.map((t, i) => ({ ...t.spec, id: `t${i}` }));
@@ -31,5 +32,51 @@ describe('Workshop backtests (0.3.4)', () => {
     const lines = describeStrategy(specs[0]);
     expect(lines[0]).toMatch(/^Buy /);
     expect(lines.join(' ')).toMatch(/stop-loss/);
+  });
+});
+
+describe('Simple bot maker (0.3.49)', () => {
+  const levels = Object.keys(GREED_NAMES).map(Number) as Greed[];
+  const rocket: StrategySpec = { ...ALL_IN_ROCKET, id: 'rocket' };
+
+  it('greed writes ordinary rules, is read back from them, and disappears when one is changed by hand', () => {
+    for (const s of specs) for (const g of levels) {
+      const bot = { ...s, ...rulesForGreed(s.entry.kind, g) };
+      expect(greedOf(bot)).toBe(g);
+      expect(greedOf({ ...bot, size: bot.size / 2 + 0.013 })).toBeNull();
+    }
+    const sizes = levels.map((g) => rulesForGreed('momentum', g).size);
+    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+    expect(sizes[4]).toBe(1);
+  });
+
+  it('changing what a bot buys keeps its greed', () => {
+    const moved = { ...rocket, ...withStyle(rocket, 'dip') };
+    expect(moved.entry.kind).toBe('dip');
+    expect(greedOf(moved)).toBe(5);
+  });
+
+  it('every simple bot passes the server check unchanged', () => {
+    for (const s of [...specs, rocket]) expect(sanitizeSpec(s)).toEqual(s);
+    expect(sanitizeSpec({ ...rocket, trailPct: 'x' })).toBeNull();
+    expect(sanitizeSpec({ ...rocket, entry: { kind: 'rocket', minutes: 2, pct: 7 } })).toBeNull();
+    const { trailPct: _t, ...older } = specs[0];
+    expect(sanitizeSpec(older)).toMatchObject({ trailPct: null });
+  });
+
+  it('the all-in rocket holds one small coin at a time, with nearly all its money, and catches big climbs', () => {
+    const std = matchConfigFor('standard'), t = testSession('meme_mania', 'ws-rocket', std);
+    const tiers = new Map(t.market.assets.map((a) => [a.symbol, a.tier]));
+    const r = backtestOnce(rocket, 'ws-rocket', t.cfg, t.market);
+    expect(r.trades.length).toBeGreaterThan(1);
+    expect(r.trades[0].entryCost).toBeGreaterThan(8_000);
+    const byOpen = [...r.trades].sort((a, b) => a.openedTime - b.openedTime);
+    byOpen.forEach((x, i) => { expect(tiers.get(x.symbol)).toBeGreaterThanOrEqual(3); if (i) expect(x.openedTime).toBeGreaterThanOrEqual(byOpen[i - 1].closedTime); });
+    expect(Math.max(...r.trades.map((x) => x.netReturn))).toBeGreaterThan(0.5);
+  });
+
+  it('a trend bot notices a cross that happened between two checks', () => {
+    const trend = specs.find((s) => s.entry.kind === 'trend')!;
+    expect(backtest(trend, matchConfigFor('standard'), ['a', 'b']).totalTrades).toBeGreaterThan(2);
   });
 });
