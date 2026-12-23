@@ -13,6 +13,8 @@ const fs = require('node:fs');
 
 // 0.3.37: a dark window frame, and no white frame while the window opens.
 nativeTheme.themeSource = 'dark';
+// On Linux the GTK toolkit paints the window once in its own light theme before the page is drawn.
+if (process.platform === 'linux') process.env.GTK_THEME ||= 'Adwaita:dark';
 
 const isDev = process.argv.includes('--dev');
 // Test hook: isolate profile + market-data cache (used by scripts/smoke-historical.mjs).
