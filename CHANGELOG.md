@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased (next update): Autopilot in every scenario
+
+- **Meme Mania fixed:** its rockets launch in the very smallest coins, which every Autopilot model was set to skip, so in 24 test matches they bought 0 of 42 rockets. All four models now watch those coins too. In 24 fresh matches they bought 161 of 168 and averaged +391% a match (was +3%).
+- **Keeps more of each rocket:** rides used to be sold at the first small dip, keeping about 15% of the move. They now hold through the dip part-way up, get more time (with a tighter stop) while still making new highs, and keep about a third of the move.
+- **Fewer Fake News traps:** a ride now also needs volume still climbing into the latest seconds. A fake-out's volume has already levelled off. Fake News went from about −1% and 3rd place on average to +49% and 1st.
+- **Bets on falls,** where the match allows them (on the practice market in Casual, Bots and Last Trader Standing): a coin collapsing on heavy volume and still at its low, the whole market sliding steadily, and the big coins falling hardest when the crash shield trips. Each bet has a stop above the price and closes itself when the price bounces off its low or after a few minutes. At most two are open at once, and every trade other than a rocket ride leaves 30% of the money in cash for the next rocket.
+- Only what a player can see is used: prices, volumes and spreads on the chart. Nothing changes on real market history or in Ranked.
+- **Results,** in 384 Casual Standard matches on seeds the tuning never used (6 of each scenario and 6 plain matches per model), average per match for the four models together:
+
+| Scenario | Before | After | Avg place before → after | Rockets bought before → after |
+|---|---|---|---|---|
+| No scenario | +16% | +52% | 2.4 → 1.2 | 19/24 → 20/24 |
+| Double Trouble | +10% | +32% | 2.3 → 1.6 | 22/32 → 20/32 |
+| Rollercoaster | +39% | +70% | 1.2 → 1.0 | 15/20 → 16/20 |
+| Breaking News | +6% | +38% | 2.0 → 1.0 | 25/32 → 19/32 |
+| Happy Hour | +16% | +38% | 1.3 → 1.1 | 19/20 → 20/20 |
+| Moon Season | +46% | +110% | 1.1 → 1.4 | 99/120 → 112/120 |
+| Crash Course | +30% | +83% | 1.1 → 1.0 | 19/24 → 24/24 |
+| Fake News | −1% | +49% | 3.4 → 1.0 | 22/24 → 23/24 |
+| Bull Run | +47% | +106% | 1.8 → 1.1 | 21/24 → 24/24 |
+| Boost Party | +33% | +59% | 1.2 → 1.2 | 27/32 → 28/32 |
+| Falling Sky | +33% | +61% | 1.7 → 1.1 | 12/20 → 15/20 |
+| Whale Wars | +30% | +75% | 1.2 → 1.0 | 17/20 → 20/20 |
+| Meme Mania | +3% | +391% | 3.7 → 1.0 | 0/168 → 161/168 |
+| Black Swan | +12% | +40% | 2.1 → 1.1 | (no rockets) |
+| Supernova | +36% | +55% | 2.0 → 1.6 | 17/24 → 17/24 |
+| Moonshot | +100% | +105% | 1.1 → 1.1 | (no rockets) |
+
+- Per model, all scenarios together: Conservative +42% (was +21%), 81 of 96 wins (58); Balanced +97% (+33%), 90 (67); Aggressive +114% (+39%), 89 (69); Speculative +88% (+22%), 90 (58).
+- **Switched on part-way** (40% into the match, as a player might): Conservative +21% (was +10%), Balanced +44% (+15%), Aggressive +54% (+18%), Speculative +41% (+10%).
+- **Last Trader Standing** (20 matches per model): average place 1.0 to 1.1 (was 1.25 to 1.55).
+- Honest notes: in Moon Season the average place slipped a little (1.1 to 1.4) though the money made more than doubled; Double Trouble is now the weakest scenario for every model; on a few seeds a model bets on a fall in a rocket's pullback and loses a little. These are practice-market results and the numbers are balancing proposals.
+- Tests: rides in Meme Mania's smallest coins, bets on falls in Crash Course that close themselves and make money, and no bet on a fall where shorts are off. Full suite 360 passed, engine validation 0 violations.
+
 ## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
 
 ### Casual scenarios
