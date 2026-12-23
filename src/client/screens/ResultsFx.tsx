@@ -91,7 +91,7 @@ function RaceReveal({ rows, onDone }: { rows: RaceRow[]; onDone: () => void }) {
   }, [open, left]);
   const mine = useRef<HTMLDivElement>(null);
   const mePlace = rows.findIndex((x) => x.me);
-  useEffect(() => { if (rows.length - open === mePlace) sparks(mine.current, 'var(--null-green)', 34, 90); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open > 0) emitAudio('results.lp.modifier'); if (rows.length - open === mePlace) sparks(mine.current, 'var(--null-green)', 34, 90); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="race" data-testid="race">
       <div className="caps">Final standings</div>
@@ -120,7 +120,7 @@ function RankUp({ before, after, art }: { before: Rank; after: Rank; art: (tier:
   return (
     <div className={`rankup ${turned ? 'turned' : ''} ${tierUp ? 'tier-up' : ''}`} style={{ ['--metal' as string]: light }} data-testid="rank-up">
       <div className="hit-rays" aria-hidden />
-      <div className="rankup-badge" ref={badge}>{art(turned ? after.tier : before.tier, 190)}</div>
+      <div className="rankup-badge" ref={badge}>{art(turned ? after.tier : before.tier, 260)}</div>
       <div className="caps">{turned ? (tierUp ? 'New tier' : 'Rank up') : 'Your rank'}</div>
       <div className="rankup-name" key={turned ? 'new' : 'old'}>{rankLabel(turned ? after : before)}</div>
     </div>

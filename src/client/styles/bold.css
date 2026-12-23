@@ -29,7 +29,7 @@
 .hit-sub { font-size: 22px; color: var(--text-dim); } .hit-sub b { color: var(--hc); }
 .hit-streak { margin-top: 14px; padding: 6px 18px; border-radius: 999px; font-size: 16px; font-weight: 750; color: var(--bg); background: var(--hc); animation: pill-pop 0.5s var(--ease) 0.3s both; }
 /* The takeover already shows the number, so the copy on the chart steps aside. */
-.match:has(> .hit) .climb.ended, .match:has(> .hit) .moment-stack, .match:has(> .hit) .moment-glow { visibility: hidden; }
+.match:has(> .hit) .climb:is(.ended, .won), .match:has(> .hit) .moment-stack, .match:has(> .hit) .moment-glow { visibility: hidden; }
 
 /* ---------- streaks ---------- */
 .streak { align-self: center; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--earn) 60%, transparent); background: color-mix(in srgb, var(--earn) 13%, transparent); animation: pill-pop 0.5s var(--ease) both; white-space: nowrap; }
