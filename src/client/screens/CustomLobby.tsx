@@ -18,8 +18,8 @@ const COIN_SETS: Array<[CoinSet, string, string]> = [
 const CAPITAL = [1_000, 5_000, 10_000, 50_000, 100_000, 1_000_000];
 
 /**
- * Custom lobby (0.3.6): set your own rules for an unranked local match. Spot only, like every NULL match:
- * leverage and short selling are not offered.
+ * Custom lobby (0.3.6): set your own rules for an unranked local match. Shorting and boosts are always on here
+ * (tradeRulesFor in core/config.ts).
  */
 export function CustomLobbyModal(props: { format: MatchFormat; initial?: CustomSetup; multiAsset: boolean; historyReady: boolean; onStart: (r: CustomSetup, multiAsset: boolean) => void; onClose: () => void }) {
   const onCloseRef = props.onClose;
@@ -78,7 +78,7 @@ export function CustomLobbyModal(props: { format: MatchFormat; initial?: CustomS
           <label className="cl-row"><span>Volatility</span>
             <span className="cl-chips">{(['calm', 'normal', 'wild'] as const).map((k) => <button key={k} className={r.volatility === k ? 'on' : ''} disabled={real} onClick={() => set('volatility', k)}>{k[0].toUpperCase() + k.slice(1)}</button>)}</span>
           </label>
-          <div className="cl-row"><span>Leverage</span><span className="faint">Not offered: NULL is spot-only paper trading.</span></div>
+          <div className="cl-row"><span>Down and boosts</span><span className="faint">On: bet on a fall, and boost a trade up to 10x.</span></div>
         </div>
         <div className="cl-actions">
           <button className="btn ghost" onClick={() => setR({ ...DEFAULT_CUSTOM_RULES, coinSet: 'all' })}>Reset</button>

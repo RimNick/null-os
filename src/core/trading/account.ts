@@ -1,4 +1,4 @@
-import type { ExecutionConfig } from '../config';
+import { SPOT_RULES, type ExecutionConfig, type TradeRules } from '../config';
 import type { Quote } from '../market/types';
 import { simulateTakerFill } from './execution';
 import type {
@@ -18,6 +18,8 @@ type Cycle = {
   openedTime: number;
   entryCost: number;
   entryQty: number;
+  /** Coins times price of every opening fill, without fees. */
+  entryNotional?: number;
   exitProceeds: number;
   exitQty: number;
   exitNotional: number;
@@ -31,6 +33,7 @@ type Cycle = {
 };
 
 const QTY_EPS = 1e-12;
+export const isProtective = (t: string) => t === 'stop_loss' || t === 'take_profit' || t === 'trailing_stop';
 
 /** Serializable PaperAccount state (see exportState/importState). */
 export type AccountState = {
@@ -41,15 +44,19 @@ export type AccountState = {
 };
 
 /**
- * Paper-trading account with spot-only (no leverage, no shorting) accounting.
+ * Paper-trading account. Plain buying and selling always; shorts and boosted trades when the match's TradeRules allow.
+ *
+ * One position per coin, in one direction. A short or boosted trade can never lose more than its stake: when its value
+ * reaches zero it is wiped out (`wipe`), and a price gap past that point costs the player nothing extra.
  *
  * Accounting identity maintained at all times (checked by checkInvariants):
  *   cash + reserved + sum(position.costBasis) == startingCapital + realizedPnl
- * where costBasis includes buy fees and realizedPnl is net of sell fees.
+ * where costBasis is what the player put in (stake plus opening fees) and realizedPnl is net of closing fees.
  */
 export class PaperAccount {
   readonly id: string;
   readonly startingCapital: number;
+  readonly rules: TradeRules;
   private cfg: ExecutionConfig;
   private market: MarketView;
 
@@ -71,12 +78,13 @@ export class PaperAccount {
   onTradeCompleted?: (t: CompletedTrade) => void;
   onFill?: (f: Fill) => void;
 
-  constructor(id: string, startingCapital: number, market: MarketView, cfg: ExecutionConfig) {
+  constructor(id: string, startingCapital: number, market: MarketView, cfg: ExecutionConfig, rules: TradeRules = SPOT_RULES) {
     this.id = id;
     this.startingCapital = startingCapital;
     this.cash = startingCapital;
     this.market = market;
     this.cfg = cfg;
+    this.rules = rules;
   }
 
   // ---------------------------------------------------------------- queries
@@ -93,9 +101,29 @@ export class PaperAccount {
     return this.orders.filter((o) => o.status === 'open');
   }
 
+  /** The side that closes this position. */
+  closeSide(p: Position): Side { return p.short ? 'buy' : 'sell'; }
+  /** The price this position would close at right now: the bid, or the ask for a short. */
+  closePrice(p: Position): number { const q = this.market.quote(p.symbol); return p.short ? q.ask : q.bid; }
+  /** What a position is worth now, before the closing fee and impact. Never below zero. */
+  valueOf(p: Position): number {
+    const v = p.quantity * this.closePrice(p);
+    return p.base === undefined ? v : Math.max(0, p.short ? p.base - v : v + p.base);
+  }
+  pnlOf(p: Position): number { return this.valueOf(p) - p.costBasis; }
+  /** Closing price at which the position gives back exactly what was put in. */
+  breakEvenPrice(p: Position): number { return p.short ? ((p.base ?? 0) - p.costBasis) / p.quantity : (p.costBasis - (p.base ?? 0)) / p.quantity; }
+  /** Closing price at which the whole stake is gone, or null for a plain buy (which can only fall to zero). */
+  wipePrice(p: Position): number | null { return p.base === undefined ? null : Math.abs(p.base) / p.quantity; }
+  /** Stake that may still go into new boosted trades. */
+  boostRoom(): number {
+    const used = this.openPositions().reduce((a, p) => a + (p.boost ? p.costBasis : 0), 0);
+    return Math.max(0, this.equity() * this.rules.boostShare - used);
+  }
+
   positionValue(): number {
     let v = 0;
-    for (const p of this.openPositions()) v += p.quantity * this.market.quote(p.symbol).bid;
+    for (const p of this.openPositions()) v += this.valueOf(p);
     return v;
   }
 
@@ -106,7 +134,7 @@ export class PaperAccount {
 
   unrealizedPnl(): number {
     let u = 0;
-    for (const p of this.openPositions()) u += p.quantity * this.market.quote(p.symbol).bid - p.costBasis;
+    for (const p of this.openPositions()) u += this.pnlOf(p);
     return u;
   }
 
@@ -141,6 +169,32 @@ export class PaperAccount {
     };
   }
 
+  /** Preview of closing part or all of a position: `total` is the cash that comes back. */
+  estimateClose(p: Position, quantity = p.quantity): Estimate {
+    const e = this.estimate(p.symbol, this.closeSide(p), quantity);
+    if (p.base === undefined) return e;
+    const base = (p.base / p.quantity) * e.fillableQty;
+    const gross = Math.max(0, p.short ? base - e.notional : e.notional + base), fee = Math.min(e.fee, gross);
+    return { ...e, fee, total: gross - fee };
+  }
+
+  /** Preview of opening a short and/or boosted trade with this stake (fee included) at the current quote. */
+  estimateOpen(symbol: string, short: boolean, boost: number, spend: number): Estimate & { stake: number; wipePrice: number } {
+    const q = this.market.quote(symbol);
+    const stake = spend / (1 + boost * this.cfg.takerFeeRate);
+    const size = stake * boost, touch = short ? q.bid : q.ask;
+    // Impact depends on the size, so settle the average price in a few rounds. A hair is kept back for rounding.
+    let f = simulateTakerFill(q, short ? 'sell' : 'buy', size / touch, this.cfg);
+    for (let i = 0; i < 4; i++) f = simulateTakerFill(q, short ? 'sell' : 'buy', size / f.price, this.cfg);
+    const quantity = f.quantity * 0.9999, notional = quantity * f.price, fee = notional * this.cfg.takerFeeRate;
+    const put = notional / boost;
+    return {
+      fillableQty: quantity, avgPrice: f.price, notional, fee, total: put + fee, stake: put,
+      slippageBps: q.mid > 0 ? (Math.abs(f.price - q.mid) / q.mid) * 1e4 : 0, partial: f.partial,
+      wipePrice: short ? f.price * (1 + 1 / boost) : f.price * (1 - 1 / boost),
+    };
+  }
+
   // ---------------------------------------------------------------- commands
   submit(req: OrderRequest): SubmitResult {
     const err = this.validate(req);
@@ -162,23 +216,32 @@ export class PaperAccount {
     const quote = this.market.quote(req.symbol);
 
     if (req.type === 'market') {
-      if (req.side === 'buy') {
+      if (this.closes(req)) {
+        const held = this.position(req.symbol)?.quantity ?? 0;
+        const f = simulateTakerFill(quote, req.side, Math.min(req.quantity, held), this.cfg);
+        fills.push(this.applyFill(order, req.side, f.quantity, f.price, 'taker', f.slippageCost, 'order'));
+        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient modelled liquidity.';
+      } else if (req.short || req.boost) {
+        const boost = req.boost ?? 1;
+        const f = simulateTakerFill(quote, req.side, req.quantity, this.cfg);
+        const cost = f.quantity * f.price * (1 / boost + this.cfg.takerFeeRate);
+        if (cost > this.cash + 1e-9) return this.reject(order, 'Not enough cash for this trade including fees.');
+        if (req.boost && cost > this.boostRoom() + 1e-6) return this.reject(order, `At most ${Math.round(this.rules.boostShare * 100)}% of your money can be in boosted trades at once.`);
+        const touch = req.short ? quote.ask : quote.bid;
+        if (Math.abs(f.price - touch) / f.price * boost > this.rules.maxOpenCost) return this.reject(order, `${req.symbol} is too expensive to trade ${boost > 1 ? `at ${boost}x` : 'at this size'}: buying and selling prices are too far apart.`);
+        fills.push(this.applyFill(order, req.side, f.quantity, f.price, 'taker', f.slippageCost, 'order'));
+        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient modelled liquidity.';
+      } else {
         const f = simulateTakerFill(quote, 'buy', req.quantity, this.cfg);
         const cost = f.quantity * f.price * (1 + this.cfg.takerFeeRate);
         if (cost > this.cash + 1e-9) return this.reject(order, 'Insufficient available balance for this order including fees and slippage.');
         fills.push(this.applyFill(order, 'buy', f.quantity, f.price, 'taker', f.slippageCost, 'order'));
         if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient modelled liquidity.';
-      } else {
-        const held = this.position(req.symbol)?.quantity ?? 0;
-        const qty = Math.min(req.quantity, held);
-        const f = simulateTakerFill(quote, 'sell', qty, this.cfg);
-        fills.push(this.applyFill(order, 'sell', f.quantity, f.price, 'taker', f.slippageCost, 'order'));
-        if (f.partial) order.reason = 'Partially filled: remainder cancelled due to insufficient modelled liquidity.';
       }
       this.finishImmediate(order);
     } else if (req.type === 'limit') {
       const limit = req.limitPrice!;
-      if (req.side === 'buy') {
+      if (!this.closes(req)) {
         const perUnit = limit * (1 + this.cfg.takerFeeRate);
         const need = req.quantity * perUnit;
         if (need > this.cash + 1e-9) return this.reject(order, 'Insufficient available balance to reserve for this limit order.');
@@ -190,15 +253,16 @@ export class PaperAccount {
           if (f.quantity > QTY_EPS) fills.push(this.applyFill(order, 'buy', f.quantity, f.price, 'taker', f.slippageCost, 'order'));
         }
       } else {
-        if (quote.bid >= limit) {
+        if (req.side === 'sell' ? quote.bid >= limit : quote.ask <= limit) {
           const held = this.position(req.symbol)?.quantity ?? 0;
-          const f = simulateTakerFill(quote, 'sell', Math.min(req.quantity, held), this.cfg, { worstPrice: limit });
-          if (f.quantity > QTY_EPS) fills.push(this.applyFill(order, 'sell', f.quantity, f.price, 'taker', f.slippageCost, 'order'));
+          const f = simulateTakerFill(quote, req.side, Math.min(req.quantity, held), this.cfg, { worstPrice: limit });
+          if (f.quantity > QTY_EPS) fills.push(this.applyFill(order, req.side, f.quantity, f.price, 'taker', f.slippageCost, 'order'));
         }
       }
       this.settleStatus(order);
     }
-    // stop_loss / take_profit rest until triggered in processTick
+    if (req.type === 'trailing_stop') this.trail(order, quote);
+    // stop_loss / take_profit / trailing_stop rest until triggered in processTick
     this.orders.push(order);
     return { ok: true, order, fills };
   }
@@ -216,6 +280,7 @@ export class PaperAccount {
 
   /** Process resting orders against the newly revealed tick. Must be called exactly once per tick. */
   processTick() {
+    for (const p of this.positions.values()) if (p.base !== undefined && p.quantity > QTY_EPS && this.valueOf(p) <= 0) this.wipe(p);
     for (const o of this.orders) {
       if (o.status !== 'open') continue;
       const q = this.market.quote(o.symbol);
@@ -223,26 +288,27 @@ export class PaperAccount {
       if (o.type === 'limit') {
         const limit = o.limitPrice!;
         const capQty = (this.cfg.maxParticipation * q.tickVolume) / limit;
-        if (o.side === 'buy' && q.ask <= limit) {
-          const qty = Math.min(remaining, capQty);
-          if (qty > QTY_EPS) this.applyFill(o, 'buy', qty, limit, 'maker', 0, 'order');
-        } else if (o.side === 'sell' && q.bid >= limit) {
-          const held = this.position(o.symbol)?.quantity ?? 0;
+        if (o.side === 'buy' ? q.ask <= limit : q.bid >= limit) {
+          // An opening buy keeps its cash reserved; every other limit order closes what is held.
+          const held = this.closes(o) ? this.position(o.symbol)?.quantity ?? 0 : Infinity;
           const qty = Math.min(remaining, capQty, held);
-          if (qty > QTY_EPS) this.applyFill(o, 'sell', qty, limit, 'maker', 0, 'order');
+          if (qty > QTY_EPS) this.applyFill(o, o.side, qty, limit, 'maker', 0, 'order');
         }
         this.settleStatus(o);
-      } else if (o.type === 'stop_loss' || o.type === 'take_profit') {
+      } else if (isProtective(o.type)) {
+        if (o.type === 'trailing_stop' && !o.triggered) this.trail(o, q);
         const trig = o.triggerPrice!;
         if (!o.triggered) {
-          o.triggered = o.type === 'stop_loss' ? q.bid <= trig : q.bid >= trig;
+          const px = o.side === 'sell' ? q.bid : q.ask;
+          // A sell guards a long and a buy guards a short, so a short's stop sits above the price.
+          o.triggered = (o.type === 'take_profit') === (o.side === 'sell') ? px >= trig : px <= trig;
         }
         if (o.triggered) {
           const held = this.position(o.symbol)?.quantity ?? 0;
           const qty = Math.min(remaining, held);
           if (qty > QTY_EPS) {
-            const f = simulateTakerFill(q, 'sell', qty, this.cfg);
-            this.applyFill(o, 'sell', f.quantity, f.price, 'taker', f.slippageCost, o.type);
+            const f = simulateTakerFill(q, o.side, qty, this.cfg);
+            this.applyFill(o, o.side, f.quantity, f.price, 'taker', f.slippageCost, o.type as FillReason);
           }
           if (o.status === 'open' && (o.filledQty >= o.quantity - QTY_EPS || !this.position(o.symbol))) {
             this.closeOrder(o, 'filled');
@@ -261,16 +327,17 @@ export class PaperAccount {
     this.cancelAll('Cancelled at match settlement.');
     for (const p of this.openPositions()) {
       const q = this.market.quote(p.symbol);
-      const f = simulateTakerFill(q, 'sell', p.quantity, this.cfg, { uncapped: true });
+      const side = this.closeSide(p);
+      const f = simulateTakerFill(q, side, p.quantity, this.cfg, { uncapped: true });
       const order: Order = {
         clientOrderId: `settle-${p.symbol}`,
-        symbol: p.symbol, side: 'sell', type: 'market', quantity: p.quantity,
+        symbol: p.symbol, side, type: 'market', quantity: p.quantity,
         id: `${this.id}-settle-${p.symbol}`, status: 'open', filledQty: 0, avgFillPrice: 0, reserved: 0,
         triggered: false, createdTick: this.market.tickIndex, updatedTick: this.market.tickIndex,
         reason: 'Match settlement valuation',
       };
       this.orders.push(order);
-      this.applyFill(order, 'sell', f.quantity, f.price, 'taker', f.slippageCost, 'settlement');
+      this.applyFill(order, side, f.quantity, f.price, 'taker', f.slippageCost, 'settlement');
       this.closeOrder(order, 'filled', 'Match settlement valuation');
     }
   }
@@ -307,6 +374,32 @@ export class PaperAccount {
   }
 
   // ---------------------------------------------------------------- internals
+  /** Does this order reduce what is held? Selling a long, or buying back a short. */
+  private closes(r: Pick<Order, 'symbol' | 'side' | 'short'>): boolean {
+    if (r.side === 'sell') return !r.short;
+    return !!this.position(r.symbol)?.short;
+  }
+
+  /** Move a trailing stop up behind a new best price (down, for a short). It never moves back. */
+  private trail(o: Order, q: Quote) {
+    const long = o.side === 'sell', px = long ? q.bid : q.ask;
+    o.best = o.best === undefined ? px : long ? Math.max(o.best, px) : Math.min(o.best, px);
+    o.triggerPrice = o.best * (long ? 1 - o.trailPct! : 1 + o.trailPct!);
+  }
+
+  /** The stake is gone: close the whole position for nothing. */
+  private wipe(p: Position) {
+    const tick = this.market.tickIndex;
+    const order: Order = {
+      clientOrderId: `wiped-${p.symbol}-${tick}`, symbol: p.symbol, side: this.closeSide(p), type: 'market', quantity: p.quantity,
+      id: `${this.id}-o${++this.orderSeq}`, status: 'open', filledQty: 0, avgFillPrice: 0, reserved: 0, triggered: false, createdTick: tick, updatedTick: tick,
+      reason: 'Wiped out: the price moved too far against this trade.',
+    };
+    this.orders.push(order);
+    this.applyFill(order, order.side, p.quantity, this.closePrice(p), 'taker', 0, 'wiped');
+    this.closeOrder(order, 'filled');
+  }
+
   private validate(req: OrderRequest): string | null {
     if (!req.clientOrderId) return 'Missing client order id.';
     if (this.seenClientIds.has(req.clientOrderId)) return 'Duplicate order rejected (this order was already submitted).';
@@ -315,16 +408,32 @@ export class PaperAccount {
     const q = this.market.quote(req.symbol);
     const refPrice = req.limitPrice ?? req.triggerPrice ?? q.mid;
     if (req.type === 'limit' && !(Number.isFinite(req.limitPrice) && req.limitPrice! > 0)) return 'Limit price must be a positive number.';
-    if ((req.type === 'stop_loss' || req.type === 'take_profit')) {
+    if (req.type === 'trailing_stop' && !(Number.isFinite(req.trailPct) && req.trailPct! >= 0.001 && req.trailPct! <= 0.9)) return 'A trailing stop must follow between 0.1% and 90% behind the price.';
+    if (req.type === 'stop_loss' || req.type === 'take_profit') {
       if (!(Number.isFinite(req.triggerPrice) && req.triggerPrice! > 0)) return 'Trigger price must be a positive number.';
-      if (req.side !== 'sell') return 'Protective orders close long positions and must be sells (short selling is disabled).';
     }
-    if (req.side === 'sell') {
-      const held = this.position(req.symbol)?.quantity ?? 0;
-      if (held <= QTY_EPS) return 'No position to sell. Short selling is disabled.';
-      if (req.quantity > held * (1 + 1e-9)) return 'Sell quantity exceeds position size. Short selling is disabled.';
+    const pos = this.position(req.symbol);
+    if (req.short || req.boost !== undefined) {
+      if (req.type !== 'market') return 'Bets on a fall and boosted trades open at the current price only.';
+      if (req.short && req.side !== 'sell') return 'A bet on a fall opens with a sell.';
+      if (req.short && !this.rules.short) return 'Betting on a fall is not available in this match.';
+      if (req.boost !== undefined && !this.rules.boosts.includes(req.boost)) return this.rules.boosts.length ? `Boosts are ${this.rules.boosts.map((b) => `${b}x`).join(', ')}.` : 'Boosted trades are not available in this match.';
+      if (!req.short && req.side !== 'buy') return 'Only a new trade can be boosted.';
+      if (!pos && this.openOrders().some((o) => o.symbol === req.symbol && o.reserved > 0)) return `Cancel your waiting ${req.symbol} buy order first.`;
     }
-    if (req.quantity * refPrice < this.cfg.minOrderNotional && !(req.side === 'sell')) return `Minimum order size is $${this.cfg.minOrderNotional}.`;
+    const closes = this.closes(req);
+    if (pos && !closes) {
+      if (!!req.short !== !!pos.short) return `You are betting ${pos.short ? 'on a fall' : 'on a rise'} in ${req.symbol}. Close that first, or flip it.`;
+      if ((req.boost ?? 1) !== (pos.boost ?? 1)) return `Your ${req.symbol} trade runs ${pos.boost ? `at ${pos.boost}x` : 'with no boost'}. Add to it the same way, or close it first.`;
+    }
+    if (pos && closes && req.boost !== undefined) return 'Only a new trade can be boosted.';
+    if (isProtective(req.type) && !closes) return 'Protective orders can only close a trade you have open.';
+    if (closes) {
+      const held = pos && this.closeSide(pos) === req.side ? pos.quantity : 0;
+      if (held <= QTY_EPS) return `You have no ${req.symbol} to sell.`;
+      if (req.quantity > held * (1 + 1e-9)) return `That is more ${req.symbol} than you have in this trade.`;
+    }
+    if (req.quantity * refPrice / (req.boost ?? 1) < this.cfg.minOrderNotional && !closes) return `Minimum order size is $${this.cfg.minOrderNotional}.`;
     return null;
   }
 
@@ -367,15 +476,19 @@ export class PaperAccount {
     if (order.filledQty + qty > order.quantity * (1 + 1e-9)) throw new Error(`Overfill on ${order.id}`);
     const feeRate = liquidity === 'maker' ? this.cfg.makerFeeRate : this.cfg.takerFeeRate;
     const notional = qty * price;
-    const fee = notional * feeRate;
+    let fee = notional * feeRate;
     const tick = this.market.tickIndex;
     let pos = this.positions.get(order.symbol);
     if (!pos) {
       pos = { symbol: order.symbol, quantity: 0, costBasis: 0, realizedPnl: 0 };
       this.positions.set(order.symbol, pos);
     }
-    if (side === 'buy') {
-      const cost = notional + fee;
+    const opens = !this.closes(order);
+    let moved = 0;
+    if (opens) {
+      const margin = !!(order.short || order.boost), stake = notional / (order.boost ?? 1);
+      const cost = stake + fee;
+      moved = cost;
       if (order.type === 'limit') {
         const perUnit = order.limitPrice! * (1 + this.cfg.takerFeeRate);
         const release = Math.min(order.reserved, qty * perUnit);
@@ -389,6 +502,10 @@ export class PaperAccount {
       if (pos.quantity <= QTY_EPS) {
         pos.quantity = 0;
         pos.costBasis = 0;
+        delete pos.short; delete pos.boost; delete pos.base;
+        if (order.short) pos.short = true;
+        if (order.boost) pos.boost = order.boost;
+        if (margin) pos.base = 0;
         this.cycles.set(order.symbol, {
           openedTick: tick, openedTime: this.market.now, entryCost: 0, entryQty: 0, exitProceeds: 0, exitQty: 0, exitNotional: 0,
           fees: 0, maxQty: 0, maxCost: 0, equityAtOpen: this.equity(), maxAdverse: 0, maxFavourable: 0, usedProtective: false,
@@ -396,16 +513,27 @@ export class PaperAccount {
       }
       pos.quantity += qty;
       pos.costBasis += cost;
+      if (margin) pos.base! += order.short ? stake + notional : stake - notional;
       const c = this.cycles.get(order.symbol)!;
       c.entryCost += cost;
       c.entryQty += qty;
+      c.entryNotional = (c.entryNotional ?? 0) + notional;
       c.fees += fee;
       c.maxQty = Math.max(c.maxQty, pos.quantity);
       c.maxCost = Math.max(c.maxCost, pos.costBasis);
     } else {
-      const proceeds = notional - fee;
       const avg = pos.costBasis / pos.quantity;
-      const removed = qty >= pos.quantity - QTY_EPS ? pos.costBasis : avg * qty;
+      const all = qty >= pos.quantity - QTY_EPS;
+      const removed = all ? pos.costBasis : avg * qty;
+      let gross = notional;
+      if (pos.base !== undefined) {
+        const base = all ? pos.base : (pos.base / pos.quantity) * qty;
+        gross = Math.max(0, pos.short ? base - notional : notional + base);
+        pos.base -= base;
+        fee = Math.min(fee, gross); // the stake is the most a trade can cost
+      }
+      const proceeds = gross - fee;
+      moved = proceeds;
       const pnl = proceeds - removed;
       pos.quantity -= qty;
       pos.costBasis -= removed;
@@ -418,15 +546,15 @@ export class PaperAccount {
         c.exitQty += qty;
         c.exitNotional += notional;
         c.fees += fee;
-        if (reason === 'stop_loss' || reason === 'take_profit') c.usedProtective = true;
+        if (isProtective(reason)) c.usedProtective = true;
       }
       if (pos.quantity <= QTY_EPS * Math.max(1, qty)) {
         pos.quantity = 0;
         pos.costBasis = 0;
-        if (c) this.completeTrade(order.symbol, c, reason);
-        // OCO behaviour: remaining sell orders for a closed position are cancelled.
+        if (c) this.completeTrade(order.symbol, c, reason, pos);
+        // OCO behaviour: remaining closing orders for a closed position are cancelled.
         for (const o of this.orders) {
-          if (o !== order && o.status === 'open' && o.symbol === order.symbol && o.side === 'sell') this.closeOrder(o, 'cancelled', 'Position closed.');
+          if (o !== order && o.status === 'open' && o.symbol === order.symbol && o.side === side && o.reserved === 0) this.closeOrder(o, 'cancelled', 'Position closed.');
         }
       }
     }
@@ -439,12 +567,16 @@ export class PaperAccount {
       id: `${this.id}-f${++this.fillSeq}`, orderId: order.id, symbol: order.symbol, side, quantity: qty, price, fee, liquidity,
       slippageCost, reason, tick, time: this.market.now,
     };
+    if (pos.short) fill.short = true;
+    if (pos.base !== undefined) fill.cash = moved;
+    // A trailing stop covers the whole position, also what was added later.
+    if (opens) for (const o of this.orders) if (o.status === 'open' && o.type === 'trailing_stop' && o.symbol === order.symbol) o.quantity = o.filledQty + pos.quantity;
     this.fills.push(fill);
     this.onFill?.(fill);
     return fill;
   }
 
-  private completeTrade(symbol: string, c: Cycle, closedBy: FillReason) {
+  private completeTrade(symbol: string, c: Cycle, closedBy: FillReason, pos: Position) {
     this.cycles.delete(symbol);
     const netPnl = c.exitProceeds - c.entryCost;
     const t: CompletedTrade = {
@@ -461,12 +593,13 @@ export class PaperAccount {
       netReturn: c.entryCost > 0 ? netPnl / c.entryCost : 0,
       maxAdverse: Math.min(c.maxAdverse, c.entryCost > 0 ? netPnl / c.entryCost : 0),
       maxFavourable: Math.max(c.maxFavourable, c.entryCost > 0 ? netPnl / c.entryCost : 0),
-      avgEntryPrice: c.entryQty > 0 ? (c.entryCost - 0) / c.entryQty : 0,
+      avgEntryPrice: c.entryQty > 0 ? (pos.base === undefined ? c.entryCost : c.entryNotional ?? 0) / c.entryQty : 0,
       avgExitPrice: c.exitQty > 0 ? c.exitNotional / c.exitQty : 0,
       maxQuantity: c.maxQty,
       peakExposure: c.equityAtOpen > 0 ? c.maxCost / c.equityAtOpen : 0,
       closedBy,
       usedProtectiveOrder: c.usedProtective,
+      ...(pos.short ? { short: true as const } : {}), ...(pos.boost ? { boost: pos.boost } : {}),
     };
     this.trades.push(t);
     this.onTradeCompleted?.(t);
@@ -476,7 +609,7 @@ export class PaperAccount {
     for (const [symbol, c] of this.cycles) {
       const p = this.positions.get(symbol);
       if (!p || p.quantity <= QTY_EPS || c.entryCost <= 0) continue;
-      const mark = p.quantity * this.market.quote(symbol).bid;
+      const mark = this.valueOf(p);
       const r = (mark + c.exitProceeds - c.entryCost) / c.entryCost;
       if (r < c.maxAdverse) c.maxAdverse = r;
       if (r > c.maxFavourable) c.maxFavourable = r;
@@ -500,7 +633,10 @@ export class PaperAccount {
     for (const p of this.positions.values()) {
       if (p.quantity < -QTY_EPS) errs.push(`negative position ${p.symbol}`);
       basis += p.costBasis;
+      if ((p.short || p.boost) && p.quantity > QTY_EPS && p.base === undefined) errs.push(`missing base ${p.symbol}`);
     }
+    for (const [k, v] of Object.entries({ cash: this.cash, equity: this.equity() })) if (!Number.isFinite(v)) errs.push(`${k} is not a number`);
+    if (this.equity() < -tol) errs.push(`negative equity ${this.equity()}`);
     const lhs = this.cash + this.reserved + basis;
     const rhs = this.startingCapital + this.realizedPnl;
     if (Math.abs(lhs - rhs) > tol) errs.push(`accounting identity broken: ${lhs} != ${rhs}`);

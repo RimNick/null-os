@@ -1,3 +1,4 @@
+import { positionTag } from './tradeWords';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Avatar } from '../components/Avatar';
 import type { MatchView } from '../net/view';
@@ -172,12 +173,10 @@ export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; redu
 /** P&L ticker + portfolio allocation strip above the chart. */
 export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView; onSymbol: (s: string) => void; reducedMotion?: boolean }) {
   const acct = match.player.account;
-  const m = match.market;
   const equity = acct.equity();
   const pos = acct.openPositions().map((p) => {
-    const q = m.quote(p.symbol);
-    const v = p.quantity * q.bid;
-    return { p, v, u: v - p.costBasis, px: q.bid };
+    const v = acct.valueOf(p);
+    return { p, v, u: v - p.costBasis, px: acct.closePrice(p) };
   }).sort((a, b) => b.v - a.v);
   const cashShare = equity > 0 ? acct.cash / equity : 1;
   const unreal = pos.reduce((s, x) => s + x.u, 0);
@@ -198,7 +197,7 @@ export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView
         {pos.length === 0 && <span className="faint">No open positions. Press B to buy the selected asset.</span>}
         {pos.map((x, i) => (
           <button key={x.p.symbol} className={`pt-chip c${i % 5}`} onClick={() => onSymbol(x.p.symbol)}>
-            <b>{x.p.symbol}</b>
+            <b>{x.p.symbol}{positionTag(x.p) ? ` ${positionTag(x.p)}` : ''}</b>
             <span className="mono faint">{fmtPrice(x.px)}</span>
             <RollNum value={x.u} format={(u) => `${signedUsd(u)} (${signedPct(u / x.p.costBasis)})`} disabled={reducedMotion} className={`mono ${x.u > 0 ? 'up' : x.u < 0 ? 'down' : ''}`} />
           </button>
@@ -209,7 +208,7 @@ export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView
 }
 
 export const SHORTCUTS: Array<[string, string]> = [
-  ['B', 'Switch to Buy'], ['S', 'Switch to Sell'], ['Enter', 'Submit the order'], ['X', 'Close position in the selected asset'],
+  ['B', 'Switch to Buy'], ['S', 'Switch to Sell (or Down, in Casual)'], ['Enter', 'Submit the order'], ['X', 'Close your trade in the selected coin'], ['H', 'Close half of it'], ['R', 'Flip it: from a rise to a fall, or back (Casual)'], ['Shift + X', 'Close every trade'],
   ['1 / 2 / 3', 'Chart timeframe 1m / 5m / 15m'], ['C', 'Candles / line chart'], ['F', 'Favourite the selected asset'], ['/', 'Search assets'],
   ['↑ / ↓', 'Previous / next asset in the list'], ['Q W E', 'Amount 25% / 50% / all (Max)'], ['Esc', 'Clear search / close this panel'], ['?', 'Show or hide shortcuts'],
 ];

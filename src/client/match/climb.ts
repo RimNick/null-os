@@ -1,4 +1,4 @@
-import type { Fill } from '../../core/trading/types';
+import { isEntry, type Fill } from '../../core/trading/types';
 
 /**
  * The climb (0.3.31): how an open trade is coloured by what it is earning right now. This is about size of return only.
@@ -15,12 +15,15 @@ export function earnOf(ret: number, prev?: Earn): Earn {
 }
 export const earnRank = (e: Earn) => ['loss', 'even', 'green', 'teal', 'purple', 'gold'].indexOf(e);
 
+/** The return that colours a trade: the price move behind it, so a boost makes the money bigger but not the colour cheaper. */
+export const plainReturn = (ret: number, boost?: number) => ret / (boost ?? 1);
+
 /** Market time of the buy that opened the current (or, once sold, the latest) holding of a coin. */
 export function openedAt(fills: Fill[], symbol: string): number | null {
   let q = 0, at: number | null = null;
   for (const f of fills) {
     if (f.symbol !== symbol) continue;
-    if (f.side === 'buy') { if (q <= 1e-9) at = f.time; q += f.quantity; } else q = Math.max(0, q - f.quantity);
+    if (isEntry(f)) { if (q <= 1e-9) at = f.time; q += f.quantity; } else q = Math.max(0, q - f.quantity);
     if (q <= f.quantity * 1e-6) q = 0;
   }
   return at;

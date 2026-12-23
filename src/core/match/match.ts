@@ -1,6 +1,6 @@
 import type { FinishPair } from '../cosmetics/finish-items';
 import { createRng } from '../rng';
-import type { MatchConfig } from '../config';
+import { tradeRulesFor, type MatchConfig, type TradeRules } from '../config';
 import { buildUniverse, type Asset } from '../market/assets';
 import { SimulatedMarketSession } from '../market/session';
 import type { Headline, MarketEventType, RevealedEvent } from '../market/types';
@@ -158,6 +158,10 @@ export class LocalMatch {
   private personas = new Map<string, Persona>();
   private banked = new Map<string, Set<string>>();
   private readonly tickRealMs: number;
+  /** 0.3.40: shorts and boosts, the same for every seat. */
+  readonly rules: TradeRules;
+  /** Trailing stops are offered (always here; an older online server does not know them). */
+  readonly trailing: boolean = true;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
   /** 0.3.16 Autopilot, per seat (0.3.18: the online server runs one for each human who turns it on). */
@@ -166,6 +170,7 @@ export class LocalMatch {
   constructor(setup: MatchSetup) {
     this.setup = setup;
     const cfg = setup.config;
+    this.rules = tradeRulesFor(setup.mode ?? 'ranked');
     this.market = setup.marketFactory
       ? setup.marketFactory(cfg)
       : new SimulatedMarketSession(setup.seed, setup.universe ?? buildUniverse(), cfg.market, cfg.execution, setup.boss?.scenario);
@@ -195,7 +200,7 @@ export class LocalMatch {
           name = team === 0 && party[slot - 1] ? party[slot - 1] : r.name;
           strategy = STRATEGIES[team === 0 && party[slot - 1] ? strategyKeys[(slot + team) % strategyKeys.length] : r.strategy];
         }
-        const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution);
+        const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution, this.rules);
         this.competitors.push({ id, name, isPlayer, isBot: !isPlayer, strategy, teamId: team, account, equityCurve: [cfg.startingCapital], exposureCurve: [0], ...(isPlayer && setup.playerAvatar ? { avatar: setup.playerAvatar } : {}) });
         if (!isPlayer) this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
       }
@@ -203,7 +208,7 @@ export class LocalMatch {
     // Boss Battles: a rival (Kevin) trades his own $10,000 on his own team.
     if (setup.mode === 'boss' && setup.boss?.rival) {
       const id = 'boss';
-      const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution);
+      const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution, this.rules);
       this.competitors.push({ id, name: setup.boss.rival.name, isPlayer: false, isBot: true, strategy: setup.boss.rival.strategy, teamId: 1, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] });
       this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
     }

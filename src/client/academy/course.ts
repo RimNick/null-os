@@ -69,7 +69,7 @@ export const COURSE: Lesson[] = [
     body: [
       'An **uptrend** makes **higher highs and higher lows**: each push goes further than the last, and each dip stops above the previous dip. A **downtrend** makes lower highs and lower lows. Anything else is a **range** (sideways).',
       'The **20-candle moving average** (the line on NULL charts and in these lessons) smooths the noise. When it slopes up and price stays above it, the trend is up. When it slopes down with price below, the trend is down. Flat average, price crossing back and forth: no trend.',
-      'Trading **with** the trend puts the odds on your side. In an uptrend, dips tend to get bought; in a downtrend, bounces tend to get sold. Because NULL is spot only (no short selling), a downtrend usually means: stay in cash and wait.',
+      'Trading **with** the trend puts the odds on your side. In an uptrend, dips tend to get bought; in a downtrend, bounces tend to get sold. In Ranked you can only buy, so a downtrend usually means: stay in cash and wait. In Casual you can also press **Down** to bet on the fall.',
       'Trends end. The first warning is a **lower low** in an uptrend (a dip that breaks below the previous dip), or price closing below the average and staying there.',
     ],
     keyPoints: ['Higher highs and higher lows = uptrend.', 'Rising 20 average with price above it = uptrend.', 'Buy dips in uptrends; sit out downtrends.', 'A lower low is the first sign an uptrend is over.'],
@@ -78,7 +78,7 @@ export const COURSE: Lesson[] = [
       caption: 'Illustrative uptrend: each dip holds above the last one, and price stays above its rising average.' },
     quiz: [
       { q: 'Price makes a new high, dips, and the dip stops above the previous dip. That is…', options: ['A downtrend', 'An uptrend: higher high and higher low', 'A range', 'A crash'], answer: 1, why: 'Higher highs plus higher lows is the definition of an uptrend.' },
-      { q: 'The 20 average is falling and price is below it. In NULL (spot only), the usual best move is…', options: ['Buy as much as possible', 'Wait in cash, or only take small, quick trades with tight stops', 'Short sell it', 'Buy because it is cheap now'], answer: 1, why: 'You cannot short in NULL, so a downtrend mostly means patience. "Cheap" can get cheaper.' },
+      { q: 'The 20 average is falling and price is below it. In a Ranked match, the usual best move is…', options: ['Buy as much as possible', 'Wait in cash, or only take small, quick trades with tight stops', 'Short sell it', 'Buy because it is cheap now'], answer: 1, why: 'You cannot bet on a fall in Ranked, so a downtrend mostly means patience. "Cheap" can get cheaper.' },
     ],
   },
   {

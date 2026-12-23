@@ -620,7 +620,7 @@ function QueueSwitch({ mode, setMode }: { mode: 'ranked' | 'casual'; setMode: (m
         <button role="radio" aria-checked={mode === 'ranked'} className={mode === 'ranked' ? 'on' : ''} onClick={() => setMode('ranked')} data-testid="queue-ranked">Ranked</button>
         <button role="radio" aria-checked={mode === 'casual'} className={mode === 'casual' ? 'on' : ''} onClick={() => setMode('casual')} data-testid="queue-casual">Casual</button>
       </div>
-      <span className="queue-switch-note faint">{mode === 'casual' ? 'Seasonal Bank counts · no LP · Autopilot and your Workshop strategies allowed' : 'LP and rank · Seasonal Bank · your own trading only'}</span>
+      <span className="queue-switch-note faint">{mode === 'casual' ? 'Seasonal Bank counts · no LP · bet on falls, boost trades, use the Autopilot' : 'LP and rank · Seasonal Bank · your own trading only'}</span>
     </div>
   );
 }

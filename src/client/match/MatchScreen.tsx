@@ -1,3 +1,7 @@
+import { isEntry } from '../../core/trading/types';
+import { closeEverything, closeShare, flip, setTrail, type Outcome } from './actions';
+import { CLOSED_BY, ORDER_NAME, positionTag } from './tradeWords';
+import type { CardActions } from './PositionCards';
 import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { online } from '../net/online';
@@ -11,7 +15,7 @@ import { BigHit, type Hit } from './BigHit';
 import { coins, sparks } from '../components/sparks';
 import { avatarOf } from '../components/Avatar';
 import { Confetti, flyToken, Leaderboard, PnlTicker, pulse, RollNum, ShortcutHelp, useFlip } from './fx';
-import { earnOf, openedAt, type Climb, type Earn } from './climb';
+import { earnOf, openedAt, type Climb, type Earn, plainReturn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
 import type { OrderCommand } from './OrderEntry';
 import { MarketWire, NewsFlash } from './MarketWire';
@@ -139,7 +143,7 @@ export function MatchScreen(props: {
       const tier = classifyTrade(t);
       emitAudio(`trade.exit.${tier}` as const);
       setFlash({ time: Date.now(), tier });
-      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(t.netReturn, earning.current.get(t.symbol)), avg: t.avgEntryPrice, from: openedAt(match.player.account.fills, t.symbol) };
+      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(plainReturn(t.netReturn, t.boost), earning.current.get(t.symbol)), avg: t.avgEntryPrice, wiped: t.closedBy === 'wiped', from: openedAt(match.player.account.fills, t.symbol) };
       setSold((x) => [...x, card]);
       setTimeout(() => setSold((x) => x.filter((y) => y !== card)), props.reducedMotion ? 900 : 1300);
       // Streaks and exit moments.
@@ -149,14 +153,16 @@ export function MatchScreen(props: {
       const size = winSize(t.netPnl, t.netReturn, match.player.account.startingCapital, card.earn);
       const start = match.player.account.startingCapital;
       const full = boldRef.current;
-      if (t.closedBy === 'stop_loss') { emitAudio('moment.stop'); pushMoment({ kind: 'stop', title: 'Stop-loss triggered', sub: `${t.symbol} sold at ${signedUsd(t.netPnl)}: the loss stopped there`, tone: 'down', icon: '⛨' }); }
+      if (t.closedBy === 'stop_loss') { emitAudio('moment.stop'); pushMoment({ kind: 'stop', title: 'Stop-loss triggered', sub: `${t.symbol} closed at ${signedUsd(t.netPnl)}${t.netPnl < 0 ? ': the loss stopped there' : ''}`, tone: 'down', icon: '⛨' }); }
       else if (t.closedBy === 'take_profit') { emitAudio('moment.target'); pushMoment({ kind: 'target', title: 'Target hit!', sub: `${t.symbol} sold for ${signedUsd(t.netPnl)}`, tone: 'up', icon: '◎' }); }
+      else if (t.closedBy === 'trailing_stop') { emitAudio(t.netPnl > 0 ? 'moment.target' : 'moment.stop'); pushMoment({ kind: 'trail', title: 'Trailing stop closed it', sub: `${t.symbol} turned back: ${signedUsd(t.netPnl)}`, tone: t.netPnl > 0 ? 'up' : 'down', icon: '⤵' }); }
+      else if (t.closedBy === 'wiped') { emitAudio('moment.stop'); pushMoment({ kind: 'wiped', title: 'Wiped out', sub: `${t.symbol}${t.boost ? ` at ${t.boost}x` : ''} moved too far against you: ${signedUsd(t.netPnl)}`, tone: 'down', icon: '✕' }); }
       // The smallest hit takes a rest between uses; bigger wins always get theirs.
       const takeover = full && !!size && (size !== 'big' || performance.now() - lastHit.current > 15_000);
       if (takeover) lastHit.current = performance.now();
       // The chart (when that coin is open on it) or the takeover already shows the result.
-      if (kb.current.symbol !== t.symbol && !takeover) notify(`Sold ${t.symbol}  ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
-      if (size && takeover) setHit({ id: Date.now(), look: size, title: size === 'mega' ? 'Mega win' : size === 'gold' ? 'Golden trade' : 'Big win', sub: `on ${t.symbol}`, pnl: t.netPnl, ret: t.netReturn, streak: streakRef.current });
+      if (kb.current.symbol !== t.symbol && !takeover) notify(`Closed ${t.symbol}  ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
+      if (size && takeover) setHit({ id: Date.now(), look: size, title: size === 'mega' ? 'Mega win' : size === 'gold' ? 'Golden trade' : 'Big win', sub: `on ${t.symbol}${positionTag(t) ? ` ${positionTag(t)}` : ''}`, pnl: t.netPnl, ret: t.netReturn, streak: streakRef.current });
       else if (size) pushMoment({ kind: 'bigwin', title: size === 'big' ? 'Big win!' : size === 'gold' ? 'Golden trade!' : 'Mega win!', sub: `${signedUsd(t.netPnl)} on ${t.symbol} (${signedPct(t.netReturn)})`, tone: 'gold', icon: '★' });
       else if (streakRef.current >= 2) { emitAudio('moment.streak'); pushMoment({ kind: 'streak', title: `${streakRef.current} wins in a row`, sub: streakRef.current >= 4 ? 'You are on fire' : 'Keep it going', tone: 'up', icon: '⚡' }); }
       if (full && t.netPnl > 0) {
@@ -228,8 +234,8 @@ export function MatchScreen(props: {
     for (const f of news) {
       if (f.reason === 'settlement') continue;
       const k = `${f.symbol}:${f.side}`;
-      const g = groups.get(k) ?? { symbol: f.symbol, buy: f.side === 'buy', value: 0 };
-      g.value += f.quantity * f.price;
+      const g = groups.get(k) ?? { symbol: f.symbol, buy: isEntry(f), value: 0 };
+      g.value += f.cash ?? f.quantity * f.price;
       groups.set(k, g);
     }
     for (const g of [...groups.values()].slice(-3)) {
@@ -267,6 +273,7 @@ export function MatchScreen(props: {
 
   // Keyboard shortcuts (see fx.tsx SHORTCUTS). Ignored while typing, except Enter/Escape handled by fields.
   const kb = useRef({ symbol, list: [] as string[] });
+  const quick = useRef<CardActions & { all: () => void }>({ onShare: () => {}, onFlip: () => {}, onTrail: () => {}, all: () => {} });
   useEffect(() => {
     if (!prefs.shortcuts) return;
     const onKey = (e: KeyboardEvent) => {
@@ -289,12 +296,9 @@ export function MatchScreen(props: {
       else if (k === 's') go(() => setCmd((c) => ({ n: (c?.n ?? 0) + 1, action: 'sell' })));
       else if (e.key === 'Enter') go(() => setCmd((c) => ({ n: (c?.n ?? 0) + 1, action: 'submit' })));
       else if (k === 'q' || k === 'w' || k === 'e') go(() => setCmd((c) => ({ n: (c?.n ?? 0) + 1, action: 'portion', f: { q: 0.25, w: 0.5, e: 1 }[k] })));
-      else if (k === 'x') go(() => {
-        const p = match.player.account.position(cur.symbol);
-        if (!p) { notify(`No ${cur.symbol} position to close.`, 'error'); return; }
-        const r = match.submitOrder({ clientOrderId: `close-${cur.symbol}-${match.market.tickIndex}`, symbol: cur.symbol, side: 'sell', type: 'market', quantity: p.quantity });
-        if (!r.ok) { emitAudio('order.rejected'); notify(r.error, 'error'); } else { emitAudio('order.filled'); if (match.player.account.position(cur.symbol)) notify(`Closing your ${cur.symbol} position.`); }
-      });
+      else if (k === 'x') go(() => { if (e.repeat) return; if (e.shiftKey) quick.current.all(); else quick.current.onShare(cur.symbol, 1); });
+      else if (k === 'h') go(() => { if (!e.repeat) quick.current.onShare(cur.symbol, 0.5); });
+      else if (k === 'r' && match.rules.short) go(() => { if (!e.repeat) quick.current.onFlip(cur.symbol); });
       else if (k === 'f') go(() => setWatch((w) => (w.includes(cur.symbol) ? w.filter((x) => x !== cur.symbol) : [...w, cur.symbol])));
       else if (k === 'c') go(() => setChartStyle(chartStyleRef.current === 'candles' ? 'line' : 'candles'));
       else if (k === '/') go(() => searchRef.current?.focus());
@@ -314,14 +318,14 @@ export function MatchScreen(props: {
   chartStyleRef.current = chartStyle;
   const equity = acct.equity();
   const nowEarning = new Map<string, Earn>();
-  for (const p of acct.openPositions()) nowEarning.set(p.symbol, earnOf(p.quantity * m.quote(p.symbol).bid / p.costBasis - 1, earning.current.get(p.symbol)));
+  for (const p of acct.openPositions()) nowEarning.set(p.symbol, earnOf(plainReturn(acct.pnlOf(p) / p.costBasis, p.boost), earning.current.get(p.symbol)));
   earning.current = nowEarning;
   const climb = useMemo<Climb | null>(() => {
     const p = acct.position(symbol);
     const from = openedAt(acct.fills, symbol);
     if (p && from !== null) {
-      const pnl = p.quantity * m.quote(symbol).bid - p.costBasis;
-      return { id: `${symbol}:${from}`, from, avg: p.costBasis / p.quantity, pnl, ret: pnl / p.costBasis, earn: earning.current.get(symbol) ?? 'even', ended: false };
+      const pnl = acct.pnlOf(p);
+      return { id: `${symbol}:${from}`, from, avg: acct.breakEvenPrice(p), pnl, ret: pnl / p.costBasis, earn: earning.current.get(symbol) ?? 'even', ended: false };
     }
     const s = [...sold].reverse().find((x) => x.symbol === symbol);
     return s && s.from !== null ? { id: `${symbol}:${s.from}`, from: s.from, avg: s.avg, pnl: s.pnl, ret: s.ret, earn: s.earn, ended: true } : null;
@@ -434,12 +438,14 @@ export function MatchScreen(props: {
     const out: ChartLevel[] = [];
     const p = acct.position(symbol);
     if (p) {
-      const avg = p.costBasis / p.quantity;
-      out.push({ price: avg, kind: 'avg', label: `AVG ${fmtPrice(avg)} ${signedPct(m.quote(symbol).bid / avg - 1)}` });
+      const avg = acct.breakEvenPrice(p), wipe = acct.wipePrice(p);
+      out.push({ price: avg, kind: 'avg', label: `AVG ${fmtPrice(avg)} ${signedPct(acct.closePrice(p) / avg - 1)}` });
+      if (wipe !== null) out.push({ price: wipe, kind: 'stop', label: `WIPED OUT ${fmtPrice(wipe)}` });
     }
     for (const o of acct.openOrders()) {
       if (o.symbol !== symbol) continue;
       if (o.type === 'stop_loss') out.push({ price: o.triggerPrice!, kind: 'stop', label: `SL ${fmtPrice(o.triggerPrice!)}` });
+      else if (o.type === 'trailing_stop') out.push({ price: o.triggerPrice!, kind: 'stop', label: `TRAIL ${fmtPrice(o.triggerPrice!)}` });
       else if (o.type === 'take_profit') out.push({ price: o.triggerPrice!, kind: 'target', label: `TP ${fmtPrice(o.triggerPrice!)}` });
       else if (o.type === 'limit') out.push({ price: o.limitPrice!, kind: 'limit', label: `${o.side === 'buy' ? 'BUY' : 'SELL'} LMT ${fmtPrice(o.limitPrice!)}` });
     }
@@ -472,12 +478,15 @@ export function MatchScreen(props: {
     flashCount.current = headlines.length;
   }, [headlines.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const flashHeadline = flashNews ? headlines.find((h) => h.id === flashNews) ?? null : null;
-  const closePosition = (sym: string) => {
-    const p = acct.position(sym);
-    if (!p) return;
-    const r = match.submitOrder({ clientOrderId: `close-${sym}-${m.tickIndex}`, symbol: sym, side: 'sell', type: 'market', quantity: p.quantity });
-    if (!r.ok) { emitAudio('order.rejected'); notify(r.error, 'error'); } else { emitAudio('order.filled'); if (acct.position(sym)) notify(`Selling your ${sym}.`); }
+  // One-tap trades. A finished trade announces itself, so only the rest needs a message.
+  const told = (r: Outcome, quiet = false, sound: 'order.filled' | 'order.submitted' = 'order.filled') => { emitAudio(r.ok ? sound : 'order.rejected'); if (!r.ok || !quiet) notify(r.text, r.ok ? 'info' : 'error'); };
+  const actions = {
+    onShare: (s: string, share: number) => { const r = closeShare(match, s, share); told(r, share >= 1 && !acct.position(s)); },
+    onFlip: (s: string) => told(flip(match, s)),
+    onTrail: (s: string, pct: number | null) => told(setTrail(match, s, pct), false, 'order.submitted'),
+    all: () => told(closeEverything(match)),
   };
+  quick.current = actions;
   const showWireRight = mode === 'advanced';
   const moveSince = (h: { tickIndex: number }, sym: string) => {
     if (!m.hasAsset(sym)) return null;
@@ -660,13 +669,14 @@ export function MatchScreen(props: {
           {!showWireRight && <button className={bottomTab === 'news' ? 'on' : ''} onClick={() => setBottomTab('news')} data-testid="news-tab">News {newsNew > 0 && bottomTab !== 'news' ? <span className="tab-n new">{newsNew} new</span> : <span className="tab-n">{headlines.length}</span>}</button>}
           {mode !== 'focus' && <button className={bottomTab === 'intel' ? 'on' : ''} onClick={() => setBottomTab('intel')}>Insights</button>}
           {ap && <button className={bottomTab === 'autopilot' ? 'on' : ''} onClick={() => setBottomTab('autopilot')} data-testid="autopilot-tab">Autopilot {ap.autopilot && <span className="tab-n new">on</span>}</button>}
+          {!watching && match.phase === 'live' && acct.openPositions().length > 0 && <button className="btn small tabs-all" onClick={actions.all} title="Close every open trade now (Shift + X)" data-testid="close-everything">Sell everything</button>}
           <span className="tabs-meta mono faint">
             <Term k="unrealised">On coins you hold</Term> <span className={unrealised > 0 ? 'up' : unrealised < 0 ? 'down' : ''}>{signedUsd(unrealised)}</span> · <Term k="realised">Locked in</Term> <span className={acct.realizedPnl > 0 ? 'up' : acct.realizedPnl < 0 ? 'down' : ''}>{signedUsd(acct.realizedPnl)}</span>{mode === 'advanced' ? ` · Reserved ${usd(acct.reserved)}` : ''}
           </span>
         </div>
         <div className="tab-body" key={bottomTab}>
           {bottomTab === 'positions' && (
-            <PositionCards match={match} symbol={symbol} sold={sold} earning={earning.current} watching={watching} reducedMotion={props.reducedMotion} onPick={setSymbol} onClose={closePosition} />
+            <PositionCards match={match} symbol={symbol} sold={sold} earning={earning.current} watching={watching} reducedMotion={props.reducedMotion} onPick={setSymbol} actions={actions} />
           )}
           {bottomTab === 'orders' && (
             <table className="grid">
@@ -674,7 +684,7 @@ export function MatchScreen(props: {
               <tbody>
                 {acct.openOrders().map((o) => (
                   <tr key={o.id}>
-                    <td><b>{o.symbol}</b></td><td>{o.type === 'stop_loss' ? 'Stop-loss' : o.type === 'take_profit' ? 'Take profit' : o.type === 'limit' ? 'Limit' : 'Market'}{o.triggered ? ' (triggered)' : ''}</td><td>{o.side === 'buy' ? 'Buy' : 'Sell'}</td><td className="mono">{fmtQty(o.quantity)}</td>
+                    <td><b>{o.symbol}</b></td><td>{ORDER_NAME[o.type]}{o.trailPct ? ` ${+(o.trailPct * 100).toFixed(1)}%` : ''}{o.triggered ? ' (triggered)' : ''}</td><td>{o.side === 'buy' ? 'Buy' : 'Sell'}</td><td className="mono">{fmtQty(o.quantity)}</td>
                     <td className="mono">{fmtQty(o.filledQty)}</td><td className="mono">{fmtPrice(o.limitPrice ?? o.triggerPrice ?? 0)}</td><td>{o.status.replace('_', ' ')}</td>
                     <td><button className="btn small" onClick={() => { if (match.cancelOrder(o.id)) { emitAudio('order.cancelled'); notify('Order cancelled.'); } }}>Cancel</button></td>
                   </tr>
@@ -685,20 +695,20 @@ export function MatchScreen(props: {
           )}
           {bottomTab === 'history' && (
             <table className="grid">
-              <thead><tr><th>Coin</th><th>Bought</th><th>Sold</th><th>Sold at</th><th><Term k="fee">Fees</Term></th><th>Result</th>{mode === 'advanced' && <th><Term k="drawdown">Max adverse</Term></th>}<th>How it closed</th></tr></thead>
+              <thead><tr><th>Coin</th><th>Opened</th><th>Closed</th><th>Closed at</th><th><Term k="fee">Fees</Term></th><th>Result</th>{mode === 'advanced' && <th><Term k="drawdown">Max adverse</Term></th>}<th>How it closed</th></tr></thead>
               <tbody>
                 {[...acct.trades].reverse().map((t) => {
                   const tier = classifyTrade(t);
                   return (
                     <tr key={t.id}>
-                      <td><span className={`tier-dot tier-${tier}`} /> <b>{t.symbol}</b></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
+                      <td><span className={`tier-dot tier-${tier}`} /> <b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
                       <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className="mono">{usd(t.fees)}</td>
                       <td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({upDown(t.netReturn, 1)})</td>
-                      {mode === 'advanced' && <td className="mono">{pct(t.maxAdverse)}</td>}<td>{CLOSED_BY[t.closedBy] ?? t.closedBy.replace('_', '-')}</td>
+                      {mode === 'advanced' && <td className="mono">{pct(t.maxAdverse)}</td>}<td>{CLOSED_BY[t.closedBy]}</td>
                     </tr>
                   );
                 })}
-                {acct.trades.length === 0 && <tr><td colSpan={8} className="faint">No finished trades yet. A trade finishes when you sell what you bought.</td></tr>}
+                {acct.trades.length === 0 && <tr><td colSpan={8} className="faint">No finished trades yet. A trade finishes when you close it.</td></tr>}
               </tbody>
             </table>
           )}
@@ -754,8 +764,6 @@ export function MatchScreen(props: {
     </div>
   );
 }
-
-const CLOSED_BY: Record<string, string> = { order: 'You sold', stop_loss: 'Stop-loss', take_profit: 'Take profit', settlement: 'Match end' };
 
 /** Highlights the matched part of a search result. */
 function Hl({ text, q }: { text: string; q: string }) {

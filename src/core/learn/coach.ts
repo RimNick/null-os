@@ -50,13 +50,15 @@ export function buildCoach(input: CoachInput): CoachReport {
     const ei = Math.max(0, idxAt(c, t.openedTime) - 1); // the last closed candle before the entry
     const xi = idxAt(c, t.closedTime);
     const signals = c.length > 25 && ei >= 20 ? entrySignals(c, ei) : [];
-    const score = signals.reduce((a, s) => a + s.lean, 0);
+    const dir = t.short ? -1 : 1; // what supports a buy argues against a bet on a fall
+    const score = signals.reduce((a, s) => a + s.lean, 0) * dir;
     const notes: string[] = [];
     const givenBack = t.maxFavourable - t.netReturn;
-    if (score >= 2) notes.push('Good entry: the chart supported buying here.');
-    else if (score <= -1) notes.push(`Weak entry: ${signals.filter((s) => s.lean < 0).map((s) => s.label.toLowerCase()).join(', ')}.`);
-    if (t.netPnl > 0 && givenBack > 0.02 && t.maxFavourable > 0.03) notes.push(`It was up ${p(t.maxFavourable)} at best and you kept ${p(t.netReturn)}. A trailing stop under the last swing low would have kept more.`);
-    if (t.netPnl < 0 && !t.usedProtectiveOrder && -t.netPnl > cap * 0.015) notes.push(`Lost ${((-t.netPnl / cap) * 100).toFixed(1)}% of your capital with no stop attached. Decide the stop before you buy.`);
+    if (score >= 2) notes.push(t.short ? 'Good entry: the chart supported a fall here.' : 'Good entry: the chart supported buying here.');
+    else if (score <= -1) notes.push(`Weak entry: ${signals.filter((s) => s.lean * dir < 0).map((s) => s.label.toLowerCase()).join(', ')}.`);
+    if (t.netPnl > 0 && givenBack > 0.02 && t.maxFavourable > 0.03) notes.push(`It was up ${p(t.maxFavourable)} at best and you kept ${p(t.netReturn)}. A trailing stop would have kept more.`);
+    if (t.netPnl < 0 && !t.usedProtectiveOrder && -t.netPnl > cap * 0.015) notes.push(`Lost ${((-t.netPnl / cap) * 100).toFixed(1)}% of your capital with no stop attached. Decide the stop before you open a trade.`);
+    if (t.closedBy === 'wiped') notes.push(`Wiped out${t.boost ? ` at ${t.boost}x` : ''}: the price moved far enough against you to use up the whole stake. A lower boost or a stop leaves you something to trade with.`);
     if (t.peakExposure > 0.6) notes.push(`${Math.round(t.peakExposure * 100)}% of your equity in one coin. Size from your stop: risk 1 to 2% per trade.`);
     if (t.netPnl < 0 && t.maxAdverse < -0.06) notes.push(`It went ${p(t.maxAdverse)} against you before you got out. Exit when the reason for the trade breaks.`);
     if (t.netPnl > 0 && t.netReturn > 0.01 && t.maxAdverse > -0.01) notes.push('Clean trade: in profit almost from the start.');
