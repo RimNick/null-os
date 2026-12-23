@@ -118,7 +118,7 @@ export function RevealSequence(props: {
             <div className="caps">Profit</div>
             <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{signedUsd(all ? profit : money)}</div>
             <div className="rv-sub">{upDown(pl.metrics.netReturn)} on {usd(pl.metrics.startingCapital, 0)}</div>
-            {props.bankAfter !== undefined && (ranked || r.mode === 'casual') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
+            {props.bankAfter !== undefined && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
           </div>
           {ranked && (
             <div className={`rv-card ${step >= 4 ? 'in' : ''}`}>

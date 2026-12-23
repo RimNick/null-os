@@ -27,7 +27,7 @@ import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
-import { botSkillFor, customHistoricalMatchConfig, customMatchConfig, historicalMatchConfigFor, matchConfigFor, BOT_MATCH, MATCH_LENGTH_PRESETS, type MatchLengthPreset, presetMarketSeconds } from '../core/config';
+import { botSkillFor, withModeRules, customHistoricalMatchConfig, customMatchConfig, historicalMatchConfigFor, matchConfigFor, BOT_MATCH, MATCH_LENGTH_PRESETS, type MatchLengthPreset, presetMarketSeconds } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import { markHistoryPlayed, onRotation, pickHistoryPack, refreshHistoryReady, rotationState, topUpHistory } from './data/rotation';
 import type { CustomSetup } from './screens/CustomLobby';
@@ -57,6 +57,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
 import { SignInScreen, signInSkipped, STAY_KEY } from './screens/SignIn';
 import { MobileOnlineQueue, MobileOnlineSettings } from './mobile/MobileOnline';
+import type { QueueMode } from '../core/net/protocol';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
 import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
@@ -231,8 +232,8 @@ export function App() {
 
   const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = queueMode): MatchSetup =>
     hist
-      ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
-      : { seed, format: f, mode, config: mode === 'bots' ? { ...matchConfigFor(preset), prepSeconds: BOT_MATCH.prepSeconds } : matchConfigFor(preset), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
+      ? { seed, format: f, mode, config: withModeRules(historicalMatchConfigFor(preset), mode), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
+      : { seed, format: f, mode, config: withModeRules(mode === 'bots' ? { ...matchConfigFor(preset), prepSeconds: BOT_MATCH.prepSeconds } : matchConfigFor(preset), mode), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset && mode !== 'standing' ? { universe: universeFor({ multiAsset: true }) } : {}) };
   const rankSkill = botSkillFor(rankIndex(profile.rank), rankIndex({ tier: 'NULL', division: null, lp: 0 }));
   const presetOf = useRef<Record<string, MatchLengthPreset>>({});
   /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
@@ -301,7 +302,7 @@ export function App() {
       online.rematch(false);
       emitAudio('lobby.find_match');
       setScreen({ name: 'nav', target: 'play' });
-      online.queue(old.format, old.preset as MatchLengthPreset, old.online === 'casual' ? 'casual' : 'ranked');
+      online.queue(old.format, old.preset as MatchLengthPreset, old.online as QueueMode);
     }} />;
   };
   /** Leaving the results: the others should not wait for a rematch. */
@@ -358,7 +359,9 @@ export function App() {
   const findMatch = () => {
     emitAudio('lobby.find_match');
     if (queueMode === 'bots') { startBots(); return; }
-    if (playOnline) { online.queue(format, settings.matchLength, queueMode); return; }
+    // 0.3.41: Last Trader Standing has one shape: eight traders and its own length.
+    if (playOnline) { if (queueMode === 'standing') online.queue('solo', 'standing', 'standing'); else online.queue(format, settings.matchLength, queueMode); return; }
+    if (queueMode !== 'ranked' && net.off.includes(queueMode)) { setLoadError('That mode is switched off right now.'); return; }
     setQueue({ stage: 'searching' });
   };
   useEffect(() => {
@@ -381,7 +384,7 @@ export function App() {
     emitAudio('match.accept');
     const partyNames = party.map((p) => p.name);
     // Casual plays the practice market (0.3.39, owner's choice): that is where explosions, crashes and rumours happen.
-    const onHistory = useHistorical && queueMode !== 'casual';
+    const onHistory = useHistorical && queueMode === 'ranked';
     const packId = onHistory ? settings.historicalPackId ?? await pickHistoryPack(Math.random()) : null;
     if (onHistory && packId) {
       try {
@@ -411,7 +414,8 @@ export function App() {
       return;
     }
     const seed = `sim-${Date.now().toString(36)}`;
-    const match = new LocalMatch(setupFor(seed, format, partyNames));
+    if (queueMode === 'standing') presetOf.current[seed] = 'standing';
+    const match = new LocalMatch(queueMode === 'standing' ? setupFor(seed, 'solo', [], 'standing') : setupFor(seed, format, partyNames));
     setQueue({ stage: 'loading', match });
   };
 
@@ -552,16 +556,16 @@ export function App() {
         {screen.name === 'nav' && (
           <MobileShell tab={mobileTab} setTab={(t) => { setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} profile={profile} badge={claimable(chal, loadAcademy())}>
             {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onBots={startBots} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
-              online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode === 'casual' ? 'casual' : 'ranked', setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
+              online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode === 'bots' ? 'ranked' : queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
             {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} onBack={() => setMobileAvatar(false)} /> : mobileFinish ? <FinishPicker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileFinish(false)} /> : <MobileProfile profile={profile} onAvatar={() => setMobileAvatar(true)} onFinish={() => setMobileFinish(true)} />)}
             {mobileTab === 'learn' && (net.off.includes('academy') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileLearn />)}
             {mobileTab === 'season' && (net.off.includes('season') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />)}
             {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
         )}
-        {screen.name === 'match' && <MobileMatch key={screen.match.setup.seed} match={screen.match} calm={!bold} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
+        {screen.name === 'match' && <MobileMatch bold={bold} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults result={screen.result} finish={myFinish(profile)} emblem={profile.emblem} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
-        {queue && <MobileQueue stage={queue.stage} format={format} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
+        {queue && <MobileQueue stage={queue.stage} format={format} subtitle={queueMode === 'standing' && queue.stage !== 'loading' ? 'Last Trader Standing · simulated opponents' : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
           <div className="m-over"><div className="m-card">
             <h2>Resume your match?</h2>
@@ -631,13 +635,13 @@ export function App() {
         <div className="modal-back"><div className="modal panel queue">
           <div className="spinner" aria-hidden />
           <h2>Finding match</h2>
-          <p className="dim">{FORMATS[format].label} · {useHistorical && queueMode !== 'casual' ? 'Historical market' : 'Synthetic practice market'} · Local simulated opponents</p>
+          <p className="dim">{queueMode === 'standing' ? 'Last Trader Standing' : FORMATS[format].label} · {useHistorical && queueMode === 'ranked' ? 'Historical market' : 'Synthetic practice market'} · Local simulated opponents</p>
           <button className="btn ghost" onClick={() => { emitAudio('queue.cancel'); setQueue(null); }}>Cancel</button>
         </div></div>
       )}
       {queue && queue.stage === 'found' && (
         <div className="modal-back"><div className="modal panel queue found" data-testid="match-found">
-          <div className="caps faint">{queueMode === 'casual' ? 'Casual' : 'Ranked Arena'} · {FORMATS[format].label}</div>
+          <div className="caps faint">{queueMode === 'standing' ? 'Last Trader Standing' : `${queueMode === 'casual' ? 'Casual' : 'Ranked Arena'} · ${FORMATS[format].label}`}</div>
           <h2>Match found</h2>
           <div className="accept-ring mono" style={{ ['--p' as string]: Math.max(0, (queue.deadline - now) / 10_000) }}>{Math.max(0, Math.ceil((queue.deadline - now) / 1000))}</div>
           <div className="queue-btns">
@@ -670,11 +674,12 @@ export function App() {
 }
 
 
-type LobbyQueue = 'ranked' | 'casual' | 'bots';
+type LobbyQueue = 'ranked' | 'casual' | 'standing' | 'bots';
 /** The lobby's match types, in order. Add an entry here to offer another one. */
 const LOBBY_QUEUES: Array<{ id: LobbyQueue; label: string; note: string }> = [
   { id: 'ranked', label: 'Ranked', note: 'LP and rank · Seasonal Bank · your own trading only' },
-  { id: 'casual', label: 'Casual', note: 'A surprise scenario every match · Seasonal Bank counts · no LP · bet on falls, boost trades, use the Autopilot' },
+  { id: 'casual', label: 'Casual', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
+  { id: 'standing', label: 'Last Standing', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
   { id: 'bots', label: 'Bots', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
 ];
 

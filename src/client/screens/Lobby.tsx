@@ -70,7 +70,7 @@ export function Lobby(props: {
   /** Ranked/Casual queue switch (built by App), shown above the title. */
   queueSwitch?: ReactNode;
   /** Which queue is picked; the title follows it. */
-  queueMode?: 'ranked' | 'casual' | 'bots';
+  queueMode?: 'ranked' | 'casual' | 'standing' | 'bots';
   /** Start a match against bots only, straight away. */
   onPlayBots?: () => void;
   /** Today's challenges, shown beside the party (0.3.35). */
@@ -110,6 +110,8 @@ export function Lobby(props: {
   const remove = (id: string) => setParty(party.filter((p) => p.id !== id));
 
   const bots = props.queueMode === 'bots';
+  /** 0.3.41: one shape, so there is no format or length to pick. */
+  const standing = props.queueMode === 'standing';
   const startReadyCheck = () => {
     if (bots) { props.onPlayBots?.(); return; } // nobody to wait for
     setSelfReady(true);
@@ -158,7 +160,7 @@ export function Lobby(props: {
           <div className="lobby-title">
             {props.queueSwitch && <div className="lobby-queue-switch">{props.queueSwitch}</div>}
             <span className="caps season-kicker">{CURRENT_SEASON.name}</span>
-            <h1>{props.queueMode === 'casual' ? 'Casual' : bots ? 'Against bots' : 'Ranked Arena'}</h1>
+            <h1>{props.queueMode === 'casual' ? 'Casual' : standing ? 'Last Trader Standing' : bots ? 'Against bots' : 'Ranked Arena'}</h1>
             <p className="dim">{props.historical ? 'Real markets' : 'Practice market'}. Trade together. Compete globally.</p>
           </div>
         </header>
@@ -190,7 +192,7 @@ export function Lobby(props: {
 
         <footer className="lobby-deck">
           <div className="deck-setup">
-            <div className="deck-group">
+            {standing ? <div className="deck-group"><span className="caps faint deck-label">How it works</span><p className="deck-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left.</p></div> : <div className="deck-group">
               <span className="caps faint deck-label">Format <span className="deck-sub">{FORMATS[format].description}</span></span>
               <div className="format-select" role="radiogroup" aria-label="Party format">
                 {(Object.keys(FORMATS) as MatchFormat[]).map((f) => (
@@ -199,7 +201,7 @@ export function Lobby(props: {
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
           </div>
 
           <div className="deck-play lobby-actions">
@@ -221,7 +223,7 @@ export function Lobby(props: {
           </div>
 
           <div className="deck-setup end">
-            {props.setPreset && <div className="deck-group">
+            {standing ? <div className="deck-group"><span className="caps faint deck-label">Bounty on the leader</span><p className="deck-how">Take first place and hold it to collect the bounty, $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-group">
               <span className="caps faint deck-label">Mode <span className="deck-sub">{props.preset === 'blitz' ? '5:00 · 4 market hours at 48×' : props.preset === 'standard' ? '15:00 · 2 market hours at 8×' : p.label}</span></span>
               <div className="mode-select" role="radiogroup" aria-label="Match mode" data-testid="mode-select">
                 {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (

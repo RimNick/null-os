@@ -120,7 +120,7 @@ describe('Autopilot (0.3.16)', () => {
   it('online server: Casual rooms run each player\'s Autopilot and stream its thinking; ranked rooms refuse (0.3.18)', () => {
     const humans = [{ playerId: 'a', name: 'A', seasonBank: 0 }, { playerId: 'b', name: 'B', seasonBank: 0 }];
     const ranked = new Room({ id: 'r', format: 'solo', preset: 'quick', humans, seed: 'room-ap', loopMs: 50, onSettled: () => {} });
-    expect(ranked.autopilot('a', 'balanced')).toMatch(/only available in Casual/);
+    expect(ranked.autopilot('a', 'balanced')).toMatch(/not available in Ranked/);
     let settled: Array<{ playerId: string; result: import('../src/core/match/match').MatchResult }> = [];
     const room = new Room({ id: 'c', format: 'solo', preset: 'quick', mode: 'casual', humans, seed: 'room-ap', loopMs: 50, onSettled: (_r, res) => { settled = res; } });
     const msgs = new Map<string, ServerMsg[]>([['a', []], ['b', []]]);

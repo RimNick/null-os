@@ -13,6 +13,28 @@
 - Online play needs the updated match server; with an older one there are no scenarios.
 - Tests: the odds, identical draws for everyone, each scenario's effect on the market, Ranked staying untouched, the clock waiting for the opening, and nothing private reaching clients.
 
+## Unreleased: Last Trader Standing, and a bounty on the leader
+
+- **Last Trader Standing:** a new choice beside Ranked, Casual and Bots, on the PC, the phone and online. Eight traders start together on the practice market. After two minutes last place is knocked out, then one more every minute, until one is left. A match lasts at most eight minutes. The Seasonal Bank counts; LP does not change.
+- **No winning by waiting:** whoever has not held a trade this round goes out first. "Held" means at least 5% of your money in trades for 10 seconds.
+- **Knocked out:** your trades are closed and your place and money are fixed. Keep watching, or go straight to your results. Leaving after that is not a forfeit.
+- **On screen:** the time to the next knockout, who is last and, when it is you, how far you are behind. The final tally settles everyone in the order they went out.
+- **Bounty on the leader**, in Casual, Last Trader Standing and matches against bots, never in Ranked: $100 for taking and holding first, $200 for a quarter of the match in first or three wins in a row, $300 for half the match or a Mega win, and $500 (Most Wanted) for a Gold leader who is far ahead.
+- **Collecting it:** take first place and hold it for 10 seconds (5 in Blitz). It then starts again on the new leader. A leader who holds on to the end collects their own. Nothing can be claimed in the last 30 seconds (15 in Blitz). The money comes from the game, never from the leader. Nobody is paid twice for the same player, or for passing a teammate.
+- **Animations:** a Bronze star, a Silver and a Gold card with the leader's avatar, and a wanted poster for Most Wanted. A claimed bounty stamps the poster, moves the coins to the new leader and counts up the money. They stay off the chart and the trade buttons. Effects: Calm fades them in without movement.
+- Leaving a Casual match on your own device no longer says that you lose LP. An interrupted Casual match says that it can be resumed.
+- The admin panel can start Last Trader Standing matches and switch the mode off. Online play needs the updated match server; an older server refuses the new mode.
+- Tests: the knockout clock, sitting out, leaving, resuming, every bounty size and rule, swapping first place back and forth, and an online room.
+
+## Unreleased: play bots at once, and rematch
+
+- **Bots:** a third choice beside Ranked and Casual, and a Play bots button on the phone. Every opponent is a bot, so there is no search and nothing to accept: a 1.5-second loading screen, then 10 seconds to look around, which Ready skips. All formats and lengths. It runs on your own device on the practice market, also while you are set to Online, and without a server.
+- **What it counts for:** no LP, rank or Seasonal Bank, the same as a custom lobby. The Autopilot and your Workshop strategies are allowed. An interrupted match can be resumed.
+- **Online is unchanged:** empty seats are still filled with bots after the short search.
+- **Rematch:** one button on the results, on the PC and the phone. You get the same mode, format, rules and bots on a new market, without a search. Personal Trading and Boss Battles have it too.
+- **Online rematch:** the other real players see who asked and have 15 seconds to join. Seats of players who don't come back go to bots. In Ranked it needs at least one other real player; otherwise it searches for a new match, so LP can't be collected from the same bots over and over.
+- The admin panel can switch bot matches off. The online rematch needs the updated match server; on an older server the button finds a new match instead.
+- Tests: bot matches in every format, no LP, resuming, and rematches online and on one device.
 ## 0.3.40 (2026-12-23): bet on a fall, boost a trade
 
 - **Down:** in Casual, custom lobbies and Personal Trading you can now bet that a coin falls. If it drops, you win. A crash is a chance, not only a danger.

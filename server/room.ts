@@ -1,11 +1,11 @@
 import type { FinishPair } from '../src/core/cosmetics/finish-items';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
 import { STRATEGIES } from '../src/core/match/bots';
-import { historicalMatchConfigFor, matchConfigFor, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
+import { historicalMatchConfigFor, matchConfigFor, withModeRules, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
 import type { Headline, RevealedEvent } from '../src/core/market/types';
 import type { OrderRequest } from '../src/core/trading/types';
 import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
-import type { AccountDelta, AutopilotInfo, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
+import type { AccountDelta, AutopilotInfo, MatchExtras, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
 import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
 import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
 import type { AccountState } from '../src/core/trading/account';
@@ -107,8 +107,8 @@ export class Room {
     this.mode = opts.mode ?? 'ranked';
     const mode = this.mode;
     const setup: MatchSetup = opts.historical
-      ? { seed: opts.seed, format: opts.format, config: opts.config ?? historicalMatchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
-      : { seed: opts.seed, format: opts.format, config: opts.config ?? matchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'synthetic' }, mode };
+      ? { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(historicalMatchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
+      : { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(matchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'synthetic' }, mode };
     this.match = new LocalMatch(setup);
     const order = humanSeatOrder(opts.format);
     const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
@@ -240,8 +240,15 @@ export class Room {
       spectator: spectator || undefined,
       rules: m.rules,
       ...(m.twist ? { twist: m.twist.id } : {}),
-      ...(this.mode === 'casual' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
+      ...(this.extras() ? { extras: this.extras() } : {}),
+      ...(this.mode !== 'ranked' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
+  }
+
+  /** 0.3.41: knockouts and the bounty, for the clients of a match that has them. */
+  private extras(): MatchExtras | undefined {
+    const m = this.match;
+    return m.config.knockout || m.config.bounty ? { outs: m.outs, sittingOut: m.sittingOut, bounty: m.bounty } : undefined;
   }
 
   private toHumans(msg: ServerMsg) {
@@ -251,8 +258,8 @@ export class Room {
 
   /** The seat a watcher follows: the best-placed human (bots only if no human is left). */
   private watchSeat(): string {
-    const humans = this.match.competitors.filter((c) => this.seats.has(c.id) && !this.match.left.has(c.id));
-    const pool = humans.length ? humans : this.match.competitors;
+    const humans = this.match.competitors.filter((c) => this.seats.has(c.id) && !this.match.left.has(c.id) && !this.match.isOut(c.id));
+    const pool = humans.length ? humans : this.match.competitors.filter((c) => !this.match.isOut(c.id));
     return pool.reduce((a, b) => (b.account.equity() > a.account.equity() ? b : a)).id;
   }
 
@@ -292,7 +299,7 @@ export class Room {
       t: 'tick', tickIndex: m.market.tickIndex, frame: encodeFrameB64(m.market),
       headlines: this.pendingHeadlines.length ? this.pendingHeadlines : undefined, events: newEvents as RevealedEvent[] | undefined,
       equity: m.competitors.map((c) => c.equityCurve[c.equityCurve.length - 1]),
-      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs,
+      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs, extras: this.extras(),
     };
     this.pendingHeadlines = [];
     this.toHumans(msg);
@@ -307,7 +314,7 @@ export class Room {
 
   /** 0.3.18: send a seat's new Autopilot thoughts (and model changes) since the last sync. */
   private syncPilot(s: HumanSeat, error?: string) {
-    if (!s.send || this.mode !== 'casual') return;
+    if (!s.send || this.mode === 'ranked') return;
     const total = this.match.thoughtCountOf(s.seatId);
     const key = this.match.autopilotOf(s.seatId)?.model.key ?? null;
     if (total === s.sentThoughts && key === s.sentModel && !error) return;
@@ -324,7 +331,8 @@ export class Room {
   autopilot(playerId: string, raw: unknown): string | null {
     const s = this.byPlayer.get(playerId);
     if (!s) return 'You are not in this match.';
-    if (this.mode !== 'casual') return 'Autopilot is only available in Casual matches.';
+    if (this.mode === 'ranked') return 'Autopilot is not available in Ranked matches.';
+    if (this.match.isOut(s.seatId)) return 'You are out of this match.';
     if (this.match.phase === 'settled') return 'The match has ended.';
     const now = Date.now();
     s.pilotTimes = s.pilotTimes.filter((t) => now - t < 10_000);
@@ -401,6 +409,7 @@ export class Room {
     const shapeErr = checkOrderShape(req);
     if (shapeErr) return { ok: false, error: shapeErr, clientOrderId: cid };
     if (this.match.phase !== 'live') return { ok: false, error: this.match.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.', clientOrderId: cid };
+    if (this.match.isOut(s.seatId)) return { ok: false, error: 'You are out of this match.', clientOrderId: cid };
     const now = Date.now();
     s.orderTimes = s.orderTimes.filter((t) => now - t < 10_000);
     if (s.orderTimes.length >= 60) return { ok: false, error: 'Too many orders. Slow down for a few seconds.', clientOrderId: cid };
@@ -412,7 +421,7 @@ export class Room {
 
   cancel(playerId: string, orderId: unknown): boolean {
     const s = this.byPlayer.get(playerId);
-    if (!s || typeof orderId !== 'string' || this.match.phase !== 'live') return false;
+    if (!s || typeof orderId !== 'string' || this.match.phase !== 'live' || this.match.isOut(s.seatId)) return false;
     const ok = this.competitor(s.seatId).account.cancel(orderId);
     this.syncAccount(s);
     return ok;

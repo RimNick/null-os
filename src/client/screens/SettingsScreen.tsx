@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { emitAudio } from '../audio/hooks';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
-import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
+import { LENGTH_CHOICES, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
 
 export function toggleFullscreen() {
@@ -49,7 +49,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
             <h2>Local matches</h2>
             <Opt title="Match length" note="Standard replays 2 hours of market in 15:00 and Blitz replays 4 hours in 5:00. The shorter test lengths squeeze the same 2 hours into less time.">
               <select value={settings.matchLength} onChange={(e) => set('matchLength', e.target.value as MatchLengthPreset)} data-testid="match-length">
-                {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
+                {LENGTH_CHOICES.map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
               </select></Opt>
           </>}
           {section === 'display' && <>

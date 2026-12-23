@@ -1,0 +1,93 @@
+/* 0.3.41 Last Trader Standing and the bounty on the leader (match/Standing.tsx). */
+.b-star { flex: none; vertical-align: -4px; --bs: #c98a58; --bd: #5d3419; }
+.b-star.silver { --bs: #ccd5d0; --bd: #55605a; } .b-star.gold { --bs: #edca77; --bd: #6d5114; } .b-star.wanted { --bs: #e2574c; --bd: #57130f; }
+.b-star polygon { fill: var(--bs); stroke: var(--bd); } .b-star .b-in { fill: none; stroke: var(--bd); stroke-width: 1.2; opacity: 0.65; } .b-star text { fill: var(--bd); font-family: var(--font-ui); }
+
+.ko-stat .m-sub { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.ko-stat.danger > span { color: var(--down); } .ko-stat.danger .m-sub { max-width: none; color: inherit; font-weight: 650; }
+.ko-stat.hot { padding: 2px 10px; margin: 0 -10px; border-radius: var(--radius); background: color-mix(in srgb, var(--down) 18%, transparent); }
+.fx-full .ko-stat.hot { animation: ko-hot 1s ease-in-out infinite; }
+@keyframes ko-hot { 50% { background: color-mix(in srgb, var(--down) 38%, transparent); } }
+.match .panel.bounty-bar { --bc: var(--text-dim); flex: none; display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 50px; box-sizing: border-box; padding: 6px 16px 6px 12px; }
+.match .panel.bounty-bar.bronze { --bc: #d59a69; } .match .panel.bounty-bar.silver { --bc: #ccd5d0; } .match .panel.bounty-bar.gold { --bc: var(--gold); } .match .panel.bounty-bar.wanted { --bc: #f07a6f; border-color: color-mix(in srgb, #e2574c 55%, transparent); }
+.bb-txt { flex: 1; min-width: 0; display: grid; line-height: 1.25; } .bb-txt b { font-size: 13.5px; color: var(--bc); } .bb-txt span { font-size: 12.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bounty-bar strong { font-size: 19px; color: var(--bc); } .bounty-bar.chased .bb-txt span { color: var(--text); }
+
+.lb-row .b-star { margin-left: 2px; }
+.lb-row.out { opacity: 0.45; filter: grayscale(1); }
+.lb-row.last { border-left-color: var(--down); background: color-mix(in srgb, var(--down) 10%, transparent); }
+.mm-board li.out { opacity: 0.45; } .mm-board li.last { background: color-mix(in srgb, var(--down) 16%, transparent); }
+
+/* Cards: over the coin list on the PC, over the lower side panel on the phone. */
+.m-left { position: relative; }
+.bounty-show { --bc: #d59a69; position: absolute; left: 0; right: 0; top: 0; z-index: 30; display: grid; justify-items: center; align-items: start; padding: 14px; pointer-events: none; }
+.b-card { --bc: #d59a69; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--bc) 60%, transparent); background: color-mix(in srgb, var(--surface-2) 97%, transparent); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); animation: b-fade var(--hold) linear both; }
+.b-card.silver { --bc: #ccd5d0; } .b-card.gold { --bc: var(--gold); } .b-card.wanted { --bc: #e2574c; }
+@keyframes b-fade { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.b-medal { position: relative; flex: none; display: flex; align-items: center; }
+.b-medal .avatar { margin-left: -14px; border-radius: 50%; border: 2px solid var(--bc); background: var(--surface); }
+.b-txt { min-width: 0; display: grid; gap: 1px; line-height: 1.2; } .b-txt b { color: var(--bc); font-size: 14px; } .b-txt strong { font-size: 24px; font-weight: 750; line-height: 1.1; } .b-txt span { font-size: 12.5px; color: var(--text-dim); }
+.b-card.bronze.level { width: auto; padding: 10px 18px 10px 12px; }
+.b-card.gold.level, .b-card.claim { flex-direction: column; text-align: center; padding: 18px 16px; } .b-card.gold .b-txt strong, .b-card.claim .b-txt strong { font-size: 34px; } .b-card.gold .b-txt b, .b-card.claim .b-txt b { font-size: 17px; }
+.b-card.claim .b-txt { justify-items: center; } .b-card.claim.mine { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent); }
+.b-pair { display: flex; align-items: center; justify-content: center; gap: 12px; } .b-pair span { display: grid; border-radius: 50%; overflow: hidden; background: var(--surface); } .b-from { filter: grayscale(0.9) brightness(0.7); } .b-by { box-shadow: 0 0 0 3px var(--gold); }
+.b-card.wanted:has(.b-poster) { display: block; width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* The wanted poster. */
+.b-poster { position: relative; width: 236px; padding: 22px 16px 16px; box-sizing: border-box; display: grid; justify-items: center; color: #3a2413; font-family: Rockwell, 'Roboto Slab', Georgia, 'Times New Roman', serif; transform: rotate(-2deg); transform-origin: 50% 8px;
+  background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(92, 52, 18, 0.42) 100%), radial-gradient(circle at 18% 78%, rgba(120, 74, 30, 0.28), transparent 26%), radial-gradient(circle at 84% 16%, rgba(120, 74, 30, 0.22), transparent 22%), #dcc391;
+  clip-path: polygon(0 1%, 7% 0, 21% 1.2%, 38% 0, 58% 1%, 79% 0, 100% 1.4%, 99% 18%, 100% 41%, 98.8% 63%, 100% 84%, 98.6% 99%, 81% 98.4%, 62% 100%, 44% 98.6%, 23% 100%, 1.4% 98.8%, 0.6% 78%, 1.4% 52%, 0 27%); }
+.b-poster::after { content: ''; position: absolute; inset: 9px; border: 2px solid rgba(58, 36, 19, 0.55); pointer-events: none; }
+.b-nail { position: absolute; top: 5px; left: 50%; width: 11px; height: 11px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e6e6e6, #6e6e6e 55%, #2c2c2c); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); z-index: 1; }
+.b-wanted { font-size: 42px; line-height: 1; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; } .b-most { margin: 3px 0 8px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+.b-photo { padding: 5px; border: 2px solid #3a2413; background: #c4a76f; } .b-photo .avatar { display: block; filter: sepia(0.35) contrast(1.05); }
+.b-name { max-width: 100%; margin-top: 8px; font-size: 22px; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-reward { display: flex; align-items: baseline; gap: 8px; } .b-reward span { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; } .b-reward b { font-size: 36px; line-height: 1.1; font-weight: 800; color: #8f1d15; } .b-how { font-size: 12px; }
+.b-stamp { position: absolute; left: 50%; top: 43%; padding: 2px 14px; border: 5px solid #a51f16; border-radius: 6px; color: #a51f16; background: rgba(220, 195, 145, 0.72); font-size: 34px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-14deg); }
+
+/* Movement: full effects only. */
+.bounty-show.bold .b-card.level:not(.wanted) { animation: b-in var(--hold) var(--ease) both; } .bounty-show.bold .b-card.claim { animation: b-in var(--hold) var(--ease) both; }
+.bounty-show.bold .b-card.wanted:has(.b-poster) { animation: none; }
+@keyframes b-in { 0% { opacity: 0; transform: translateY(-26px) scale(0.9); } 9% { opacity: 1; transform: translateY(3px) scale(1.02); } 13%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px) scale(0.97); } }
+.bounty-show.bold .b-medal .b-star { animation: b-spin 0.7s var(--ease) both; }
+@keyframes b-spin { 0% { transform: rotateY(-540deg) scale(0.3); } 80% { transform: rotateY(12deg) scale(1.12); } 100% { transform: none; } }
+.bounty-show.bold .b-medal .avatar { animation: b-slide 0.45s var(--spring) 0.35s both; } @keyframes b-slide { from { opacity: 0; transform: translateX(-28px) scale(0.6); } }
+.bounty-show.bold .level:is(.silver, .gold) { position: relative; overflow: hidden; } .bounty-show.bold .level:is(.silver, .gold)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--bc) 34%, transparent) 50%, transparent 62%); transform: translateX(-100%); animation: b-shine 0.9s ease-out 0.45s both; } @keyframes b-shine { to { transform: translateX(100%); } }
+.bounty-show.bold .level.gold { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 44px color-mix(in srgb, var(--gold) 38%, transparent); }
+.bounty-show.bold .level.gold .b-txt strong { animation: b-pop 0.5s var(--spring) 0.3s both; } @keyframes b-pop { from { opacity: 0; transform: scale(2.1); } }
+.bounty-show.bold .level.wanted .b-poster { animation: b-slam 0.42s cubic-bezier(0.5, 0, 0.9, 0.6) both, b-swing 1.1s ease-out 0.42s, b-leave 0.4s ease-in calc(var(--hold) - 400ms) forwards; }
+@keyframes b-slam { from { opacity: 0; transform: translateY(-40px) rotate(9deg) scale(2.3); } } @keyframes b-swing { 0% { transform: rotate(-6.5deg); } 25% { transform: rotate(3deg); } 50% { transform: rotate(-4deg); } 75% { transform: rotate(-1deg); } 100% { transform: rotate(-2deg); } }
+@keyframes b-leave { to { opacity: 0; transform: translateY(40px) rotate(7deg) scale(0.9); } }
+.bounty-show.bold .level.wanted .b-reward b { animation: b-pop 0.4s var(--spring) 0.75s both; }
+.bounty-show.bold .claim .b-stamp { animation: b-stamp 0.3s cubic-bezier(0.5, 0, 0.9, 0.6) 0.4s both; } @keyframes b-stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-30deg) scale(3.4); } }
+.bounty-show.bold .claim .b-by { animation: b-pop2 0.5s var(--spring) 0.15s both; } @keyframes b-pop2 { from { transform: scale(0.5); } }
+
+/* Knocked out. */
+.out-back { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 72%, transparent); animation: b-fadein 0.3s both; } @keyframes b-fadein { from { opacity: 0; } }
+.out-card { width: min(400px, calc(100% - 32px)); box-sizing: border-box; padding: 26px 28px; display: grid; justify-items: center; gap: 6px; text-align: center; border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--down) 55%, transparent); background: var(--surface); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); }
+.out-card h2 { margin: 6px 0 0; font-size: 30px; color: var(--down); } .out-card p { margin: 0; } .out-card p b { font-size: 18px; } .out-face .avatar { filter: grayscale(1) brightness(0.75); border-radius: var(--radius-lg); }
+.out-btns { display: flex; gap: 10px; margin-top: 12px; }
+.out-back.bold .out-card { animation: out-in 0.5s var(--ease) both; } @keyframes out-in { from { opacity: 0; transform: translateY(-50px) scale(1.12); } }
+.out-back.bold .out-face { animation: out-drop 0.8s ease-in 0.35s both; } @keyframes out-drop { 0% { filter: none; transform: none; } 35% { transform: rotate(-9deg); } 100% { transform: rotate(7deg) translateY(4px); } }
+.out-bar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 45; display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 18px; border-radius: var(--radius-lg); border: 1px solid var(--line-strong); background: var(--surface-2); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); white-space: nowrap; font-size: 14px; }
+
+/* Phone. */
+.mm { position: relative; } .mm-low { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mm-low .bounty-show { inset: 0; padding: 0; align-items: center; }
+.mm-low .b-card { padding: 8px 10px; gap: 10px; } .mm-low .b-card.gold.level, .mm-low .b-card.claim { flex-direction: row; text-align: left; padding: 8px 10px; } .mm-low .b-card.claim .b-txt { justify-items: start; }
+.mm-low .b-medal .b-star { width: 38px; height: 38px; } .mm-low .b-medal .avatar { width: 38px; height: 38px; } .mm-low .b-pair { gap: 4px; } .mm-low .b-pair .avatar { width: 38px; height: 38px; } .mm-low .b-pair .b-star { width: 20px; height: 20px; }
+.mm-low .b-card .b-txt strong { font-size: 20px; } .mm-low .b-card .b-txt b { font-size: 13px; } .mm-low .b-card .b-txt span { font-size: 11px; }
+.mm-low .b-card.wanted:has(.b-poster) { width: 100%; padding: 0; }
+.mm-low .b-poster { width: 100%; height: 118px; padding: 12px 14px 10px 92px; justify-items: start; align-content: center; } .mm-low .b-poster::after { inset: 5px; }
+.mm-low .b-photo { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding: 3px; } .mm-low .b-photo .avatar { width: 62px; height: 62px; }
+.mm-low .b-wanted { font-size: 24px; } .mm-low .b-most, .mm-low .b-how { display: none; } .mm-low .b-name { font-size: 15px; margin-top: 0; } .mm-low .b-reward b { font-size: 24px; } .mm-low .b-reward span { font-size: 11px; } .mm-low .b-stamp { font-size: 20px; border-width: 3px; }
+.mm-top .ko { position: relative; } .mm-top .ko.danger b, .mm-top .ko.danger span { color: #ff8f9a; } .mm-top .ko.hot { background: rgba(255, 90, 105, 0.22); border-radius: 6px; padding: 2px 8px; margin: 0 -8px; }
+.mm-top .bty b { display: flex; align-items: center; gap: 4px; } .mm-top .bty i { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+.mm .out-back { z-index: 40; } .mm .out-card { padding: 14px 20px; gap: 3px; } .mm .out-card .avatar { width: 64px; height: 64px; } .mm .out-card h2 { font-size: 22px; } .mm .out-bar { bottom: 10px; font-size: 12.5px; padding: 6px 8px 6px 14px; gap: 10px; }
+.deck-how { margin: 6px 0 0; max-width: 340px; font-size: 14px; line-height: 1.45; color: var(--text-dim); } .deck-setup.end .deck-how { text-align: right; margin-left: auto; }
+
+/* The last row of the board matters here, so the coin list gives up the room. */
+.m-left:has(> .bounty-bar) > .standings { flex: none; max-height: 56%; } .m-left:has(> .bounty-bar) > .discover { flex: 1 1 0; min-height: 0; }
+@media (max-width: 1560px) { .match:has(.ko-stat) .m-score .m-stat:not(.ko-stat) .m-sub, .match:has(.ko-stat) [data-testid='tour-open'] { display: none; } }
+@media (max-width: 1380px) { .match .ko-stat:not(.danger) .m-sub { display: none; } }
+.b-card.claim.mine .b-txt b { color: var(--gold); }

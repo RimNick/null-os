@@ -1,5 +1,5 @@
 import { positionTag } from './tradeWords';
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Avatar } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { price as fmtPrice, signedPct, signedUsd, usd } from '../format';
@@ -129,7 +129,7 @@ export function Confetti({ fire, colors }: { fire: number; colors: string[] }) {
   return <canvas ref={ref} className="confetti" aria-hidden />;
 }
 
-type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string };
+type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string; /** 0.3.41: the bounty star. */ badge?: ReactNode; /** 0.3.41 Last Trader Standing: knocked out, or next to go. */ state?: 'out' | 'last' };
 
 /** Live leaderboard: rows slide to their new place and show a rank-change badge. */
 export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; reducedMotion?: boolean; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {
@@ -157,10 +157,10 @@ export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; redu
         if (!r.sub) place++;
         const dl = deltas.get(r.id);
         return (
-          <div key={r.id} className={`lb-row ${r.isPlayer ? 'me' : ''} ${r.sub ? 'sub' : ''} ${dl ? (dl.d > 0 ? 'rose' : 'fell') : ''} ${onPick && !r.id.startsWith('team-') ? 'pick' : ''}`} style={{ transform: `translateY(calc(${i} * var(--lb-h)))` }}
+          <div key={r.id} className={`lb-row ${r.isPlayer ? 'me' : ''} ${r.sub ? 'sub' : ''} ${r.state ?? ''} ${dl ? (dl.d > 0 ? 'rose' : 'fell') : ''} ${onPick && !r.id.startsWith('team-') ? 'pick' : ''}`} style={{ transform: `translateY(calc(${i} * var(--lb-h)))` }}
             onClick={onPick && !r.id.startsWith('team-') && !r.isPlayer ? () => onPick(r.id) : undefined} title={onPick && !r.id.startsWith('team-') && !r.isPlayer ? `Follow ${r.name}` : undefined}>
             <span className="mono faint lb-place">{r.sub ? '' : place}</span>
-            <span className="nm">{r.avatar && <Avatar code={r.avatar} size={r.sub ? 20 : 24} />}<span className="nm-t">{r.name}</span>{r.tag && <span className="tag bot">{r.tag}</span>}</span>
+            <span className="nm">{r.avatar && <Avatar code={r.avatar} size={r.sub ? 20 : 24} />}<span className="nm-t">{r.name}</span>{r.badge}{r.tag && <span className="tag bot">{r.tag}</span>}</span>
             {dl && <span className={`lb-delta ${dl.d > 0 ? 'up' : 'down'}`}>{dl.d > 0 ? '▲' : '▼'}{Math.abs(dl.d)}</span>}
             <span className={`mono ${r.r > 0 ? 'up' : r.r < 0 ? 'down' : ''}`}>{signedPct(r.r)}</span>
           </div>

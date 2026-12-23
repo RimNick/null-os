@@ -18,10 +18,16 @@ import type { MatchLengthPreset } from '../config';
 import type { FinishPair } from '../cosmetics/finish-items';
 import type { CosmeticsRecord } from '../cosmetics/types';
 import type { GameSnapshot, QueuedOp } from '../remote/remote';
+import type { Out } from '../match/standing';
+import type { BountyView } from '../match/bounty';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
 
 /** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
-export type QueueMode = 'ranked' | 'casual';
+export type QueueMode = 'ranked' | 'casual' | 'standing';
+/** 0.3.41: queues this server knows. A server that sends none is older and only has Ranked and Casual. */
+export const QUEUE_MODES: QueueMode[] = ['ranked', 'casual', 'standing'];
+/** 0.3.41: Last Trader Standing and the bounty as they are now. Sent with every tick of a match that has either. */
+export type MatchExtras = { outs: Out[]; sittingOut: string[]; bounty: BountyView | null };
 /** What the client shows for a running Autopilot. */
 export type AutopilotInfo = { key: string; label: string; blurb: string };
 
@@ -131,6 +137,8 @@ export type MatchStart = {
   rules?: TradeRules;
   /** 0.3.43 Casual: the scenario of this match (core/match/twists.ts). */
   twist?: string;
+  /** 0.3.41: see MatchExtras. */
+  extras?: MatchExtras;
   /** 0.3.18: absent = ranked. */
   mode?: QueueMode;
   /** 0.3.18 Casual: this seat's Autopilot and its recent thinking (resync after reconnect). */
@@ -142,7 +150,7 @@ export type MatchStart = {
 export type LiveMatch = { matchId: string; format: MatchFormat; preset: MatchLengthPreset; humans: string[]; phase: 'prep' | 'live' | 'settled'; spectators: number; startedAt: number };
 
 export type ServerMsg =
-  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.34 */ avatar?: string; /** 0.3.38: chosen win and loss animations. */ finish?: FinishPair; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
+  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.34 */ avatar?: string; /** 0.3.38: chosen win and loss animations. */ finish?: FinishPair; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number; /** 0.3.41 */ modes?: QueueMode[] }; protocol: number }
   | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number; live?: LiveMatch[] }
   /** 0.3.10 spectating: the watched match ended (or the watcher stopped). Final standings by equity, best first. */
   | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
@@ -154,7 +162,7 @@ export type ServerMsg =
   /** `matchId` (0.3.32): the NULL team called off this running match; it does not count for anyone. */
   | { t: 'matchCancelled'; reason: string; requeued: boolean; matchId?: string }
   | MatchStart
-  | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number }
+  | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; /** 0.3.41 */ extras?: MatchExtras }
   | { t: 'phase'; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; readyIds: string[] }
   | { t: 'account'; state: AccountState; tickIndex: number }
   /** Incremental account update: fills/trades are append-only, orders are upserted by id. */
@@ -234,4 +242,4 @@ export function b64ToF64(b64: string): Float64Array { const u = fromBase64(b64);
 export function b64ToF32(b64: string): Float32Array { const u = fromBase64(b64); return new Float32Array(u.buffer, u.byteOffset, u.byteLength / 4); }
 
 export const queueKey = (format: MatchFormat, preset: MatchLengthPreset, market: 'synthetic' | 'historical' = 'synthetic', mode: QueueMode = 'ranked') =>
-  mode === 'casual' ? `casual:${format}:${preset}:${market}` : `${format}:${preset}:${market}`;
+  mode !== 'ranked' ? `${mode}:${format}:${preset}:${market}` : `${format}:${preset}:${market}`;
