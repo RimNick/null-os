@@ -62,7 +62,7 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 export function Results(props: {
-  /** 0.3.43: what the rewards wheel gave this match. */
+  /** 0.3.44: what the rewards wheel gave this match. */
   loot?: MatchLoot | null;
   profile: Profile;
   setProfile: (p: Profile) => void;

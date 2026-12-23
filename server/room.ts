@@ -18,7 +18,7 @@ export const START_BARS = 800;
 const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit', 'trailing_stop']);
 
 export type Sender = (msg: ServerMsg) => void;
-export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.43 */ banner?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.44 */ banner?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
 type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; emotes: EmoteLimiter; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */

@@ -2,7 +2,7 @@ import type { TwistRarity } from '../match/twists';
 import type { CosmeticItem } from './types';
 
 /**
- * Everything that only comes from chests (0.3.43). The rules are in src/core/loot/loot.ts, the banner art in
+ * Everything that only comes from chests (0.3.44). The rules are in src/core/loot/loot.ts, the banner art in
  * src/client/loot/banners.ts, the avatar parts in src/core/avatar/parts-loot.ts, the animations in src/client/finish.
  */
 export type LootRarity = TwistRarity;

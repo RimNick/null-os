@@ -2,7 +2,7 @@ import type { LootBannerId } from '../../core/cosmetics/loot-items';
 import { add, clamp, glow, mix, rgba, rnd, seg, TAU } from '../finish/engine';
 
 /**
- * Art for the chest banners (0.3.43). Every banner is drawn on a 200 × 420 sheet as a pure function of time, so a still
+ * Art for the chest banners (0.3.44). Every banner is drawn on a 200 × 420 sheet as a pure function of time, so a still
  * banner is the same code with the clock stopped. Original vector work, no image files.
  */
 export const SHEET = { w: 200, h: 420 };

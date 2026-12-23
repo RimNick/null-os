@@ -1,4 +1,4 @@
-/* Loot (0.3.43): the tab, the wheel and the chest opening. `--r` is the colour of a rarity. Shared by PC and phone. */
+/* Loot (0.3.44): the tab, the wheel and the chest opening. `--r` is the colour of a rarity. Shared by PC and phone. */
 header.topnav .nav-ic .nav-badge { right: auto; left: calc(50% + 3px); }
 .loot-shards { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px; font-size: 14px; color: var(--text-dim); } .loot-shards b { color: var(--text); font-size: 16px; } .loot-shards i { width: 10px; height: 14px; background: linear-gradient(140deg, #e8fff0, #7fe0b8 45%, #2f8f78); clip-path: polygon(50% 0, 100% 34%, 72% 100%, 28% 100%, 0 34%); }
 .app-body > .page.loot-page, .loot-page { max-width: 1680px; width: 100%; margin: 0 auto; padding: 24px 28px 48px; box-sizing: border-box; }

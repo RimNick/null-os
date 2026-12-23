@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.43 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
+## 0.3.44 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
 
 - **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
 - **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.

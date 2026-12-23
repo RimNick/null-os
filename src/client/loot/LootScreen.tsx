@@ -20,7 +20,7 @@ const tint = (r: Rarity) => ({ '--r': RARITY[r].color }) as CSSProperties;
 const BEST = [...RARITY_ORDER].reverse();
 type Props = { profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion. */ still?: boolean; calm?: boolean; onPlay: () => void };
 
-/** The Loot tab (0.3.43): your chests, the daily chest and the wheel; everything a chest can hold; and every chance. */
+/** The Loot tab (0.3.44): your chests, the daily chest and the wheel; everything a chest can hold; and every chance. */
 export function LootScreen({ profile, setProfile, still = false, calm = still, onPlay }: Props) {
   const net = useOnline(); // also redraws when the server records a new item
   const state = useLoot(), [tab, setTab] = useState<LootTab>('chests');

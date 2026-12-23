@@ -76,7 +76,7 @@ export type OnlineSnapshot = {
   announcements: Array<Extract<ServerMsg, { t: 'announce' }>>;
   /** 0.3.32: cosmetics the server recorded, granted or blocked for the signed-in account (cached for offline use). */
   cosmetics: CosmeticsRecord | null;
-  /** 0.3.43: chests, shards and daily chest kept by the server, and how far its clock is ahead of ours (ms). Null = offline or an older server. */
+  /** 0.3.44: chests, shards and daily chest kept by the server, and how far its clock is ahead of ours (ms). Null = offline or an older server. */
   loot: { book: LootBook; skew: number } | null;
   /** 0.3.34: the avatar saved with the account, as of the last connection. */
   avatar: string | null;
@@ -228,7 +228,7 @@ class OnlineService {
 
   private lootAnswer: ((m: LootMsg) => void) | null = null;
   private lootQueue: Promise<unknown> = Promise.resolve();
-  /** 0.3.43: ask the server to open, make or collect something. One request at a time, so each answer belongs to its question. */
+  /** 0.3.44: ask the server to open, make or collect something. One request at a time, so each answer belongs to its question. */
   askLoot(msg: Extract<ClientMsg, { t: 'lootOpen' | 'lootMake' | 'lootDaily' | 'lootMatch' }>): Promise<LootMsg> {
     const ask = () => new Promise<LootMsg>((resolve, reject) => {
       const t = setTimeout(() => { this.lootAnswer = null; reject(new Error('The server did not answer. Nothing was used up unless your count changed.')); }, 8000);

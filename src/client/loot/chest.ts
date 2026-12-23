@@ -2,7 +2,7 @@ import { RARITY, type Rarity } from '../../core/loot/loot';
 import { add, clamp, glow, mix, rgba, rnd, TAU } from '../finish/engine';
 
 /**
- * The five chests (0.3.43): one small 3D vault crate, drawn on a canvas from flat faces. The lid turns on a real hinge.
+ * The five chests (0.3.44): one small 3D vault crate, drawn on a canvas from flat faces. The lid turns on a real hinge.
  * The further up the rarity, the more metalwork it carries. Everything is a pure function of the pose, so a still picture,
  * the idle sway and the opening are the same drawing.
  */

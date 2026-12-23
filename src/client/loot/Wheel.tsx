@@ -10,7 +10,7 @@ const SPIN = 6.4, TURNS = 7, GROW = 1.3;
 const pc = (v: number) => `${Number(v.toFixed(1))}%`;
 type Spin = Extract<SpinOutcome, { kind: 'spin' }>;
 
-/** The rewards wheel after a match (0.3.43). The chest is already in your book, so leaving early loses nothing. */
+/** The rewards wheel after a match (0.3.44). The chest is already in your book, so leaving early loses nothing. */
 export function WheelStage({ spin, victory, still = false, onOpen, onDone }: { spin: Spin; victory: boolean; /** Reduced motion or calm effects: the wheel is shown where it stopped. */ still?: boolean; onOpen: () => void; onDone: () => void }) {
   const before = wheelOdds(spin.grownBefore), after = wheelOdds(spin.grown), grew = after.legendary > before.legendary;
   const slices = wheelSlices(after), won = slices.indexOf(sliceAt(slices, spin.at)), end = restAt(spin.at, TURNS);

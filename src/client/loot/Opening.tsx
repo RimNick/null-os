@@ -14,7 +14,7 @@ const SOUND = { common: 'trade.exit.silver', uncommon: 'trade.exit.emerald', rar
 /** The light climbs from the chest's own colour to the colour of what is inside. */
 function tell(chest: Rarity, prize: Rarity, k: number) { const a = Math.min(RARITY_ORDER.indexOf(chest), RARITY_ORDER.indexOf(prize)), b = RARITY_ORDER.indexOf(prize); const r = RARITY_ORDER[Math.min(b, a + Math.floor(clamp(k) * (b - a + 0.999)))]; return r === chest ? chestGlow(r) : RARITY[r].color; }
 
-/** Opening a chest, full screen (0.3.43). What is inside is decided before the lid moves, so closing early loses nothing. */
+/** Opening a chest, full screen (0.3.44). What is inside is decided before the lid moves, so closing early loses nothing. */
 export function ChestOpening({ tier, where, profile, setProfile, still = false, onClose }: { tier: Rarity; where: Where; profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion or calm effects. */ still?: boolean; onClose: () => void }) {
   const state = useLoot(), book = where === state.where ? state.book : state.offline ?? state.book, left = book.chests[tier];
   const [prize, setPrize] = useState<Prize | null>(null), [phase, setPhase] = useState<'shut' | 'ask' | 'charge' | 'open'>('shut'), [error, setError] = useState<string | null>(null);

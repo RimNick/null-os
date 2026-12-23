@@ -2,7 +2,7 @@ import type { Pen } from './pen';
 import type { Part } from './parts-face';
 import type { Unlock } from './unlocks';
 
-/** Avatar parts that only come from chests (0.3.43). Same pen, light and outline as every other part. */
+/** Avatar parts that only come from chests (0.3.44). Same pen, light and outline as every other part. */
 const u: Unlock = ['chest', 1];
 const dot8 = (p: Pen, pts: Array<[number, number, string]>) => { for (const [x, y, t] of pts) p.dot(x, y, t); return p; };
 

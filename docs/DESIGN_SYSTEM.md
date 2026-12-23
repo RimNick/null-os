@@ -62,7 +62,7 @@ Rules to reuse on other screens:
 - Anything locked can be tried on. The stage then says in gold what it is and how to earn it, and nothing is saved.
 - A locked part looks dimmed, with a lock and its task in words. Never sell parts. Only chest items are random (AGENTS.md rule 1d), and their odds are always on show.
 
-## Loot (0.3.43)
+## Loot (0.3.44)
 
 - **Five chests, one shape.** Common grey, uncommon blue, rare violet, epic orange, legendary black and gold, each with more metalwork than the last. The colours are the ones the scenarios use (`RARITY` in `core/loot/loot.ts`), and rarity is always written as well.
 - **The wheel tells the truth.** Slice angles are the odds and the stop position is the roll. Never slow down next to a better slice to tease.

@@ -59,7 +59,7 @@ export class RemoteMatch {
   prepElapsedMs = 0;
   liveElapsedMs: number;
   result: MatchResult | null = null;
-  /** 0.3.43: what the rewards wheel gave for this match. */
+  /** 0.3.44: what the rewards wheel gave for this match. */
   loot: SpinOutcome | null = null;
   bank: SeasonBank | null = null;
   profit: number | null = null;

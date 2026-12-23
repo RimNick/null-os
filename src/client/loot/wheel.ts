@@ -3,7 +3,7 @@ import { add, clamp, glow, mix, rgba, TAU } from '../finish/engine';
 import { drawChest } from './chest';
 
 /**
- * The rewards wheel (0.3.43): a machined dial. Its slices come from wheelSlices(), the same numbers that decide the
+ * The rewards wheel (0.3.44): a machined dial. Its slices come from wheelSlices(), the same numbers that decide the
  * result, so a slice is always exactly as wide as its chance.
  */
 export type WheelPose = {

@@ -27,7 +27,7 @@ export const FINISHES: FinishDef[] = [
   w('phoenix', 'From the Ashes', 'Embers gather, wings open.', 'comeback'),
   w('monument', 'Monument', 'A hundred blocks, one for every trade.', 'hundred_trades'),
   w('vault', 'The Vault', 'The door turns and the light gets out.', 'bank_5k'),
-  // 0.3.43: from chests only.
+  // 0.3.44: from chests only.
   w('portal', 'Through the Gate', 'The gate opens. You are what comes out.', 'chest'),
   w('meteor', 'Impact', 'You arrive from very high up.', 'chest'),
   l('rain', 'Rainy Day', 'A cloud of your own.'),

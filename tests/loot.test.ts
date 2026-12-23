@@ -15,7 +15,7 @@ const sum = (o: Record<Rarity, number>) => RARITY_ORDER.reduce((a, k) => a + o[k
 const win: MatchFacts = { mode: 'ranked', victory: true, trades: 3, seconds: 600 };
 const book = (p: Partial<LootBook> = {}): LootBook => ({ ...emptyBook(), ...p });
 
-describe('the rewards wheel (0.3.43)', () => {
+describe('the rewards wheel (0.3.44)', () => {
   it('always adds up to 100%, and grows the legendary slice a little with each win up to a limit', () => {
     for (const grown of [0, 1, 7, 36, 500]) expect(sum(wheelOdds(grown))).toBeCloseTo(100, 9);
     expect(wheelOdds(0).legendary).toBe(2);
@@ -65,7 +65,7 @@ describe('the rewards wheel (0.3.43)', () => {
   });
 });
 
-describe('chests (0.3.43)', () => {
+describe('chests (0.3.44)', () => {
   it('has odds that add up to 100%, get better with the chest, and always point at real items', () => {
     for (const c of RARITY_ORDER) {
       expect(sum(CHEST_ODDS[c]), c).toBeCloseTo(100, 9);
@@ -102,7 +102,7 @@ describe('chests (0.3.43)', () => {
   });
 });
 
-describe('the daily chest (0.3.43)', () => {
+describe('the daily chest (0.3.44)', () => {
   const T = 20_000 * DAY_MS + 5000, on = (b: LootBook, day: number) => claimDaily(b, T + day * DAY_MS);
   it('gets better through the week and ends every fourth week with a legendary chest', () => {
     let b = book(); const got: Rarity[] = [];
@@ -125,7 +125,7 @@ describe('the daily chest (0.3.43)', () => {
   it('does not pay twice when the clock is turned back', () => { const b = on(book(), 3)!.book; expect(on(b, 1)).toBeNull(); });
 });
 
-describe('chests on the server (0.3.43)', () => {
+describe('chests on the server (0.3.44)', () => {
   let srv: Awaited<ReturnType<typeof startServer>>;
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const until = async (ok: () => boolean) => { const t = Date.now(); while (!ok()) { if (Date.now() - t > 5000) throw new Error('timed out'); await wait(15); } };

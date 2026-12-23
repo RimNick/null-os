@@ -8,7 +8,7 @@ import { owns, withFinish } from '../state/cosmetics';
 import type { Profile } from '../state/profile';
 
 /**
- * WHERE CHESTS ARE KEPT (0.3.43). Connected to a NULL server, the account's book on the server is the real one: the
+ * WHERE CHESTS ARE KEPT (0.3.44). Connected to a NULL server, the account's book on the server is the real one: the
  * server rolls, and this device only asks. Playing offline there is nobody to ask, so this device keeps its own book, and
  * what comes out of it is owned on this device only. The two never mix.
  */

@@ -90,9 +90,9 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
   return { ...rest, orders, fills: [...prev.fills.slice(0, fillsFrom), ...d.fills], trades: [...prev.trades.slice(0, tradesFrom), ...d.trades] };
 }
 
-export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; /** 0.3.43 */ banner?: string; you: boolean }>; pending: string[] };
-export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.34 */ avatar?: string; /** 0.3.43: the banner this player chose. */ banner?: string };
-export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string; /** 0.3.43 */ banner?: string };
+export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; /** 0.3.44 */ banner?: string; you: boolean }>; pending: string[] };
+export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.34 */ avatar?: string; /** 0.3.44: the banner this player chose. */ banner?: string };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string; /** 0.3.44 */ banner?: string };
 
 export type MarketInit = {
   kind: 'synthetic' | 'historical';
@@ -177,7 +177,7 @@ export type ServerMsg =
   | { t: 'cancelAck'; orderId: string; ok: boolean }
   | { t: 'history'; symbol: string; barsFrom: number; bars: string }
   | { t: 'seat'; seatId: string; connected: boolean; /** 0.3.30: left for good (no reconnect). */ left?: boolean }
-  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number; /** A rematch is on offer; `others` = other real players who could join it. */ rematch?: { matchId: string; others: number }; /** 0.3.43: the rewards wheel, already decided and in the book. Absent = this match earned none, or an older server. */ loot?: SpinOutcome }
+  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number; /** A rematch is on offer; `others` = other real players who could join it. */ rematch?: { matchId: string; others: number }; /** 0.3.44: the rewards wheel, already decided and in the book. Absent = this match earned none, or an older server. */ loot?: SpinOutcome }
   /** Rematch: who wants one and when it starts, or that the offer is over. */
   | { t: 'rematch'; matchId: string; state: 'open'; ready: string[]; startsInMs: number }
   | { t: 'rematch'; matchId: string; state: 'closed'; reason: string }
@@ -188,7 +188,7 @@ export type ServerMsg =
   /** 0.3.32: which cosmetics the server recorded, granted or blocked for you (after welcome and on every change). */
   | { t: 'cosmetics'; cosmetics: CosmeticsRecord }
   /**
-   * 0.3.43: the player's chests, shards and daily chest as the server keeps them (after welcome and on every change).
+   * 0.3.44: the player's chests, shards and daily chest as the server keeps them (after welcome and on every change).
    * `now` is the server's clock. The other fields answer one request: what was in a chest, what was made, the daily chest.
    */
   | { t: 'loot'; book: LootBook; now: number; prize?: Prize; made?: string; daily?: Rarity; spin?: SpinOutcome | null; error?: string }
@@ -231,12 +231,12 @@ export type ClientMsg =
   | { t: 'partyDecline'; partyId: string }
   | { t: 'partyLeave' }
   /** 0.3.34: save your avatar, and report items whose task you completed. The server keeps only items you own. */
-  | { t: 'avatar'; avatar?: string; earned?: string[]; /** 0.3.38: chosen win and loss animations. */ finish?: FinishPair; /** 0.3.43 */ banner?: string }
-  /** 0.3.43: open a chest, make an item from shards, collect the daily chest. The server decides and answers with `loot`. */
+  | { t: 'avatar'; avatar?: string; earned?: string[]; /** 0.3.38: chosen win and loss animations. */ finish?: FinishPair; /** 0.3.44 */ banner?: string }
+  /** 0.3.44: open a chest, make an item from shards, collect the daily chest. The server decides and answers with `loot`. */
   | { t: 'lootOpen'; chest: Rarity }
   | { t: 'lootMake'; key: string }
   | { t: 'lootDaily' }
-  /** 0.3.43: a match against bots finished on this device. It counts for a third of a spin, a limited number of times a day. */
+  /** 0.3.44: a match against bots finished on this device. It counts for a third of a spin, a limited number of times a day. */
   | { t: 'lootMatch'; trades: number; seconds: number }
   /** 0.3.32: this player's profile, for the admin panel (sent after connecting and when it changes), and applied changes. */
   | { t: 'profile'; profile: GameSnapshot }

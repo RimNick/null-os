@@ -3,7 +3,7 @@ import { LOOT, lootDef, type LootDef } from '../cosmetics/loot-items';
 import { RARITIES, type TwistRarity } from '../match/twists';
 
 /**
- * CHESTS, THE REWARDS WHEEL AND THE DAILY CHEST (0.3.43). Owner-approved exception to AGENTS.md rule 1 (d): chests are
+ * CHESTS, THE REWARDS WHEEL AND THE DAILY CHEST (0.3.44). Owner-approved exception to AGENTS.md rule 1 (d): chests are
  * EARNED by playing matches and by coming back each day. They can never be bought, traded, staked or given for money,
  * and they hold cosmetics only. Every chance is shown to the player, and the wheel on screen is drawn from the same numbers that decide the result.
  *
