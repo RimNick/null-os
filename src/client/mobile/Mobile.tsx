@@ -386,7 +386,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
         <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(profit / start)}</b></div>
         <div><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
         {line && nextOut !== null
-          ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? 'trade now' : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
+          ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? (acct.openPositions().length ? 'hold your trade' : 'trade now') : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
           : <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>}
         {bounty && bounty.level > 0 && match.phase === 'live' && <div className="bty" data-testid="bounty"><span>{bounty.challenger ? `${nameOf(bounty.challenger)} in ${Math.ceil(bounty.holdMs / 1000)}s` : `Bounty on ${nameOf(bounty.holder)}`}</span><b><BountyStar level={bounty.level} size={16} />{usd(bounty.amount, 0)}</b></div>}
         {match.phase === 'prep' && <button className="mm-ready" onClick={() => match.skipPrep()}>Ready</button>}

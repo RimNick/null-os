@@ -41,11 +41,12 @@ export function KnockoutStat({ match }: { match: MatchView }) {
   const hot = danger && secs !== null && secs <= 10;
   useEffect(() => { if (hot) emitAudio('match.countdown'); }, [hot ? secs : null]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!line || next === null) return null;
-  const idle = !mine && match.phase === 'live' && match.sittingOut.includes(me);
+  const holding = match.player.account.openPositions().length > 0;
+  const idle = !mine && !holding && match.phase === 'live' && match.sittingOut.includes(me);
   return (
     <div className={`m-stat big ko-stat ${danger ? 'danger' : ''} ${hot ? 'hot' : ''}`} data-testid="knockout" title="Last place is knocked out each time this reaches zero. Anyone who has not held a trade this round goes first.">
       <span className="caps">{danger ? 'You go out in' : 'Next knockout'}</span>
-      <span className="mono">{clock(next)} <span className="m-sub">{match.phase === 'prep' ? 'after the start' : danger ? (line.idle ? 'trade now' : `${usd(line.gap, 0)} behind`) : idle ? 'trade to stay in' : `Last: ${line.name}`}</span></span>
+      <span className="mono">{clock(next)} <span className="m-sub">{match.phase === 'prep' ? 'after the start' : danger ? (line.idle ? (holding ? 'hold your trade' : 'trade now') : `${usd(line.gap, 0)} behind`) : idle ? 'trade to stay in' : `Last: ${line.name}`}</span></span>
     </div>
   );
 }
