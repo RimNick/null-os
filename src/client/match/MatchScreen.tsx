@@ -518,10 +518,10 @@ export function MatchScreen(props: {
           ? { label: 'Give up', confirmTitle: `Give up against ${bossName}?`, confirmText: <p>Your coins are sold at current prices and this fight counts as a loss. No trophy. Boss Battles never change your rank.</p>, confirmLabel: 'Give up', onConfirm: leaveNow }
           : match.mode === 'casual' || match.mode === 'standing'
             ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: out ? <p>You are already out, so your place and your money stay as they are. You go straight to your results.</p> : <p>Your coins are sold at current prices and you {match.mode === 'standing' ? 'are knocked out now' : 'finish last'}. Your profit or loss still goes to your Seasonal Bank. Your LP and rank do not change.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
-          : match.mode === 'custom'
-            ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: <p>Your coins are sold at current prices and you finish last. Custom lobbies never change your LP or rank.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
+          : match.mode === 'custom' || match.mode === 'bots'
+            ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: <p>Your coins are sold at current prices and you finish last. {match.mode === 'bots' ? 'Matches against bots' : 'Custom lobbies'} never change your LP or rank.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
             : { label: 'Forfeit match', confirmTitle: 'Forfeit this ranked match?', confirmText: <><p>Your coins are sold at current prices and the match counts as a <b>defeat in last place</b>: you lose LP as if you finished last.</p><p className="faint">Want a break instead? Quit to desktop keeps the match: you can resume it next time you open NULL.</p></>, confirmLabel: 'Forfeit', onConfirm: leaveNow };
-  const resumable = local && (match.mode === 'ranked' || match.mode === 'casual' || match.mode === 'standing' || match.mode === 'personal') && !match.setup.universe;
+  const resumable = local && (match.mode === 'ranked' || match.mode === 'casual' || match.mode === 'standing' || match.mode === 'personal' || match.mode === 'bots') && !match.setup.universe;
   const quitNote = !local
     ? (watching ? 'NULL will close.' : 'NULL will close. Your seat is kept until the match ends: open NULL again to rejoin.')
     : resumable ? 'NULL will close. This match is saved: next time you open NULL you can resume it where you left off.' : `NULL will close. This ${match.mode === 'boss' ? 'boss fight' : 'match'} can't be resumed and will be lost.`;

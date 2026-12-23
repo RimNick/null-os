@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: play bots at once, and rematch
+
+- **Bots:** a third choice beside Ranked and Casual, and a Play bots button on the phone. Every opponent is a bot, so there is no search and nothing to accept: a 1.5-second loading screen, then 10 seconds to look around, which Ready skips. All formats and lengths. It runs on your own device on the practice market, also while you are set to Online, and without a server.
+- **What it counts for:** no LP, rank or Seasonal Bank, the same as a custom lobby. The Autopilot and your Workshop strategies are allowed. An interrupted match can be resumed.
+- **Online is unchanged:** empty seats are still filled with bots after the short search.
+- **Rematch:** one button on the results, on the PC and the phone. You get the same mode, format, rules and bots on a new market, without a search. Personal Trading and Boss Battles have it too.
+- **Online rematch:** the other real players see who asked and have 15 seconds to join. Seats of players who don't come back go to bots. In Ranked it needs at least one other real player; otherwise it searches for a new match, so LP can't be collected from the same bots over and over.
+- The admin panel can switch bot matches off. The online rematch needs the updated match server; on an older server the button finds a new match instead.
+- Tests: bot matches in every format, no LP, resuming, and rematches online and on one device.
+
 ## 0.3.38 (2026-12-23): the grand reveal
 
 - **Final tally:** after a match every player's avatar stands on a column that starts level. Their winning trades are added, then their losing trades come off one place at a time, from last to first, until every count stands on its final total. Teams settle together. The numbers are the settled results; nothing is rounded up or invented.

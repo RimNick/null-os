@@ -83,3 +83,4 @@
 .mm-top .ko { position: relative; } .mm-top .ko.danger b, .mm-top .ko.danger span { color: #ff8f9a; } .mm-top .ko.hot { background: rgba(255, 90, 105, 0.22); border-radius: 6px; padding: 2px 8px; margin: 0 -8px; }
 .mm-top .bty b { display: flex; align-items: center; gap: 4px; } .mm-top .bty i { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
 .mm .out-back { z-index: 40; } .mm .out-card { padding: 14px 20px; gap: 3px; } .mm .out-card .avatar { width: 64px; height: 64px; } .mm .out-card h2 { font-size: 22px; } .mm .out-bar { bottom: 10px; font-size: 12.5px; padding: 6px 8px 6px 14px; gap: 10px; }
+.deck-how { margin: 6px 0 0; max-width: 420px; font-size: 14px; line-height: 1.45; color: var(--text-dim); } .deck-setup.end .deck-how { text-align: right; margin-left: auto; }

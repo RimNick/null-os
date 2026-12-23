@@ -173,7 +173,7 @@ const FORMAT_ORDER: MatchFormat[] = ['solo', 'duel', 'twos', 'duo', 'trio', 'fiv
 
 export function MobilePlay(props: {
   profile: Profile; format: MatchFormat; setFormat: (f: MatchFormat) => void; preset: MatchLengthPreset; setPreset: (p: MatchLengthPreset) => void;
-  onFind: () => void; onPersonal: () => void; online?: MobileOnline;
+  onFind: () => void; onPersonal: () => void; /** Instant match against bots only. */ onBots: () => void; online?: MobileOnline;
 }) {
   const on = props.online;
   const p = props.profile;
@@ -208,7 +208,7 @@ export function MobilePlay(props: {
             <button className={!on.enabled ? 'on' : ''} onClick={() => on.setEnabled(false)} data-testid="m-local"><b>Local</b><span>offline · simulated</span></button>
             <button className={on.enabled ? 'on' : ''} onClick={() => on.setEnabled(true)} data-testid="m-online"><b>Online</b><span>{on.enabled ? on.status : 'real players'}</span></button>
           </div>
-          {on.enabled && (on.callsign
+          {(!on.enabled || on.callsign
             ? <div className="seg mp-mode">
                 <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')}><b>Ranked</b><span>LP and Seasonal Bank</span></button>
                 <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')}><b>Casual</b><span>Bank counts · no LP</span></button>
@@ -216,7 +216,8 @@ export function MobilePlay(props: {
               </div>
             : <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>)}
         </>}
-        <h2 className="m-h2">Format</h2>
+        {on?.mode === 'standing' && <p className="m-fine mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Take and hold first place to collect the bounty on the leader.</p>}
+        {on?.mode !== 'standing' && <><h2 className="m-h2">Format</h2>
         <div className="chips" role="radiogroup">
           {FORMAT_ORDER.map((f) => (
             <button key={f} role="radio" aria-checked={props.format === f} className={`chip ${props.format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)}>
@@ -232,9 +233,11 @@ export function MobilePlay(props: {
             </button>
           ))}
         </div>
+        </>}
         <div className="mp-go">
           <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? on.mode === 'standing' ? 'Find Last Trader Standing' : `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
-          <button className="m-ghost" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
+          <button className="m-ghost" onClick={props.onBots} data-testid="m-bots">Play bots <span>starts now · no LP</span></button>
+          <button className="m-ghost mp-wide" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
         </div>
       </div>
     </div>
@@ -504,7 +507,7 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; onDone: () => void }) {
+export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
@@ -519,10 +522,11 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
         <div className="mr-grid">
           <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedUsd(profit)}</b></div>
           <div><span>Return</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(me.metrics.netReturn)}</b></div>
-          {r.mode !== 'personal' && r.mode !== 'custom' && <div><span>LP</span><b className={me.lp.total >= 0 ? 'up' : 'down'}>{me.lp.total >= 0 ? '+' : ''}{me.lp.total}</b></div>}
+          {r.mode !== 'personal' && r.mode !== 'custom' && r.mode !== 'bots' && <div><span>LP</span><b className={me.lp.total >= 0 ? 'up' : 'down'}>{me.lp.total >= 0 ? '+' : ''}{me.lp.total}</b></div>}
           <div><span>Trades</span><b>{me.metrics.completedTrades}</b></div>
         </div>
         <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>
+        {me.bounty ? <p className="m-fine">Your profit includes {usd(me.bounty, 0)} in bounties.</p> : null}
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
@@ -531,7 +535,7 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
         <ol className="mm-board">{[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
           <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span><Avatar code={avatarOf(c)} size={24} />{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
         ))}</ol>
-        <button className="m-find" onClick={props.onDone} data-testid="m-done">Continue</button>
+        <div className="mr-go">{props.rematch}<button className={props.rematch ? 'm-ghost' : 'm-find'} onClick={props.onDone} data-testid="m-done">Continue</button></div>
       </div>
     </div>
   );

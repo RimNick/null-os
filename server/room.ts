@@ -32,6 +32,8 @@ export type RoomOptions = {
   preset: MatchLengthPreset;
   humans: HumanEntry[];
   seed: string;
+  /** Rematch: the first match's seed, so the same bots return. */
+  rosterSeed?: string;
   historical?: { packId: string; tape: HistoricalTape };
   loopMs: number;
   timeScale?: number;
@@ -95,6 +97,9 @@ export class Room {
   readonly startedAt = Date.now();
   finished = false;
 
+  /** What the bots were drawn from; a rematch passes it on. */
+  get rosterSeed() { return this.opts.rosterSeed ?? this.opts.seed; }
+
   constructor(private opts: RoomOptions) {
     this.id = opts.id;
     this.format = opts.format;
@@ -102,15 +107,15 @@ export class Room {
     this.mode = opts.mode ?? 'ranked';
     const mode = this.mode;
     const setup: MatchSetup = opts.historical
-      ? { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(historicalMatchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
-      : { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(matchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'synthetic' }, mode };
+      ? { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(historicalMatchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
+      : { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(matchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'synthetic' }, mode };
     this.match = new LocalMatch(setup);
     const order = humanSeatOrder(opts.format);
     const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
     const humanNames = new Set(opts.humans.map((h) => h.name.toLowerCase()));
     // Seat 0 is a bot unless a human takes it.
     const seat0 = this.match.competitors[0];
-    seat0.isPlayer = false; seat0.isBot = true; seat0.strategy = STRATEGIES[strategyKeys[Math.abs(hashStr(opts.seed)) % strategyKeys.length]];
+    seat0.isPlayer = false; seat0.isBot = true; seat0.strategy = STRATEGIES[strategyKeys[Math.abs(hashStr(this.rosterSeed)) % strategyKeys.length]];
     seat0.name = 'Atlas';
     const taken = new Set(opts.humans.map((h) => h.seatId).filter(Boolean));
     const free = order.filter((id) => !taken.has(id));

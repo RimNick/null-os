@@ -63,6 +63,8 @@ export type MatchSetup = {
   playerAvatar?: string;
   /** Names of party members. In the local prototype they are controlled by simulated strategies. */
   partyNames?: string[];
+  /** Rematch: draw the opponents from this seed instead of `seed`, so the same bots return on a new market. */
+  rosterSeed?: string;
   lpConfig?: LpConfig;
   tierConfig?: TierConfig;
   universe?: Asset[];
@@ -90,8 +92,9 @@ export type MatchSetup = {
  * 'casual' (0.3.18): the same queue, opponents and Seasonal Bank as ranked, but no LP or rank change, and the
  * Autopilot (premade models and Workshop strategies) is allowed.
  */
-/** 'standing' (0.3.41): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock. */
-export type MatchMode = 'ranked' | 'casual' | 'standing' | 'personal' | 'custom' | 'boss';
+/** 'standing' (0.3.41): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock.
+ * 'bots': an instant match on this device where every other seat is a simulated opponent. Same limits as 'custom': no LP, rank or Seasonal Bank. */
+export type MatchMode = 'ranked' | 'casual' | 'standing' | 'personal' | 'custom' | 'boss' | 'bots';
 
 /** Serializable reference to where a match's market comes from. */
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
@@ -189,7 +192,7 @@ export class LocalMatch {
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
     this.bounties = cfg.bounty ? new BountyTracker(cfg, this.market.sessionTicks) : null;
     const fmt = FORMATS[setup.format];
-    const rng = createRng(`roster:${setup.seed}`);
+    const rng = createRng(`roster:${setup.rosterSeed ?? setup.seed}`);
     const party0 = new Set(setup.partyNames ?? []);
     const roster = BOT_ROSTER.filter((b) => !party0.has(b.name) && b.name !== setup.playerName);
     for (let i = roster.length - 1; i > 0; i--) {
@@ -370,11 +373,11 @@ export class LocalMatch {
   }
 
   /**
-   * Casual modes only: Casual, Personal Trading and custom lobbies. Ranked tools must be equal for everyone
+   * Casual modes only: Casual, Personal Trading, custom lobbies and bot matches. Ranked tools must be equal for everyone
    * (AGENTS.md rule 6), and boss trophies are earned by hand, so neither ever runs a model.
    */
   get autopilotAllowed() {
-    return this.mode === 'casual' || this.mode === 'standing' || this.mode === 'personal' || this.mode === 'custom';
+    return this.mode === 'casual' || this.mode === 'standing' || this.mode === 'personal' || this.mode === 'custom' || this.mode === 'bots';
   }
 
   private pilot(seatId: string) {
@@ -574,8 +577,8 @@ export class LocalMatch {
     // Leaving counts as a defeat in last place, for the team part of the LP too, whatever the team does afterwards.
     const teamPlacement = isSolo ? null : left ? teams.length : myTeam.placement;
     const shortHanded = !isSolo && !left && myTeam.memberIds.some((id) => this.left.has(id));
-    // 0.3.18: Casual never awards or takes LP.
-    const lp: LpResult = this.mode === 'casual' || this.mode === 'standing' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    // 0.3.18: Casual never awards or takes LP; neither does Last Trader Standing or a match against bots only.
+    const lp: LpResult = this.mode === 'casual' || this.mode === 'standing' || this.mode === 'bots' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
     const lost = this.setup.config.startingCapital - p.metrics.finalEquity;
     const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
       ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;

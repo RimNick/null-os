@@ -234,11 +234,13 @@ export const KNOCKOUT_RULES = { firstSeconds: 120, everySeconds: 60, tradeShare:
 /** 0.3.41: the bounty on the leader. Short matches move faster, so they get half the waiting times. */
 export const BOUNTY_RULES: BountyConfig = { worth: [0.01, 0.02, 0.03, 0.05], holdSeconds: 10, closedSeconds: 30, silverShare: 0.25, streak: 3, goldShare: 0.5, farAhead: 0.15 };
 export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds < 400 ? { ...BOUNTY_RULES, holdSeconds: BOUNTY_RULES.holdSeconds / 2, closedSeconds: BOUNTY_RULES.closedSeconds / 2 } : { ...BOUNTY_RULES });
-/** The rules a mode adds to a match config: the bounty in Casual and Last Trader Standing, and the knockouts. Ranked gets neither. */
+/** The rules a mode adds to a match config: the bounty in Casual, against bots and Last Trader Standing, and the knockouts. Ranked gets neither. */
 export function withModeRules(c: MatchConfig, mode: string): MatchConfig {
   if (mode === 'standing') return { ...c, knockout: { ...KNOCKOUT_RULES }, bounty: bountyFor(c.matchSeconds) };
-  return mode === 'casual' ? { ...c, bounty: bountyFor(c.matchSeconds) } : c;
+  return mode === 'casual' || mode === 'bots' ? { ...c, bounty: bountyFor(c.matchSeconds) } : c;
 }
+/** Matches against bots only start at once: a short loading screen and a short look around, which Ready skips. Proposed values. */
+export const BOT_MATCH = { loadingMs: 1_500, prepSeconds: 10 };
 
 export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
   const p = presetDef(preset);
