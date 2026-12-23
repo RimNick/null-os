@@ -15,6 +15,8 @@ export type Settings = {
   reducedMotion: 'system' | 'on' | 'off';
   /** 0.3.31: how loud the celebrations are. 'calm' keeps the colours and banners but drops takeovers, coins, confetti and pulsing. Absent = full. */
   effects?: 'full' | 'calm';
+  /** Mute every other player's emotes. Absent = show them. */
+  muteEmotes?: boolean;
   uiScale: number;
   displayMode: DisplayMode;
   matchLength: MatchLengthPreset;

@@ -42,6 +42,8 @@ import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
 import { twistById } from '../../core/match/twists';
 import { boardOrder, onTheLine } from '../match/board';
 import { BountyShow, BountyStar, OutCard, useKnockouts } from '../match/Standing';
+import { EmoteButton, EmoteCard, EmoteTray, useEmotes } from '../match/Emotes';
+import { RivalCall, RivalStrip, useRivalry } from '../match/Rivalry';
 import type { QueueMode } from '../../core/net/protocol';
 import './mobile.css';
 import './client-m.css';
@@ -277,7 +279,7 @@ export const FRACTIONS: Array<{ label: string; f: number; all?: boolean }> = [
   { label: '10%', f: 0.1 }, { label: '25%', f: 0.25 }, { label: '50%', f: 0.5 }, { label: 'All', f: 1, all: true },
 ];
 
-export function MobileMatch({ match, onSettled, onPersist, bold = false }: { match: MatchLike; /** Full effects. */ bold?: boolean; onSettled: () => void; onPersist: () => void }) {
+export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmotes, onMuteEmotes }: { match: MatchLike; /** The saved "mute everyone's emotes" setting. */ muteEmotes: boolean; onMuteEmotes: (on: boolean) => void; /** Full effects. */ bold?: boolean; onSettled: () => void; onPersist: () => void }) {
   const [, setV] = useState(0);
   const [intro, setIntro] = useState(() => !!match.twist && match.introRemainingMs > 0);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
@@ -330,6 +332,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
   const [leaving, setLeaving] = useState(false);
   const leave = 'lastStanding' in match ? onlineLeave(match as unknown as RemoteMatch) : null;
   const place = standings.findIndex((x) => x.c.isPlayer) + 1;
+  const emotes = useEmotes(match, muteEmotes, onMuteEmotes);
+  const [emoteTray, setEmoteTray] = useState(false);
+  const rivalry = useRivalry(match, match.mode !== 'personal' && !('spectating' in match && match.spectating));
   const watch = useMemo(() => {
     const prefer = ['BTC', 'ETH', 'SOL', 'DOGE', 'LINK', 'PEPE', 'XRP', 'ADA', 'AVAX', 'BNB'];
     const all = m.assets.map((a) => a.symbol);
@@ -397,7 +402,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
         <div className={`mm-clock ${match.phase}`}><span>{match.phase === 'prep' ? 'Prep' : match.phase === 'live' ? 'Time' : 'Done'}</span><b>{clock(timeLeft)}</b></div>
         <div><span>Money</span><b>{usd(equity, 0)}</b></div>
         <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(profit / start)}</b></div>
-        <div><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
+        <div data-place><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
         {line && nextOut !== null
           ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? (acct.openPositions().length ? 'hold your trade' : 'trade now') : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
           : <div className="mm-cash"><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>}
@@ -457,8 +462,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
           </div>
           <div className="mm-low">
           <BountyShow match={match} bold={bold} />
-          <div className="mm-tabs">
+          <div className={`mm-tabs ${emotes.on ? 'with-emote' : ''}`}>
             {(['coins', 'board', 'news'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'coins' ? `Mine${acct.openPositions().length ? ` ${acct.openPositions().length}` : ''}` : t === 'board' ? 'Board' : 'News'}</button>)}
+            {emotes.on && match.phase !== 'settled' && <EmoteButton emotes={emotes} open={emoteTray} setOpen={setEmoteTray} />}
           </div>
           <section className="mm-panel">
             {tab === 'coins' && (acct.openPositions().length === 0
@@ -468,6 +474,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
                   <b><Coin symbol={p.symbol} size={20} />{p.symbol}</b><span>{usd(v, 0)} {positionTag(p) && <i className={p.short ? 'down' : 'up'}>{positionTag(p)}</i>}</span><span className={pl >= 0 ? 'up' : 'down'}>{signedPct(pl / p.costBasis)}</span>
                 </button>); }))}
             {tab === 'coins' && acct.openPositions().length > 1 && <button className="mm-all" disabled={!live} onClick={() => quick(closeEverything(match))} data-testid="m-all">Sell everything</button>}
+            {tab === 'board' && <RivalStrip match={match} rivalry={{ line: rivalry.line, call: null }} play={bold} />}
             {tab === 'board' && (
               <ol className="mm-board">{standings.map((x, i) => (
                 <li key={x.c.id} className={`${x.c.isPlayer ? 'me' : ''} ${match.isOut(x.c.id) ? 'out' : line?.id === x.c.id && match.phase === 'live' ? 'last' : ''}`}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{bounty?.holder === x.c.id && <BountyStar level={bounty.level} size={14} />}{hasLeft(x.c) ? <em>left</em> : match.isOut(x.c.id) ? <em>out</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
@@ -477,6 +484,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
               <ul className="mm-news">{headlines.map((h) => <li key={h.id} className={isBig(h) ? 'big' : ''} onClick={() => { const c = coinOf(h); if (c) setSymbol(c); }}><b>{plainTitle(h)}</b>{isBig(h) && <span>{h.body}</span>}</li>)}</ul>
             ))}
           </section>
+          {rivalry.call && !emoteTray && <div className="mm-call"><RivalCall call={{ ...rivalry.call, title: rivalry.call.title.replace(' just', '') }} play={bold} /></div>}
+          {emotes.shown.length > 0 && !emoteTray && <div className="mm-emote" key={emotes.shown[emotes.shown.length - 1].key}><EmoteCard match={match} shown={emotes.shown[emotes.shown.length - 1]} size={44} play={bold} /></div>}
+          {emoteTray && emotes.on && match.phase !== 'settled' && <EmoteTray match={match} emotes={emotes} onClose={() => setEmoteTray(false)} keys={false} play={bold} />}
           </div>
         </aside>
       </div>
@@ -672,6 +682,7 @@ export function MobileMore({ settings, setSettings, profile, setName, online }: 
       <label className="mo-name"><span>Trader name</span><input value={name} maxLength={20} onChange={(e) => setN(e.target.value)} onBlur={() => name.trim() && setName(name.trim())} /></label>
       {row('Sound effects', settings.sfx, (v) => setSettings({ ...settings, sfx: v }))}
       {row('Music', !!settings.music, (v) => setSettings({ ...settings, music: v }))}
+      {row("Other players' emotes", !settings.muteEmotes, (v) => setSettings({ ...settings, muteEmotes: !v }))}
       {row('Reduced motion', settings.reducedMotion === 'on', (v) => setSettings({ ...settings, reducedMotion: v ? 'on' : 'system' }))}
       <h2 className="m-h2">Online</h2>
       {online ?? <p className="m-fine">Online play is not available here.</p>}
