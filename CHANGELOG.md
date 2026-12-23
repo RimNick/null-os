@@ -45,7 +45,7 @@
 - **Ranked and Boss Battles** keep buy and sell only.
 - **Bots:** most of them now bet on falls too, and the bolder ones use boosts. Two that did badly on the livelier market, the dip buyer and the speculator, choose their trades more carefully there. Bots in Ranked trade exactly as before.
 - **Phone:** all of the above, and the phone can now play Casual offline as well as online.
-- The Autopilot and Workshop strategies still only buy and sell.
+- The Autopilot and Workshop strategies never bet on falls. Three Autopilot models can boost a trade 2x; Workshop strategies never do.
 - Online play needs the updated match server; with an older one the new tools stay hidden.
 - Tests: accounting through thousands of random orders and violent prices, wipe-outs across price jumps, stops on both sides, crash recovery, and an online match.
 

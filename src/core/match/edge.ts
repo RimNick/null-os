@@ -30,10 +30,10 @@ export type EdgeConfig = {
   maxTier: number;
   /** Lowest tier for the squeeze rider (it hunts smaller coins). */
   squeezeMinTier: number;
-  /** 0.3.41: highest tier, and widest half-spread (bps), for the squeeze rider (defaults: max of maxTier and squeezeMinTier; 1.5 × maxHalfSpreadBps). */
+  /** 0.3.40: highest tier, and widest half-spread (bps), for the squeeze rider (defaults: max of maxTier and squeezeMinTier; 1.5 × maxHalfSpreadBps). */
   squeezeMaxTier?: number;
   squeezeMaxSpreadBps?: number;
-  /** 0.3.41: share of equity per squeeze ride (default size), and the boost it wants where a match offers boosts. */
+  /** 0.3.40: share of equity per squeeze ride (default size), and the boost it wants where a match offers boosts. */
   squeezeSize?: number;
   squeezeBoost?: number;
   /** Skip coins whose half-spread is wider than this (basis points). */
@@ -282,7 +282,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
   let lastImpulse = -1e9;
   /** The biggest market move seen since the last progress line, so a waiting model can say how close it came. */
   let bestZ = 0;
-  /** 0.3.41: coins this model bought boosted (any other boosted trade or short is the player's own). */
+  /** 0.3.40: coins this model bought boosted (any other boosted trade or short is the player's own). */
   const boosted = new Set<string>();
   let gap = 6;
   let lastTrend = -1e9;
@@ -347,7 +347,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         const tr = trust(live(kind));
         let budget = Math.min(a.cash * 0.98, a.equity() * Math.min(0.95, share * tr.mult * moodSize * rivalSize));
         if (budget < 50) return false;
-        // 0.3.41: a boosted buy where the match offers boosts (the largest on offer up to what the model wants).
+        // 0.3.40: a boosted buy where the match offers boosts (the largest on offer up to what the model wants).
         let boost = over?.boost && over.boost > 1 && a.rules.boosts.length ? Math.max(1, ...a.rules.boosts.filter((b) => b <= over.boost!)) : 1;
         if (boost > 1 && Math.min(budget, a.boostRoom() * 0.98) < 50) boost = 1;
         if (boost > 1) budget = Math.min(budget, a.boostRoom() * 0.98);
