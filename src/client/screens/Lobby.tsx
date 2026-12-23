@@ -8,7 +8,7 @@ import { RANK_TIERS, rankLabel, type Rank, type RankTier } from '../../core/scor
 import type { MatchLengthPreset } from '../../core/config';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
-import { ArenaScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
+import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
 import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
 import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
 import { seasonLevel, seasonXp } from '../state/profile';
@@ -198,7 +198,7 @@ export function Lobby(props: {
   const xp = seasonXp(profile);
   return (
     <div className={`play mode-${props.queueMode}`}>
-      <div className="play-scene" aria-hidden><ArenaScene /><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
+      <div className="play-scene" aria-hidden><CityScene /><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
       <main className="play-main">
         <MarketTicker still={props.reducedMotion} />
 

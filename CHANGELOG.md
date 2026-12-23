@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.47 (2026-12-24): A smaller lobby and a city at night
+
+- **New lobby background:** a trading district at night across the water. Its lights take the colour of the mode you pick.
+- **Same Play screen, less oversized.** Player cards are about a quarter smaller on a large window and about an eighth smaller on a small one. The mode tiles, Find Match, the bottom bar and the friends column are smaller to match, so more of the background shows.
+- Small windows: the activity list no longer wraps, and your season bank stays on your card.
+
 ## 0.3.46 (2026-12-23): The finishing pass, on PC and phone
 
 - **Match:** every coin has its own badge (NULL's own art), the strip under the chart shows the coin's high, low, last hour and volume, and the trade panel shows what a 2% or 5% move would make or lose before you trade. Open trades are redrawn. The whole leaderboard is always in view, and short messages no longer cover big news.
