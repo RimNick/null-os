@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { PageHead } from '../components/Spark';
+import { useState, type ReactNode } from 'react';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
@@ -9,88 +8,96 @@ export function toggleFullscreen() {
   (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
 }
 
-export function SettingsScreen({ settings, setSettings, onResetProfile, extra }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void; extra?: ReactNode }) {
+export type SettingsSection = 'game' | 'display' | 'audio' | 'online' | 'market' | 'device';
+const SECTIONS: Array<[SettingsSection, string]> = [['game', 'Game'], ['display', 'Display'], ['audio', 'Audio'], ['online', 'Online and account'], ['market', 'Market data'], ['device', 'This device']];
+
+/** Settings (0.3.35): sections on the left, one at a time on the right, every option with a plain line on what it does. */
+export function SettingsScreen({ settings, setSettings, onResetProfile, extra, initial }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void; extra?: ReactNode; /** Section to open first, when another screen links here. */ initial?: SettingsSection }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings({ ...settings, [k]: v });
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
+  const [section, setSection] = useState<SettingsSection>(initial ?? 'game');
+  const [sure, setSure] = useState(false);
+  const toggle = (k: 'shortcuts' | 'advancedTrade' | 'sfx', title: string, note: string, id?: string) => (
+    <Opt title={title} note={note}><input type="checkbox" checked={settings[k]} onChange={(e) => set(k, e.target.checked)} data-testid={id} /></Opt>
+  );
+  const volume = (k: 'musicVolume' | 'masterVolume' | 'wireVolume', title: string, note: string, value: number, off = false) => (
+    <Opt title={title} note={note}><span className="set-slide"><input type="range" min={0} max={1} step={0.05} value={value} onChange={(e) => set(k, Number(e.target.value))} disabled={off} /><b>{Math.round(value * 100)}</b></span></Opt>
+  );
   return (
     <div className="page settings-page">
-      <PageHead eyebrow="This device" title="Settings" sub="Display, sound and market data. Changes save straight away on this device." />
-      <div className="settings-grid">
-        {extra}
-        <section className="panel pad">
-          <h3 className="caps faint">Display</h3>
-          <label className="set-row"><span>Interface scale <b className="mono">{Math.round(settings.uiScale * 100)}%</b></span>
-            <input type="range" min={0.8} max={1.3} step={0.05} value={settings.uiScale} onChange={(e) => set('uiScale', Number(e.target.value))} /></label>
-          <div className="set-row"><span>Theme</span>
-            <div className="theme-picks" role="radiogroup" aria-label="Theme">
+      <div className="set-layout">
+        <nav className="set-nav" aria-label="Settings sections">
+          <h1>Settings</h1>
+          {SECTIONS.map(([id, label]) => <button key={id} className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => setSection(id)} data-testid={`set-${id}`}>{label}</button>)}
+          <p>Changes save straight away.</p>
+        </nav>
+        <div className="set-body" key={section}>
+          {section === 'game' && <>
+            <h2>Trading</h2>
+            <Opt title="Trading view" note="Simple hides most tools, Advanced shows them all. You can switch during a match too.">
+              <select value={settings.displayMode} onChange={(e) => set('displayMode', e.target.value as DisplayMode)}>
+                <option value="focus">Simple (focus)</option><option value="essential">Standard</option><option value="advanced">Advanced</option>
+              </select></Opt>
+            <Opt title="Chart style" note="How prices are drawn on the main chart.">
+              <select value={settings.chartStyle} onChange={(e) => set('chartStyle', e.target.value as Settings['chartStyle'])}>
+                <option value="candles">Candles</option><option value="line">Line / area</option>
+              </select></Opt>
+            {toggle('advancedTrade', 'Advanced order options', 'Show limit, stop-loss and take profit in the trade panel.')}
+            {toggle('shortcuts', 'Trading keyboard shortcuts', 'Press ? in a match to see them all.')}
+            <Opt title="First-match walkthrough" note="A short guided tour of the trading screen."><button className="btn" onClick={() => set('walkthroughDone', false)} disabled={!settings.walkthroughDone}>{settings.walkthroughDone ? 'Show it next match' : 'Will show next match'}</button></Opt>
+            <h2>Local matches</h2>
+            <Opt title="Match length" note="Standard replays 2 hours of market in 15:00 and Blitz replays 4 hours in 5:00. The shorter test lengths squeeze the same 2 hours into less time.">
+              <select value={settings.matchLength} onChange={(e) => set('matchLength', e.target.value as MatchLengthPreset)} data-testid="match-length">
+                {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
+              </select></Opt>
+          </>}
+          {section === 'display' && <>
+            <h2>Look</h2>
+            <div className="set-themes" role="radiogroup" aria-label="Theme">
               {THEMES.map((t) => (
-                <button key={t.id} role="radio" aria-checked={settings.theme === t.id} className={`theme-pick th-${t.id} ${settings.theme === t.id ? 'on' : ''}`} onClick={() => set('theme', t.id as Theme)} title={t.note} data-testid={`theme-${t.id}`}>
-                  <span className="sw"><i /><i /><i /></span>{t.label}
+                <button key={t.id} role="radio" aria-checked={settings.theme === t.id} className={`theme-pick th-${t.id} ${settings.theme === t.id ? 'on' : ''}`} onClick={() => set('theme', t.id as Theme)} data-testid={`theme-${t.id}`}>
+                  <span className="sw"><i /><i /><i /></span><b>{t.label}</b><span>{t.note}</span>
                 </button>
               ))}
-            </div></div>
-          <p className="faint">{THEMES.find((t) => t.id === settings.theme)?.note} Themes change colours only, never what information you see.</p>
-          <label className="set-row"><span>Chart style</span>
-            <select value={settings.chartStyle} onChange={(e) => set('chartStyle', e.target.value as Settings['chartStyle'])}>
-              <option value="candles">Candles</option><option value="line">Line / area</option>
-            </select></label>
-          <label className="set-row"><span>Trading keyboard shortcuts <span className="faint">(press ? in a match)</span></span>
-            <input type="checkbox" checked={settings.shortcuts} onChange={(e) => set('shortcuts', e.target.checked)} /></label>
-          <label className="set-row"><span>Default trading display mode</span>
-            <select value={settings.displayMode} onChange={(e) => set('displayMode', e.target.value as DisplayMode)}>
-              <option value="focus">Simple (focus)</option><option value="essential">Standard</option><option value="advanced">Advanced</option>
-            </select></label>
-          <label className="set-row"><span>Show advanced order options <span className="faint">(limit, stop-loss, take profit)</span></span>
-            <input type="checkbox" checked={settings.advancedTrade} onChange={(e) => set('advancedTrade', e.target.checked)} /></label>
-          <div className="set-row"><span>First-match walkthrough</span>
-            <button className="btn small" onClick={() => set('walkthroughDone', false)} disabled={!settings.walkthroughDone}>{settings.walkthroughDone ? 'Show it next match' : 'Will show next match'}</button></div>
-          <label className="set-row"><span>Effects <span className="faint">(big wins, coins, confetti)</span></span>
-            <select value={settings.effects ?? 'full'} onChange={(e) => set('effects', e.target.value as Settings['effects'])} data-testid="effects">
-              <option value="full">Full</option><option value="calm">Calm</option>
-            </select></label>
-          <p className="faint">Calm keeps the colours and messages, without the full-screen wins, confetti or pulsing. Reduced motion goes further and stops almost all movement.</p>
-          <label className="set-row"><span>Reduced motion</span>
-            <select value={settings.reducedMotion} onChange={(e) => set('reducedMotion', e.target.value as Settings['reducedMotion'])}>
-              <option value="system">Follow system</option><option value="on">On</option><option value="off">Off</option>
-            </select></label>
-          <div className="set-row"><span>Full screen</span>
-            <button className="btn small" onClick={toggleFullscreen}>Toggle (F11)</button></div>
-          {!desktop && <p className="faint">Running in a browser. Window management (multi-monitor, saved layouts) requires the desktop shell.</p>}
-        </section>
-        <section className="panel pad">
-          <h3 className="caps faint">Audio</h3>
-          <label className="set-row"><span>Sound effects</span>
-            <input type="checkbox" checked={settings.sfx} onChange={(e) => set('sfx', e.target.checked)} data-testid="sfx" /></label>
-          <p className="faint">Rendered effects for orders, fills, trade tiers and match moments. Trade cues follow trade quality, never market direction, and Market Wire always uses one neutral cue.</p>
-          <label className="set-row"><span>Music</span>
-            <input type="checkbox" checked={settings.music ?? true} onChange={(e) => set('music', e.target.checked)} data-testid="music" /></label>
-          <label className="set-row"><span>Music volume <b className="mono">{Math.round((settings.musicVolume ?? 0.35) * 100)}</b></span>
-            <input type="range" min={0} max={1} step={0.05} value={settings.musicVolume ?? 0.35} onChange={(e) => set('musicVolume', Number(e.target.value))} disabled={settings.music === false} /></label>
-          <label className="set-row"><span>Master volume <b className="mono">{Math.round(settings.masterVolume * 100)}</b></span>
-            <input type="range" min={0} max={1} step={0.05} value={settings.masterVolume} onChange={(e) => set('masterVolume', Number(e.target.value))} /></label>
-          <label className="set-row"><span>Market Wire notifications <b className="mono">{Math.round(settings.wireVolume * 100)}</b></span>
-            <input type="range" min={0} max={1} step={0.05} value={settings.wireVolume} onChange={(e) => set('wireVolume', Number(e.target.value))} /></label>
-        </section>
-        <section className="panel pad">
-          <h3 className="caps faint">Local match</h3>
-          <label className="set-row"><span>Match length</span>
-            <select value={settings.matchLength} onChange={(e) => set('matchLength', e.target.value as MatchLengthPreset)} data-testid="match-length">
-              {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
-            </select></label>
-          <p className="faint">Standard replays 2 hours of market in 15:00 (8×). Blitz replays 4 hours in 5:00 (48×) with livelier synthetic prices; you can also pick it in the lobby. The shorter test lengths squeeze the same 2 hours of market into less time.</p>
-        </section>
-        <MarketDataPanel settings={settings} setSettings={setSettings} />
-        <section className="panel pad">
-          <h3 className="caps faint">About</h3>
-          <div className="set-row"><span>Version</span><b className="mono">{__APP_VERSION__}{desktop ? ` · desktop (${window.nullDesktop!.platform})` : ' · browser'}</b></div>
-          <p className="faint">Development prototype. Paper trading only: no real money, exchange accounts or wallets. Synthetic sessions use simulated prices and fictional news; historical sessions replay genuine Binance spot data with estimated execution. Opponents and friends are simulated.</p>
-        </section>
-        <section className="panel pad">
-          <h3 className="caps faint">Data</h3>
-          <div className="set-row"><span>Replay the full startup sequence next launch</span><button className="btn small" onClick={() => set('hasLaunchedBefore', false)}>Reset</button></div>
-          <div className="set-row"><span>Reset local profile, rank and history</span><button className="btn small danger" onClick={() => { if (window.confirm('Reset local profile? This cannot be undone.')) onResetProfile(); }}>Reset profile</button></div>
-        </section>
+            </div>
+            <Opt title="Interface scale" note="Makes text and panels larger or smaller."><span className="set-slide"><input type="range" min={0.8} max={1.3} step={0.05} value={settings.uiScale} onChange={(e) => set('uiScale', Number(e.target.value))} /><b>{Math.round(settings.uiScale * 100)}%</b></span></Opt>
+            <Opt title="Full screen" note="F11 does the same thing anywhere."><button className="btn" onClick={toggleFullscreen}>Toggle full screen</button></Opt>
+            <h2>Motion</h2>
+            <Opt title="Effects" note="Calm keeps the colours and messages, without the full-screen wins, confetti or pulsing.">
+              <select value={settings.effects ?? 'full'} onChange={(e) => set('effects', e.target.value as Settings['effects'])} data-testid="effects">
+                <option value="full">Full</option><option value="calm">Calm</option>
+              </select></Opt>
+            <Opt title="Reduced motion" note="Goes further than Calm and stops almost all movement.">
+              <select value={settings.reducedMotion} onChange={(e) => set('reducedMotion', e.target.value as Settings['reducedMotion'])}>
+                <option value="system">Follow system</option><option value="on">On</option><option value="off">Off</option>
+              </select></Opt>
+          </>}
+          {section === 'audio' && <>
+            <h2>Audio</h2>
+            {volume('masterVolume', 'Master volume', 'Everything you hear.', settings.masterVolume)}
+            {toggle('sfx', 'Sound effects', 'Orders, fills, trade tiers and match moments. Trade cues follow trade quality, never market direction.', 'sfx')}
+            <Opt title="Music" note="Plays in the menus and during matches."><input type="checkbox" checked={settings.music ?? true} onChange={(e) => set('music', e.target.checked)} data-testid="music" /></Opt>
+            {volume('musicVolume', 'Music volume', 'Relative to the master volume.', settings.musicVolume ?? 0.35, settings.music === false)}
+            {volume('wireVolume', 'Market Wire', 'The one neutral cue for every news story.', settings.wireVolume)}
+          </>}
+          {section === 'online' && extra}
+          {section === 'market' && <MarketDataPanel settings={settings} setSettings={setSettings} />}
+          {section === 'device' && <>
+            <h2>About</h2>
+            <Opt title="Version" note="Paper trading only: no real money, exchange accounts or wallets."><b className="mono">{__APP_VERSION__}{desktop ? `, desktop (${window.nullDesktop!.platform})` : ', browser'}</b></Opt>
+            <p className="set-note">Synthetic sessions use simulated prices and fictional news. Historical sessions replay genuine Binance spot data with estimated execution. Offline opponents and friends are simulated.</p>
+            {!desktop && <p className="set-note">Running in a browser. Window management (multi-monitor, saved layouts) needs the desktop app.</p>}
+            <h2>Saved data</h2>
+            <Opt title="Startup sequence" note="Play the full opening again next time you launch NULL."><button className="btn" onClick={() => set('hasLaunchedBefore', false)} disabled={!settings.hasLaunchedBefore}>{settings.hasLaunchedBefore ? 'Replay next launch' : 'Will play next launch'}</button></Opt>
+            <Opt title="Reset profile" note={sure ? 'This deletes your rank, history and rewards on this device. It cannot be undone.' : 'Deletes your rank, history and rewards on this device.'}>
+              {sure ? <span className="set-two"><button className="btn danger" onClick={() => { onResetProfile(); setSure(false); }}>Yes, reset it</button><button className="btn" onClick={() => setSure(false)}>Keep it</button></span> : <button className="btn danger" onClick={() => setSure(true)}>Reset profile</button>}</Opt>
+          </>}
+        </div>
       </div>
     </div>
   );
+}
+
+function Opt({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return <label className="set-opt"><span><b>{title}</b>{note && <span>{note}</span>}</span><span className="set-ctl">{children}</span></label>;
 }

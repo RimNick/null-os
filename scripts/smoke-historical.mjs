@@ -37,7 +37,7 @@ try {
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick', hasLaunchedBefore: true })); });
   await page.reload();
   await wait(2500);
-  await step('h01-settings-market-data', async () => { await clickText('.nav-item', 'Settings'); await page.waitForSelector('[data-testid=market-data]'); await wait(800); });
+  await step('h01-settings-market-data', async () => { await clickText('.nav-item', 'Settings'); await page.click('[data-testid=set-market]'); await page.waitForSelector('[data-testid=market-data]'); await wait(800); });
   await step('h02-pack-selected', async () => { await clickText('.md-pack button', 'Use'); await wait(400); await page.$eval('[data-testid=market-data]', (e) => e.scrollIntoView()); });
   await step('h03-lobby-historical', async () => { await clickText('.nav-item', 'Play'); await page.waitForSelector('.tag.hist'); await wait(500); });
   await step('h04-loading', async () => {

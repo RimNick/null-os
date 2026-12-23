@@ -187,7 +187,7 @@ export function OnlineSettings({ name, rank }: { name: string; rank?: string }) 
       {s.error && s.status !== 'online' && <p className="faint">{s.error}</p>}
       <AccountBox />
       <HostOnThisPc name={name} rank={rank} />
-      <p className="faint">The server runs the market clock, fills every order and keeps the Seasonal Bank, so everyone sees the same prices and nobody can see ahead. Match length comes from Local match below. </p>
+      <p className="faint">The server runs the market clock, fills every order and keeps the Seasonal Bank, so everyone sees the same prices and nobody can see ahead. Match length is in the Game section.</p>
     </section>
   );
 }
