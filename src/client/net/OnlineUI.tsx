@@ -1,3 +1,4 @@
+import { emitAudio } from '../audio/hooks';
 import { useEffect, useRef, useState } from 'react';
 import { ICONS } from '../screens/SignIn';
 import { online, useOnline, type Friend } from './online';
@@ -63,6 +64,8 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
 export function OnlineModals() {
   const s = useOnline();
   const [now, setNow] = useState(Date.now());
+  const invitedAt = s.match ? undefined : s.invite?.at;
+  useEffect(() => { if (invitedAt) emitAudio('social.invite'); }, [invitedAt]);
   useEffect(() => { if (!s.searching && !s.found) return; const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, [s.searching, s.found]);
   if (s.found) {
     const left = Math.max(0, Math.ceil((s.found.at + s.found.deadlineMs - now) / 1000));
@@ -187,7 +190,7 @@ export function OnlineSettings({ name, rank }: { name: string; rank?: string }) 
       {s.error && s.status !== 'online' && <p className="faint">{s.error}</p>}
       <AccountBox />
       <HostOnThisPc name={name} rank={rank} />
-      <p className="faint">The server runs the market clock, fills every order and keeps the Seasonal Bank, so everyone sees the same prices and nobody can see ahead. Match length comes from Local match below. </p>
+      <p className="faint">The server runs the market clock, fills every order and keeps the Seasonal Bank, so everyone sees the same prices and nobody can see ahead. Match length is in the Game section.</p>
     </section>
   );
 }

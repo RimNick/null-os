@@ -56,7 +56,7 @@
 .fp-stage { position: sticky; top: 0; display: grid; gap: 14px; }
 .fp-screen { aspect-ratio: 16 / 10; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
 .fp-info { display: grid; gap: 12px; } .fp-info b { font-size: 20px; } .fp-info p { margin: 2px 0 0; }
-.fp-info .fp-need { margin: 0; font-size: 14px; color: var(--gold); } .fp-need b { font-size: inherit; } .fp-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-need svg { display: inline-block; vertical-align: -2px; margin-right: 4px; } .fp-info .fp-need { margin: 0; font-size: 14px; color: var(--gold); } .fp-need b { font-size: inherit; } .fp-act { display: flex; flex-wrap: wrap; gap: 8px; }
 .fp-list { display: grid; gap: 14px; }
 .fp-tabs { display: flex; align-items: center; gap: 4px; } .fp-tabs button { height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text-dim); font: inherit; font-size: 14px; } .fp-tabs button:hover { color: var(--text); } .fp-tabs button.on { color: var(--null-green); border-color: var(--null-green); } .fp-tabs > span { margin-left: auto; font-size: 13px; }
 .fp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -72,5 +72,8 @@
   .fin .rv-card { width: auto; flex: 0 1 230px; padding: 8px 12px; } .fin .rv-big { font-size: 24px; margin: 1px 0; } .fin .rv-sub, .fin .rv-bank { font-size: 12px; margin-top: 2px; } .fin .rv-card .rank-bar { margin-top: 4px; font-size: 12px; }
   .tally { padding: 14px 12px 34px; gap: 6px; --num: 24px; } .ty-head .caps { display: none; } .ty-num { font-size: 13px; } .ty-names > span { font-size: 11.5px; line-height: 14px; height: 28px; } .ty-names { margin-top: 5px; }
   .ty-foot { min-height: 40px; gap: 0; } .ty-foot strong { font-size: 12.5px; line-height: 15px; } .ty-place { font-size: 16px; line-height: 19px; } .ty-sum { font-size: 12px; } .many .ty-num { font-size: 11px; } .many .ty-names > span { font-size: 10.5px; line-height: 13px; } .ty-groups:has(.team) { gap: 14px; }
-  .outcome .startup-skip { bottom: 9px; right: 16px; font-size: 10.5px; }
+  .fp > .panel-h > .faint { display: none; } .fp > .panel-h .btn { margin-left: auto; }
+  .fp-body { grid-template-columns: minmax(200px, 5fr) minmax(0, 7fr); gap: 14px; padding: 10px; } .fp-stage { position: sticky; gap: 8px; } .fp-info { gap: 8px; } .fp-info b { font-size: 16px; } .fp-info p { font-size: 13px; }
+  .fp-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; } .fp-tile b { font-size: 12.5px; } .fp-tile small { font-size: 11.5px; }
+  .outcome .startup-skip { bottom: 9px; right: 16px; font-size: 10.5px; } .outcome.fin .startup-skip { top: 9px; bottom: auto; }
 }

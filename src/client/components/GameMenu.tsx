@@ -47,7 +47,7 @@ export function GameMenu(props: {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [props.onClose]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { first.current?.focus(); }, [page]);
-  useEffect(() => { emitAudio('ui.navigate'); }, []);
+  useEffect(() => { emitAudio('ui.panel.open'); return () => emitAudio('ui.panel.close'); }, []);
 
   const leave = props.leave;
   return (

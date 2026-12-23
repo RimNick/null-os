@@ -50,7 +50,7 @@ export function FinishPicker({ profile, setProfile, still = false, onBack }: { p
             <div><b>{f.name}</b><p className="dim">{f.about}</p></div>
             {!has && <p className="fp-need"><Icon name="lock" /> {need ? <>Earn <b>{need.name}</b>: {need.description}</> : finishHow(f)}</p>}
             <div className="fp-act">
-              <button className="btn primary" disabled={!has || worn[kind] === id} onClick={() => { emitAudio('ui.confirm'); setProfile(withFinish(profile, kind, id)); }} data-testid="finish-use">{worn[kind] === id ? 'In use' : has ? 'Use this' : 'Locked'}</button>
+              <button className="btn primary" disabled={!has || worn[kind] === id} onClick={() => { emitAudio('cosmetic.equip'); setProfile(withFinish(profile, kind, id)); }} data-testid="finish-use">{worn[kind] === id ? 'In use' : has ? 'Use this' : 'Locked'}</button>
               {!still && <button className="btn" onClick={() => setFull(true)} data-testid="finish-full">Play full screen</button>}
             </div>
           </div>

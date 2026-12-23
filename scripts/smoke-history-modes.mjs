@@ -46,10 +46,10 @@ const result = {};
 try {
   await fresh();
   // Personal Trading: the Historical market choice is on by default once a rotating pack is ready.
-  await step('m01-personal', async () => { await clickText('.lm-tile', 'Personal Trading'); await page.waitForSelector('[data-testid=personal]'); await wait(800); });
+  await step('m01-personal', async () => { await clickText('.nav-item', 'Personal Trading'); await page.waitForSelector('[data-testid=personal]'); await wait(800); });
   result.personalDefaultOn = await page.$eval('[data-testid=personal-market-historical]', (e) => e.classList.contains('on'));
   await step('m02-personal-match', async () => {
-    await clickText('.pt-choice', '2 minutes');
+    await clickText('.solo-times button', '2 minutes');
     await page.click('[data-testid=personal-start]');
     await page.waitForSelector('[data-testid=match-screen]', { timeout: 20000 });
     await wait(1500); await skipTour();

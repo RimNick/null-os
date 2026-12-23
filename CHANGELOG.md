@@ -5,11 +5,27 @@
 - **Final tally:** after a match every player's avatar stands on a column that starts level. Their winning trades are added, then their losing trades come off one place at a time, from last to first, until every count stands on its final total. Teams settle together. The numbers are the settled results; nothing is rounded up or invented.
 - **The winner's moment:** if you did not come first, the winner's avatar plays the winner's own win animation.
 - **Your win and loss animations:** Victory and Defeat now play on your own avatar. There are 14 win and 12 loss animations. Four of each are free, the rest come with achievements you can earn by playing. Nothing is sold or random.
-- **Choosing them:** in Collection on the PC, and from your profile on the phone. Try any of them on your avatar, also full screen, and see what a locked one needs. Achievements you already have count straight away.
+- **Choosing them:** in Collection, Win and loss on the PC, and from your profile on the phone. Try any of them on your avatar, also full screen, and see what a locked one needs. Achievements you already have count straight away.
 - **Online:** the server saves your choice with your account and shows it to the other players. The admin panel can give or take away every animation.
 - The reveal also plays after custom games and Boss Battles, and on the phone. Click, tap or press any key to skip. Effects: Calm shows your result on a still avatar, and reduced motion skips the reveal, as before.
 - Other players' animations need the updated match server.
 - Tests: the catalogue, unlocks, blocked items, the tally in every format, and two online players.
+
+## 0.3.35 (2026-12-23): every tab, rebuilt
+
+- **One layout for the whole client.** The structure follows the big competitive clients, with League of Legends as the main reference: a large Play button on the left, the main tabs beside it, Profile, Collection and Settings as icons, your avatar on the right, and a strip of sections under the bar on every tab that has more than one. All art, names and colours are NULL's own.
+- **Clans:** a clan banner, this week's war, goals, roster and latest results on one page, with War, Progress, Roster and Cups beside it. Build a crest from 4 shapes, 8 symbols and 6 colours. Clan XP and medals are now kept on the clan, so they no longer stop at your last 25 matches. Fixed: the crest ignored the clan colour, and two columns were broken.
+- **Cups:** the Monthly Championship is the main event, with a crest for each clan, open places, the prize and a proper bracket.
+- **Season:** a reward track you scroll through with the next reward shown large, plus Challenges and Badges and history.
+- **Boss Battles:** pick a boss from the grid and see its market, goals, tip, trophy and record in one large panel.
+- **Play:** your Seasonal Bank, rank, last five results and today's challenges sit beside your banner.
+- **Profile and Collection:** Overview, Match history with filters, Stats and Achievements. Collection previews every item as it will look.
+- **Personal Trading, Workshop and Academy:** picture cards for the market and length, a template gallery with a drawing of each idea, and a lesson list that stays in view.
+- **Settings:** six sections with one line of explanation for each choice. Resetting your profile asks on the page instead of in a system window.
+- **New display font** for names, titles and menus: Chakra Petch (SIL Open Font License), bundled with the app. Reading text and numbers are unchanged. The phone keeps its own screens.
+- The menu sounds from 0.3.33 play on section tabs, menus, clan actions, equipped and unlocked items, and party invites.
+- The sign-in page uses the same headings.
+- Test: clan XP, levels and medals.
 
 ## 0.3.34 (2026-12-23): your own avatar
 
@@ -20,6 +36,14 @@
 - **Online:** the server saves your avatar with your account and shows it to other players. It only accepts items you own, and it counts the online tasks itself. Items given or blocked in the admin panel apply straight away.
 - Other players' avatars need the updated match server. On an older server you see your own, and the starting look for others.
 - Tests: the catalogue, look codes, unlocks, blocked items, and avatars between two online players.
+
+## 0.3.33 (2026-12-23): League-style client sounds
+
+- **New client sound set:** the home screen, lobby and menus have their own sounds, in a polished fantasy-tech style the owner asked for (after the feel of a big competitive game's client): soft metal taps, airy whooshes, warm metallic bells, a swelling "match found" pop and a heavy lock-in on Accept. All original synthesis, no third-party audio. Matches keep the Mallet set.
+- Covers menu clicks, confirm, errors, party join, Ready / Find match, Match found and Accept, plus new cues: **hover**, **tab switch**, **panel open / close**, **toggle on / off**, **chat message**, **party invite**, **clan action**, **queue cancel**, **equip cosmetic**, **unlock cosmetic** and **level up**.
+- **Find match makes one sound:** a solo click used to play the Ready cue and the Find Match cue together, and the Find Match cue then added a second chime 0.4 s later. Now it is one sound (the engine drops Find Match when Ready has just covered the same click).
+- **Hover and toggles are automatic:** moving onto an enabled button, tab or link plays a very quiet hover (never inside a match, never on touch, and it never ducks other cues). Checkboxes and switches play toggle on / off. Cancel in the queue plays the cancel cue.
+- New quietest loudness tier ("faint") for hover, tab and toggle cues. Music is unchanged.
 
 ## 0.3.32 (2026-12-23): full control from the admin panel
 
