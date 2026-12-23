@@ -103,6 +103,8 @@ export function CandleChart(props: {
   climb?: Climb | null;
   /** The match look: big candles over a dim city, fire and cracks on big moves. Everywhere else keeps the plain chart. */
   big?: boolean;
+  /** Fire, sparks, breaking candles and the jolt. Off with the big-effects setting; the colours stay. */
+  effects?: boolean;
   /** Other players' trades on this coin, already held back by the caller. */
   rivals?: RivalMark[];
   /** Extra space to keep free at the top, for a news banner lying over the chart (match look only). */
@@ -172,7 +174,7 @@ export function CandleChart(props: {
   const offset = Math.max(0, endIdx - count);
   const data = useMemo(() => props.candles.slice(offset, endIdx), [props.candles, endIdx, offset]);
 
-  const heat = big && b === 0 ? heatOf(props.candles) : 0;
+  const heat = big && b === 0 && style !== 'line' ? heatOf(props.candles) : 0;
   const mood = moodOf(heat);
   const climbing = !!props.climb && props.climb.pnl >= 0 && b === 0;
   const losing = big && !!props.climb && !climbing && b === 0;
@@ -386,7 +388,7 @@ export function CandleChart(props: {
       ridge(46); ctx.lineTo(end, floor); ctx.closePath(); ctx.fillStyle = alpha(P.bg, 0.34); ctx.fill(); trail(x(n), y(V.close), floor);
       const lx = x(n), ly = y(V.close);
       // Which candles burn or break, and how strongly. The effects ease in and out by themselves.
-      const fx = animate ? (drama.current ??= new Drama()) : null;
+      const fx = animate && props.effects ? (drama.current ??= new Drama()) : null;
       const cast = (rise: boolean): Player[] => shown.slice(-16).map((d, k, near) => {
         const age = near.length - 1 - k, i = n - age, up = d.close >= d.open, move = Math.abs(d.close / d.open - 1);
         const on = up === rise && move >= 0.008 && age < 14 ? Math.max(0, ((rise ? hot : cold) - 0.55) / 0.45) * (1 - age * 0.05) : 0;
@@ -522,7 +524,7 @@ export function CandleChart(props: {
         ctx.beginPath(); ctx.moveTo(x(n0), base); ctx.lineTo(plotW, base); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
         const label = `You paid ${fmtPrice(climb.avg)}`;
         ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
-        ctx.fillStyle = alpha(P.text, 0.85); ctx.fillText(label, plotW - 14, base + (climb.pnl >= 0 ? 14 : -14)); ctx.textAlign = 'left';
+        ctx.fillStyle = alpha(P.text, 0.85); ctx.fillText(label, plotW - 14, base + (climb.pnl >= 0 && base - y(V.close) < 44 ? 14 : -14)); // clear of the candles, and of portraits below the line ctx.textAlign = 'left';
       } else {
       const trace = () => {
         ctx.beginPath(); ctx.moveTo(x(start) - (idxOf(climb.from) < 0 ? 0 : bodyW / 2), idxOf(climb.from) < 0 ? y(shown[0].close) : base);
@@ -548,6 +550,7 @@ export function CandleChart(props: {
         let py = below ? Math.max(y(Math.min(...near.map((d) => d.low))), y(price)) + sz / 2 + 14 : Math.min(y(Math.max(...near.map((d) => d.high))), y(price)) - sz / 2 - 14;
         while (used.some(([ux, uy]) => Math.abs(ux - px) < sz * 1.05 && Math.abs(uy - py) < sz * 1.05)) py += (below ? 1 : -1) * 6;
         used.push([px, py]);
+        if (note) used.push([px, py + (below ? 1 : -1) * (sz / 2 + 14)]); // nobody stands on your label
         const ring = buy ? P.buy : P.sell, edgeY = below ? py - sz / 2 : py + sz / 2;
         ctx.globalAlpha = mine ? 1 : 0.9;
         ctx.fillStyle = ring; ctx.beginPath(); ctx.moveTo(px - 5, edgeY); ctx.lineTo(px + 5, edgeY); ctx.lineTo(px, edgeY + (below ? -8 : 8)); ctx.closePath(); ctx.fill();
@@ -557,7 +560,7 @@ export function CandleChart(props: {
         ctx.fillStyle = P.bg; ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
         ctx.imageSmoothingEnabled = false; if (im) ctx.drawImage(im, px - sz / 2, py - sz / 2, sz, sz);
         ctx.restore();
-        if (note) { ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ring; ctx.fillText(note, px, py + (below ? 1 : -1) * (sz / 2 + 14)); ctx.textAlign = 'left'; }
+        if (note && py + sz / 2 + 22 < plotBottom) { ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ring; ctx.fillText(note, px, py + (below ? 1 : -1) * (sz / 2 + 14)); ctx.textAlign = 'left'; }
         ctx.globalAlpha = 1;
       };
       const at = (t0: number) => Math.floor((t0 - first) / tfMs);
@@ -630,16 +633,16 @@ export function CandleChart(props: {
       draw(now);
       raf.current = 0;
       // Fire and falling pieces keep moving while the big move lasts.
-      if (!done || (animate && big && (Math.abs(heat) > 0.55 || drama.current?.busy))) raf.current = requestAnimationFrame(frame);
+      if (!done || (animate && big && props.effects && (Math.abs(heat) > 0.55 || drama.current?.busy))) raf.current = requestAnimationFrame(frame);
     };
     const now = performance.now();
-    if (animate && (!settled(now) || (big && (Math.abs(heat) > 0.55 || drama.current?.busy)))) {
+    if (animate && (!settled(now) || (big && props.effects && (Math.abs(heat) > 0.55 || drama.current?.busy)))) {
       // Coming out of rest: do not count the idle time as animation time.
       if (now - lastFrame.current > 100) lastFrame.current = now;
       draw(now);
       raf.current = requestAnimationFrame(frame);
     } else { Object.assign(view.current!, target); draw(now); }
-  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, heat, props.headroom]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, heat, props.headroom, props.effects]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hoverCandle = hover !== null ? data[hover.i] : data[data.length - 1];
   const hoverMarker = hover && layout ? props.markers.find((m) => m.time >= layout.first && layout.idxOf(m.time) === hover.i) : undefined;
@@ -649,7 +652,7 @@ export function CandleChart(props: {
   return (
     <div
       ref={wrap}
-      className={`chart-wrap ${big ? `chart-big mood-${mood}` : ''}`}
+      className={`chart-wrap ${big ? `chart-big ${wide ? 'chart-wide' : ''} mood-${mood}` : ''}`}
       data-testid="chart"
       onWheel={(e) => { if (!props.staticView) setCandleW((w) => Math.max(3, Math.min(40, (w || usualW) + (e.deltaY < 0 ? 1 : -1)))); }}
       onMouseDown={(e) => { if (!props.staticView) drag.current = { x: e.clientX, back: b }; }}

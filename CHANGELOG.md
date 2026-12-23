@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.51 (2026-12-24): A chart worth watching, and news you can't miss
+
+- **New match chart.** Bigger candles over the city at night, a hill of light under the price, and a bright live price with room ahead of it. Older candles fade back.
+- **Rockets burn.** On a big climb the candles catch fire and sparks fly off the live price. **Crashes break.** Falling candles come apart with a molten glow, pieces fall and the chart jolts. The big-effects and reduced-motion settings turn the moving parts off.
+- **Your profit is much bigger** and has its own space, so it no longer covers the candles, and news no longer covers it.
+- **See your rivals trade.** Small avatars mark where the others bought and sold, five seconds late so nobody can copy them. Only the coin, price and direction are shown, never the amount. Online this needs the updated match server.
+- **Less clutter:** a faint average line, fewer dotted lines, a clear "You paid" line and proper news icons.
+- **News is always on screen** under the trade panel, with the biggest story on a large card: how far the price has moved since it broke, and a button to open the coin. Short windows keep the News tab.
+- The chart shows about 1 hour 45 minutes at first on a wide screen. Scroll to zoom out.
+
 ## 0.3.49 (2026-12-24): Making a bot is simple
 
 - **The Workshop asks three questions:** what your bot should buy, which coins, and how greedy it is. Each answer changes the bot straight away, and the page says in plain words what it will do.

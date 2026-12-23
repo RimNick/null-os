@@ -307,11 +307,9 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .mood-crash .chart-dark { opacity: 1; background: radial-gradient(ellipse at 88% 70%, transparent 18%, rgba(4, 2, 3, 0.55) 78%), linear-gradient(0deg, rgba(120, 24, 34, 0.24), transparent 60%); }
 .chart-big .climb-edge { box-shadow: none; }
 .chart-big .chart-live { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #fff; box-shadow: 0 0 10px 3px currentColor, 0 0 34px 10px color-mix(in srgb, currentColor 60%, transparent); }
-@media (min-width: 1900px) {
-  .chart-big .climb { --size: 44px; } .chart-big .climb.earn-teal { --size: 50px; } .chart-big .climb.earn-purple { --size: 58px; } .chart-big .climb.earn-gold { --size: 70px; }
-  .chart-big .climb-ret { font-size: 20px; line-height: 28px; padding: 0 10px; }
-  .chart-big .chart-ohlc { font-size: 14px; }
-}
+.chart-wide .climb { --size: 44px; } .chart-wide .climb.earn-teal { --size: 50px; } .chart-wide .climb.earn-purple { --size: 58px; } .chart-wide .climb.earn-gold { --size: 70px; }
+.chart-wide .climb-ret { font-size: 20px; line-height: 28px; padding: 0 10px; }
+.chart-wide .chart-ohlc { font-size: 14px; }
 
 /* News, always on screen under the trade panel. Gold means big, never good or bad. */
 .m-right:has(.news-desk) .order-entry { flex: 0 1 auto; min-height: 0; overflow: auto; }
@@ -336,7 +334,7 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .nd-move small { margin-left: 10px; font: 500 12.5px / 16px var(--font-ui); color: var(--text-dim); }
 .nd-lead footer { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 8px; font-size: 13px; } .nd-px { margin-left: auto; font-size: 15px; }
 .nd-own { padding: 1px 8px; border-radius: 4px; background: var(--null-green); color: var(--bg); font-style: normal; font-weight: 600; font-size: 12px; line-height: 18px; white-space: nowrap; }
-.nd-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 8px; }
+.nd-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 40px; } /* room for the connection badge in the corner */
 .nd-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 16px 10px 12px; text-align: left; border: 0; border-left: 4px solid transparent; border-radius: 0; background: none; color: var(--text); cursor: pointer; }
 .nd-row:hover { background: color-mix(in srgb, var(--null-green) 6%, transparent); } .nd-row + .nd-row { border-top: 1px solid var(--line); }
 .nd-row.big { border-left-color: var(--gold); } .nd-row.recap { border-left-color: var(--silver); } .nd-row.mine { border-left-color: var(--null-green); }
@@ -348,5 +346,6 @@ body:has(.big-news) .moment-stack { top: 316px; }
 @keyframes nd-land { from { transform: translateX(40px); opacity: 0; } }
 @keyframes nd-flash { 0%, 30% { box-shadow: inset 0 0 0 200px color-mix(in srgb, var(--gold) 26%, transparent); } }
 .reduced-motion .news-desk * { animation: none; }
-@media (min-width: 1900px) { .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 300px minmax(0, 1fr) 460px; } }
-@media (max-height: 1000px) { .nd-lead { padding: 10px 14px; margin-top: 10px; } .nd-lead p, .nd-since { display: none; } .nd-head { margin: 6px 0 2px; } .nd-head h4 { font-size: 16px; line-height: 20px; } .nd-head :is(.wire-thumb, .cn-badge) { width: 34px; height: 34px; --cs: 34px !important; } .nd-lead footer { margin-top: 2px; } }
+@media (min-width: 2400px) { .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 300px minmax(0, 1fr) 460px; } }
+@media (max-height: 1220px) { .nd-lead p, .nd-since svg, .nd-broke { display: none; } .nd-since { height: 32px; margin: 6px 0 0; } .nd-move { font-size: 22px; } .nd-lead { padding: 10px 14px; margin-top: 10px; } .nd-head { margin: 6px 0 2px; } .nd-head h4 { font-size: 17px; line-height: 21px; } .nd-lead footer { margin-top: 4px; } }
+@media (max-height: 1000px) { .nd-head :is(.wire-thumb, .cn-badge) { width: 34px; height: 34px; --cs: 34px !important; } .nd-head h4 { font-size: 15.5px; line-height: 19px; } .nd-lead { position: relative; } .nd-since { position: absolute; right: 14px; bottom: 10px; height: 30px; margin: 0; } .nd-move { position: static; font-size: 18px; } .nd-px { display: none; } }

@@ -14,6 +14,7 @@ import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import type { RivalMark } from './chartScene';
+import { TradeFeed } from '../../core/match/rivalTrades';
 import { BigHit, type Hit } from './BigHit';
 import { coins, sparks } from '../components/sparks';
 import { Avatar, avatarOf } from '../components/Avatar';
@@ -47,8 +48,6 @@ import { EmoteButton, EmoteCard, EmoteTray, useEmotes } from './Emotes';
 import { RivalStrip, useRivalry } from './Rivalry';
 import '../screens/bosses.css';
 
-/** Real seconds before another player's trade appears on your chart. */
-const RIVAL_DELAY_S = 5;
 type Prefs = { chartStyle: ChartStyle; favorites: string[]; shortcuts: boolean; theme: string; advancedTrade: boolean; walkthroughDone: boolean };
 type SortKey = 'watch' | 'mcap' | 'volume' | 'volatility' | 'spread' | 'age' | 'gainers' | 'losers';
 type Toast = { id: number; text: string; kind: 'info' | 'error' | TradeTier };
@@ -455,12 +454,16 @@ export function MatchScreen(props: {
   const tierByExit = useMemo(() => new Map(acct.trades.filter((t) => t.symbol === symbol).map((t) => [t.closedTime, classifyTrade(t)])), [version, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const markers = useMemo(() => markersFromFills(acct.fills, symbol, tierByExit), [version, symbol, tierByExit]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Other players' trades on this coin, shown a few seconds late so nobody can copy them. The latest few only. */
+  const feed = useRef(new TradeFeed());
   const rivalMarks = useMemo<RivalMark[]>(() => {
-    const until = m.now - RIVAL_DELAY_S * 1000 * match.config.acceleration;
-    return match.competitors.filter((c) => c.id !== match.player.id).flatMap((c) => c.account.fills
-      .filter((f) => f.symbol === symbol && f.time <= until && f.time >= m.sessionOpenTime).slice(-2)
-      .map((f) => ({ id: f.id, name: c.name, avatar: avatarOf(c), time: f.time, price: f.price, buy: f.side === 'buy' })))
-      .sort((a, z) => a.time - z.time).slice(-6);
+    if (!match.seenTrades) feed.current.release(match.competitors, m.now, match.config.acceleration);
+    const seen = match.seenTrades ?? feed.current.shown, count = new Map<string, number>();
+    const out: RivalMark[] = [];
+    for (let i = seen.length - 1; i >= 0 && out.length < 6; i--) {
+      const t = seen[i], n = count.get(t.by) ?? 0, c = t.symbol === symbol && t.by !== match.player.id && n < 2 && match.competitors.find((x) => x.id === t.by);
+      if (c) { count.set(t.by, n + 1); out.push({ id: t.id, name: c.name, avatar: avatarOf(c), time: t.time, price: t.price, buy: t.buy }); }
+    }
+    return out;
   }, [version, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const headlines = m.headlines();
   const symbolHeadlines = useMemo(() => headlines.filter((h) => h.symbols.includes(symbol)), [headlines.length, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -710,7 +713,7 @@ export function MatchScreen(props: {
         </div>
         {flashHeadline && <div className="big-news-at"><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
         <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} flash={props.reducedMotion ? null : flash}
-          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} />
+          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big effects={!!props.bold} headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} />
       </main>
 
       <aside className="m-right">
