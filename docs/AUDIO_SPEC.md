@@ -27,3 +27,7 @@ Rule: no positive/negative variants for news. Players interpret information them
 ## Emotes
 
 Eight files, `emote.<id>.ogg`, under 0.7 s, middle register, at the "quiet" loudness level. Other players' emotes play at 55% volume. Render only these with `NULL_AUDIO=emotes`. Rivalry call-outs reuse `moment.rank_up` and `moment.rank_down`; the ones about gaps are silent.
+
+## Face-off
+
+`intro.card`, `intro.slash`, `intro.rival`, `intro.versus` and `intro.gates` are impacts and air. Anything with a pitch is a D or an A, so they sit on the match music. Render only these with `NULL_AUDIO=intro`. The full face-off asks for the `intro` music track (silence until its file exists), the short one starts the match music at once.

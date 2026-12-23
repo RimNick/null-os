@@ -7,23 +7,19 @@
 .lu-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(8px, 1.6vh, 18px); }
 .lu-row { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; gap: clamp(16px, 2.4vw, 48px); }
 .lu-group { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.lu-group h3 { flex: none; margin: 0 0 8px; padding-bottom: 6px; font: 600 16px / 20px var(--font-display); color: var(--text-dim); text-align: center; border-bottom: 1px solid var(--edge, var(--line-strong)); }
-.lu-group.mine h3 { color: var(--null-green); border-color: var(--null-green); }
 .lu.one .lu-row { gap: 14px; }
 .lu-cards { flex: 1; min-height: 0; display: flex; justify-content: center; gap: clamp(8px, 1vw, 18px); }
 /* A card is as wide as its share of the row and as tall as the window allows: 450 x 800 at most. */
 .lu-card { --h: min(66vh, 800px); position: relative; flex: 1 1 0; width: calc((100vw - 240px) / var(--per)); max-width: calc(var(--h) * 0.56); min-width: 0; height: var(--h); container-type: inline-size; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 4px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge, var(--line-strong)); animation: card-in 0.55s var(--ease) calc(var(--i) * 0.06s) both; }
-.lu.two .lu-card { --h: min(34vh, 380px); max-width: calc(var(--h) * 0.72); }
 .lu-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--edge, var(--line-strong)); }
 .lu-card.you::after { box-shadow: inset 0 0 0 2px var(--null-green), inset 0 0 60px color-mix(in srgb, var(--null-green) 18%, transparent); }
 .lu-art { position: absolute; inset: 0; opacity: 0.8; }
 .lu-art > svg { width: 100%; height: 100%; clip-path: none; }
 .lu-face { position: absolute; left: 0; right: 0; bottom: 104px; display: flex; justify-content: center; }
 .lu-face img { flex: none; width: min(168cqw, 560px); height: auto; aspect-ratio: 1; image-rendering: pixelated; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); border: 0; background: none; border-radius: 0; }
-.lu.two .lu-face { bottom: 84px; } .lu.two .lu-face img { width: min(92cqw, calc(var(--h) - 100px)); }
+
 .lu-you { position: absolute; top: 12px; left: 12px; z-index: 1; padding: 2px 10px; font: 600 14px / 20px var(--font-display); color: #0a1208; background: var(--null-green); border-radius: 3px; }
 .lu-info { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 108px; padding: 26px 10px 12px; box-sizing: border-box; text-align: center; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg) 88%, transparent) 34%); }
-.lu.two .lu-info { min-height: 84px; justify-content: flex-end; } .lu.two .lu-bank { display: none; }
 .lu-name { max-width: 100%; font: 600 clamp(14px, 10cqw, 21px) / 1.2 var(--font-display); overflow-wrap: anywhere; }
 .lu-name span { color: var(--null-green); }
 .lu-meta, .lu-bank { font-size: 13px; line-height: 18px; color: var(--text-dim); }
@@ -33,11 +29,6 @@
 .lu-card.you .lu-load i, .lu-card.ready .lu-load i { background: color-mix(in srgb, var(--null-green) 26%, transparent); }
 .lu-load span { position: relative; display: block; text-align: center; font-size: 13px; line-height: 26px; color: var(--text-dim); }
 .lu-card.ready .lu-load span { color: var(--null-green); font-weight: 600; }
-.lu-vs { flex: none; display: flex; align-items: center; gap: 20px; font: 600 clamp(20px, 3.4vh, 32px) / 1 var(--font-display); color: var(--gold); }
-.lu-vs::before, .lu-vs::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 55%, transparent)); }
-.lu-vs::after { transform: scaleX(-1); }
-.lu-vs span { animation: lu-vs 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) 0.5s backwards; }
-@keyframes lu-vs { from { opacity: 0; transform: scale(2.4); } }
 .lu.still *, .reduced-motion .lu * { animation: none; }
 .lu .scene::after { background: linear-gradient(180deg, rgba(5, 9, 7, 0.45), transparent 30%, transparent 62%, rgba(5, 9, 7, 0.6)); } .lu-card { box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
 /* A phone held upright: four across, two deep. */
@@ -46,4 +37,4 @@
   .lu.one .lu-card { --h: 36vh; max-width: none; }
   .lu-info { min-height: 92px; padding: 0 4px 8px; } .lu-face { bottom: 92px; } .lu-bank, .lu-meta { font-size: 11px; line-height: 14px; }
 }
-@media (max-height: 480px) { .lu-info { min-height: 80px; } .lu-face { bottom: 80px; } .lu-bank { display: none; } .lu.two .lu-face { bottom: 50px; } .lu.two .lu-info { min-height: 50px; } .lu-load { height: 20px; } .lu-load span { line-height: 20px; font-size: 11px; } }
+@media (max-height: 480px) { .lu-info { min-height: 80px; } .lu-face { bottom: 80px; } .lu-bank { display: none; } .lu-load { height: 20px; } .lu-load span { line-height: 20px; font-size: 11px; } }

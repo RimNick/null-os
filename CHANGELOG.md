@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A face-off opens every match with opponents.** Your card lands in front of the city with your rank, your best trade and your Seasonal Bank. A slash of light cuts the screen, your rivals drop in one by one, VS hits, and the two sides part with the market behind them. Solo faces seven strips, 1v1, 2v2 and 5v5 stand side against side, Duo and Trio show each rival team in its own row. It replaces the loading line-up and has its own sounds. About 6 seconds, or 2.5 for Bots, rematches and Casual (which has its scenario to come). Any key or click skips it. PC and phone, offline and online.
+- **Best trade:** your best single trade is kept from now on (matches that count, your own trading, not the Autopilot's). Online, the server keeps it and the others see it on your card. Simulated players show no rank or record, because they have none.
 - **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.
 - **Boss Battles rebuilt.** Each boss is a sculpted character in its own arena, with an entrance before the fight and a trophy on the shelf when you beat it.
 - **Personal Trading:** a desk with two monitors and a journal with your numbers beside it.

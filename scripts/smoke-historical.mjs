@@ -44,7 +44,7 @@ try {
     await page.click('[data-testid=find-match]');
     await page.waitForSelector('[data-testid=accept-match]', { timeout: 10000 });
     await page.click('[data-testid=accept-match]');
-    await page.waitForSelector('[data-testid=loading]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid=faceoff]', { timeout: 15000 });
     await wait(600);
   });
   await step('h05-prep', async () => { await page.waitForSelector('[data-testid=match-screen]', { timeout: 15000 }); await page.waitForSelector('[data-testid=walkthrough]', { timeout: 5000 }); await wait(800); });

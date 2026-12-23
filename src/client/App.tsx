@@ -27,6 +27,8 @@ import { ClansScreen } from './screens/Clans';
 import { Backdrop } from './components/Backdrop';
 import { bankMatches } from '../core/clans/progress';
 import { LoadingScreen } from './screens/Loading';
+import { FaceOff } from './faceoff/FaceOff';
+import { freshStart, hasFaceOff } from './faceoff/plan';
 import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
@@ -104,6 +106,8 @@ export function App() {
     return r.completed;
   };
   const [format, setFormat] = useState<MatchFormat>('solo');
+  /** The face-off on screen. A local match starts as its sides part (`open`); an online one is already running behind it. */
+  const [face, setFace] = useState<null | { match: LocalMatch | RemoteMatch; short: boolean; open: boolean }>(null);
   /** 0.3.18: which queue Find Match joins. Casual: Seasonal Bank counts, no LP, Autopilot allowed. */
   const [queueMode, setQueueMode] = useState<LobbyQueue>('ranked');
   const [party, setParty] = useState<PartyMember[]>([]);
@@ -165,7 +169,7 @@ export function App() {
   useEffect(() => { document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale)); }, [settings.uiScale]);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
   useEffect(() => { configureAudio({ enabled: settings.sfx, master: settings.masterVolume, wire: settings.wireVolume, music: settings.music, musicVolume: settings.musicVolume }); }, [settings.sfx, settings.masterVolume, settings.wireVolume, settings.music, settings.musicVolume]);
-  useEffect(() => { setMusic(screen.name === 'startup' ? null : screen.name === 'match' ? 'match' : screen.name === 'results' ? 'results' : 'lobby'); }, [screen.name]);
+  useEffect(() => { setMusic(screen.name === 'startup' ? null : face && !face.open ? (face.short ? 'match' : 'intro') : screen.name === 'match' ? 'match' : screen.name === 'results' ? 'results' : 'lobby'); }, [screen.name, face]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); } };
     window.addEventListener('keydown', k);
@@ -176,7 +180,7 @@ export function App() {
   // (also after an app restart mid-match: the server gives the seat back).
   useEffect(() => { if (playOnline) online.start(profile.name, rankLabel(profile.rank)); }, [playOnline, profile.name]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (net.match && !(screen.name === 'match' && screen.match === net.match) && screen.name !== 'startup' && (screen.name !== 'results' || rematching.current)) { rematching.current = false; setQueue(null); setScreen({ name: 'match', match: net.match }); }
+    if (net.match && !(screen.name === 'match' && screen.match === net.match) && screen.name !== 'startup' && (screen.name !== 'results' || rematching.current)) { rematching.current = false; setQueue(null); setScreen({ name: 'match', match: net.match }); if (!net.match.spectating && hasFaceOff(net.match) && freshStart(net.match)) setFace({ match: net.match, short: false, open: false }); }
   }, [net.match, screen]);
 
   // A ranked rematch nobody else wants becomes a normal search, which shows in the lobby.
@@ -379,6 +383,9 @@ export function App() {
     if (queueMode !== 'ranked' && net.off.includes(queueMode)) { setLoadError('That mode is switched off right now.'); return; }
     setQueue({ stage: 'searching' });
   };
+  if (queue?.stage === 'loading' && hasFaceOff(queue.match) && face?.match !== queue.match) setFace({ match: queue.match, short: !!queue.quick || queue.match.mode === 'bots' || queue.match.mode === 'casual', open: false });
+  const faceOff = face && <FaceOff key={`face:${face.match.setup.seed}`} match={face.match} profile={profile} clanTag={clan?.tag} short={face.short} still={!bold}
+    onOpen={() => { setFace((f) => f && { ...f, open: true }); if (face.match instanceof LocalMatch) { setQueue(null); setScreen({ name: 'match', match: face.match }); } }} onDone={() => setFace(null)} />;
   useEffect(() => {
     if (!queue) return;
     if (queue.stage === 'searching') {
@@ -389,8 +396,8 @@ export function App() {
       const i = setInterval(() => { setNow(Date.now()); if (Date.now() > queue.deadline) setQueue(null); }, 200);
       return () => clearInterval(i);
     }
-    if (queue.stage === 'loading') {
-      const t = setTimeout(() => { setQueue(null); setScreen({ name: 'match', match: queue.match }); }, reduced ? 300 : queue.quick || queue.match.mode === 'bots' ? BOT_MATCH.loadingMs : 3900);
+    if (queue.stage === 'loading' && !hasFaceOff(queue.match)) {
+      const t = setTimeout(() => { setQueue(null); setScreen({ name: 'match', match: queue.match }); }, reduced ? 300 : queue.quick ? 1500 : 3900);
       return () => clearTimeout(t);
     }
   }, [queue, reduced]);
@@ -585,7 +592,8 @@ export function App() {
         )}
         {screen.name === 'match' && <MobileMatch bold={bold} muteEmotes={!!settings.muteEmotes} onMuteEmotes={(on) => setSettings({ ...settings, muteEmotes: on })} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
-        {queue?.stage === 'loading' && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
+        {faceOff}
+        {queue?.stage === 'loading' && !hasFaceOff(queue.match) && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
         {queue && queue.stage !== 'loading' && <MobileQueue avatar={myAvatar(profile)} stage={queue.stage} format={format} subtitle={isFixedMode(queueMode) ? `${QUEUE_LABEL[queueMode]} · simulated opponents` : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
           <div className="m-over"><div className="m-card">
@@ -663,7 +671,8 @@ export function App() {
         <QueueFound avatar={myAvatar(profile)} mode={queueName} left={(queue.deadline - now) / 1000} total={10} testId="match-found"
           buttons={<><button className="btn primary" onClick={() => void accept()} data-testid="accept-match">Accept</button><button className="btn ghost" onClick={() => setQueue(null)}>Decline</button></>} />
       )}
-      {queue && queue.stage === 'loading' && (queue.match.setup.boss ? <BossIntro boss={queue.match.setup.boss} name={profile.name} avatar={myAvatar(profile)} still={reduced} /> : <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />)}
+      {queue && queue.stage === 'loading' && (queue.match.setup.boss ? <BossIntro boss={queue.match.setup.boss} name={profile.name} avatar={myAvatar(profile)} still={reduced} /> : !hasFaceOff(queue.match) && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />)}
+      {faceOff}
       {loadError && (
         <div className="modal-back"><div className="modal panel" data-testid="load-error">
           <h2>Historical session unavailable</h2>
