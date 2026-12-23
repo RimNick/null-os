@@ -34,9 +34,9 @@ export type TradeRules = {
 };
 /** Ranked and Boss Battles: buy and sell only, as before. */
 export const SPOT_RULES: TradeRules = { short: false, boosts: [], boostShare: 0, maxOpenCost: 1 };
-/** Casual, custom lobbies and Personal Trading. */
+/** Everywhere else: Casual, custom lobbies, matches against bots and Personal Trading. */
 export const FULL_RULES: TradeRules = { short: true, boosts: [2, 5, 10], boostShare: 0.25, maxOpenCost: 0.3 };
-export const tradeRulesFor = (mode: string): TradeRules => (mode === 'casual' || mode === 'custom' || mode === 'personal' ? FULL_RULES : SPOT_RULES);
+export const tradeRulesFor = (mode: string): TradeRules => (mode === 'ranked' || mode === 'boss' ? SPOT_RULES : FULL_RULES);
 
 export type MarketConfig = {
   /** Market seconds represented by a single tick. */

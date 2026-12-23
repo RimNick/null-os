@@ -14,7 +14,7 @@ export type OrderRequest = {
   limitPrice?: number;
   /** Trigger price for stop-loss / take-profit orders (evaluated against the price the trade would close at). Set by the account for trailing stops. */
   triggerPrice?: number;
-  /** 0.3.40 trailing_stop only: how far behind the best price the stop follows, as a fraction (0.05 = 5%). */
+  /** 0.3.40 trailing_stop only (it always covers the whole position): how far behind the best price the stop follows, as a fraction (0.05 = 5%). */
   trailPct?: number;
   /** 0.3.40 market orders with side 'sell' only: open (or add to) a short, a bet that the price falls. */
   short?: true;
@@ -51,6 +51,8 @@ export type Fill = {
   reason: FillReason;
   /** 0.3.40: this fill opened or closed a short. */
   short?: true;
+  /** 0.3.40 shorts and boosted trades: cash that actually left or came back (not the boosted size). */
+  cash?: number;
   tick: number;
   time: number;
 };

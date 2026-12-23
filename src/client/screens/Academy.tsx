@@ -31,7 +31,7 @@ export function BasicsView() {
               <li><b>Settlement.</b> Resting orders are cancelled and open positions are valued at the final bid. You are never forced to close early.</li>
             </ol>
             <p>You win by finishing with the best <b>net return</b> (after fees and slippage). In team formats the team score is the average return of its members.</p>
-            <p className="faint">Spot only: no leverage and no short selling. You can only sell what you hold.</p>
+            <p className="faint">Ranked and Boss Battles: you buy, and sell what you hold. Casual, custom lobbies and Personal Trading also let you bet on a fall (Down) and boost a trade 2x, 5x or 10x. A trade can never lose more than you put in, and at most a quarter of your money can be in boosted trades at once.</p>
           </>}
           {l === 'Orders' && <>
             <h2>Orders</h2>

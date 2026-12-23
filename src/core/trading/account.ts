@@ -484,9 +484,11 @@ export class PaperAccount {
       this.positions.set(order.symbol, pos);
     }
     const opens = !this.closes(order);
+    let moved = 0;
     if (opens) {
       const margin = !!(order.short || order.boost), stake = notional / (order.boost ?? 1);
       const cost = stake + fee;
+      moved = cost;
       if (order.type === 'limit') {
         const perUnit = order.limitPrice! * (1 + this.cfg.takerFeeRate);
         const release = Math.min(order.reserved, qty * perUnit);
@@ -531,6 +533,7 @@ export class PaperAccount {
         fee = Math.min(fee, gross); // the stake is the most a trade can cost
       }
       const proceeds = gross - fee;
+      moved = proceeds;
       const pnl = proceeds - removed;
       pos.quantity -= qty;
       pos.costBasis -= removed;
@@ -565,6 +568,9 @@ export class PaperAccount {
       slippageCost, reason, tick, time: this.market.now,
     };
     if (pos.short) fill.short = true;
+    if (pos.base !== undefined) fill.cash = moved;
+    // A trailing stop covers the whole position, also what was added later.
+    if (opens) for (const o of this.orders) if (o.status === 'open' && o.type === 'trailing_stop' && o.symbol === order.symbol) o.quantity = o.filledQty + pos.quantity;
     this.fills.push(fill);
     this.onFill?.(fill);
     return fill;

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Candle, Headline } from '../../core/market/types';
-import type { Fill } from '../../core/trading/types';
+import { isEntry, type Fill } from '../../core/trading/types';
+import { fillLabel, fillMark } from './tradeWords';
 import type { TradeTier } from '../../core/scoring/tiers';
 import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown } from '../format';
 import { RollNum } from './fx';
@@ -8,7 +9,7 @@ import { earnRank, type Climb, type Earn } from './climb';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
 export type ChartStyle = 'candles' | 'line';
-export type ChartMarker = { id: string; time: number; kind: 'entry' | 'exit'; price: number; quantity: number; reason: Fill['reason']; tier?: TradeTier };
+export type ChartMarker = { id: string; time: number; kind: 'entry' | 'exit'; price: number; quantity: number; reason: Fill['reason']; tier?: TradeTier; short?: true };
 /** Horizontal reference lines: your average entry and protective orders. */
 export type ChartLevel = { price: number; kind: 'avg' | 'stop' | 'target' | 'limit'; label: string };
 /** Shaded time ranges (results recap: best / worst trade). */
@@ -24,7 +25,7 @@ function ema(values: number[], n: number) {
 export function markersFromFills(fills: Fill[], symbol: string, exitTiers: Map<number, TradeTier>): ChartMarker[] {
   return fills
     .filter((f) => f.symbol === symbol)
-    .map((f) => ({ id: f.id, time: f.time, kind: f.side === 'buy' ? 'entry' : 'exit', price: f.price, quantity: f.quantity, reason: f.reason, tier: f.side === 'sell' ? exitTiers.get(f.time) : undefined }));
+    .map((f) => ({ id: f.id, time: f.time, kind: isEntry(f) ? 'entry' : 'exit', price: f.price, quantity: f.quantity, reason: f.reason, tier: isEntry(f) ? undefined : exitTiers.get(f.time), short: f.short }));
 }
 
 /** Theme-aware colours, read from CSS custom properties so every theme recolours the chart. */
@@ -373,19 +374,19 @@ export function CandleChart(props: {
       if (i > data.length - 1) continue;
       const t = age(m.id, POP_MS);
       const buy = m.kind === 'entry';
-      const dir = buy ? 1 : -1;
+      const dir = buy !== !!m.short ? 1 : -1;
       ctx.save();
       ctx.translate(x(i), y(m.price));
       ctx.scale(easeBack(t), easeBack(t));
       ctx.globalAlpha = Math.min(1, t * 3);
-      ctx.fillStyle = buy ? P.buy : tierColor(P, m.tier);
+      ctx.fillStyle = buy ? (m.short ? P.sell : P.buy) : tierColor(P, m.tier);
       ctx.strokeStyle = P.bg;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, dir * 3); ctx.lineTo(5, dir * 10); ctx.lineTo(-5, dir * 10); ctx.closePath(); ctx.stroke(); ctx.fill();
       ctx.beginPath(); ctx.arc(0, dir * 17, 8, 0, Math.PI * 2); ctx.stroke(); ctx.fill();
       ctx.fillStyle = P.bg;
       ctx.font = `700 9px ${P.mono}`;
-      ctx.fillText(buy ? 'B' : m.reason === 'stop_loss' ? 'SL' : m.reason === 'take_profit' ? 'TP' : 'S', 0, dir * 17 + 0.5);
+      ctx.fillText(fillMark(m), 0, dir * 17 + 0.5);
       ctx.restore();
     }
     ctx.textAlign = 'left';
@@ -517,7 +518,7 @@ export function CandleChart(props: {
       )}
       {hoverMarker && hover && layout && (
         <div className="chart-tip mono" style={{ left: Math.max(4, Math.min(plotW - 180, layout.x(hover.i) + 12)), top: Math.max(8, layout.y(hoverMarker.price) - 44) }}>
-          <b className={hoverMarker.kind === 'entry' ? 'buy-c' : 'sell-c'}>{hoverMarker.kind === 'entry' ? 'BUY' : hoverMarker.reason === 'stop_loss' ? 'STOP-LOSS' : hoverMarker.reason === 'take_profit' ? 'TAKE-PROFIT' : hoverMarker.reason === 'settlement' ? 'SETTLED' : 'SELL'}</b> {fmtQty(hoverMarker.quantity)} @ {fmtPrice(hoverMarker.price)}
+          <b className={hoverMarker.kind === 'entry' ? 'buy-c' : 'sell-c'}>{fillLabel(hoverMarker).toUpperCase()}</b> {fmtQty(hoverMarker.quantity)} @ {fmtPrice(hoverMarker.price)}
           <div className="faint">{simTime(hoverMarker.time)}{hoverMarker.tier ? ` · ${hoverMarker.tier} tier` : ''}</div>
         </div>
       )}
@@ -530,11 +531,11 @@ export function CandleChart(props: {
         const i = Math.min(data.length - 1, layout.idxOf(f.time));
         const buy = f.kind === 'entry';
         return (
-          <div key={f.id} ref={(el) => { if (el) fxEls.current.set(f.id, el); else fxEls.current.delete(f.id); }} className={`chart-fill-fx ${buy ? 'buy' : 'sell'} ${f.tier ? `tier-${f.tier}` : ''} ${layout.x(i) > plotW - 230 ? 'flip' : ''}`} aria-hidden>
+          <div key={f.id} ref={(el) => { if (el) fxEls.current.set(f.id, el); else fxEls.current.delete(f.id); }} className={`chart-fill-fx ${buy !== !!f.short ? 'buy' : 'sell'} ${f.tier ? `tier-${f.tier}` : ''} ${layout.x(i) > plotW - 230 ? 'flip' : ''}`} aria-hidden>
             <span className="beam" />
             <span className="ring" /><span className="ring r2" />
             {Array.from({ length: 8 }, (_, k) => <i key={k} className="spark-bit" style={{ ['--a' as string]: `${k * 45 + 12}deg` }} />)}
-            <span className="fx-label mono"><b>{buy ? 'Bought' : f.reason === 'stop_loss' ? 'Stop-loss' : f.reason === 'take_profit' ? 'Target' : 'Sold'}</b> {fmtQty(f.quantity)} @ {fmtPrice(f.price)}</span>
+            <span className="fx-label mono"><b>{fillLabel(f)}</b> {fmtQty(f.quantity)} @ {fmtPrice(f.price)}</span>
           </div>
         );
       })}
@@ -560,7 +561,7 @@ function ClimbRead({ at, climb, still }: { at: RefObject<HTMLDivElement>; climb:
         {!still && won && <span className="climb-burst" aria-hidden>{Array.from({ length: 20 }, (_, k) => <i key={k} style={{ ['--a' as string]: `${k * 18 + (k % 3) * 5}deg`, ['--d' as string]: `${70 + (k % 4) * 26}px` }} />)}</span>}
         <div className="climb-read" key={`${climb.id}:${steps}:${climb.ended}`}>
           <RollNum value={climb.pnl} format={signedUsd} disabled={still} className="climb-usd mono" />
-          <span className="climb-ret mono">{climb.ended ? 'Sold · ' : ''}{upDown(climb.ret, 2)}</span>
+          <span className="climb-ret mono">{climb.ended ? 'Closed · ' : ''}{upDown(climb.ret, 2)}</span>
         </div>
       </div>
     </>

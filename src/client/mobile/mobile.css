@@ -104,6 +104,13 @@ html.mobile #root { position: static; transform: none !important; width: auto; h
 .mm-trade b { font-size: 18px; font-weight: 800; } .mm-trade span { font-size: 11.5px; font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
 .mm-trade .buy { background: var(--ma) !important; color: #0b1406 !important; }
 .mm-trade .sell { background: #2a1416 !important; color: #ffb3b8 !important; border: 1px solid #5a262b !important; }
+.mm-boost, .mm-quick { flex: none; display: grid; gap: 4px; align-items: center; }
+.mm-boost { grid-template-columns: 34px repeat(4, 1fr); } .mm-boost span { font-size: 10.5px; color: var(--mm); }
+.mm-quick { grid-template-columns: repeat(3, 1fr); } .mm-quick.two { grid-template-columns: repeat(2, 1fr); }
+.mm-boost button, .mm-quick button, .mm-all { height: 28px; border-radius: 8px; background: var(--ms) !important; border: 1px solid var(--ml) !important; font-size: 12px; font-weight: 700; color: var(--mm); }
+.mm-boost button.on, .mm-quick button.on { border-color: var(--ma) !important; color: var(--ma); background: #16240f !important; }
+.mm-quick button { color: inherit; } .mm-quick button:disabled, .mm-all:disabled { opacity: .35; }
+.mm-all { width: 100%; color: #ffb3b8; } .mm-pos i { font-style: normal; font-size: 11px; font-weight: 700; }
 .mm-trade button:disabled { opacity: .35; }
 .mm-trade button:active:not(:disabled) { transform: scale(.97); }
 .mm-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--ml); }

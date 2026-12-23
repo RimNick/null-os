@@ -1118,3 +1118,20 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 @keyframes climb-burst { from { transform: rotate(var(--a)) translateX(14px); opacity: 1; } to { transform: rotate(var(--a)) translateX(calc(var(--d) + 14px)) scale(0.3); opacity: 0; } }
 .climb.earn-green ~ .chart-fill-fx.sell { --fx: var(--up); } .climb.earn-teal ~ .chart-fill-fx.sell { --fx: var(--emerald); }
 .climb.earn-purple ~ .chart-fill-fx.sell { --fx: var(--amethyst); } .climb.earn-gold ~ .chart-fill-fx.sell { --fx: var(--gold); }
+
+/* Down, boosts and one-tap trades (0.3.40) */
+.tp-side button small { display: block; font-size: 11.5px; font-weight: 500; opacity: 0.75; line-height: 1.1; }
+.tp-boost { display: flex; align-items: center; gap: 12px; }
+.tp-boost .seg { flex: 1; }
+.tp-boost .seg button { flex: 1; }
+.tp-boost .seg button:disabled { opacity: 0.35; }
+.tp-wipe { display: block; margin-top: 6px; }
+.pc-tag { flex: none; padding: 1px 7px; border-radius: 4px; font-size: 12.5px; font-weight: 700; border: 1px solid currentColor; }
+.pc-trail { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.pc-trail .seg { flex: 1; min-height: 28px; }
+.pc-trail .seg button { flex: 1; padding: 2px 4px; font-size: 12.5px; }
+.pc-acts { display: flex; gap: 6px; }
+.pc-acts .btn { flex: 1; margin-top: 0; min-height: 30px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+.pc-flip { background: transparent; border-color: var(--line-strong); }
+.tabs-all { margin-left: auto; color: var(--sell); }
+.tabs-all + .tabs-meta { margin-left: 12px; }

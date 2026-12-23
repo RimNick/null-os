@@ -1,3 +1,4 @@
+import { CLOSED_BY, positionTag } from '../match/tradeWords';
 import { Icon } from '../components/Icon';
 import { bossById } from '../../core/boss/bosses';
 import './bosses.css';
@@ -206,13 +207,13 @@ export function Results(props: {
         {tab === 'trades' && (
           <div className="panel">
           <table className="grid trades-table">
-            <thead><tr><th>Tier</th><th>Coin</th><th>Bought</th><th>Sold</th><th>Sold at</th><th>Result</th><th><Term k="drawdown">Worst point</Term></th><th>Share of money</th><th>How it closed</th></tr></thead>
+            <thead><tr><th>Tier</th><th>Coin</th><th>Opened</th><th>Closed</th><th>Closed at</th><th>Result</th><th><Term k="drawdown">Worst point</Term></th><th>Share of money</th><th>How it closed</th></tr></thead>
             <tbody>
               {pl.trades.map((t, i) => (
                 <tr key={t.id} className="row-in" style={{ ['--i' as string]: i }}>
-                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
+                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
                   <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({upDown(t.netReturn, 1)})</td>
-                  <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{CLOSED_BY[t.closedBy] ?? t.closedBy}</td>
+                  <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{CLOSED_BY[t.closedBy]}</td>
                 </tr>
               ))}
               {pl.trades.length === 0 && <tr><td colSpan={9} className="faint">No trades this match.</td></tr>}
@@ -226,7 +227,6 @@ export function Results(props: {
   );
 }
 
-const CLOSED_BY: Record<string, string> = { order: 'You sold', stop_loss: 'Stop-loss', take_profit: 'Take profit', settlement: 'Match end' };
 
 function HeroStat({ label, value, sub, cls = '', i, count, countFrom = 0, still }: { label: ReactNode; value: string; sub: string; cls?: string; i: number; count?: number; countFrom?: number; still?: boolean }) {
   const v = useCountUp(count ?? 0, { ms: 1200, from: countFrom, still: still || count === undefined });
@@ -354,7 +354,7 @@ function Recap({ entries, theme, chartStyle }: { entries: RecapEntry[]; theme?: 
       {entries.map((e) => (
         <section key={e.kind} className={`panel recap-card ${e.kind}`}>
           <div className="panel-h">
-            <h3>{recapTitle(e)} · {e.trade.symbol}</h3>
+            <h3>{recapTitle(e)} · {e.trade.symbol} {positionTag(e.trade)}</h3>
             <span><span className={`tier-chip tier-${e.trade.tier}`}>{e.trade.tier}</span> <b className={`mono ${e.trade.netPnl > 0 ? 'up' : e.trade.netPnl < 0 ? 'down' : ''}`}>{signedUsd(e.trade.netPnl)} ({signedPct(e.trade.netReturn)})</b></span>
           </div>
           <div className="recap-chart">
@@ -368,7 +368,7 @@ function Recap({ entries, theme, chartStyle }: { entries: RecapEntry[]; theme?: 
             <span><span className="faint">Worst point</span> {pct(e.trade.maxAdverse)}</span>
             <span><span className="faint">Best point</span> {pct(e.trade.maxFavourable)}</span>
             <span><span className="faint">Fees</span> {usd(e.trade.fees)}</span>
-            <span><span className="faint">Closed by</span> {e.trade.closedBy.replace('_', '-')}</span>
+            <span><span className="faint">Closed by</span> {CLOSED_BY[e.trade.closedBy]}</span>
           </div>
           <p className="faint recap-note">{lesson(e)}</p>
         </section>
@@ -382,6 +382,7 @@ const recapTitle = (e: RecapEntry) => (e.kind === 'best' ? (e.trade.netPnl > 0 ?
 /** Plain, factual reading of the trade (no advice, no predictions). */
 function lesson(e: RecapEntry) {
   const t = e.trade;
+  if (t.closedBy === 'wiped') return `The price moved far enough against this ${positionTag(t)} trade to use up everything put into it.`;
   if (e.kind === 'best') {
     if (t.maxFavourable > t.netReturn + 0.01) return `This trade was up ${pct(t.maxFavourable)} at its best and closed at ${pct(t.netReturn)}: part of the move was given back before the exit.`;
     if (t.usedProtectiveOrder) return 'Protected with a stop-loss or take-profit order while it was open.';
