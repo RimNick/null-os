@@ -1,16 +1,18 @@
-import { ActivityFeed, AmbientLine, MarketTicker } from '../components/Alive';
+import { ActivityFeed, MarketTicker } from '../components/Alive';
 import { Avatar, avatarOf } from '../components/Avatar';
 import type { Clan, JournalEntry } from '../state/local';
 import type { ChallengeView } from '../state/challenges';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
-import type { Rank, RankTier } from '../../core/scoring/ranks';
-import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
+import { RANK_TIERS, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
+import type { MatchLengthPreset } from '../../core/config';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
-import { NullMark } from '../components/Logo';
+import { ArenaScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
 import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
-import { rankLabel } from '../../core/scoring/ranks';
+import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
+import { seasonLevel, seasonXp } from '../state/profile';
+import { xpIntoLevel, XP_PER_LEVEL } from '../state/progression';
 import { ordinal, signedUsd } from '../format';
 import { emitAudio } from '../audio/hooks';
 import { CustomLobbyModal, type CustomSetup } from './CustomLobby';
@@ -26,6 +28,9 @@ export const DEMO_FRIENDS: PartyMember[] = [
   { id: 'f5', name: 'Game of Loans', banner: 'obsidian', rank: { tier: 'Diamond', division: 0, lp: 18 }, featured: ['top_lobby', 'gold_trade', 'victory'], ready: false },
   { id: 'f6', name: 'Buylo Ren', banner: 'ember', rank: { tier: 'Iron', division: 2, lp: 63 }, featured: [], ready: false },
 ];
+
+/** What a mode tile says: its name, what makes it different, and what is at stake. `note` is the full rule. */
+export type LobbyModeInfo = { id: LobbyMode; label: string; line: string; stake: string; note: string };
 
 type ChatMsg = { from: string; text: string; system?: boolean };
 
@@ -53,7 +58,7 @@ export function Lobby(props: {
   /** Desktop app only: open Settings → Market data (first-run hint for historical sessions). */
   onOpenMarketData?: () => void;
   /** Open another area (Personal Trading, Workshop, Clans) from the lobby tiles. */
-  onNav?: (t: 'personal' | 'workshop' | 'season' | 'clans' | 'profile' | 'bosses') => void;
+  onNav?: (t: 'season' | 'avatar') => void;
   clanTag?: string;
   /** Local activity sources for the lobby feed (0.3.5). */
   journal?: JournalEntry[];
@@ -67,20 +72,21 @@ export function Lobby(props: {
   onInvite?: (name: string) => void;
   /** True when matchmaking goes to the online server (set by the multiplayer layer). */
   online?: boolean;
-  /** Ranked/Casual queue switch (built by App), shown above the title. */
-  queueSwitch?: ReactNode;
-  /** Which queue is picked; the title follows it. */
-  queueMode?: 'ranked' | 'casual' | 'standing' | 'bots';
+  /** The match types on offer and the one picked. */
+  modes: LobbyModeInfo[];
+  queueMode: LobbyMode;
+  setQueueMode: (m: LobbyMode) => void;
+  /** 0.3.42: the real party on the online server. Takes the places beside you instead of the demo friends. */
+  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; you: boolean }>; pending: string[] } | null;
   /** Start a match against bots only, straight away. */
   onPlayBots?: () => void;
-  /** Today's challenges, shown beside the party (0.3.35). */
+  /** Today's challenges, shown under the party. */
   goals?: ChallengeView[];
   /** Online Local/Online dock, rendered at the top of the side column. */
   dock?: ReactNode;
 }) {
   const { profile, format, party, setParty } = props;
   const size = FORMATS[format].teamSize;
-  const [selfReady, setSelfReady] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -92,6 +98,14 @@ export function Lobby(props: {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => { chatRef.current?.scrollTo({ top: 1e6 }); }, [chat]);
 
+  // Escape closes the invite box instead of opening the game menu.
+  useEffect(() => {
+    if (!inviting) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); setInviting(false); } };
+    window.addEventListener('keydown', esc, true);
+    return () => window.removeEventListener('keydown', esc, true);
+  }, [inviting]);
+
   // Trim party when format shrinks.
   useEffect(() => {
     if (party.length > size - 1) {
@@ -101,22 +115,32 @@ export function Lobby(props: {
   }, [format]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const invite = (f: PartyMember) => {
-    if (party.length >= size - 1 || party.some((p) => p.id === f.id)) return;
+    if (party.length >= PARTY_PLACES - 1 || party.some((p) => p.id === f.id)) return;
+    const fit = formatFor(format, party.length + 2);
+    if (fit !== format) props.setFormat(fit);
     setParty([...party, { ...f, ready: false }]);
     setInviting(false);
     emitAudio('lobby.party.join');
-    setChat((c) => [...c, { from: 'NULL', text: `${f.name} joined the party (simulated).`, system: true }]);
+    setChat((c) => [...c, { from: 'NULL', text: `${f.name} joined the party (simulated).${fit !== format ? ` Format is now ${FORMATS[fit].label}.` : ''}`, system: true }]);
   };
   const remove = (id: string) => setParty(party.filter((p) => p.id !== id));
+
+  // Online, a friend joining makes the format grow to fit the party. You can still pick a smaller one to play each other.
+  const mates = (props.online && props.onlineParty?.members.filter((m) => !m.you)) || [];
+  const leads = !props.onlineParty || !!props.onlineParty.members.find((m) => m.you && m.name === props.onlineParty!.leader);
+  const matesBefore = useRef(mates.length);
+  useEffect(() => {
+    if (leads && mates.length > matesBefore.current) props.setFormat(formatFor(format, mates.length + 1));
+    matesBefore.current = mates.length;
+  }, [mates.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bots = props.queueMode === 'bots';
   /** 0.3.40: one shape, so there is no format or length to pick. */
   const standing = props.queueMode === 'standing';
   const startReadyCheck = () => {
     if (bots) { props.onPlayBots?.(); return; } // nobody to wait for
-    setSelfReady(true);
     emitAudio('lobby.ready');
-    if (party.length === 0) {
+    if (party.length === 0 || standing || props.online) {
       props.onFindMatch();
       return;
     }
@@ -139,149 +163,154 @@ export function Lobby(props: {
     setDraft('');
   };
 
-  const slots = Array.from({ length: size - 1 }, (_, i) => party[i]);
-  const p = MATCH_LENGTH_PRESETS[props.preset];
   const available = DEMO_FRIENDS.filter((f) => !party.some((x) => x.id === f.id));
-  const online = new Map((props.onlinePlayers ?? []).map((o) => [o.name, o.seasonBank]));
-  const recent = profile.history.slice(0, 5);
-  const bank = seasonBank(profile);
+  const players = props.onlinePlayers ?? [];
+  const banks = new Map(players.map((o) => [o.name, o.seasonBank]));
+  const inParty = props.online ? mates.length : party.length;
+  const pending = (props.online && props.onlineParty?.pending) || [];
+  const mode = props.modes.find((m) => m.id === props.queueMode)!;
+  const form = profile.history.slice(0, 5).map((h) => ({ win: h.victory, text: `${h.victory ? 'Victory' : 'Defeat'}, ${ordinal(h.placement)}, ${signedUsd(h.profit ?? 0)}` }));
+  const waiting = props.online && !bots && !leads;
+  const next = formatFor(format, inParty + 2);
+  const place = (i: number): CSSProperties => ({ order: PLACE_ORDER[i], ['--i' as string]: Math.abs(PLACE_ORDER[i] - 2) });
 
+  /** The four places beside you: real party members online, demo friends locally, hollow where nobody stands. */
+  const beside = Array.from({ length: PARTY_PLACES - 1 }, (_, i) => {
+    const at = i + 1;
+    // Last Trader Standing has no teams, so nobody can stand beside you there.
+    if (standing) return <div key={`s${i}`} className="play-place" style={place(at)}><EmptySlot uid={`s${i}`} label="Rival" note="Joins at the start" /></div>;
+    if (props.online && mates[i]) {
+      const m = mates[i];
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} banner="obsidian" featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
+    }
+    if (!props.online && party[i]) {
+      const m = party[i];
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={checking ? m.ready : undefined} onRemove={checking ? undefined : () => remove(m.id)} /></div>;
+    }
+    const invited = pending[i - inParty];
+    if (invited) return <div key={`p${invited}`} className="play-place" style={place(at)}><EmptySlot uid={`p${i}`} inTeam label={invited} note="Invited, waiting for an answer" /></div>;
+    const inTeam = at < size;
+    const note = inTeam ? (props.online ? 'Open to other players, or a bot' : 'A bot plays here for now') : next === format ? undefined : `Switches to ${FORMATS[next].label}`;
+    return <div key={`e${i}`} className="play-place" style={place(at)}><EmptySlot uid={`e${i}`} inTeam={inTeam} label="Invite" note={note} onInvite={checking ? undefined : () => setInviting(true)} /></div>;
+  });
+
+  const goals = props.goals ?? [];
+  const xp = seasonXp(profile);
   return (
-    <div className="lobby">
-      <div className="lobby-art" aria-hidden>
-        <SeasonArt />
-        <Particles disabled={props.reducedMotion} count={46} />
-        <AmbientLine disabled={props.reducedMotion} />
-      </div>
-      <main className="lobby-main">
+    <div className={`play mode-${props.queueMode}`}>
+      <div className="play-scene" aria-hidden><ArenaScene /><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
+      <main className="play-main">
         <MarketTicker still={props.reducedMotion} />
 
-        <header className="lobby-top">
-          <div className="lobby-title">
-            {props.queueSwitch && <div className="lobby-queue-switch">{props.queueSwitch}</div>}
-            <span className="caps season-kicker">{CURRENT_SEASON.name}</span>
-            <h1>{props.queueMode === 'casual' ? 'Casual' : standing ? 'Last Trader Standing' : bots ? 'Against bots' : 'Ranked Arena'}</h1>
-            <p className="dim">{props.historical ? 'Real markets' : 'Practice market'}. Trade together. Compete globally.</p>
-          </div>
-        </header>
+        <h1 className="sr-only">Play {mode.label}</h1>
+        <div className="play-modes" role="radiogroup" aria-label="Match type">
+          {props.modes.map((m) => (
+            <button key={m.id} role="radio" aria-checked={m.id === props.queueMode} className={`mode-tile mode-${m.id} ${m.id === props.queueMode ? 'on' : ''}`} onClick={() => props.setQueueMode(m.id)} disabled={checking} title={m.note} data-testid={`queue-${m.id}`}>
+              <ModeArt mode={m.id} />
+              <b>{m.label}</b><span>{m.line}</span><small>{m.stake}</small>
+            </button>
+          ))}
+        </div>
 
-        <section className={`lobby-stage wings-${size}`}>
-          <aside className="lobby-wing" data-testid="season-strip">
-            <div title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with. It goes up with profits, down with losses, and resets each season."><span>Season bank</span><b className={`mono big ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`}>{signedUsd(bank)}</b></div>
-            <div><span>Rank</span><b>{rankLabel(profile.rank)}</b>{profile.rank.division !== null && <><span className="ss-bar"><i style={{ width: `${Math.min(100, profile.rank.lp)}%` }} /></span><span>{profile.rank.lp} of 100 LP</span></>}</div>
-            <div><span>{recent.length === 1 ? 'Last match' : `Last ${recent.length || 5} matches`}</span><span className="ss-form">{recent.length ? recent.map((h, i) => <i key={i} className={h.victory ? 'w' : 'l'} title={`${h.victory ? 'Victory' : 'Defeat'}, ${ordinal(h.placement)}, ${signedUsd(h.profit ?? 0)}`}>{h.victory ? 'W' : 'L'}</i>) : <span>None yet</span>}</span></div>
-          </aside>
-          <div className="lobby-party">
-          <div className={`banner-row size-${size}`} data-testid="banner-row">
-            <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
-            {slots.map((m, i) =>
-              m ? (
-                <PlayerBanner key={m.id} uid={m.id} seasonBank={online.get(m.name)} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />
-              ) : (
-                <EmptySlot key={`e${i}`} onInvite={() => setInviting(true)} />
-              ),
-            )}
+        <section className="play-stage" aria-label="Your party">
+          <div className="play-cards" data-testid="banner-row">
+            <div className="play-place me" style={place(0)}>
+              <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
+            </div>
+            {beside}
           </div>
-          {size > 1 && party.length < size - 1 && <div className="faint small-note">Empty slots are filled by simulated teammates.</div>}
-          </div>
-          <aside className="lobby-wing right">
-            {(props.goals ?? []).length > 0 && <><span>Today's challenges</span>
-              {props.goals!.map((g) => <button key={g.id} className={g.done ? 'done' : ''} onClick={() => props.onNav?.('season')}><b>{g.text}</b><span className="ss-bar"><i style={{ width: `${Math.max(0, Math.min(1, g.have / g.need)) * 100}%` }} /></span><span>{g.claimed ? 'Claimed' : g.done ? `Ready to claim, +${g.xp} XP` : `+${g.xp} XP`}</span></button>)}</>}
-          </aside>
         </section>
 
-        <footer className="lobby-deck">
-          <div className="deck-setup">
-            {standing ? <div className="deck-group"><span className="caps faint deck-label">How it works</span><p className="deck-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left.</p></div> : <div className="deck-group">
-              <span className="caps faint deck-label">Format <span className="deck-sub">{FORMATS[format].description}</span></span>
-              <div className="format-select" role="radiogroup" aria-label="Party format">
+        <footer className="play-deck">
+          <div className="deck-row">
+            {standing ? <div className="deck-set"><h2>How it works</h2><p>Eight traders start together. After two minutes, last place is knocked out every minute until one is left.</p></div> : <div className="deck-set">
+              <h2>Format <span>{FORMATS[format].description}</span></h2>
+              <div className="deck-seg" role="radiogroup" aria-label="Party format">
                 {(Object.keys(FORMATS) as MatchFormat[]).map((f) => (
-                  <button key={f} role="radio" aria-checked={format === f} className={`format ${format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)} disabled={checking} title={FORMATS[f].description}>
-                    <span className="format-name">{FORMATS[f].label}</span>
-                  </button>
+                  <button key={f} role="radio" aria-checked={format === f} className={`format ${format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)} disabled={checking} title={FORMATS[f].description}>{FORMATS[f].label}</button>
                 ))}
+              </div>
+            </div>}
+
+            <div className="deck-go">
+              <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking || waiting} data-testid="find-match">
+                {checking ? 'Ready check…' : waiting ? 'Leader starts' : bots ? 'Play now' : 'Find Match'}
+              </button>
+              <div className="deck-info">
+                {props.historical
+                  ? <span className="tag hist" title="Genuine historical prices and volumes (Binance Public Data). Execution conditions are estimated.">Historical market</span>
+                  : <span className="tag sim" title="Prices and news are generated by a simulator">Synthetic practice</span>}
+                <span>{bots ? (inParty > 0 && props.online ? 'You play without your party' : 'Every opponent is a bot') : props.online ? 'Online, bots fill empty seats' : 'Local simulated opponents'}</span>
+                {props.onCustom && !props.online && <button className="link-btn" onClick={() => setCustomOpen(true)} disabled={checking} data-testid="open-custom" title="Unranked match with your own rules">Custom lobby</button>}
+                {!bots && !props.historical && props.onOpenMarketData && <button className="link-btn" onClick={props.onOpenMarketData} data-testid="hint-market-data">Play real markets</button>}
+              </div>
+            </div>
+
+            {standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
+              <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span></h2>
+              <div className="deck-pair">
+                <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">
+                  {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
+                    <button key={k} role="radio" aria-checked={props.preset === k} className={props.preset === k ? 'on' : ''} onClick={() => props.setPreset!(k)} disabled={checking} data-testid={`mode-${k}`}>{k === 'blitz' ? 'Blitz' : 'Standard'}<span>{k === 'blitz' ? '5 min' : '15 min'}</span></button>
+                  ))}
+                </div>
+                {props.setMultiAsset && !props.historical && <button className={`deck-switch ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={checking} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list"><i aria-hidden />Stocks, FX, gold</button>}
               </div>
             </div>}
           </div>
 
-          <div className="deck-play lobby-actions">
-            <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking} data-testid="find-match">
-              {checking ? 'Ready check…' : bots ? 'Play now' : 'Find Match'}
+          <div className="deck-goals" data-testid="season-strip">
+            <button className="goal season" onClick={() => props.onNav?.('season')}>
+              <b>{CURRENT_SEASON.name}, level {seasonLevel(profile)}</b><span>{xpIntoLevel(xp)} / {XP_PER_LEVEL} XP</span>
+              <i className="goal-bar"><i style={{ width: `${(xpIntoLevel(xp) / XP_PER_LEVEL) * 100}%` }} /></i>
             </button>
-            <div className="queue-info">
-              {props.historical
-                ? <span className="tag hist" title="Genuine historical prices and volumes (Binance Public Data). Execution conditions are estimated.">Historical market</span>
-                : <span className="tag sim" title="Prices and news are generated by a simulator">Synthetic practice</span>}
-              <span className="dim">$10,000 virtual capital · {bots ? 'Every opponent is a bot, starts at once' : props.online ? 'Online, bots fill empty seats' : 'Local simulated opponents'}</span>
-            </div>
-            <div className="deck-play-links">
-              {props.onCustom && !props.online && <button className="link-btn plain" onClick={() => setCustomOpen(true)} disabled={checking} data-testid="open-custom" title="Unranked match with your own rules">Custom lobby</button>}
-              {!bots && !props.historical && props.onOpenMarketData && (
-                <button className="link-btn" onClick={props.onOpenMarketData} data-testid="hint-market-data">Play real historical markets →</button>
-              )}
-            </div>
-          </div>
-
-          <div className="deck-setup end">
-            {standing ? <div className="deck-group"><span className="caps faint deck-label">Bounty on the leader</span><p className="deck-how">Take first place and hold it to collect the bounty, $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-group">
-              <span className="caps faint deck-label">Mode <span className="deck-sub">{props.preset === 'blitz' ? '5:00 · 4 market hours at 48×' : props.preset === 'standard' ? '15:00 · 2 market hours at 8×' : p.label}</span></span>
-              <div className="mode-select" role="radiogroup" aria-label="Match mode" data-testid="mode-select">
-                {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
-                  <button key={k} role="radio" aria-checked={props.preset === k} className={`mode-chip ${props.preset === k ? 'on' : ''} ${k}`} onClick={() => props.setPreset!(k)} disabled={checking} data-testid={`mode-${k}`} title={k === 'blitz' ? '5:00 · 4 market hours at 48× · fast and wild' : '15:00 · 2 market hours at 8×'}>
-                    <b>{k === 'blitz' ? 'Blitz' : 'Standard'}</b>
-                  </button>
-                ))}
-                {props.setMultiAsset && !props.historical && <button className={`mode-chip markets ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={checking} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list">
-                  <b>{props.multiAsset ? '+ Stocks, FX, gold' : 'Crypto only'}</b>
-                </button>}
-              </div>
-            </div>}
+            {goals.map((g) => (
+              <button key={g.id} className={`goal ${g.done ? 'done' : ''}`} onClick={() => props.onNav?.('season')} title={`Today's challenge: ${g.text}`}>
+                <b>{g.text}</b><span>{g.claimed ? 'Claimed' : g.done ? `Claim ${g.xp} XP` : `+${g.xp} XP`}</span>
+                <i className="goal-bar"><i style={{ width: `${Math.max(0, Math.min(1, g.have / g.need)) * 100}%` }} /></i>
+              </button>
+            ))}
           </div>
         </footer>
       </main>
 
-      <aside className="lobby-side">
+      <aside className="play-side">
         {props.dock}
-        <section className="panel friends">
-          <div className="panel-h"><h3>{props.online ? 'Players' : 'Friends'}</h3>{props.online ? <span className="faint">{(props.onlinePlayers?.length ?? 0)} online</span> : <span className="tag sim">Demo</span>}</div>
-          {props.online && (
-            <div className="online-list" data-testid="online-players">
-              {(props.onlinePlayers ?? []).length === 0
-                ? <div className="faint friends-empty">Nobody else is on this server right now. Queue anyway: simulated opponents fill empty seats, and anyone who joins in the next few seconds plays with you.</div>
-                : (props.onlinePlayers ?? []).map((o) => <div key={o.name} className="friend"><span className="friend-dot" aria-hidden="true" /><Avatar code={avatarOf(o)} size={28} /><div className="friend-meta"><div>{o.name}</div><div className="faint">{o.rank ?? 'Online'}</div></div><b className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</b>{props.onInvite && <button className="btn small ghost" onClick={() => props.onInvite!(o.name)} data-testid="player-invite">Invite</button>}</div>)}
-              <div className="caps faint friends-sub">Practice partners (simulated)</div>
+        <section className="side-sec side-people">
+          <header><h2>{props.online ? 'Players' : 'Friends'}</h2>{props.online ? <span>{players.length} online</span> : <span className="tag sim">Demo</span>}</header>
+          {props.online ? (
+            <div className="side-list" data-testid="online-players">
+              {players.length === 0
+                ? <p className="side-note">Nobody else is on this server right now. Queue anyway: bots fill empty seats, and anyone who joins in the next few seconds plays with you.</p>
+                : players.map((o) => { const here = mates.some((m) => m.name === o.name); return <div key={o.name} className="friend"><Avatar code={avatarOf(o)} size={36} /><div><b>{o.name}</b><span>{here ? 'In your party' : <>{o.rank ?? 'Online'} · <i className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</i></>}</span></div>{props.onInvite && !here && <button className="btn small" onClick={() => props.onInvite!(o.name)} data-testid="player-invite">Invite</button>}</div>; })}
+            </div>
+          ) : (
+            <div className="side-list">
+              {DEMO_FRIENDS.map((f) => {
+                const here = party.some((x) => x.id === f.id);
+                return (
+                  <div key={f.id} className="friend">
+                    <Avatar code={avatarOf({ name: f.name, isBot: true })} size={36} />
+                    <div><b>{f.name}</b><span>{here ? 'In your party' : 'Simulated player'}</span></div>
+                    <button className="btn small" disabled={here || standing || party.length >= PARTY_PLACES - 1 || checking} onClick={() => invite(f)}>{here ? 'Joined' : 'Invite'}</button>
+                  </div>
+                );
+              })}
             </div>
           )}
-          <div className="friends-list">
-            {DEMO_FRIENDS.slice(0, props.online ? 3 : DEMO_FRIENDS.length).map((f) => {
-              const inParty = party.some((x) => x.id === f.id);
-              return (
-                <div key={f.id} className="friend">
-                  <Avatar code={avatarOf({ name: f.name, isBot: true })} size={28} />
-                  <div className="friend-meta">
-                    <div>{f.name}</div>
-                    <div className="faint">{inParty ? 'In your party' : 'Available (simulated)'}</div>
-                  </div>
-                  <button className="btn small" disabled={inParty || party.length >= size - 1 || checking} onClick={() => invite(f)}>Invite</button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="faint friends-note">{props.online ? 'Everyone on this server is listed above. Invite anyone here to a party to queue together, or add friends in Settings > Online.' : 'Switch to Online (top of this column) to see real players on a NULL server, add friends and watch live matches.'}</div>
         </section>
-        <section className="panel activity-panel">
-          <div className="panel-h"><h3>Activity</h3><span className="faint">This device</span></div>
+        <section className="side-sec side-activity">
+          <header><h2>Activity</h2><span>This device</span></header>
           <ActivityFeed profile={profile} journal={props.journal ?? []} clan={props.clan ?? null} limit={6} />
         </section>
-        <section className="panel chat">
-          <div className="panel-h"><h3>Party chat</h3></div>
+        <section className="side-sec side-chat">
+          <header><h2>Party chat</h2></header>
           <div className="chat-log" ref={chatRef}>
-            {chat.map((m, i) => (
-              <div key={i} className={`chat-msg ${m.system ? 'sys' : ''}`}><b>{m.from}</b> {m.text}</div>
-            ))}
+            {props.online && <div className="sys">Party chat is not connected between players yet. What you type here stays on this PC.</div>}
+            {chat.filter((m, i) => !(props.online && i === 0 && m.system)).map((m, i) => <div key={i} className={m.system ? 'sys' : ''}>{!m.system && <b>{m.from}</b>} {m.text}</div>)}
           </div>
-          <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message party" maxLength={240} aria-label="Party message" />
+          <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message your party" maxLength={240} aria-label="Party message" />
           </form>
         </section>
       </aside>
@@ -289,16 +318,16 @@ export function Lobby(props: {
       {customOpen && props.onCustom && <CustomLobbyModal format={format} initial={props.customRules} historyReady={!!props.historyReady} multiAsset={!!props.multiAsset} onClose={() => setCustomOpen(false)} onStart={(r, m) => { setCustomOpen(false); props.onCustom!(r, m); }} />}
       {inviting && (
         <div className="modal-back" onClick={() => setInviting(false)}>
-          <div className="modal panel" onClick={(e) => e.stopPropagation()}>
-            <h2>Invite to party</h2>
-            <p className="dim">Demo friends are simulated locally.</p>
+          <div className="modal panel invite-box" role="dialog" aria-label="Invite to party" onClick={(e) => e.stopPropagation()}>
+            <h2>Invite to your party</h2>
+            <p className="dim">{next !== format ? `${FORMATS[format].label} has no room for another player, so this switches you to ${FORMATS[next].label}.` : `You are playing ${FORMATS[format].label}.`}{props.online ? '' : ' These friends are simulated on this PC.'}</p>
             <div className="invite-list">
-              {available.length === 0 && <div className="faint">No friends available.</div>}
-              {available.map((f) => (
-                <button key={f.id} className="btn invite-item" onClick={() => invite(f)}>
-                  <Avatar code={avatarOf({ name: f.name, isBot: true })} size={24} /> {f.name}
-                </button>
-              ))}
+              {props.online ? <>
+                {players.filter((o) => !mates.some((m) => m.name === o.name)).map((o) => <button key={o.name} className="invite-row" onClick={() => { props.onInvite?.(o.name); setInviting(false); }}><Avatar code={avatarOf(o)} size={44} /><b>{o.name}</b><span>{o.rank ?? 'Online'}</span></button>)}
+                {players.length === mates.length && <p className="dim">Nobody else is online to invite right now.</p>}
+              </> : <>
+                {available.map((f) => <button key={f.id} className="invite-row" onClick={() => invite(f)}><Avatar code={avatarOf({ name: f.name, isBot: true })} size={44} /><b>{f.name}</b><span>{rankLabel(f.rank)}</span></button>)}
+              </>}
             </div>
             <button className="btn ghost" onClick={() => setInviting(false)}>Close</button>
           </div>
@@ -308,37 +337,5 @@ export function Lobby(props: {
   );
 }
 
-/** Provisional Season 0 key art: original vector composition (replaceable). */
-function SeasonArt() {
-  return (
-    <svg className="season-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <radialGradient id="sa-glow" cx="50%" cy="62%" r="60%">
-          <stop offset="0" stopColor="#385c2a" stopOpacity="0.55" />
-          <stop offset="0.5" stopColor="#16261a" stopOpacity="0.4" />
-          <stop offset="1" stopColor="#090e0b" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="sa-mono" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1a2b20" />
-          <stop offset="1" stopColor="#070b08" />
-        </linearGradient>
-        <linearGradient id="sa-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.55" stopColor="#090e0b" stopOpacity="0" />
-          <stop offset="1" stopColor="#090e0b" stopOpacity="1" />
-        </linearGradient>
-      </defs>
-      <rect width="1600" height="900" fill="#090e0b" />
-      <rect width="1600" height="900" fill="url(#sa-glow)" />
-      <g opacity="0.06" transform="translate(511.7 130) scale(4.6)">
-        <path d="M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z" fill="#baff86" />
-      </g>
-      {/* Mirrored around the middle, so the party banners stand in a clear avenue. */}
-      {[[60, 300, 110], [236, 390, 84], [386, 470, 62]].flatMap(([x, y, w], i) => [x, 1600 - x - w].map((xx) => (
-        <rect key={`${i}-${xx}`} x={xx} y={y} width={w} height={900 - y} fill="url(#sa-mono)" opacity={0.6 - i * 0.14} />
-      )))}
-      <path d="M0 640 H1600" stroke="#baff86" strokeOpacity="0.08" />
-      <rect width="1600" height="900" fill="url(#sa-fade)" />
-    </svg>
-  );
-}
-export { NullMark };
+/** The rank metal for a rank that arrived as text, such as "Gold II". */
+const tierOf = (label?: string): RankTier => (RANK_TIERS.find((t) => label?.startsWith(t)) ?? 'Iron');

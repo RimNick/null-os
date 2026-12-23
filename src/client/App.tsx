@@ -3,7 +3,7 @@ import type { SeasonStep } from '../core/season/season';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Startup } from './screens/Startup';
 import { SwitchedOff, TopNav, Unavailable, PLANNED, type NavTarget } from './screens/TopNav';
-import { Lobby, type PartyMember } from './screens/Lobby';
+import { Lobby, type LobbyModeInfo, type PartyMember } from './screens/Lobby';
 import { CollectionScreen } from './screens/Collection';
 import { ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
 import { type SettingsSection, SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
@@ -608,7 +608,7 @@ export function App() {
           <div className="app-body">
             {net.off.includes(screen.target) ? <SwitchedOff onBack={() => nav('play')} /> : <>
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} inParty={playOnline && (net.party?.members.length ?? 0) > 1} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} setQueueMode={setQueueMode} modes={LOBBY_QUEUES} onlineParty={net.party} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen key={seasonAt ?? 'season'} initial={seasonAt} onSignIn={() => setSignIn(true)} onPlay={() => nav('play')} profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
@@ -689,22 +689,10 @@ export function App() {
 
 
 type LobbyQueue = 'ranked' | 'casual' | 'standing' | 'bots';
-/** The lobby's match types, in order. Add an entry here to offer another one. */
-const LOBBY_QUEUES: Array<{ id: LobbyQueue; label: string; note: string }> = [
-  { id: 'ranked', label: 'Ranked', note: 'LP and rank · Seasonal Bank · your own trading only' },
-  { id: 'casual', label: 'Casual', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
-  { id: 'standing', label: 'Last Standing', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
-  { id: 'bots', label: 'Bots', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
+/** The lobby's match types, in order. Add an entry here (and its picture in lobbyArt.tsx) to offer another one. */
+const LOBBY_QUEUES: LobbyModeInfo[] = [
+  { id: 'ranked', label: 'Ranked', line: 'Climb the ladder', stake: 'Your rank and LP at stake', note: 'LP and rank · Seasonal Bank · your own trading only' },
+  { id: 'casual', label: 'Casual', line: 'A surprise every match', stake: 'Season bank counts, no LP', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
+  { id: 'standing', label: 'Last Trader Standing', line: 'Last place is out every minute', stake: 'Season bank counts, no LP', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
+  { id: 'bots', label: 'Bots', line: 'Practice, starts at once', stake: 'Nothing at stake', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
 ];
-
-/** 0.3.18: which match Find Match looks for. Bots starts at once on this device, without the online party. */
-function QueueSwitch({ mode, setMode, inParty }: { mode: LobbyQueue; setMode: (m: LobbyQueue) => void; inParty?: boolean }) {
-  return (
-    <div>
-      <div className="seg queue-switch" role="radiogroup" aria-label="Queue">
-        {LOBBY_QUEUES.map((q) => <button key={q.id} role="radio" aria-checked={mode === q.id} className={mode === q.id ? 'on' : ''} onClick={() => setMode(q.id)} data-testid={`queue-${q.id}`}>{q.label}</button>)}
-      </div>
-      <span className="queue-switch-note faint">{LOBBY_QUEUES.find((q) => q.id === mode)!.note}{mode === 'bots' && inParty ? ' · you play without your party' : ''}</span>
-    </div>
-  );
-}

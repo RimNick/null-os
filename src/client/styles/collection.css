@@ -48,7 +48,7 @@
 /* ---------- pages with the card on stage ---------- */
 .app-body > .page.co-page { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 44px; align-items: start; max-width: 1760px; padding-top: 0; padding-bottom: 48px; }
 .co-side { position: sticky; top: 48px; height: calc(100vh - 120px); display: flex; } .co-side .stage { flex: 1; justify-content: center; gap: 18px; padding: 24px 0 20px; }
-.co-side .pbanner { --bw: min(286px, calc((100vh - 330px) / 2.1)); } .co-side .pbanner-name { font-size: 19px; line-height: 24px; } .co-side .pbanner-title { font-size: 14.5px; font-style: normal; } .co-side .pbanner-rank { font-size: 14px; letter-spacing: 0.1em; } .co-side .pbanner-bank { padding: 6px 14px; } .co-side .pbanner-bank .caps { font-size: 11px; } .co-side .pbanner-bank b { font-size: 16px; }
+.co-side .pbanner { --bw: min(286px, calc((100vh - 330px) / 2.1)); }
 .co-status { display: grid; justify-items: center; gap: 4px; min-height: 92px; align-content: start; text-align: center; font-size: 14px; line-height: 20px; color: var(--text-dim); } .co-status b { display: flex; align-items: center; gap: 6px; color: var(--gold); font-size: 16px; } .co-status .btn { margin-top: 6px; }
 .co-main { display: grid; gap: 36px; min-width: 0; padding-top: 28px; animation: fade-in 0.25s ease; } .reduced-motion .co-main { animation: none; }
 .co-shelf header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; } .me-page .co-shelf h2 { font-size: 26px; line-height: 32px; } .co-shelf header span { font-size: 14px; color: var(--text-dim); } .co-none { grid-column: 1 / -1; margin: 0; color: var(--text-dim); }
