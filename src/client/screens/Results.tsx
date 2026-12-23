@@ -10,7 +10,7 @@ import { FORMATS } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import { ACHIEVEMENTS } from '../state/profile';
 import { RankMark } from '../components/art';
-import { Avatar, avatarFigureUrl, avatarOf } from '../components/Avatar';
+import { Avatar, avatarUrl, avatarOf } from '../components/Avatar';
 import { Coin } from '../components/Coin';
 import { Empty } from '../components/Empty';
 import { emitAudio } from '../audio/hooks';
@@ -132,7 +132,7 @@ export function Results(props: {
     <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
         <div className="rh-title">
-          <img className="rh-figure" src={avatarFigureUrl(avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }))} alt="" draggable={false} />
+          <img className="rh-figure" src={avatarUrl(avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }), true)} alt="" draggable={false} />
           <div>
             <h1>{personal ? (r.forfeited ? 'Session ended early' : 'Session complete') : r.forfeited && !boss ? 'Forfeited' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
             <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} />{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
@@ -151,7 +151,7 @@ export function Results(props: {
         <div className="rh-stats stagger">
           <HeroStat i={0} label={<Term k="placement" side="bottom">Place</Term>} value={ordinal(pl.placement)} sub={`of ${r.competitors.length}${pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)} of ${r.teams.length}` : ''}`} />
           <HeroStat i={1} label={<Term k="return" side="bottom">Profit</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
-          {custom || casual ? <HeroStat i={2} label="Trades won" value={m.completedTrades ? `${Math.round((m.winRate ?? 0) * m.completedTrades)} of ${m.completedTrades}` : 'None'} sub={m.completedTrades ? `${pct(m.winRate ?? 0, 0)} of your trades` : 'no trades this match'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />}
+          {custom || casual ? <HeroStat i={2} label="Trades won" value={m.completedTrades ? `${Math.round((m.winRate ?? 0) * m.completedTrades)} of ${m.completedTrades}` : 'None'} sub={m.completedTrades ? `${pct(m.winRate ?? 0, 0)} of your trades` : 'no trades this match'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total > 0 ? 'lp-pos' : pl.lp.total < 0 ? 'lp-neg' : ''} sub={pl.lp.total === 0 ? 'your rank stays put' : pl.lp.total > 0 ? 'added to your rank' : 'taken from your rank'} />}
           {props.bankAfter !== undefined && !custom && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
         </div>
         )}

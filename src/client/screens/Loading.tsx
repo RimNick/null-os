@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Backdrop } from '../components/Backdrop';
-import { avatarFigureUrl, avatarOf } from '../components/Avatar';
+import { avatarUrl, avatarOf } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel } from '../../core/scoring/ranks';
@@ -99,7 +99,7 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
   return (
     <div className={`lu-card ${p.isYou ? 'you' : ''} ${prog >= 0.995 ? 'ready' : ''}`} style={{ ['--i' as string]: i }} data-testid="loading-card">
       <div className="lu-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
-      <div className="lu-face"><img src={avatarFigureUrl(p.avatar)} alt="" draggable={false} /></div>
+      <div className="lu-face"><img src={avatarUrl(p.avatar, true)} alt="" draggable={false} /></div>
       {p.isYou && <span className="lu-you">You</span>}
       <div className="lu-info">
         <b className="lu-name">{p.clanTag && <span>[{p.clanTag}] </span>}{p.name}</b>

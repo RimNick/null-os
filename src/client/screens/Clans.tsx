@@ -1,5 +1,5 @@
 import { emitAudio } from '../audio/hooks';
-import { Avatar, avatarOf } from '../components/Avatar';
+import { Avatar, avatarOf, avatarUrl } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
 import { useMemo, useState, type ReactNode } from 'react';
 import { createRng } from '../../core/rng';
@@ -241,7 +241,7 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
         <article className="clan-card me">
           <div className="clan-card-art"><BannerArt id={profile.banner} uid="roster-me" pattern={profile.pattern} accent={clan.color} /></div>
           <span className="clan-role">Founder</span>
-          <Avatar code={myAvatar(profile)} size={120} />
+          <img className="clan-card-face" src={avatarUrl(myAvatar(profile), true)} alt="" draggable={false} />
           <h3>{profile.name}</h3>
           <span className="clan-card-rank">{rankLabel(profile.rank)}</span>
           <dl>
@@ -250,13 +250,13 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
             <div><dt>Earned</dt><dd className={tone(totals.profit)}>{signedUsd(totals.profit)}</dd></div>
           </dl>
         </article>
-        {members.map((m) => (
+        {members.map((m, i) => (
           <article key={m.name} className="clan-card">
-            <div className="clan-card-art"><BannerArt id="obsidian" uid={`r-${m.name.replace(/\W/g, '')}`} /></div>
+            <div className="clan-card-art"><BannerArt id={(['meridian', 'verdant', 'aurora', 'obsidian', 'meridian'] as const)[i % 5]} uid={`r-${m.name.replace(/\W/g, '')}`} /></div>
             <span className="clan-role">{m.role}</span>
-            <Avatar code={avatarOf({ name: m.name, isBot: true })} size={96} />
+            <img className="clan-card-face" src={avatarUrl(avatarOf({ name: m.name, isBot: true }), true)} alt="" draggable={false} />
             <h3>{m.name}</h3>
-            <span className="tag bot">Simulated</span>
+            <span className="clan-card-sim">Simulated</span>
           </article>
         ))}
       </div>
