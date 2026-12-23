@@ -16,7 +16,7 @@ import { badgesOf } from '../state/cosmetics';
 
 /** What a level's reward is, in plain words. */
 const KIND: Record<TrackReward['kind'], string> = { pattern: 'Banner pattern', accent: 'Banner accent', title: 'Title', badge: 'Badge' };
-const rewardName = (r: TrackReward) => r.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '');
+export const rewardName = (r: TrackReward) => r.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '');
 
 type Tab = 'track' | 'challenges' | 'history';
 
@@ -100,7 +100,7 @@ function Track({ profile }: { profile: Profile }) {
 }
 
 /** A reward drawn as what it is: a banner for patterns and accents, the words for a title, a medal for a badge. */
-function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: ReactNode }) {
+export function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: ReactNode }) {
   const uid = `${big ? 'big' : 'st'}-${r.id}`;
   if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{face}</span>;
   if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{face}</span>;
