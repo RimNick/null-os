@@ -81,7 +81,7 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
 }
 
 export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; you: boolean }>; pending: string[] };
-export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean };
+export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.33 */ avatar?: string };
 export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.33: avatar code (players only; bots get theirs from their name). */ avatar?: string };
 
 export type MarketInit = {

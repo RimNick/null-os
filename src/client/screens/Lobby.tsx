@@ -1,4 +1,5 @@
 import { ActivityFeed, AmbientLine, MarketTicker } from '../components/Alive';
+import { Avatar, avatarOf } from '../components/Avatar';
 import type { Clan, JournalEntry } from '../state/local';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
@@ -6,7 +7,6 @@ import type { Rank, RankTier } from '../../core/scoring/ranks';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
-import { Emblem } from '../components/art';
 import { NullMark } from '../components/Logo';
 import { CURRENT_SEASON, seasonBank, type BannerId, type EmblemId, type Profile } from '../state/profile';
 import { rankLabel } from '../../core/scoring/ranks';
@@ -61,7 +61,7 @@ export function Lobby(props: {
    * Real players from the online layer (multiplayer thread). Their Seasonal Bank shows under their name on
    * party banners and in the "Online" list. Omitted in local play.
    */
-  onlinePlayers?: Array<{ name: string; seasonBank: number; rank?: string }>;
+  onlinePlayers?: Array<{ name: string; seasonBank: number; rank?: string; avatar?: string }>;
   /** 0.3.11: invite a real online player to your party. */
   onInvite?: (name: string) => void;
   /** True when matchmaking goes to the online server (set by the multiplayer layer). */
@@ -247,7 +247,7 @@ export function Lobby(props: {
             <div className="online-list" data-testid="online-players">
               {(props.onlinePlayers ?? []).length === 0
                 ? <div className="faint friends-empty">Nobody else is on this server right now. Queue anyway: simulated opponents fill empty seats, and anyone who joins in the next few seconds plays with you.</div>
-                : (props.onlinePlayers ?? []).map((o) => <div key={o.name} className="friend"><span className="friend-dot" aria-hidden="true" /><div className="friend-meta"><div>{o.name}</div><div className="faint">{o.rank ?? 'Online'}</div></div><b className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</b>{props.onInvite && <button className="btn small ghost" onClick={() => props.onInvite!(o.name)} data-testid="player-invite">Invite</button>}</div>)}
+                : (props.onlinePlayers ?? []).map((o) => <div key={o.name} className="friend"><span className="friend-dot" aria-hidden="true" /><Avatar code={avatarOf(o)} size={28} /><div className="friend-meta"><div>{o.name}</div><div className="faint">{o.rank ?? 'Online'}</div></div><b className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</b>{props.onInvite && <button className="btn small ghost" onClick={() => props.onInvite!(o.name)} data-testid="player-invite">Invite</button>}</div>)}
               <div className="caps faint friends-sub">Practice partners (simulated)</div>
             </div>
           )}
@@ -256,7 +256,7 @@ export function Lobby(props: {
               const inParty = party.some((x) => x.id === f.id);
               return (
                 <div key={f.id} className="friend">
-                  <Emblem id={f.emblem} tier={f.rank.tier} size={28} />
+                  <Avatar code={avatarOf({ name: f.name, isBot: true })} size={28} />
                   <div className="friend-meta">
                     <div>{f.name}</div>
                     <div className="faint">{inParty ? 'In your party' : 'Available (simulated)'}</div>
@@ -295,7 +295,7 @@ export function Lobby(props: {
               {available.length === 0 && <div className="faint">No friends available.</div>}
               {available.map((f) => (
                 <button key={f.id} className="btn invite-item" onClick={() => invite(f)}>
-                  <Emblem id={f.emblem} tier={f.rank.tier} size={24} /> {f.name}
+                  <Avatar code={avatarOf({ name: f.name, isBot: true })} size={24} /> {f.name}
                 </button>
               ))}
             </div>

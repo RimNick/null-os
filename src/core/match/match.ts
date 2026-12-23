@@ -193,7 +193,7 @@ export class LocalMatch {
           strategy = STRATEGIES[team === 0 && party[slot - 1] ? strategyKeys[(slot + team) % strategyKeys.length] : r.strategy];
         }
         const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution);
-        this.competitors.push({ id, name, isPlayer, isBot: !isPlayer, strategy, teamId: team, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] });
+        this.competitors.push({ id, name, isPlayer, isBot: !isPlayer, strategy, teamId: team, account, equityCurve: [cfg.startingCapital], exposureCurve: [0], ...(isPlayer && setup.playerAvatar ? { avatar: setup.playerAvatar } : {}) });
         if (!isPlayer) this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
       }
     }

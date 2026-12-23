@@ -325,7 +325,7 @@ export function RaceChart({ review, still }: { review: ReviewData; still: boolea
         {(() => { let o = 0; return lines.map((l) => {
           const color = l.isPlayer ? 'var(--null-green)' : RACE_COLORS[o++ % RACE_COLORS.length];
           const last = l.final;
-          return <div key={l.id} className={`race-item ${l.isPlayer ? 'me' : ''}`}><i style={{ background: color }} /><span className="mono faint">{ordinal(l.placement)}</span><span className="race-nm">{l.isPlayer ? 'You' : l.name}</span><span className={`mono ${last > 0 ? 'up' : last < 0 ? 'down' : ''}`}>{upDown(last)}</span></div>;
+          return <div key={l.id} className={`race-item ${l.isPlayer ? 'me' : ''}`}><i style={{ background: color }} /><span className="mono faint">{ordinal(l.placement)}</span><span className="race-nm"><Avatar code={avatarOf(l)} size={20} />{l.isPlayer ? 'You' : l.name}</span><span className={`mono ${last > 0 ? 'up' : last < 0 ? 'down' : ''}`}>{upDown(last)}</span></div>;
         }); })()}
       </div>
     </div>

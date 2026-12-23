@@ -112,10 +112,11 @@ export class Hub {
     this.lobbyDirty = true;
   }
 
-  /** 0.3.33: show a new avatar to the player's party. Running matches keep the look they started with. */
+  /** 0.3.33: show a new avatar in the lobby and to the player's party. Running matches keep the look they started with. */
   private avatarChanged(playerId: string) {
     const party = this.parties.get(this.partyOf.get(playerId) ?? '');
     if (party) this.sendParty(party);
+    this.lobbyDirty = true;
   }
 
   /** 0.3.33: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
@@ -393,7 +394,7 @@ export class Hub {
     return [...this.online.values()].filter((c) => c.player).map((c) => {
       const p = c.player!;
       const status = this.inRoom.has(p.id) ? 'match' : [...this.queues.values()].some((q) => q.entries.some((e) => e.playerId === p.id)) ? 'queue' : 'idle';
-      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, status } as LobbyPlayer;
+      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, status, avatar: p.avatar } as LobbyPlayer;
     }).sort((a, b) => b.seasonBank - a.seasonBank || a.name.localeCompare(b.name));
   }
 
