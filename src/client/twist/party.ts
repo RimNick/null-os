@@ -126,8 +126,9 @@ export const PARTY: Record<PartyId, Draw> = {
       const p = s.seats[i % s.seats.length], x = p.x + (rnd(i, 4) - 0.5) * S * 3.6 * q, y = p.y + S * 0.2 - S * (3.4 + rnd(i, 5) * 2.4) * q + S * 4.1 * q * q;
       puff(c, x, y, S * (0.09 + rnd(i, 6) * 0.07) * back(seg(q, 0, 0.12)), q * 5 + i, 1 - seg(q, 1.2, 1.5));
     }
-    all(s, (i) => { const k = t - popAt(i); if (k < 0) return { dy: 0.44 + jig(t, 40, i) * 0.02 * heat, sy: 0.72, sx: 0.9, tint: '#e2a63c', tintA: 0.5 * heat, edge: '#e2b45a' }; const hop = Math.abs(Math.sin(Math.min(k, 1.5) * 4.2)) * Math.exp(-k * 1.3); return { dy: -0.14 - hop * 1.05, rot: Math.sin(k * 7 + i) * 0.4 * Math.exp(-k * 1.6), size: 0.8 + 0.2 * back(seg(k, 0, 0.18)), edge: s.main }; });
+    const pose = (i: number) => { const k = t - popAt(i); if (k < 0) return { dy: 0.44 + jig(t, 40, i) * 0.02 * heat, sy: 0.72, sx: 0.9, tint: '#e2a63c', tintA: 0.5 * heat, edge: '#e2b45a' }; const hop = Math.abs(Math.sin(Math.min(k, 1.5) * 4.2)) * Math.exp(-k * 1.3); return { dy: -0.14 - hop * 1.05, rot: Math.sin(k * 7 + i) * 0.4 * Math.exp(-k * 1.6), size: 0.8 + 0.2 * back(seg(k, 0, 0.18)), edge: s.main }; };
     s.seats.forEach((p, i) => {
+      const q = pose(i); portrait(at(s, p), { ...q, y: p.y + q.dy * S, edge: p.me ? ME : q.edge });
       // A striped tub in front of everyone.
       const top = p.y + S * 0.28, bot = p.y + S * 0.98; for (let k = 0; k < 6; k++) { const u0 = -0.6 + k * 0.2, u1 = u0 + 0.2; c.fillStyle = k % 2 ? '#f7f3e8' : '#d8433f'; poly(c, [[p.x + u0 * S, top], [p.x + u1 * S, top], [p.x + u1 * S * 0.8, bot], [p.x + u0 * S * 0.8, bot]]); c.fill(); }
       c.fillStyle = 'rgba(0,0,0,0.16)'; c.fillRect(p.x - S * 0.6, top, S * 1.2, S * 0.05);
@@ -147,7 +148,7 @@ export const PARTY: Record<PartyId, Draw> = {
     const n = 34; for (let i = 0; i < n; i++) { const v = 0.25 + 0.75 * Math.abs(Math.sin(t * bpm + i * 0.55) * Math.cos(i * 1.7 + step)), H = S * 1.5 * v * on, x = w * 0.04 + (i / n) * w * 0.92; c.fillStyle = rgba(P[i % P.length], 0.3); c.fillRect(x, hy - H, (w * 0.92) / n - 3, H); }
     // Two mirror balls come down on their cables.
     for (const side of [-1, 1]) {
-      const x = s.x + side * w * 0.4, y = mix(-S, h * 0.27, out3(seg(t, 0, 0.7))), r = S * 0.62;
+      const x = s.x + side * w * 0.4, y = mix(-S, h * (w < h ? 0.09 : 0.27), out3(seg(t, 0, 0.7))), r = S * (w < h ? 0.5 : 0.62);
       c.strokeStyle = '#8b98a6'; c.lineWidth = S * 0.02; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, y); c.stroke();
       add(c, () => { for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + t * 0.8 * side, L = w * 0.62; const g = c.createRadialGradient(x, y, r, x, y, L); g.addColorStop(0, rgba(P[i % 5], 0.22 * on)); g.addColorStop(1, rgba(P[i % 5], 0)); c.fillStyle = g; poly(c, [[x, y], [x + Math.cos(a - 0.05) * L, y + Math.sin(a - 0.05) * L], [x + Math.cos(a + 0.05) * L, y + Math.sin(a + 0.05) * L]]); c.fill(); } });
       c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.fillStyle = '#39424f'; c.fillRect(x - r, y - r, r * 2, r * 2);
@@ -301,7 +302,7 @@ export const PARTY: Record<PartyId, Draw> = {
     ambience(s, 0.5);
     // Bunting across the room.
     for (let j = 0; j < 2; j++) { const y = (x: number) => h * (0.4 + j * 0.05) + Math.sin((x / w) * Math.PI) * S * (0.5 - j * 0.9) + Math.sin(t * 2 + x / S) * S * 0.02; c.strokeStyle = 'rgba(240,240,230,0.5)'; c.lineWidth = S * 0.015; c.beginPath(); for (let x = 0; x <= w; x += w / 40) c.lineTo(x, y(x)); c.stroke(); for (let i = 0; i < 26; i++) { const x = ((i + 0.5) / 26) * w; if (Math.abs(x - s.x) < S * 2.2) continue; c.fillStyle = rgba(CANDY[(i + j) % 5], 0.8); poly(c, [[x - S * 0.11, y(x)], [x + S * 0.11, y(x)], [x + Math.sin(t * 3 + i) * S * 0.03, y(x) + S * 0.24]]); c.fill(); } }
-    const kick = hits.reduce((q, a, i) => q + (t > a ? (i % 2 ? -1 : 1) * Math.exp(-(t - a) * 3) * Math.sin((t - a) * 9) : 0), 0), ang = Math.sin(t * 2.2) * 0.12 + kick * 0.75, L = py + S * 0.7;
+    const kick = hits.reduce((q, a, i) => q + (t > a ? (i % 2 ? -1 : 1) * Math.exp(-(t - a) * 3) * Math.sin((t - a) * 9) : 0), 0), ang = Math.sin(t * 2.2) * 0.12 + kick * Math.min(0.75, (w * 0.42) / (py + S * 0.7)), L = py + S * 0.7;
     if (t < open) { const x = px + Math.sin(ang) * L, y = -S * 0.7 + Math.cos(ang) * L; c.strokeStyle = '#d9cba6'; c.lineWidth = S * 0.03; c.beginPath(); c.moveTo(px, -S * 0.7); c.lineTo(x, y - S * 0.2); c.stroke(); glow(c, x, y, S * 1.6, '#ffd45c', 0.35 + 0.4 * seg(t, hits[2], open)); const swell = 1 + 0.18 * seg(t, hits[2] + 0.1, open) + Math.sin(t * 60) * 0.015 * seg(t, hits[2] + 0.1, open); c.save(); c.translate(x, y); c.rotate(-ang * 1.3); c.scale(swell * on, swell * on); donkey(c, S * 0.86, CANDY); c.restore(); }
     hits.forEach((a, i) => { burst(mid(s), a, 26, CANDY, { y: py, reach: 1.9, salt: i * 11, fall: 1.6 }); const k = seg(t, a, a + 0.12); text(c, ['BONK', 'WHACK', 'CRACK'][i], px + (i % 2 ? 1 : -1) * S * 1.55, py - S * 0.1, S * 0.42 * back(k), CANDY[i + 1], k * (1 - seg(t, a + 0.3, a + 0.45))); });
     // Blindfolded, everyone swings. Three of them connect.

@@ -3,6 +3,7 @@ import { MOODS, RARITIES, TWIST_INTRO, TWISTS, type TwistDef } from '../../core/
 import { createRng } from '../../core/rng';
 import { avatarOf, Avatar } from '../components/Avatar';
 import { emitAudio } from '../audio/hooks';
+import { CUES, LANDING } from './sounds';
 import { faceOf, seg } from '../finish/engine';
 import type { MatchView } from '../net/view';
 import { drawWaiting, lineUp, SCENES, type Crowd } from './scenes';
@@ -65,7 +66,8 @@ export function TwistIntro({ match, twist, calm, onDone }: { match: MatchView; t
   useEffect(() => {
     const cv = canvas.current, c = cv?.getContext('2d') ?? null;
     const faces = people.map((p) => ({ face: faceOf(p.code), name: p.name, me: p.me, team: p.team }));
-    let raf = 0, was = -1, hit = false;
+    let raf = 0, was = -1, hit = false, cue = 0;
+    const cues = CUES[twist.id];
     const frame = () => {
       const left = match.introRemainingMs, ms = total - left;
       if (left <= 0) { finish.current(); return; }
@@ -74,7 +76,9 @@ export function TwistIntro({ match, twist, calm, onDone }: { match: MatchView; t
       const pos = rollAt(ms / TWIST_INTRO.rollMs), now = Math.round(pos), t = (ms - TWIST_INTRO.rollMs) / 1000;
       if (reel.current) reel.current.style.setProperty('--pos', pos.toFixed(3));
       if (now !== was) { if (was >= 0 && now < ROLL_STEPS) emitAudio('ui.tab'); was = now; setStep(now); }
-      if (t >= 0 && !hit) { hit = true; setLanded(true); emitAudio(twist.rarity === 'legendary' ? 'moment.rank_up' : twist.rarity === 'epic' ? 'cosmetic.unlock' : 'moment.lead'); }
+      if (t >= 0 && !hit) { hit = true; setLanded(true); emitAudio(LANDING[twist.rarity]); }
+      // A cue missed by more than a moment (the window was in the background) stays silent.
+      for (; cue < cues.length && t >= cues[cue][0]; cue++) if (t - cues[cue][0] < 0.3) emitAudio(cues[cue][1]);
       if (!cv || !c) return;
       paintIntro(cv, c, faces, twist, ms / 1000);
     };
