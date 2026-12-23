@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.49 (2026-12-24): Making a bot is simple
+
+- **The Workshop asks three questions:** what your bot should buy, which coins, and how greedy it is. Each answer changes the bot straight away, and the page says in plain words what it will do.
+- **Greed, in five steps:** Careful, Steady, Bold, Greedy and All in. It sets how much the bot bets, how many coins it holds and when it sells.
+- **Rockets:** a new kind of bot that buys small coins taking off on heavy volume. It reads only the chart, like you do.
+- **All-in rocket:** one click makes a bot that puts all its money on one small coin that is taking off and holds on for +300%. In 24 simulated Standard matches it averaged +34%, from −28% to +182%, and no single trade reached +300%. In 12 simulated Meme Mania matches the best trade did.
+- **Advanced tab:** every rule with its exact number, plus a new trailing stop, a volume rule and picking your own coins.
+- **Testing:** choose the market (a normal match, Moon Season, Meme Mania, Crash Course or Fake News), see the best and worst match, and see whether a change beat your last version.
+- Number boxes no longer change while you type.
+- **Fixed:** "Slow trends" bots hardly ever traded, because an average that crossed between two checks was missed. Saved trend bots trade more often now.
+- **Fixed:** a bot selling a small coin the market could not take all at once forgot the rest. It now sells the remainder.
+- Bots still run only where Autopilot is allowed, never in Ranked. Online matches need the updated match server for Rockets bots, small coins and trailing stops.
+
 ## 0.3.48 (2026-12-24): The lobby on ultrawide screens
 
 - **Smaller on ultrawide.** The lobby was being enlarged on windows wider than 2400px. It no longer is: player cards are about 30% smaller there, and the mode tiles and bottom bar sit closer together in the middle.

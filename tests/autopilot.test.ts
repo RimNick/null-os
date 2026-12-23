@@ -3,7 +3,7 @@ import { LocalMatch, type MatchSetup } from '../src/core/match/match';
 import { matchConfigFor } from '../src/core/config';
 import { AUTOPILOT_LEARNED, AUTOPILOT_ORDER, sanitizePremade, sanitizeSpec } from '../src/core/match/autopilot';
 import { describeMemory, emptyMemory, LEARN, mergeMemory, sanitizeMemory, trust, type ModelMemory } from '../src/core/match/edge';
-import { STRATEGY_TEMPLATES, type StrategySpec } from '../src/core/workshop/strategy';
+import { ALL_IN_ROCKET, STRATEGY_TEMPLATES, type StrategySpec } from '../src/core/workshop/strategy';
 import { Room } from '../server/room';
 import type { ServerMsg } from '../src/core/net/protocol';
 
@@ -102,6 +102,20 @@ describe('Autopilot (0.3.16)', () => {
     expect(live.player.account.checkInvariants()).toEqual([]);
     expect(live.thoughts.some((t) => t.text.startsWith('My momentum:'))).toBe(true);
     expect(r.autopilot).toEqual(['My momentum']);
+  }, 60000);
+
+  it('runs an all-in rocket bot in a Casual match, holds one coin at a time, and replays it exactly (0.3.49)', () => {
+    const spec: StrategySpec = { ...ALL_IN_ROCKET, id: 'rocket' };
+    const st = { ...setup('ws-rocket-live', 'casual'), config: matchConfigFor('standard'), twist: 'meme_mania' as const };
+    const live = new LocalMatch(st);
+    live.skipPrep();
+    expect(live.setAutopilot(spec)).toBe(true);
+    let most = 0;
+    while (live.phase !== 'settled' && live.liveElapsedMs < 600_000) { live.update(5_000); most = Math.max(most, live.player.account.openPositions().length); }
+    expect(most).toBe(1);
+    expect(live.player.account.checkInvariants()).toEqual([]);
+    const rebuilt = LocalMatch.replay(st, [...live.actions], live.liveElapsedMs);
+    expect(rebuilt.player.account.fills.length).toBe(live.player.account.fills.length);
   }, 60000);
 
   it('checks Workshop strategies from untrusted clients', () => {
