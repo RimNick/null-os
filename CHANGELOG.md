@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: a reason to grow your Seasonal Bank
+## 0.3.45 (2026-12-23): A reason to grow your Seasonal Bank
 
 - **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.
 - **Global leaderboard:** the most earned this season, across everyone on the server. It shows the top 100, your own place, who is just ahead and the exact amount you need to pass them. Real players only, never bots.
