@@ -112,3 +112,15 @@ Set `ADMIN_TOKEN` to a long random secret to switch the admin routes on; without
 Supporter billing (Google Play Billing or Stripe) is not connected: when it is, its webhook calls `AccountStore.grantSupporter(callsign, days, 'google-play' | 'stripe')`.
 The championship never moves money. Pay winners outside the game, then mark the payout paid. Get legal advice on the terms before the first cash prize.
 Example (grant 30 days): `curl -X POST -H 'x-admin-token: $ADMIN_TOKEN' -H 'content-type: application/json' -d '{"callsign":"Nick","days":30}' https://your-server/api/admin/supporter`
+
+## Admin panel (0.3.14, rebuilt in 0.3.32)
+
+Set `ADMIN_TOKEN` to a long random secret and open `https://your-server/admin`. Anyone with that key has full control of every
+account, so keep it private and change it on the host if it may have leaked. Every change is appended to `DATA_DIR/admin-log.jsonl`.
+
+- Items and Seasonal Banks are stored here and change at once. Rank, XP, achievements, challenges, Academy, Boss Battles, statistics and
+  the clan are on the player's device: changes wait in `players.json` until their game (0.3.32 or later) applies and confirms them.
+- Settings changed in the panel are saved in `DATA_DIR/live.json` and win over the environment variables.
+- Resetting every bank first saves `players-before-bank-reset-<time>.json` in `DATA_DIR`.
+- A match that is called off closes by itself on 0.3.32 or later; older versions stay on the match screen until the player leaves it.
+- Real-money trading (the Developer tab) is not reachable from the panel, on purpose.

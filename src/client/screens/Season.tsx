@@ -9,6 +9,7 @@ import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
 import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
+import { badgesOf } from '../state/cosmetics';
 
 /** What a level's reward is, in plain words. */
 const KIND: Record<TrackReward['kind'], string> = { pattern: 'Banner pattern', accent: 'Banner accent', title: 'Title', badge: 'Badge' };
@@ -105,7 +106,7 @@ function RewardArt({ r, big, emblem }: { r: TrackReward; big?: boolean; emblem?:
 }
 
 function History({ profile, onRecap }: { profile: Profile; onRecap: (r: SeasonRecap) => void }) {
-  const badges = profile.badges ?? [], past = profile.pastSeasons ?? [];
+  const badges = badgesOf(profile, Object.keys(BADGES)), past = profile.pastSeasons ?? [];
   return (
     <div className="season-hist">
       <section>

@@ -4,6 +4,7 @@ import { online, useOnline, type Friend } from './online';
 import { FORMATS } from '../../core/match/match';
 import { normaliseServerUrl } from './connection';
 import type { RemoteMatch } from './RemoteMatch';
+import { Avatar, avatarOf } from '../components/Avatar';
 import './online.css';
 
 export const money = (x: number) => `${x >= 0 ? '+' : '−'}$${Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
@@ -35,7 +36,7 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
           {s.party && (
             <div className="od-party" data-testid="party-dock">
               <div className="od-party-h"><span className="caps faint">Your party</span><button className="link-btn" onClick={() => online.partyLeave()}>Leave</button></div>
-              {s.party.members.map((m) => <span key={m.id} className={m.you ? 'you' : ''}>{m.name}{m.name === s.party!.leader ? ' · leader' : ''}</span>)}
+              {s.party.members.map((m) => <span key={m.id} className={m.you ? 'you' : ''}><Avatar code={avatarOf(m)} size={20} />{m.name}{m.name === s.party!.leader ? ' · leader' : ''}</span>)}
               {s.party.pending.map((n) => <span key={n} className="faint">{n} · invited</span>)}
               <span className="faint">{s.party.leader === s.party.members.find((m) => m.you)?.name ? 'Pick a format and press Find match to queue together.' : `${s.party.leader} starts the search.`}</span>
             </div>
@@ -74,7 +75,7 @@ export function OnlineModals() {
         <div className="of-seats">
           {Array.from({ length: teams }, (_, t) => (
             <div key={t} className="of-team">{s.found!.seats.filter((x) => x.teamId === t).map((x) => (
-              <span key={x.id} className={`of-seat ${x.human ? 'human' : 'bot'}`}>{x.human ? x.name : 'Bot'}</span>
+              <span key={x.id} className={`of-seat ${x.human ? 'human' : 'bot'}`}>{x.human && <Avatar code={avatarOf({ ...x, isBot: false })} size={24} />}{x.human ? x.name : 'Bot'}</span>
             ))}</div>
           ))}
         </div>
@@ -216,7 +217,7 @@ function FriendsBox() {
       {s.friends.length === 0 && <p className="faint">No friends yet. Ask yours for their callsign and add them here.</p>}
       {s.friends.map((f) => (
         <div key={f.callsign} className={`fb-row ${f.online ? 'on' : ''}`}>
-          <i /><b>{f.callsign}</b><span className="faint">{f.rank ?? ''}</span><span className="faint">{presence(f)}</span>
+          <i /><b><Avatar code={avatarOf({ name: f.callsign, avatar: f.avatar })} size={24} />{f.callsign}</b><span className="faint">{f.rank ?? ''}</span><span className="faint">{presence(f)}</span>
           {f.status === 'match' && f.matchId ? <button className="link-btn" onClick={() => online.spectate(f.matchId)}>Watch</button>
             : f.online && !s.party?.members.some((m) => m.name === f.callsign) ? <button className="link-btn" onClick={() => online.partyInvite(f.callsign)} data-testid="friend-invite">Invite</button> : <span />}
           <button className="link-btn faint" onClick={() => void online.removeFriend(f.callsign).catch(() => undefined)} title="Remove friend">Remove</button>

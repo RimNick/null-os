@@ -2,10 +2,11 @@ import { NullMark } from '../components/Logo';
 import { rankLabel } from '../../core/scoring/ranks';
 import { seasonBank, type Profile } from '../state/profile';
 import { signedUsd } from '../format';
-import { Emblem } from '../components/art';
+import { Avatar } from '../components/Avatar';
+import { myAvatar } from '../state/avatar';
 import { Icon } from '../components/Icon';
 
-export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev';
+export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev' | 'avatar';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
@@ -13,28 +14,39 @@ const LEFT: Array<[NavTarget, string]> = [['season', 'Season'], ['clans', 'Clans
 const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['settings', 'Settings', 'gear']];
 
 /** The menu bar (0.3.35): Play stands apart on the left, places to go in the middle, everything about you on the right. */
-export function TopNav({ active, profile, onNav, clanTag, badges, developer }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
+export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [] }: { /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
   const bank = seasonBank(profile);
-  const cls = (t: NavTarget, extra = '') => `nav-item ${extra} ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`;
+  const cls = (t: NavTarget, extra = '') => `nav-item ${extra} ${active === t || (t === 'collection' && active === 'avatar') ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`;
   const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to claim`}>{badges[t]}</span>;
   return (
     <header className="topnav">
       <button className={cls('play', 'nav-play')} onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
       <nav className="topnav-main" aria-label="Main">
-        {LEFT.map(([t, label]) => <button key={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
+        {LEFT.filter(([t]) => !off.includes(t)).map(([t, label]) => <button key={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
         {developer && <button className={cls('dev', 'nav-dev')} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
       <nav className="topnav-side" aria-label="You">
-        {RIGHT.map(([t, label, icon]) => <button key={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
+        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
       </nav>
       <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, open your profile`}>
-        <span className="me-ring"><Emblem id={profile.emblem} tier={profile.rank.tier} size={30} /></span>
+        <span className="me-ring"><Avatar code={myAvatar(profile)} size={42} /></span>
         <div>
           <div className="me-name">{clanTag && <span className="me-clan mono">[{clanTag}]</span>}{profile.name}</div>
           <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(bank)}</span></div>
         </div>
       </button>
     </header>
+  );
+}
+
+/** 0.3.32: an area switched off from the admin panel. */
+export function SwitchedOff({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="unavailable" data-testid="switched-off">
+      <h1>Back soon</h1>
+      <p className="dim">The NULL team has switched this part of the game off for now. Nothing you earned here is lost.</p>
+      <button className="btn" onClick={onBack}>Back to Play</button>
+    </div>
   );
 }
 

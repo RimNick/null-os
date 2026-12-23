@@ -1,0 +1,166 @@
+import { SIZE, type Pen } from './pen';
+import type { Part } from './parts-face';
+
+/** Shoulders from row 33 with sloped sides. */
+const body = (p: Pen, t = 'a', top = 33, wide = 14) => p.poly([[19 - 6, top], [20 + 6, top], [20 + wide - 2, top + 2], [20 + wide, top + 4], [20 + wide, 39], [19 - wide, 39], [19 - wide, top + 4], [19 - wide + 2, top + 2]], t);
+const vneck = (p: Pen, t = 's', depth = 4) => p.poly([[16, 32], [23, 32], [20, 32 + depth], [19, 32 + depth]], t);
+const crew = (p: Pen) => p.ell(19.5, 32, 5, 2, 's').line(15, 34, 24, 34, 'b');
+const arms = (p: Pen) => p.line(10, 37, 10, 39, 'b').line(29, 37, 29, 39, 'b');
+
+export const OUTFITS: Part[] = [
+  { id: 'tee', name: 'T-shirt', d: (p) => { body(p); crew(p); arms(p); } },
+  { id: 'hoodie', name: 'Hoodie', d: (p) => { body(p, 'a', 32, 15); p.poly([[11, 34], [15, 30], [24, 30], [28, 34], [21, 38], [18, 38]], 'b').ell(19.5, 32, 4, 3, 's').line(16, 35, 16, 38, 'w').line(23, 35, 23, 38, 'w'); arms(p); } },
+  { id: 'shirt', name: 'Collared shirt', d: (p) => { body(p); vneck(p); p.poly([[14, 31], [16, 31], [19, 36], [15, 37]], 'c').poly([[25, 31], [23, 31], [20, 36], [24, 37]], 'c').line(19, 37, 19, 39, 'b'); arms(p); } },
+  { id: 'turtleneck', name: 'Roll neck', d: (p) => { body(p); p.rect(15, 30, 10, 5, 'a').rect(15, 32, 10, 1, 'b'); arms(p); } },
+  { id: 'tank', name: 'Tank top', d: (p) => { body(p, 's'); p.poly([[12, 34], [15, 33], [17, 36], [22, 36], [24, 33], [27, 34], [28, 39], [11, 39]], 'a'); } },
+  { id: 'stripes', name: 'Striped top', d: (p) => { body(p); crew(p); const a = p.col('a'); for (const y of [36, 37]) for (let x = 0; x < SIZE; x++) if (p.px[y * SIZE + x] === a) p.dot(x, y, 'v'); arms(p); } },
+  { id: 'denim', name: 'Denim jacket', d: (p) => { body(p, 'a', 33, 15); p.poly([[14, 32], [25, 32], [23, 39], [16, 39]], 'w').poly([[12, 32], [15, 31], [17, 37], [13, 38]], 'c').poly([[27, 32], [24, 31], [22, 37], [26, 38]], 'c').rect(8, 37, 4, 1, 'g').rect(28, 37, 4, 1, 'g'); } },
+  { id: 'bomber', name: 'Bomber', d: (p) => { body(p, 'a', 32, 15); p.rect(14, 32, 12, 3, 'b').ell(19.5, 31, 4, 2, 's').line(19, 35, 19, 39, 'm').rect(8, 36, 3, 2, 'v'); arms(p); } },
+  { id: 'suit', name: 'Suit', d: (p) => { body(p, 'a', 33, 15); p.poly([[15, 32], [24, 32], [20, 39], [19, 39]], 'w').poly([[12, 33], [15, 31], [19, 39], [15, 39]], 'b').poly([[27, 33], [24, 31], [20, 39], [24, 39]], 'b').rect(19, 34, 2, 6, 'v').rect(28, 37, 3, 1, 'w'); } },
+  { id: 'vest', name: 'Waistcoat', u: ['trades', 15], d: (p) => { body(p, 'w', 33, 14); p.poly([[12, 33], [15, 32], [19, 38], [20, 38], [24, 32], [27, 33], [27, 39], [12, 39]], 'a').rect(19, 34, 2, 4, 'v').dot(17, 39, 'g'); } },
+  { id: 'varsity', name: 'Varsity', u: ['teamWins', 2], d: (p) => { body(p, 'a', 33, 15); p.poly([[5, 36], [9, 34], [11, 39], [5, 39]], 'w').poly([[34, 36], [30, 34], [28, 39], [34, 39]], 'W').ell(19.5, 32, 5, 2, 's').line(14, 34, 25, 34, 'v').line(19, 35, 19, 39, 'w').spr(12, 35, '_w_w/w_w_'); } },
+  { id: 'flannel', name: 'Flannel', u: ['matches', 4], d: (p) => { body(p); vneck(p); for (let x = 7; x < 34; x += 4) p.line(x, 34, x, 39, 'b'); for (const y of [35, 38]) for (let x = 6; x < 34; x++) if (p.has(x, y) && p.px[y * SIZE + x] !== p.col('s')) p.dot(x, y, 'd'); p.line(15, 32, 19, 36, 'c').line(24, 32, 20, 36, 'c'); } },
+  { id: 'puffer', name: 'Puffer', u: ['historical', 5], d: (p) => { body(p, 'a', 31, 17); p.rect(14, 29, 12, 5, 'a').ell(19.5, 29, 4, 2, 's'); for (const y of [34, 37]) p.line(3, y, 36, y, 'd'); p.line(19, 32, 19, 39, 'v'); } },
+  { id: 'trench', name: 'Trench coat', u: ['longWins', 4], d: (p) => { body(p, 'a', 32, 16); p.poly([[10, 32], [15, 28], [18, 35], [14, 37]], 'c').poly([[29, 32], [24, 28], [21, 35], [25, 37]], 'c').poly([[17, 31], [22, 31], [20, 38], [19, 38]], 'k').dot(17, 38, 'k').dot(22, 38, 'k'); } },
+  { id: 'labcoat', name: 'Lab coat', u: ['lessons', 5], d: (p) => { body(p, 'w', 33, 15); p.poly([[16, 32], [23, 32], [21, 39], [18, 39]], 'a').poly([[13, 32], [16, 31], [18, 39], [14, 36]], 'W').poly([[26, 32], [23, 31], [21, 39], [25, 36]], 'W').rect(26, 37, 5, 3, 'W').rect(27, 35, 1, 3, 'r').rect(29, 35, 1, 3, 'u'); } },
+  { id: 'overalls', name: 'Overalls', u: ['trades', 35], d: (p) => { body(p, 'v'); p.ell(19.5, 32, 5, 2, 's').rect(12, 33, 3, 7, 'a').rect(25, 33, 3, 7, 'a').rect(12, 37, 16, 3, 'a').dot(13, 37, 'g').dot(26, 37, 'g'); } },
+  { id: 'racer', name: 'Racing suit', u: ['blitzWins', 3], d: (p) => { body(p, 'a', 32, 15); p.rect(15, 31, 10, 3, 'k').poly([[8, 34], [12, 33], [15, 39], [11, 39]], 'v').poly([[31, 34], [27, 33], [24, 39], [28, 39]], 'v').line(19, 34, 19, 39, 'm').spr(27, 35, 'wkw/kwk'); } },
+  { id: 'hazmat', name: 'Hazard suit', u: ['comebacks', 1], d: (p) => { body(p, 'g', 32, 16); p.rect(14, 31, 12, 3, 'k'); for (let x = 4; x < 36; x += 4) p.poly([[x, 39], [x + 2, 36], [x + 3, 36], [x + 1, 39]], 'k'); p.line(5, 35, 34, 35, 'G'); } },
+  { id: 'camo', name: 'Camo', u: ['duelWins', 1], d: (p) => { body(p, 'N'); for (const [x, y, c] of [[8, 36, 'x'], [13, 35, 'e'], [16, 38, 'x'], [23, 37, 'e'], [27, 35, 'x'], [31, 38, 'e'], [10, 39, 'e']] as Array<[number, number, string]>) p.ell(x, y, 2.4, 1.2, c); p.ell(19.5, 32, 5, 2, 's'); } },
+  { id: 'robe', name: 'Robe', u: ['lessons', 7], d: (p) => { body(p, 'a', 31, 16); p.poly([[15, 30], [24, 30], [20, 39], [19, 39]], 'k').line(14, 30, 19, 39, 'g').line(25, 30, 20, 39, 'g').line(13, 31, 18, 39, 'g').line(26, 31, 21, 39, 'g'); } },
+  { id: 'fur', name: 'Fur collar', u: ['bank', 2000], d: (p) => { body(p, 'a', 33, 15); for (let i = 0; i < 9; i++) p.ell(8 + i * 3, i < 4 || i > 4 ? 32 + (i % 2) : 34, 2.6, 2.2, i % 2 ? 'w' : 'W'); p.ell(19.5, 31, 3.5, 2, 's').rect(18, 36, 4, 2, 'g'); } },
+  { id: 'cape', name: 'Cape', u: ['wins', 8], back: (p) => p.poly([[9, 28], [30, 28], [38, 39], [1, 39]], 'v'), d: (p) => { body(p, 'a', 33, 12); p.ell(19.5, 32, 5, 2, 's').line(9, 33, 18, 36, 'g').line(30, 33, 21, 36, 'g').ell(19.5, 36, 1.6, 1.6, 'g'); } },
+  { id: 'armor', name: 'Plate armour', u: ['rank', 2], d: (p) => { p.both((q) => q.ell(8, 36, 6, 5, 'a').line(4, 37, 12, 37, 'b').line(3, 35, 8, 32, 'c')); p.rect(13, 33, 14, 7, 'a').rect(14, 31, 12, 3, 'b').line(19, 34, 19, 39, 'b').line(20, 34, 20, 39, 'c').spr(15, 36, 'g___/_g__'); } },
+  { id: 'dragon', name: 'Scale armour', u: ['hydra', 1], d: (p) => { body(p, 'a', 32, 16); for (let y = 33; y < 40; y += 2) for (let x = 4 + (y % 4 === 1 ? 0 : 2); x < 36; x += 4) if (p.has(x + 1, y)) p.spr(x, y, '_c_/bab'); p.rect(14, 31, 12, 2, 'g').both((q) => q.poly([[3, 35], [2, 29], [8, 33]], 'a')); } },
+  { id: 'spacesuit', name: 'Space suit', u: ['rank', 5], d: (p) => { body(p, 'w', 32, 16); p.rect(12, 31, 16, 3, 'M').rect(12, 31, 16, 1, 'm').rect(15, 36, 10, 4, 'W').dot(17, 37, 'r').dot(19, 37, 'g').dot(21, 37, 'n').rect(6, 36, 5, 1, 'v').rect(29, 36, 5, 1, 'v'); } },
+  { id: 'circuit', name: 'Circuit suit', u: ['drills', 30], d: (p) => { body(p, '#101a15', 32, 15); p.rect(14, 31, 12, 2, 'q').both((q) => q.line(16, 33, 16, 36, 'v').line(16, 36, 9, 36, 'v').line(9, 36, 9, 39, 'v').dot(9, 35, 'w').line(18, 37, 13, 39, 'v')).ell(19.5, 36, 2, 2, 'v').dot(19, 35, 'w'); } },
+  { id: 'chartshirt', name: 'Candle shirt', u: ['profitable', 25], d: (p) => { body(p, '#16241b'); p.ell(19.5, 32, 5, 2, 's'); [[9, 37, 'r'], [13, 36, 'n'], [17, 37, 'n'], [21, 36, 'r'], [25, 35, 'n'], [29, 35, 'n']].forEach(([x, y, c]) => p.rect(x as number, (y as number) - 1, 1, 5, c as string).rect((x as number) - 1, y as number, 3, 2, c as string)); } },
+  { id: 'jacketnull', name: 'NULL jacket', u: ['level', 8], d: (p) => { body(p, '#141f18', 32, 16); p.rect(14, 30, 12, 4, '#1f3026').ell(19.5, 30, 4, 2, 's').line(19, 34, 19, 39, 'n').line(4, 37, 11, 33, 'n').line(35, 37, 28, 33, 'N').spr(26, 35, '__n_n/_n_n_/n_n__'); } },
+  { id: 'medals', name: 'Dress uniform', u: ['achievements', 10], d: (p) => { body(p, 'a', 32, 15); p.rect(14, 31, 12, 3, 'b').line(14, 33, 25, 33, 'g').line(19, 34, 19, 39, 'g').both((q) => q.rect(5, 34, 7, 2, 'g').line(5, 36, 11, 36, 'G')).rect(23, 36, 2, 1, 'r').rect(25, 36, 2, 1, 'u').rect(27, 36, 2, 1, 'n').dot(23, 38, 'g').dot(25, 38, 'm').dot(27, 38, 'g'); } },
+  { id: 'cloak', name: 'Shadow cloak', u: ['phantom', 1], d: (p) => { p.poly([[10, 28], [15, 32], [24, 32], [29, 28], [37, 36], [38, 39], [1, 39], [2, 36]], '#1b1430').poly([[10, 28], [15, 32], [17, 39], [12, 39], [8, 31]], 'P').poly([[29, 28], [24, 32], [22, 39], [27, 39], [31, 31]], 'P').ell(19.5, 35, 1.8, 1.8, 'p').dot(19, 34, 'w'); } },
+  { id: 'royal', name: 'Royal mantle', u: ['bank', 5000], d: (p) => { body(p, 'r', 32, 17); p.poly([[8, 31], [15, 30], [19, 34], [20, 34], [24, 30], [31, 31], [32, 35], [21, 38], [18, 38], [7, 35]], 'w'); for (const [x, y] of [[10, 33], [14, 34], [18, 36], [22, 36], [26, 34], [30, 33]]) p.rect(x, y, 1, 2, 'k'); p.ell(19.5, 35, 2, 2, 'g').dot(19, 34, 'y'); } },
+  { id: 'goldsuit', name: 'Gold suit', u: ['gold', 15], d: (p) => { body(p, 'g', 33, 15); p.poly([[15, 32], [24, 32], [20, 39], [19, 39]], 'k').poly([[12, 33], [15, 31], [19, 39], [15, 39]], 'y').poly([[27, 33], [24, 31], [20, 39], [24, 39]], 'G').rect(19, 34, 2, 6, 'g').spr(8, 35, 'y___y/__y__').spr(28, 35, 'y___y/__y__'); } },
+  { id: 'wings', name: 'Swan wings', u: ['swan', 1], back: (p) => p.both((q) => q.poly([[12, 34], [6, 14], [1, 10], [0, 24], [3, 33], [10, 39]], '#222b38').line(2, 13, 8, 30, 'M').line(1, 19, 7, 33, 'M').line(1, 25, 7, 36, 'M')), d: (p) => { body(p, '#222b38', 33, 13); vneck(p); p.line(13, 34, 19, 39, 'M').line(26, 34, 20, 39, 'M'); } },
+  { id: 'nullarmor', name: 'NULL armour', u: ['rank', 8], d: (p) => { p.both((q) => q.poly([[1, 39], [2, 32], [7, 28], [13, 32], [13, 39]], '#0e1712').line(2, 33, 7, 29, 'n').line(7, 29, 12, 32, 'n').line(3, 37, 11, 37, 'N')); p.rect(13, 33, 14, 7, '#0e1712').rect(14, 31, 12, 2, '#1f3026').spr(16, 34, '___nn_nn/__nn_nn_/_nn_nn__/nn_nn___'); } },
+];
+
+export const NECKS: Part[] = [
+  { id: 'none', name: 'None' },
+  { id: 'chain', name: 'Chain', d: (p) => p.both((q) => q.line(14, 32, 19, 36, 'v')) },
+  { id: 'tie', name: 'Tie', d: (p) => p.poly([[18, 33], [21, 33], [20, 35], [19, 35]], 'b').poly([[18, 35], [21, 35], [22, 39], [17, 39]], 'a').line(18, 38, 21, 36, 'c') },
+  { id: 'bow', name: 'Bow tie', d: (p) => p.both((q) => q.poly([[13, 32], [18, 34], [13, 37]], 'a')).rect(18, 33, 4, 3, 'b') },
+  { id: 'choker', name: 'Choker', d: (p) => p.rect(16, 31, 8, 2, 'a').dot(19, 32, 'g').dot(20, 32, 'g') },
+  { id: 'scarf', name: 'Scarf', d: (p) => p.poly([[12, 31], [27, 31], [29, 35], [10, 35]], 'a').line(11, 33, 28, 33, 'b').poly([[22, 34], [27, 34], [28, 39], [23, 39]], 'a').line(23, 37, 27, 37, 'v') },
+  { id: 'lanyard', name: 'Lanyard', d: (p) => p.both((q) => q.line(14, 32, 18, 37, 'a')).rect(17, 37, 6, 3, 'w').rect(18, 38, 2, 1, 'k') },
+  { id: 'cans', name: 'Headphones', u: ['matches', 6], d: (p) => p.both((q) => q.line(12, 31, 14, 35, 'k').line(14, 35, 19, 36, 'k').rect(10, 29, 4, 6, 'a').rect(10, 30, 1, 4, 'v')) },
+  { id: 'bandana', name: 'Neckerchief', u: ['wins', 1], d: (p) => p.poly([[13, 32], [26, 32], [20, 38], [19, 38]], 'a').line(14, 33, 25, 33, 'b').dot(17, 35, 'w').dot(20, 36, 'w').dot(22, 34, 'w') },
+  { id: 'pearls', name: 'Pearls', u: ['profitable', 20], d: (p) => p.both((q) => { for (const [x, y] of [[14, 32], [15, 34], [17, 35], [19, 36]]) q.rect(x, y, 2, 2, 'w').dot(x + 1, y + 1, 'W'); }) },
+  { id: 'tags', name: 'ID tags', u: ['matches', 8], d: (p) => p.both((q) => q.line(15, 32, 18, 36, 'm')).rect(17, 36, 3, 4, 'm').rect(20, 37, 3, 3, 'M') },
+  { id: 'medal', name: 'Medal', u: ['wins', 4], d: (p) => p.poly([[14, 32], [16, 32], [20, 36], [18, 37]], 'r').poly([[25, 32], [23, 32], [19, 36], [21, 37]], 'u').ell(19.5, 38, 2.5, 2.5, 'g').dot(19, 37, 'y') },
+  { id: 'goldchain', name: 'Gold rope', u: ['gold', 2], d: (p) => p.both((q) => { for (let i = 0; i < 6; i++) q.rect(13 + i, 32 + Math.round(i * 0.9), 2, 2, i % 2 ? 'G' : 'g'); }).rect(18, 37, 4, 3, 'g').dot(18, 37, 'y') },
+  { id: 'slashes', name: 'NULL pendant', u: ['level', 3], d: (p) => p.both((q) => q.line(14, 32, 18, 35, 'M')).rect(16, 35, 8, 5, 'k').spr(17, 36, '__n_n/_n_n_/n_n__') },
+  { id: 'candle', name: 'Candle pendant', u: ['emerald', 10], d: (p) => p.both((q) => q.line(14, 32, 19, 35, 'g')).rect(19, 34, 2, 6, 'n').rect(18, 35, 4, 4, 'n').rect(21, 35, 1, 4, 'N') },
+  { id: 'gem', name: 'Amethyst', u: ['amethyst', 3], d: (p) => p.both((q) => q.line(14, 32, 18, 35, 'm')).poly([[18, 35], [21, 35], [23, 37], [20, 39], [19, 39], [16, 37]], 'p').line(18, 36, 19, 38, 'w').dot(22, 37, 'P') },
+  { id: 'collar', name: 'Spiked collar', u: ['streak', 3], d: (p) => p.rect(15, 31, 10, 3, 'k').spr(15, 31, 'm__m__m__m/m__m__m__m') },
+  { id: 'horseshoe', name: 'Bull charm', u: ['bull', 1], d: (p) => p.both((q) => q.line(14, 32, 18, 35, 'G').spr(16, 35, 'gg__/gg__/_ggg/__gg')) },
+  { id: 'ruff', name: 'Ruff', u: ['historical', 8], d: (p) => { p.ell(19.5, 33, 11, 3.4, 'w'); for (let x = 9; x < 31; x += 3) p.line(x, 31, x, 35, 'W'); } },
+  { id: 'cup', name: "Champion's cup", u: ['onlineWins', 10], d: (p) => p.both((q) => q.line(14, 32, 18, 35, 'r')).spr(16, 35, 'gggggggg/gyggggGg/_yggggG_/__gggG__/_ggggGG_') },
+];
+
+const all = (p: Pen, f: (x: number, y: number) => string) => { for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = f(x, y); if (t) p.dot(x, y, t); } };
+/** Vertical gradient between listed colours with an ordered dither, so it stays pixel art. */
+const grad = (p: Pen, cols: string[]) => all(p, (x, y) => { const v = (y / (SIZE - 1)) * (cols.length - 1); const i = Math.floor(v), f = v - i; const th = [[0.1, 0.6], [0.85, 0.35]][y % 2][x % 2]; return cols[Math.min(cols.length - 1, f > th ? i + 1 : i)]; });
+const D = '#101b13';
+const stars = (p: Pen, n: number, seed = 7) => { let s = seed; for (let i = 0; i < n; i++) { s = (s * 73 + 41) % 1597; p.dot(s % 40, (s * 7) % 37, i % 4 === 0 ? 'w' : i % 3 ? 'M' : 'W'); } };
+
+export const BACKGROUNDS: Part[] = [
+  { id: 'deep', name: 'Deep green', d: (p) => p.rect(0, 0, 40, 40, D) },
+  { id: 'solid', name: 'Solid', d: (p) => p.rect(0, 0, 40, 40, 'b') },
+  { id: 'dark', name: 'Dark tint', d: (p) => p.rect(0, 0, 40, 40, 'd') },
+  { id: 'fade', name: 'Fade', d: (p) => grad(p, ['b', 'd', D]) },
+  { id: 'glow', name: 'Glow', d: (p) => all(p, (x, y) => { const r = Math.hypot(x - 19.5, y - 18); return r < 12 ? 'b' : r < 17 ? ((x + y) % 2 ? 'b' : 'd') : r < 22 ? 'd' : D; }) },
+  { id: 'split', name: 'Split', d: (p) => all(p, (x, y) => (x + y / 2 < 29 ? 'b' : 'd')) },
+  { id: 'stripes', name: 'Slashes', d: (p) => all(p, (x, y) => ((x + Math.floor(y / 2)) % 10 < 4 ? 'd' : D)) },
+  { id: 'grid', name: 'Grid', d: (p) => all(p, (x, y) => (x % 8 === 3 || y % 8 === 3 ? 'd' : D)) },
+  { id: 'dots', name: 'Dots', d: (p) => all(p, (x, y) => (x % 6 < 2 && (y + (Math.floor(x / 6) % 2) * 3) % 6 < 2 ? 'b' : D)) },
+  { id: 'checker', name: 'Checker', d: (p) => all(p, (x, y) => ((Math.floor(x / 5) + Math.floor(y / 5)) % 2 ? 'd' : D)) },
+  { id: 'rays', name: 'Rays', d: (p) => all(p, (x, y) => (Math.floor(((Math.atan2(y - 20, x - 19.5) + Math.PI) / Math.PI) * 9) % 2 ? 'b' : 'd')) },
+  { id: 'rings', name: 'Rings', d: (p) => all(p, (x, y) => (Math.floor(Math.hypot(x - 19.5, y - 19.5) / 4) % 2 ? 'd' : D)) },
+  { id: 'candles', name: 'Candles', u: ['trades', 5], d: (p) => { p.rect(0, 0, 40, 40, D); [[2, 26, 6, 0], [7, 22, 7, 1], [12, 24, 5, 0], [30, 16, 8, 1], [34, 10, 8, 1], [38, 12, 5, 0], [26, 20, 6, 0]].forEach(([x, y, h, up]) => p.rect(x, y - 3, 1, h + 6, up ? 'N' : 'R').rect(x - 1, y, 3, h, up ? 'N' : 'R')); } },
+  { id: 'climb', name: 'The climb', u: ['profitable', 5], d: (p) => { grad(p, ['#15281b', D, '#0b120e']); const pts: Array<[number, number]> = [[0, 33], [6, 28], [10, 31], [30, 15], [33, 18], [39, 5]]; for (let i = 1; i < pts.length; i++) p.line(...pts[i - 1], ...pts[i], 'n').line(pts[i - 1][0], pts[i - 1][1] + 1, pts[i][0], pts[i][1] + 1, 'N'); } },
+  { id: 'drop', name: 'The drop', u: ['trades', 45], d: (p) => { grad(p, ['#2a1518', '#1a1013', '#0b120e']); const pts: Array<[number, number]> = [[0, 6], [6, 11], [9, 8], [30, 24], [33, 20], [39, 36]]; for (let i = 1; i < pts.length; i++) p.line(...pts[i - 1], ...pts[i], 'r').line(pts[i - 1][0], pts[i - 1][1] + 1, pts[i][0], pts[i][1] + 1, 'R'); } },
+  { id: 'night', name: 'Night sky', u: ['matches', 3], d: (p) => { grad(p, ['#0a1020', '#101b30', '#1a2a3a']); stars(p, 34); p.ell(32, 8, 4, 4, 'y').ell(30, 7, 3.6, 3.6, '#0d1628'); } },
+  { id: 'dusk', name: 'Dusk', u: ['matches', 7], d: (p) => { grad(p, ['#2b1c4d', '#6c3a6c', '#c0606a', '#f29a55']); p.ell(9, 30, 5, 5, 'y'); p.poly([[0, 39], [0, 33], [9, 35], [18, 32], [30, 35], [39, 31], [39, 39]], '#23152c'); } },
+  { id: 'city', name: 'Trading district', u: ['bank', 250], d: (p) => { grad(p, ['#0c1424', '#16283a', '#24424a']); [[0, 18, 7], [6, 10, 6], [12, 22, 6], [27, 14, 6], [32, 7, 5], [36, 17, 5]].forEach(([x, y, w], i) => { p.rect(x, y, w, 40 - y, '#0a120e').rect(x, y, 1, 40 - y, '#1f3026'); for (let j = y + 2; j < 39; j += 3) for (let k = x + 2; k < x + w - 1; k += 2) if ((j * 3 + k * 5 + i) % 4) p.dot(k, j, (j + k) % 5 ? 'G' : 'n'); }); } },
+  { id: 'rain', name: 'Rain', u: ['comebacks', 1], d: (p) => { grad(p, ['#131e2a', '#1b2a36', '#101b1f']); for (let i = 0; i < 46; i++) { const x = (i * 17) % 41, y = (i * 29) % 39; p.line(x, y, x - 1, y + 3, i % 3 ? 'U' : 'u'); } } },
+  { id: 'snow', name: 'Snowfall', u: ['historical', 4], d: (p) => { grad(p, ['#1b2d3a', '#2d4650', '#4a666a']); for (let i = 0; i < 44; i++) p.dot((i * 23) % 40, (i * 31) % 37, i % 3 ? 'W' : 'w'); p.poly([[0, 39], [0, 35], [12, 33], [28, 36], [39, 33], [39, 39]], 'w'); } },
+  { id: 'matrix', name: 'Code rain', u: ['drills', 5], d: (p) => { p.rect(0, 0, 40, 40, '#060c08'); for (let x = 0; x < 40; x += 3) { const o = (x * 11) % 37; for (let k = 0; k < 16; k++) { const y = (o + k * 2) % 40; p.dot(x + ((k * x) % 2), y, k === 15 ? 'w' : k > 10 ? 'n' : k > 5 ? 'N' : '#23421f'); } } } },
+  { id: 'circuit', name: 'Circuit board', u: ['drills', 35], d: (p) => { p.rect(0, 0, 40, 40, '#0c1a12'); for (const [x, y, w, h] of [[2, 4, 10, 6], [28, 3, 9, 8], [1, 24, 8, 9], [31, 22, 6, 12], [6, 14, 5, 3]]) p.line(x, y, x + w, y, 'N').line(x + w, y, x + w, y + h, 'N').dot(x, y, 'n').dot(x + w, y + h, 'n').rect(x + w - 1, y + h, 3, 1, 'n'); } },
+  { id: 'hearts', name: 'Hearts', u: ['longWins', 6], d: (p) => { p.rect(0, 0, 40, 40, '#2a151b'); for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) p.spr(x * 9 - (y % 2) * 4, y * 8 + 1, 'R_R/RRR/_R_'); } },
+  { id: 'forest', name: 'Pine forest', u: ['bear', 1], d: (p) => { grad(p, ['#35564a', '#274237', '#1a2f26']); for (const [x, h] of [[2, 20], [8, 26], [14, 16], [27, 18], [32, 27], [38, 22]]) for (let k = 0; k < 4; k++) p.poly([[x, 38 - h + k * 5], [x + 3 + k, 38 - h + k * 5 + 6], [x - 3 - k, 38 - h + k * 5 + 6]], '#0d1c14'); p.rect(0, 36, 40, 4, '#0a1510'); } },
+  { id: 'sunrise', name: 'Bull run', u: ['bull', 1], d: (p) => { all(p, (x, y) => (Math.floor(((Math.atan2(y - 34, x - 19.5) + Math.PI) / Math.PI) * 13) % 2 ? '#b98a35' : '#8c6425')); p.ell(19.5, 34, 13, 13, 'g').ell(19.5, 34, 10, 10, 'y').rect(0, 35, 40, 5, '#543621'); } },
+  { id: 'ocean', name: 'Deep water', u: ['whale', 1], d: (p) => { grad(p, ['#2a6a80', '#1a4460', '#0c2238', '#071222']); for (const [x, y] of [[4, 12], [7, 20], [34, 9], [36, 24], [31, 30], [3, 31]]) p.spr(x, y, '_u_/u_w/_u_'); p.line(0, 3, 9, 3, 't').line(14, 2, 24, 2, 't').line(30, 4, 39, 4, 't'); } },
+  { id: 'fog', name: 'Haunted fog', u: ['phantom', 1], d: (p) => { grad(p, ['#1a1330', '#33235a', '#54407c']); for (const [x, y, w] of [[0, 10, 12], [26, 14, 14], [2, 24, 10], [28, 28, 12], [0, 34, 40]]) p.rect(x, y, w, 2, '#7a66a4').rect(x + 2, y + 2, w - 3, 1, '#54407c'); p.ell(8, 7, 3, 3, 'W'); } },
+  { id: 'mirage', name: 'Mirage', u: ['mirage', 1], d: (p) => { grad(p, ['#5fc4c0', '#a8d8b4', '#f3d79a']); p.poly([[0, 39], [0, 29], [11, 25], [22, 30], [32, 24], [39, 28], [39, 39]], '#d6a25a').poly([[0, 39], [0, 34], [16, 31], [39, 36], [39, 39]], '#b57f41').ell(32, 8, 4, 4, 'w'); p.line(3, 22, 10, 22, 'w').line(29, 20, 37, 20, 'w'); } },
+  { id: 'swamp', name: "Hydra's den", u: ['hydra', 1], d: (p) => { grad(p, ['#12302a', '#1b4a39', '#0c2019']); p.both((q) => q.line(3, 39, 4, 20, '#07130e').line(4, 39, 5, 20, '#07130e').line(5, 20, 9, 13, '#07130e').line(4, 22, 0, 15, '#07130e').ell(7, 9, 1, 1, 'n')); p.rect(0, 35, 40, 5, '#2f6b48').line(2, 36, 10, 36, 'n').line(30, 37, 37, 37, 'n'); } },
+  { id: 'eclipse', name: 'Eclipse', u: ['swan', 1], d: (p) => all(p, (x, y) => { const r = Math.hypot(x - 19.5, y - 16); return r < 15 ? '#050807' : r < 16.2 ? 'w' : r < 18 ? 'y' : r < 20 ? ((x + y) % 2 ? 'O' : '#1b1210') : '#120d0d'; }) },
+  { id: 'office', name: "Kevin's office", u: ['kevin', 1], d: (p) => { p.rect(0, 0, 40, 40, '#5a6a60').rect(0, 30, 40, 10, '#3c4741').rect(2, 4, 12, 9, '#24302a').rect(3, 5, 10, 7, '#8fb8c8').line(8, 5, 8, 12, '#24302a').rect(29, 5, 9, 7, 'w').line(30, 10, 33, 8, 'r').line(33, 8, 36, 10, 'r').rect(0, 29, 40, 1, '#24302a'); } },
+  { id: 'aurora', name: 'Aurora', u: ['level', 12], d: (p) => { grad(p, ['#0a1424', '#0e2030', '#0b1713']); stars(p, 18, 5); for (let x = 0; x < 40; x++) { const y = 9 + Math.sin(x / 5) * 4, z = 15 + Math.sin(x / 4 + 2) * 3; for (let k = 0; k < 8; k++) if ((x + k) % 2 || k < 4) p.dot(x, y + k, k < 2 ? 'n' : k < 5 ? 'T' : '#1d4a48'); for (let k = 0; k < 5; k++) if ((x + k) % 2) p.dot(x, z + k, 'P'); } } },
+  { id: 'storm', name: 'Volatility', u: ['blitzWins', 8], d: (p) => { grad(p, ['#1b2030', '#2a3044', '#161a26']); p.poly([[7, 0], [12, 0], [8, 12], [12, 12], [3, 29], [6, 16], [2, 16]], 'y').poly([[33, 4], [37, 4], [34, 14], [37, 14], [30, 30], [32, 18], [29, 18]], 'g'); } },
+  { id: 'lava', name: 'Lava', u: ['streak', 5], d: (p) => { p.rect(0, 0, 40, 40, '#1d0e0c'); for (const pts of [[[0, 8], [8, 12], [5, 22], [0, 27]], [[39, 5], [31, 11], [35, 20], [30, 28], [39, 34]], [[8, 12], [15, 5], [22, 8], [31, 11]], [[5, 22], [9, 32], [6, 39]]]) for (let i = 1; i < pts.length; i++) p.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], 'o').line(pts[i - 1][0], pts[i - 1][1] + 1, pts[i][0], pts[i][1] + 1, 'O').line(pts[i - 1][0] + 1, pts[i - 1][1], pts[i][0] + 1, pts[i][1], 'y'); } },
+  { id: 'vault', name: 'The vault', u: ['bank', 4000], d: (p) => { p.rect(0, 0, 40, 40, '#26302b'); all(p, (x, y) => { const r = Math.hypot(x - 19.5, y - 19.5); return r < 19 && r > 16 ? 'M' : r <= 16 ? (r > 14.5 ? 'q' : '#33403a') : ''; }); for (let i = 0; i < 12; i++) p.rect(19 + Math.cos((i * Math.PI) / 6) * 17.5, 19 + Math.sin((i * Math.PI) / 6) * 17.5, 2, 2, 'g'); } },
+  { id: 'bullion', name: 'Bullion', u: ['gold', 8], d: (p) => { p.rect(0, 0, 40, 40, '#3a2c12'); for (let y = 0; y < 7; y++) for (let x = -1; x < 5; x++) { const X = x * 10 + (y % 2) * 5, Y = y * 6; p.rect(X, Y, 9, 5, 'G').rect(X, Y, 9, 1, 'g').rect(X, Y, 1, 4, 'g').dot(X + 1, Y, 'y'); } } },
+  { id: 'nebula', name: 'Nebula', u: ['amethyst', 10], d: (p) => { all(p, (x, y) => { const v = Math.sin(x / 6) + Math.cos(y / 5) + Math.sin((x + y) / 8); return v > 1.2 ? 'P' : v > 0.5 ? ((x + y) % 2 ? 'P' : '#2b1c4d') : v > -0.6 ? '#2b1c4d' : '#150f28'; }); stars(p, 26, 11); } },
+  { id: 'holo', name: 'Holographic', u: ['online', 25], d: (p) => all(p, (x, y) => ['#5fe0c8', '#7fb4ff', '#c08bff', '#f5a3c4', '#edca77', '#baff86'][Math.floor((x + y * 0.6) / 5) % 6]) },
+  { id: 'arena', name: 'Main stage', u: ['onlineWins', 5], d: (p) => { p.rect(0, 0, 40, 40, '#0c1410'); p.both((q) => q.poly([[4, 0], [6, 0], [17, 39], [2, 39]], '#1d3323').poly([[5, 0], [6, 0], [12, 39], [6, 39]], '#2f5336').rect(3, 0, 5, 2, 'w')); for (let x = 0; x < 40; x += 3) p.ell(x + 1, 38, 1.4, 2, '#050807'); } },
+  { id: 'nullfield', name: 'NULL field', u: ['rank', 8], d: (p) => { p.rect(0, 0, 40, 40, '#070c09'); all(p, (x, y) => { const k = (x + Math.floor(y / 2)) % 20; return k < 4 ? 'n' : k > 6 && k < 11 ? 'N' : ''; }); all(p, (x, y) => (Math.hypot(x - 19.5, y - 19) < 15 + ((x + y) % 2) ? '#0d1711' : '')); } },
+];
+
+export const AURAS: Part[] = [
+  { id: 'none', name: 'None' },
+  { id: 'sparkles', name: 'Sparkles', raw: true, d: (p) => { for (const [x, y] of [[4, 6], [33, 4], [2, 20], [35, 17], [6, 29], [34, 29]]) p.spr(x, y, '_v_/vwv/_v_'); } },
+  { id: 'bubbles', name: 'Bubbles', raw: true, d: (p) => { for (const [x, y, r] of [[5, 8, 3], [34, 6, 2], [36, 15, 3], [3, 19, 2], [6, 28, 3], [34, 27, 2]]) p.ell(x, y, r, r, 'v').ell(x, y, r - 1, r - 1, '.').dot(x - 1, y - 1, 'w'); } },
+  { id: 'petals', name: 'Petals', u: ['longWins', 8], raw: true, d: (p) => { for (const [x, y, f] of [[3, 5, 0], [34, 3, 1], [36, 13, 0], [2, 16, 1], [5, 26, 0], [34, 25, 1], [8, 1, 1]]) p.spr(x, y, f ? 'ii_/iIi/_ii' : '_ii/iIi/ii_'); } },
+  { id: 'arrows', name: 'Up only', u: ['profitable', 30], raw: true, d: (p) => { for (const [x, y] of [[2, 6], [33, 3], [33, 20], [2, 23]]) p.spr(x, y, '__n__/_nnn_/nnnnn/__n__/__N__'); } },
+  { id: 'coins', name: 'Falling coins', u: ['bank', 1250], raw: true, d: (p) => { for (const [x, y] of [[2, 3], [33, 1], [34, 12], [1, 15], [4, 26], [33, 25]]) p.spr(x, y, '_ggg_/gyGgG/gyGgG/_GGG_'); } },
+  { id: 'smoke', name: 'Smoke', u: ['matches', 35], raw: true, d: (p) => p.both((q) => { for (const [x, y, r] of [[5, 34, 5], [3, 26, 4], [6, 19, 3], [3, 13, 2.4], [6, 8, 1.6]]) q.ell(x, y, r, r, 'q').ell(x - 1, y - 1, r * 0.6, r * 0.6, 'M'); }) },
+  { id: 'bolts', name: 'Lightning', u: ['quickWins', 20], raw: true, d: (p) => p.both((q) => q.poly([[8, 1], [3, 12], [6, 12], [1, 24], [10, 9], [7, 9], [11, 1]], 'v').line(8, 3, 5, 10, 'w')) },
+  { id: 'flames', name: 'Hot streak', u: ['streak', 4], raw: true, d: (p) => p.both((q) => q.poly([[0, 39], [1, 22], [4, 27], [5, 13], [9, 20], [11, 6], [15, 14], [19, 3], [19, 39]], 'o').poly([[3, 39], [5, 28], [8, 30], [11, 17], [14, 22], [19, 11], [19, 39]], 'g')) },
+  { id: 'frost', name: 'Frost', u: ['historical', 12], raw: true, d: (p) => { for (const [x, y] of [[2, 4], [32, 2], [33, 18], [1, 21]]) p.spr(x, y, 't__t__t/_t_t_t_/__ttt__/ttt_ttt/__ttt__/_t_t_t_/t__t__t'); } },
+  { id: 'orbit', name: 'Orbit', u: ['achievements', 7], raw: true, d: (p) => { for (let a = 0; a < 6.28; a += 0.02) { const x = 19.5 + Math.cos(a) * 18.5, y = 17 + Math.sin(a) * 6 - Math.cos(a) * 6; p.dot(x, y, 'V'); } p.ell(4, 25, 2.4, 2.4, 'v').dot(3, 24, 'w').ell(36, 9, 1.6, 1.6, 'v'); } },
+  { id: 'wings', name: 'Wings', u: ['comebacks', 5], raw: true, d: (p) => p.both((q) => q.poly([[13, 30], [8, 14], [2, 6], [0, 8], [0, 26], [6, 33]], 'w').line(3, 10, 11, 27, 'W').line(1, 14, 9, 29, 'W').line(1, 20, 7, 31, 'W').line(0, 8, 2, 6, 'g')) },
+  { id: 'ghosts', name: 'Spirits', u: ['phantom', 1], raw: true, d: (p) => { for (const [x, y] of [[1, 4], [33, 2], [33, 20], [1, 23]]) p.spr(x, y, '_ppp_/pwwwp/pkwkp/pwwwp/pwwwp/p_p_p'); } },
+  { id: 'pixels', name: 'Dissolve', u: ['blitzWins', 10], raw: true, d: (p) => { for (let i = 0; i < 54; i++) { const y = (i * 29 + (i % 5) * 7) % 37, side = i % 2, d = (i * i * 3 + i * 5) % 12; p.rect(side ? 39 - d : d, y, d < 4 ? 1 : 2, d < 4 ? 1 : 2, i % 3 ? 'v' : 'V'); } } },
+  { id: 'ring', name: 'Power ring', u: ['level', 25], raw: true, d: (p) => all(p, (x, y) => { const r = Math.hypot(x - 19.5, y - 18); return r > 16 && r < 17.2 ? 'w' : r >= 17.2 && r < 18.6 ? 'v' : r >= 18.6 && r < 20 && (x + y) % 2 ? 'V' : ''; }) },
+  { id: 'halo', name: 'Radiance', u: ['gold', 12], raw: true, d: (p) => all(p, (x, y) => { const r = Math.hypot(x - 19.5, y - 17), a = Math.floor(((Math.atan2(y - 17, x - 19.5) + Math.PI) / Math.PI) * 10); return r > 14 && r < (a % 2 ? 21 : 18) ? (r < 16 ? 'y' : 'g') : ''; }) },
+  { id: 'crown', name: "Champion's light", u: ['onlineWins', 20], raw: true, d: (p) => { all(p, (x, y) => (Math.abs(x - 19.5) < 6 + y * 0.45 ? ((x + y) % 2 ? 'g' : '') : '')); for (const [x, y] of [[4, 8], [34, 10], [3, 24], [35, 26]]) p.spr(x, y, '_y_/ywy/_y_'); } },
+  { id: 'null', name: 'NULL signal', u: ['rank', 7], raw: true, d: (p) => { for (const [x, y] of [[1, 3], [31, 1], [32, 19], [0, 22]]) p.spr(x, y, '___nn_nn/__nn_nn_/_nn_nn__/nn_nn___'); } },
+];
+
+const edge = (p: Pen, w: number, t: string, o = 0) => p.rect(o, o, 40 - o * 2, w, t).rect(o, 40 - w - o, 40 - o * 2, w, t).rect(o, o, w, 40 - o * 2, t).rect(40 - w - o, o, w, 40 - o * 2, t);
+const corners = (p: Pen, f: (q: Pen) => void) => { p.both(f); for (let y = 0; y < 20; y++) for (let x = 0; x < SIZE; x++) { const c = p.px[y * SIZE + x]; if (c) p.px[(SIZE - 1 - y) * SIZE + x] = c; } };
+
+export const FRAMES: Part[] = [
+  { id: 'none', name: 'None' },
+  { id: 'line', name: 'Line', raw: true, d: (p) => edge(p, 1, 'a') },
+  { id: 'double', name: 'Double', raw: true, d: (p) => { edge(p, 1, 'a'); edge(p, 1, 'b', 2); } },
+  { id: 'corners', name: 'Corners', raw: true, d: (p) => corners(p, (q) => q.rect(0, 0, 8, 2, 'a').rect(0, 0, 2, 8, 'a')) },
+  { id: 'thick', name: 'Thick', raw: true, d: (p) => { edge(p, 2, 'a'); p.rect(0, 39, 40, 1, 'b').rect(39, 0, 1, 40, 'b'); } },
+  { id: 'dashes', name: 'Dashes', raw: true, d: (p) => { edge(p, 1, 'a'); for (let i = 3; i < 40; i += 6) p.cut(i, 0, 3, 1).cut(i, 39, 3, 1).cut(0, i, 1, 3).cut(39, i, 1, 3); } },
+  { id: 'bronze', name: 'Bronze', u: ['rank', 1], raw: true, d: (p) => { edge(p, 2, '#b07a4a'); edge(p, 1, '#6e4524', 1); corners(p, (q) => q.rect(0, 0, 4, 4, '#d8a273').rect(1, 1, 2, 2, '#6e4524')); } },
+  { id: 'silver', name: 'Silver', u: ['rank', 2], raw: true, d: (p) => { edge(p, 2, 'm'); edge(p, 1, 'M', 1); corners(p, (q) => q.rect(0, 0, 5, 2, 'w').rect(0, 0, 2, 5, 'w').dot(3, 3, 'w')); } },
+  { id: 'gold', name: 'Gold', u: ['rank', 3], raw: true, d: (p) => { edge(p, 2, 'g'); edge(p, 1, 'G', 1); corners(p, (q) => q.rect(0, 0, 6, 3, 'g').rect(0, 0, 3, 6, 'g').rect(1, 1, 2, 2, 'y').dot(4, 4, 'g')); } },
+  { id: 'platinum', name: 'Platinum', u: ['rank', 4], raw: true, d: (p) => { edge(p, 2, 't'); edge(p, 1, 'T', 1); corners(p, (q) => q.poly([[0, 0], [7, 0], [0, 7]], 't').dot(1, 1, 'w').dot(2, 2, 'T')); p.rect(18, 0, 4, 3, 't').rect(18, 37, 4, 3, 't'); } },
+  { id: 'diamond', name: 'Diamond', u: ['rank', 5], raw: true, d: (p) => { edge(p, 2, 'u'); edge(p, 1, 'U', 1); corners(p, (q) => q.poly([[0, 3], [3, 0], [7, 3], [3, 7]], 'u').dot(3, 2, 'w').dot(2, 3, 'w')); p.spr(17, 0, 'uuuuuu/_uwwu_/__uu__').spr(17, 37, '__uu__/_uwwu_/uuuuuu'); } },
+  { id: 'master', name: 'Master', u: ['rank', 6], raw: true, d: (p) => { edge(p, 2, 'p'); edge(p, 1, 'P', 1); corners(p, (q) => q.poly([[0, 0], [9, 0], [3, 3], [0, 9]], 'p').dot(1, 1, 'w')); p.poly([[15, 0], [24, 0], [20, 4], [19, 4]], 'p').poly([[15, 39], [24, 39], [20, 35], [19, 35]], 'p'); } },
+  { id: 'candles', name: 'Candlesticks', u: ['trades', 120], raw: true, d: (p) => { edge(p, 1, 'q'); for (let i = 3; i < 38; i += 5) { const c = i % 2 ? 'n' : 'r'; p.rect(i, 0, 3, 3, c).rect(i, 37, 3, 3, c).rect(0, i, 3, 3, c).rect(37, i, 3, 3, c); } } },
+  { id: 'film', name: 'Replay reel', u: ['historical', 6], raw: true, d: (p) => { p.rect(0, 0, 40, 4, 'k').rect(0, 36, 40, 4, 'k'); for (let x = 1; x < 40; x += 4) p.rect(x, 1, 2, 2, 'W').rect(x, 37, 2, 2, 'W'); } },
+  { id: 'ticker', name: 'Ticker tape', u: ['trades', 80], raw: true, d: (p) => { p.rect(0, 34, 40, 6, 'k').rect(0, 34, 40, 1, 'n'); p.spr(3, 35, 'n__n_n__n_n____n____/nn_n_n__n_n____n____/n_nn_n__n_n____n____/n__n_nnnn_nnnn_nnnn_').spr(25, 35, '____n_____/_n_n_n___n/n_n___n_n_/_______n__'); } },
+  { id: 'chain', name: 'Chain links', u: ['streak', 6], raw: true, d: (p) => { for (let i = 0; i < 40; i += 4) for (const [x, y] of [[i, 0], [i, 37], [0, i], [37, i]]) p.spr(x, y, 'mmm/mkM/MMM'); } },
+  { id: 'vines', name: 'Vines', u: ['longWins', 12], raw: true, d: (p) => { edge(p, 1, 'N'); for (let i = 2; i < 38; i += 6) p.spr(i, 0, '_n_/nnN/_N_').spr(i, 37, '_n_/nnN/_N_').spr(0, i, '_n_/nnN/_N_').spr(37, i, '_n_/nnN/_N_'); } },
+  { id: 'hazard', name: 'Hazard', u: ['comebacks', 4], raw: true, d: (p) => all(p, (x, y) => (x < 3 || y < 3 || x > 36 || y > 36 ? ((x + y) % 8 < 4 ? 'g' : 'k') : '')) },
+  { id: 'glitch', name: 'Glitch', u: ['blitzWins', 6], raw: true, d: (p) => { edge(p, 1, 't'); edge(p, 1, 'i', 1); for (const [x, y, w] of [[0, 7, 6], [32, 13, 8], [0, 27, 9], [30, 32, 10]]) p.rect(x, y, w, 1, 't').rect(x + 1, y + 1, w - 1, 1, 'i'); } },
+  { id: 'fire', name: 'Ring of fire', u: ['streak', 8], raw: true, d: (p) => { edge(p, 2, 'o'); edge(p, 1, 'y'); for (let i = 1; i < 39; i += 4) { const h = 2 + ((i * 7) % 4); p.poly([[i, 39], [i + 1, 38 - h - 2], [i + 3, 39]], 'o').dot(i + 1, 38, 'y').rect(i + 1, 1, 1, 2, 'o').rect(1, i, 2, 1, 'o').rect(37, i, 2, 1, 'o'); } } },
+  { id: 'online', name: 'Contender', u: ['online', 10], raw: true, d: (p) => { edge(p, 1, 'w'); corners(p, (q) => q.poly([[0, 0], [6, 0], [0, 6]], 'r').line(7, 0, 0, 7, 'w')); } },
+  { id: 'null', name: 'NULL', u: ['rank', 8], raw: true, d: (p) => { edge(p, 3, 'k'); edge(p, 1, 'n', 1); corners(p, (q) => q.rect(0, 0, 9, 1, 'n').rect(0, 0, 1, 9, 'n').spr(3, 3, '__n_n/_n_n_/n_n__')); } },
+];
