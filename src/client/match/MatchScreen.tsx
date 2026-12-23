@@ -676,7 +676,7 @@ export function MatchScreen(props: {
           {!showWireRight && <button className={bottomTab === 'news' ? 'on' : ''} onClick={() => setBottomTab('news')} data-testid="news-tab">News {newsNew > 0 && bottomTab !== 'news' ? <span className="tab-n new">{newsNew} new</span> : <span className="tab-n">{headlines.length}</span>}</button>}
           {mode !== 'focus' && <button className={bottomTab === 'intel' ? 'on' : ''} onClick={() => setBottomTab('intel')}>Insights</button>}
           {ap && <button className={bottomTab === 'autopilot' ? 'on' : ''} onClick={() => setBottomTab('autopilot')} data-testid="autopilot-tab">Autopilot {ap.autopilot && <span className="tab-n new">on</span>}</button>}
-          {!watching && match.phase === 'live' && acct.openPositions().length > 0 && <button className="btn small tabs-all" onClick={actions.all} title="Close every open trade now (Shift + X)" data-testid="close-everything">Sell everything</button>}
+          {!watching && match.phase === 'live' && acct.openPositions().length > 0 && <button className="btn small tabs-all" onClick={actions.all} title="Close every open trade now (Shift + X)" data-testid="close-everything">Sell <span className="long">everything</span><span className="short">all</span></button>}
           <span className="tabs-meta mono faint">
             <Term k="unrealised">On coins you hold</Term> <span className={unrealised > 0 ? 'up' : unrealised < 0 ? 'down' : ''}>{signedUsd(unrealised)}</span> · <Term k="realised">Locked in</Term> <span className={acct.realizedPnl > 0 ? 'up' : acct.realizedPnl < 0 ? 'down' : ''}>{signedUsd(acct.realizedPnl)}</span>{mode === 'advanced' ? ` · Reserved ${usd(acct.reserved)}` : ''}
           </span>

@@ -1137,3 +1137,12 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .match .tabs .tabs-all { padding: 0 10px; font-size: 13px; letter-spacing: 0; }
 .tabs-all + .tabs-meta { margin-left: 12px; }
 @media (max-width: 1700px) { .match .tabs { gap: 0; } .match .tabs button:not(.tabs-all) { padding-left: 8px; padding-right: 8px; } }
+.tabs-all .short { display: none; }
+/* Small screens: shorter tabs, and if they still do not fit they scroll under the button instead of pushing it over the trade panel. */
+@media (max-width: 1500px) {
+  .match .tabs { overflow-x: auto; scrollbar-width: none; }
+  .match .tabs button:not(.tabs-all) { flex: none; font-size: 12.5px; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }
+  .match .tabs .tabs-all { right: 0; }
+  .tabs-all .long { display: none; }
+  .tabs-all .short { display: inline; }
+}
