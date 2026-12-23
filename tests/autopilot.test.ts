@@ -241,3 +241,36 @@ describe('Autopilot on real market history (0.3.21)', () => {
     expect(m.player.account.checkInvariants()).toEqual([]);
   }, 60000);
 });
+
+describe('0.3.47 Autopilot in every scenario', () => {
+  it('rides Meme Mania rockets in the smallest coins', () => {
+    const m = new LocalMatch({ seed: 'ap-meme-0', format: 'solo', mode: 'casual', config: matchConfigFor('standard'), playerName: 'P', twist: 'meme_mania' });
+    expect(m.setAutopilot('balanced')).toBe(true);
+    m.skipPrep();
+    play(m);
+    const tiny = m.player.account.trades.filter((t) => m.market.assets.find((a) => a.symbol === t.symbol)?.tier === 5);
+    expect(tiny.length).toBeGreaterThan(0);
+    expect(m.player.account.equity()).toBeGreaterThan(m.config.startingCapital);
+    expect(m.player.account.checkInvariants()).toEqual([]);
+  }, 120000);
+
+  it('bets on falls in Crash Course, and closes them itself', () => {
+    const m = new LocalMatch({ seed: 'ap-crash-0', format: 'solo', mode: 'casual', config: matchConfigFor('standard'), playerName: 'P', twist: 'crash_course' });
+    expect(m.setAutopilot('aggressive')).toBe(true);
+    m.skipPrep();
+    play(m);
+    const shorts = m.player.account.trades.filter((t) => t.short);
+    expect(shorts.length).toBeGreaterThan(0);
+    expect(shorts.reduce((s, t) => s + t.netPnl, 0)).toBeGreaterThan(0);
+    expect(m.thoughts.some((t) => /Bet on a fall in/.test(t.text))).toBe(true);
+    expect(m.player.account.checkInvariants()).toEqual([]);
+  }, 120000);
+
+  it('never bets on a fall where shorts are off (ranked)', () => {
+    const m = new LocalMatch({ seed: 'ap-crash-1', format: 'solo', mode: 'ranked', config: matchConfigFor('quick'), playerName: 'P' });
+    if (!m.setAutopilot('aggressive')) return;
+    m.skipPrep();
+    play(m);
+    expect(m.player.account.fills.some((f) => f.short)).toBe(false);
+  }, 120000);
+});
