@@ -9,6 +9,7 @@ import './styles/lobby.css';
 import './styles/avatar.css';
 import './styles/collection.css';
 import './finish/finish.css';
+import './loot/loot.css';
 import desktopLayout from './styles/clean.css?inline';
 import desktopMotion from './styles/motion.css?inline';
 import desktopBold from './styles/bold.css?inline';
