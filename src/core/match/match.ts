@@ -116,6 +116,8 @@ export type MatchResult = {
   settledTick: number;
   /** The player left the match early from the in-game menu (always a defeat, last place). */
   forfeited?: true;
+  /** 0.3.30: an online match left while it was still running: standings are as of that moment, not final. */
+  midMatch?: true;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
   boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
@@ -433,7 +435,7 @@ export class LocalMatch {
     comp.account.settle();
     const base = this.tally(seatId);
     const r = this.buildResult(seatId, base);
-    return { ...r, events: [], competitors: r.competitors.map((c) => (c.id === seatId ? c : { ...c, trades: [] })) };
+    return { ...r, midMatch: true, events: [], competitors: r.competitors.map((c) => (c.id === seatId ? c : { ...c, trades: [] })) };
   }
 
   settle(): MatchResult {

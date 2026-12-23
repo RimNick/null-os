@@ -454,7 +454,7 @@ export function MobileResults(props: { result: MatchResult; rankBefore: Rank; ra
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
       <div className="mr-right">
-        <h2 className="m-h2 first">Final standings</h2>
+        <h2 className="m-h2 first">{r.midMatch ? 'Standings when you left' : 'Final standings'}</h2>
         <ol className="mm-board">{[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
           <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span>{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
         ))}</ol>

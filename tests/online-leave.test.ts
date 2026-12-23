@@ -43,6 +43,7 @@ describe('leaving an online match', () => {
     expect(settled[0].map((x) => x.playerId)).toEqual(['b']);
     const b = settled[0][0].result;
     expect(b.forfeited).toBeUndefined();
+    expect([r.result.midMatch, b.midMatch]).toEqual([true, undefined]);
     expect(b.competitors.find((c) => c.name === 'A')!.placement).toBe(8);
   });
 

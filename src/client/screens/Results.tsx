@@ -180,7 +180,7 @@ export function Results(props: {
               </div>
             </section>
             <section className="panel ov-stand2">
-              <div className="panel-h"><h3>Final standings</h3></div>
+              <div className="panel-h"><h3>{r.midMatch ? 'Standings when you left' : 'Final standings'}</h3></div>
               <Standings result={r} still={still} />
             </section>
           </div>
