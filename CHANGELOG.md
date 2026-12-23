@@ -8,6 +8,7 @@
 - **Choosing them:** in Collection, Win and loss on the PC, and from your profile on the phone. Try any of them on your avatar, also full screen, and see what a locked one needs. Achievements you already have count straight away.
 - **Online:** the server saves your choice with your account and shows it to the other players. The admin panel can give or take away every animation.
 - The reveal also plays after custom games and Boss Battles, and on the phone. Click, tap or press any key to skip. Effects: Calm shows your result on a still avatar, and reduced motion skips the reveal, as before.
+- Resetting your profile also resets your avatar and animations.
 - Other players' animations need the updated match server.
 - Tests: the catalogue, unlocks, blocked items, the tally in every format, and two online players.
 
@@ -49,6 +50,7 @@
 - Covers menu clicks, confirm, errors, party join, Ready / Find match, Match found and Accept, plus new cues: **hover**, **tab switch**, **panel open / close**, **toggle on / off**, **chat message**, **party invite**, **clan action**, **queue cancel**, **equip cosmetic**, **unlock cosmetic** and **level up**.
 - **Find match makes one sound:** a solo click used to play the Ready cue and the Find Match cue together, and the Find Match cue then added a second chime 0.4 s later. Now it is one sound (the engine drops Find Match when Ready has just covered the same click).
 - **Hover and toggles are automatic:** moving onto an enabled button, tab or link plays a very quiet hover (never inside a match, never on touch, and it never ducks other cues). Checkboxes and switches play toggle on / off. Cancel in the queue plays the cancel cue.
+- **Startup sounds** in the same style, timed for the flickering-bulb intro: a soft electric buzz for each flicker (0.22 s), a warm swell when the light catches (1.4 s), and a metallic impact for the NULL//OS wordmark (1.6 s). They all finish before the intro screen ends, so nothing runs into the lobby music.
 - New quietest loudness tier ("faint") for hover, tab and toggle cues. Music is unchanged.
 
 ## 0.3.32 (2026-12-23): full control from the admin panel
