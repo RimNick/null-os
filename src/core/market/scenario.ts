@@ -35,7 +35,9 @@ export type ScenarioBeat = ScenarioShape & {
   /** What follows straight after (same coins). */
   then?: ScenarioShape;
   /** Optional fictional headline published when the beat starts ({sym} / {syms} are filled in). */
-  headline?: { title: string; body: string; kind?: HeadlineKind };
+  headline?: { title: string; body: string; kind?: HeadlineKind;
+    /** Big news: a banner, and the coin stays marked until the beat (and what follows) is over. `recap` is then published, measured from revealed prices ({move}, {high} and {low} since the start). */
+    recap?: { title: string; body: string } };
   /** How the post-match review labels it. */
   type?: MarketEventType;
 };

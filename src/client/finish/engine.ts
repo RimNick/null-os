@@ -53,7 +53,7 @@ export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 export const out3 = (k: number) => 1 - (1 - k) ** 3;
 export const in3 = (k: number) => k ** 3;
 export const inOut = (k: number) => k * k * (3 - 2 * k);
-export const back = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+export const back = (k: number) => Math.max(0, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2); // never a hair below zero: a negative radius throws
 export const bounce = (k: number) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) { k -= 1.5 / d; return n * k * k + 0.75; } if (k < 2.5 / d) { k -= 2.25 / d; return n * k * k + 0.9375; } k -= 2.625 / d; return n * k * k + 0.984375; };
 /** A bump that jumps to 1 at `at` and fades over `len` seconds. */
 export const pulse = (t: number, at: number, len: number) => (t < at ? 0 : Math.max(0, 1 - (t - at) / len));
