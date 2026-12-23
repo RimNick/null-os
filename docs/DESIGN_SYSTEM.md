@@ -48,6 +48,15 @@ Rules to reuse on other screens:
 - Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest, sentence case.
 - Say each fact once. Rank, bank and form live on the player's card.
 
+## The finishing pass (Unreleased, owner: "this has to look like a professional client")
+- `styles/polish.css` then `styles/dialogs.css` load last, desktop only. Shared with the phone: `coin.css`, `loading.css`, `queue.css`. The phone's own version of this style is `mobile/client-m.css`.
+- **Coin badge** (`components/Coin.tsx`) wherever a coin is named with space for a picture. Shape says the kind (round coin, square stock, six-sided currency, ingot metal). Colour only tells coins apart, never price. Our own art, no project logos.
+- **Empty lists** (`components/Empty.tsx`): an icon, what is missing, what will fill it, and a button if there is one. Never a bare line of grey text.
+- **Pop-ups:** 4px corners, 3px coloured top line, 28px display title, sentence case. Main button filled green, the other one quiet. Sliders have a square handle, on/off settings are switches, tick boxes are for lists and terms.
+- **Queue** (`components/QueueMoment.tsx`): PC and phone, local and online, use the same two pop-ups.
+- **Pages fill the window height**, and the backdrop skyline fills the width, so a short page never ends in empty black.
+- Numbers from an outcome that changed nothing (+0 LP) stay neutral.
+
 ## Principles applied
 - Dark industrial atmosphere, thin 1px lines at low-alpha green instead of grey cards.
 - Restrained glow only on primary states (active nav, Find Match, final-minute timer).

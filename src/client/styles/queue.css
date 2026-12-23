@@ -1,6 +1,6 @@
 /* The queue pop-ups (components/QueueMoment.tsx), on PC and phone. */
 .modal.qm { position: relative; min-width: 0; width: min(500px, calc(100vw - 32px)); max-width: none; padding: 34px 32px 28px; text-align: center; background: var(--surface); border: 1px solid var(--edge, var(--line-strong)); border-radius: 4px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65); }
-.modal.qm::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: var(--null-green); }
+.modal.qm { border-top: 3px solid var(--null-green); }
 .qm-ring { --ring: conic-gradient(var(--null-green) var(--left, 360deg), color-mix(in srgb, var(--text) 14%, transparent) 0);
   position: relative; width: 204px; height: 204px; margin: 0 auto 22px; border-radius: 50%; display: grid; place-items: end center; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--null-green) 26%, transparent), transparent 68%); }
 .qm-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ring); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); }

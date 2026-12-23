@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### The finishing pass: every screen, PC and phone
+
+- **Match:** every coin has its own badge (NULL's own art), the strip under the chart shows the coin's high, low, last hour and volume, and the trade panel shows what a 2% or 5% move would make or lose before you trade. Open trades are redrawn. The whole leaderboard is always in view, and short messages no longer cover big news.
+- **Loading screen:** all players stand in a line-up with their avatar and banner.
+- **Finding a match and Match found** show your avatar in a ring that counts down, with one large Accept button.
+- **Results:** a header with your avatar, place and money, and the same style on Coach, LP, trades and highlights. "+0 LP" is no longer green.
+- **One style for every pop-up:** game menu, custom match, shortcuts, season recap, invites and confirmations, with matching sliders, switches and tick boxes.
+- **Season, Clans, Boss Battles, Workshop, Personal Trading, Academy and Settings** fill the window. Challenges and badges are cards, the clan roster shows full avatars, and an empty list says what will appear there.
+- **New items** are announced in the corner instead of over the page.
+- **Phone:** Play, Season, Profile and Settings are rebuilt in the PC's style, with your avatar at the top and tabs along the bottom when the phone is upright. Bots is a match type like the others. The phone uses the PC's loading screen.
+- **Fixed on phones:** your avatar was missing from the avatar maker with the phone held sideways, the Ready button and online settings could run off the screen upright, and the amount panel was cut off.
+
 ### Emotes and live rivalry
 
 - **Emotes:** press Emote on the leaderboard (or T, then 1 to 8) and your own avatar reacts for everyone in the match: laugh, too easy, celebrate, payday, shocked, panic, cry or respect. Your avatar keeps its look and changes its expression. On the PC the reaction shows on your leaderboard row; on the phone, under the trade buttons.

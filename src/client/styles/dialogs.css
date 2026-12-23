@@ -5,7 +5,7 @@
 .modal-back, .gm-scrim { background: rgba(3, 6, 4, 0.8); backdrop-filter: blur(5px); }
 .modal, .gm-box { position: relative; padding: 28px 30px 26px; border: 1px solid var(--edge); border-radius: 4px; background: var(--surface); text-align: left; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65); }
 .modal { min-width: 440px; max-width: 600px; }
-.modal::before, .gm-box::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: var(--null-green); }
+.modal, .gm-box { border-top: 3px solid var(--null-green); overflow-x: hidden; }
 .modal h2, .gm-head h2, .custom-modal h2, .recap-modal h2 { margin: 0 0 6px; font: 600 28px / 34px var(--font-display); letter-spacing: 0; text-transform: none; }
 .modal p { margin: 0 0 10px; font-size: 15px; line-height: 23px; }
 .modal .queue-btns { justify-content: flex-end; }
