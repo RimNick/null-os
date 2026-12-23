@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LocalMatch, type MatchSetup } from '../src/core/match/match';
 import { historicalMatchConfigFor, matchConfigFor, FULL_RULES } from '../src/core/config';
-import { drawTwist, introMsOf, MOODS, RARITIES, twistById, TWISTS, type TwistId, type TwistRarity } from '../src/core/match/twists';
+import { drawTwist, introMsOf, MOODS, RARITIES, twistById, TWIST_INTRO, TWISTS, type TwistId, type TwistRarity } from '../src/core/match/twists';
 import { Room } from '../server/room';
 import type { ServerMsg } from '../src/core/net/protocol';
 import { ROLL_STEPS, rollAt, rollOf } from '../src/client/twist/TwistIntro';
 import { SCENES } from '../src/client/twist/scenes';
+import { CUES } from '../src/client/twist/sounds';
 
 const setup = (over: Partial<MatchSetup> = {}): MatchSetup => ({ seed: 'tw', format: 'solo', mode: 'casual', config: matchConfigFor('quick'), playerName: 'P', ...over });
 const play = (m: LocalMatch) => { m.skipPrep(); m.update(1e9); return m; };
@@ -105,6 +106,24 @@ describe('Casual scenarios', () => {
     expect(peak.some((p) => p.end < p.top * 0.3) && peak.some((p) => p.end > p.top * 0.5)).toBe(true); // some crash, some hold
     expect(sunk).toBeLessThan(0.85); expect(risen).toBeGreaterThan(1.1);
   }, 60_000);
+});
+
+describe('the scenarios added in 0.3.41', () => {
+  const lows = (m: LocalMatch) => m.market.assets.map((a) => { const p = path(m, a.symbol), low = Math.min(...p); return { low, end: p[p.length - 1], top: Math.max(...p) }; });
+  it('Zombie Coin buries three coins and brings one back', () => {
+    for (const seed of ['z1', 'z2']) { const dead = lows(long('zombie_coin', seed)).filter((p) => p.low < 0.4); expect(dead.length).toBeGreaterThanOrEqual(3); expect(dead.filter((p) => p.end > p.low * 2).length).toBeGreaterThanOrEqual(1); }
+  }, 60_000);
+  it('Rug Pull leaves several coins at almost nothing', () => { for (const seed of ['z1', 'z2']) expect(lows(long('rug_pull', seed)).filter((p) => p.low < 0.4).length).toBeGreaterThanOrEqual(3); }, 60_000);
+  it('Last Minute Madness saves the movement for the end', () => {
+    for (const seed of ['z1', 'z2']) {
+      const m = long('last_minute', seed), p = path(m, 'BTC'), cut = Math.floor(p.length * (1 - Math.min(1 / 3, 60 / m.config.matchSeconds))) - 1;
+      const travel = (x: number[]) => x.slice(1).reduce((q, v, i) => q + Math.abs(v / x[i] - 1), 0) / x.length;
+      expect(travel(p.slice(cut))).toBeGreaterThan(travel(p.slice(0, cut)) * 2);
+    }
+  }, 60_000);
+  it('every intro has a scene, and its sounds are in order and inside it', () => {
+    for (const t of TWISTS) { expect(typeof SCENES[t.id]).toBe('function'); const at = CUES[t.id].map(([s]) => s); expect(at).toEqual([...at].sort((a, b) => a - b)); expect(Math.max(...at) * 1000).toBeLessThan(TWIST_INTRO.sceneMs[t.rarity]); }
+  });
 });
 
 describe('Casual scenarios online', () => {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.41 (unreleased): twelve more Casual scenarios
+
+- **Party scenarios:** Popcorn, Disco Fever, Coin Flip, Tug of War, Musical Chairs and Piñata. Loud, quick and easy to read.
+- **More trouble:** Last Minute Madness, Robin Hood, Zombie Coin, Rug Pull and Twin Rockets.
+- **One in a Million:** a new rarity, mythic (0.5% of Casual matches). One hidden coin climbs 1000% to 2000%. About half the time it holds near the top, otherwise it crashes, and nobody is told which.
+- **Every scenario has its own detailed intro** with everyone's avatars in it: they pop out of popcorn tubs, race round chairs, swing at a piñata, climb out of graves or get the rug pulled from under them. Double Trouble, Breaking News, Happy Hour, Crash Course, Falling Sky and Moonshot were redrawn to the same standard.
+- **Sounds** are timed to what happens in each intro, and a rarer scenario lands with a bigger one.
+- **Changed:** Supernova's hidden coin now goes up around 500% (it was around 1000%), so One in a Million stands alone. Common is 54.5% of matches (it was 55%).
+- Intros take as long as before for each rarity (6 to 8 seconds in all, about 9 for the mythic one) and can be skipped. Calm effects show a still picture.
+- Tests: One in a Million's peak and both endings, Zombie Coin, Rug Pull, Last Minute Madness, and that every scenario has a scene with its sounds inside it.
+
 ## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
 
 ### Casual scenarios
