@@ -51,6 +51,8 @@ export type MarketConfig = {
   expectedEvents: number;
   /** 0.3.7: number of Market Events per live session (synthetic only; 0/undefined = none). */
   majorEvents?: number;
+  /** Big moves per live session: explosions, fake-outs, crashes and market waves (synthetic only; 0/undefined = none). See market/moves.ts. */
+  bigMoves?: number;
 };
 
 export type MatchConfig = {
@@ -177,6 +179,8 @@ export type MatchLengthPresetDef = {
   eventsPerHour?: number;
   /** Synthetic market only (0.3.7): Market Events per match. */
   majorEvents?: number;
+  /** Synthetic market only: big moves per match (market/moves.ts). */
+  bigMoves?: number;
 };
 
 /** 0.3.7 Market Events: balancing numbers (synthetic sessions only). Moves are fractions; durations are ticks. */
@@ -191,10 +195,10 @@ export const MAJOR_EVENT_RULES = {
 };
 
 export const MATCH_LENGTH_PRESETS = {
-  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true, majorEvents: 1 },
-  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2 },
-  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1 },
-  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1 },
+  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true, majorEvents: 1, bigMoves: 7 },
+  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2, bigMoves: 7 },
+  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1, bigMoves: 6 },
+  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1, bigMoves: 6 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
 export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;
@@ -218,6 +222,7 @@ export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
       intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (p.volatilityMult ?? 1),
       expectedEvents: p.eventsPerHour === undefined ? DEFAULT_MARKET.expectedEvents : Math.round((p.eventsPerHour ?? baseRate) * (sessionSeconds / 3600)),
       majorEvents: p.majorEvents ?? 0,
+      bigMoves: p.bigMoves ?? 0,
     },
   };
 }
@@ -227,7 +232,7 @@ export function historicalMatchConfigFor(preset: MatchLengthPreset, data: Histor
   const base = matchConfigFor(preset);
   return {
     ...base,
-    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0 },
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0, bigMoves: 0 },
     execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }
@@ -269,6 +274,8 @@ export function customMatchConfig(r: CustomRules): MatchConfig {
       intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (r.volatility === 'calm' ? 0.6 : r.volatility === 'wild' ? 1.6 : 1),
       expectedEvents: r.news === 'off' ? 0 : Math.round(rate * hours * (r.news === 'busy' ? 2.5 : 1)),
       majorEvents: r.news === 'off' ? 0 : r.news === 'busy' ? 2 : 1,
+      // About one every two real minutes (one a minute when busy), so long and short lobbies feel equally alive.
+      bigMoves: r.news === 'off' ? 0 : Math.min(12, Math.max(3, Math.round(minutes * (r.news === 'busy' ? 1 : 0.5)))),
     },
   };
 }
@@ -282,7 +289,7 @@ export function customHistoricalMatchConfig(r: CustomRules, data: HistoricalData
   const base = customMatchConfig(r);
   return {
     ...base,
-    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0 },
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0, bigMoves: 0 },
     execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }
