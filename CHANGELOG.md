@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.37 (in progress): the program flickers to life
+
+- **New startup:** in a dark room the NULL slashes flicker like a failing light, catch, and the rest of NULL//OS slides out from behind them. 4.25 seconds the first time, 2.85 after that, and any click or key skips it.
+- The room never brightens more than three times in a second. Effects: Calm brings the light up once without flickering, and reduced motion shows the finished name.
+
 ## 0.3.34 (2026-12-23): your own avatar
 
 - **Avatar maker:** build a pixel portrait in the style of the website, on the PC and the phone. Open it from your profile, or from Collection on the PC. 438 parts and colours: skins, heads, eyes, brows, mouths, beards, marks, hair, hats, eyewear, masks, outfits, neckwear, backgrounds, effects and frames, with separate colours for each part that has them.

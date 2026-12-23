@@ -5,9 +5,10 @@ particles are not rendered, and cinematic sequences are replaced by static state
 
 | Moment | Implementation | Duration | Skip |
 |---|---|---|---|
-| Startup, first launch | Each slash flickers on its own irregular keyframe track (steps), then 18px blurred glow, then wordmark rises | ~3.6 s | Click / any key |
-| Startup, returning | Same, compressed | ~1.3 s | Click / any key |
-| Startup, reduced motion | Static logo and wordmark | 0.7 s | Click / any key |
+| Startup, first launch (0.3.37) | Dark room; the two slashes flicker like a failing light, each on its own rhythm, and catch; they move into place and NULL and OS slide out from behind them; one shine passes over the word | 4.25 s | Click / any key |
+| Startup, returning | The same timeline joined at 0.85 s and left at 3.7 s, so the flicker is not sped up | 2.85 s | Click / any key |
+| Startup, Effects: Calm | The light comes up once, no flicker or shine | 2.85 s | Click / any key |
+| Startup, reduced motion | Static NULL//OS | 0.8 s | Click / any key |
 | Lobby | Particles (rising slowly), banners slide in on party change and re-centre via flex | 0.45 s | n/a |
 | Queue | Spinner, accept countdown ring, loading bar | 1.7 s / 10 s / 2.2 s | Cancel / Decline |
 | Market Wire | New items slide/fade in at top; if the reader has scrolled, position is preserved and a "N new stories" pill appears | 0.5 s | n/a |
