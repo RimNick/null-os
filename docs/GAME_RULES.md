@@ -40,3 +40,10 @@ market conditions never react to player performance; no forced trades, prompts o
 ## Disconnects (approved intent)
 Temporary disconnects must not add penalties; positions and protective orders remain active on the server. Locally: an interrupted match
 can be resumed exactly (replay), or abandoned with **no LP change**.
+
+## Leaving (0.3.30, owner asked for it; numbers are proposed)
+Leaving from the menu is final and differs from a disconnect. The player's coins are sold, they place last and are defeated.
+Ranked: LP as if they and their team finished last, with no positive modifiers. Casual: no LP change.
+In ranked team modes, players on a losing team that a teammate left lose 50% less LP (`LpConfig.shortHanded`).
+In Casual team modes the same share of their loss is kept off the Seasonal Bank.
+The match continues for the others. If nobody else is left, ending the match settles it normally.

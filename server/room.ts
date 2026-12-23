@@ -18,10 +18,12 @@ const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 export type Sender = (msg: ServerMsg) => void;
 export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
-type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[] };
+type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
 type Spectator = SyncTarget & { playerId: string };
 export const SPECTATOR_RULES = { maxPerRoom: 20 };
+
+export type SeatResult = { playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> };
 
 export type RoomOptions = {
   id: string;
@@ -36,7 +38,7 @@ export type RoomOptions = {
   config?: MatchConfig;
   /** 0.3.18: 'casual' pays into the Seasonal Bank with no LP and allows the Autopilot. Default ranked. */
   mode?: QueueMode;
-  onSettled: (room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) => void;
+  onSettled: (room: Room, results: SeatResult[]) => void;
   log?: (msg: string) => void;
 };
 
@@ -161,7 +163,7 @@ export class Room {
   seatList(forPlayer?: string): Seat[] {
     return this.match.competitors.map((c) => {
       const h = this.seats.get(c.id);
-      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined };
+      return { id: c.id, name: c.name, teamId: c.teamId, isBot: c.isBot, human: !!h, you: !!h && h.playerId === forPlayer, rank: h?.rank, seasonBank: h?.seasonBank, connected: h ? !!h.send : undefined, left: h?.left };
     });
   }
 
@@ -187,6 +189,31 @@ export class Room {
     this.toHumans({ t: 'seat', seatId: seat.seatId, connected: false });
     this.maybeSkipPrep();
   }
+
+  /**
+   * 0.3.30: a player leaves for good. Their coins are sold, they place last, and they get their result now; the match
+   * goes on for everyone else. When nobody else is left to play against, leaving just ends the match and settles it
+   * normally (the last one standing has not forfeited anything). Returns the leaver's result, or null when there is
+   * nothing left to pay out here (not in this match, or the match settled through onSettled).
+   */
+  leave(playerId: string): SeatResult | null {
+    const seat = this.byPlayer.get(playerId);
+    if (!seat || this.finished) return null;
+    if (this.match.competitors.every((c) => c.id === seat.seatId || this.match.left.has(c.id))) { this.finish(); return null; }
+    const result = this.match.leaveSeat(seat.seatId);
+    seat.left = true;
+    seat.send = null;
+    this.byPlayer.delete(playerId);
+    const curves: Record<string, number[]> = {};
+    for (const c of this.match.competitors) curves[c.id] = [...c.equityCurve, c.account.equity()];
+    this.log(`${seat.name} left the match`);
+    this.toHumans({ t: 'seat', seatId: seat.seatId, connected: false, left: true });
+    if (this.byPlayer.size) this.maybeSkipPrep();
+    else this.finish(); // only bots remain: nobody is waiting for this match
+    return { playerId, result, profit: result.player.metrics.finalEquity - this.match.config.startingCapital, curves };
+  }
+  /** 0.3.30: this player was in the match and left. */
+  hasLeft(playerId: string) { return [...this.seats.values()].some((s) => s.left && s.playerId === playerId); }
 
   private startMessage(seat: SyncTarget & { playerId: string }, spectator = false): MatchStart {
     const m = this.match;
@@ -216,7 +243,7 @@ export class Room {
 
   /** The seat a watcher follows: the best-placed human (bots only if no human is left). */
   private watchSeat(): string {
-    const humans = this.match.competitors.filter((c) => this.seats.has(c.id));
+    const humans = this.match.competitors.filter((c) => this.seats.has(c.id) && !this.match.left.has(c.id));
     const pool = humans.length ? humans : this.match.competitors;
     return pool.reduce((a, b) => (b.account.equity() > a.account.equity() ? b : a)).id;
   }
@@ -225,6 +252,7 @@ export class Room {
   spectate(playerId: string, send: Sender, seatId?: string): string | null {
     if (this.finished) return 'That match has just ended.';
     if (this.byPlayer.has(playerId)) return 'You are playing in this match.';
+    if (this.hasLeft(playerId)) return 'You left this match, so you cannot watch it.';
     if (!this.spectators.has(playerId) && this.spectators.size >= SPECTATOR_RULES.maxPerRoom) return 'That match already has the most watchers it allows.';
     const follow = seatId && this.match.competitors.some((c) => c.id === seatId) ? seatId : this.watchSeat();
     const sp: Spectator = { playerId, seatId: follow, send, lastAccount: '', sentOrders: new Map(), sentFills: 0, sentTrades: 0 };
@@ -397,9 +425,9 @@ export class Room {
     m.settle();
     const curves: Record<string, number[]> = {};
     for (const c of m.competitors) curves[c.id] = [...c.equityCurve, c.account.equity()];
-    const results = [...this.seats.values()].map((s) => {
+    const results = [...this.seats.values()].filter((s) => !s.left).map((s) => {
       const result = m.resultFor(s.seatId);
-      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital, curves };
+      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital + (result.bankRelief ?? 0), curves };
     });
     for (const id of [...this.spectators.keys()]) this.unspectate(id, 'The match is over.');
     this.log(`settled: ${results.map((r) => `${this.byPlayer.get(r.playerId)?.name} #${r.result.player.placement} ${r.profit.toFixed(2)}`).join(', ')}`);

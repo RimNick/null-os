@@ -1,0 +1,131 @@
+/* ===================================================================
+   0.3.29: motion. Everything here moves with transform or opacity, lasts under half a second unless it is a
+   celebration, and is cut by reduced motion (see .reduced-motion in base.css, and the block at the end).
+   Desktop only, like clean.css. The chart's own effects are in app.css because the phone app draws the same chart.
+   =================================================================== */
+
+/* ---------- one marker that slides between choices ----------
+   The active button is a CSS anchor; the marker is a pseudo-element of the group that follows it.
+   Engines without anchor positioning keep the plain highlight. */
+@supports (anchor-name: --a) and (left: anchor(left)) {
+  .seg > button.on, .dr-seg > button.on, .format-select > .format.on { anchor-name: --seg-on; background: transparent; }
+  .seg:has(> .on)::before, .dr-seg:has(> .on)::before, .lobby-deck .format-select:has(> .on)::before {
+    content: ''; position: absolute; position-anchor: --seg-on; left: anchor(left); right: anchor(right); top: anchor(top); bottom: anchor(bottom);
+    border-radius: 5px; background: color-mix(in srgb, var(--null-green) 14%, transparent); transition: left 0.28s var(--ease), right 0.28s var(--ease); }
+  .lobby-deck .format-select { position: relative; }
+  .lobby-deck .format { position: relative; z-index: 1; }
+  .dev-venue::before { display: none; }
+
+  .topnav .nav-item.on { anchor-name: --nav-on; }
+  .topnav .nav-item.on::after { display: none; }
+  .topnav:has(.nav-item.on)::after { content: ''; position: absolute; position-anchor: --nav-on; left: calc(anchor(left) + 14px); right: calc(anchor(right) + 14px); bottom: -1px; height: 2px; border-radius: 1px; background: var(--null-green); transition: left 0.38s var(--ease), right 0.38s var(--ease); }
+
+  .match .tabs > button.on, .ac-tabs > button.on { anchor-name: --tab-on; border-bottom-color: transparent; }
+  .match .tabs, .ac-tabs { position: relative; }
+  .match .tabs:has(> .on)::after, .ac-tabs:has(> .on)::after { content: ''; position: absolute; position-anchor: --tab-on; left: anchor(left); right: anchor(right); bottom: -1px; height: 2px; border-radius: 1px; background: var(--null-green); transition: left 0.3s var(--ease), right 0.3s var(--ease); }
+}
+.nav-item.on::after { box-shadow: none; }
+
+/* ---------- arriving ---------- */
+.modal-back { animation: fade-in 0.18s ease both; }
+.modal-back > .modal { animation: modal-in 0.32s var(--ease) both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.chart-menu { transform-origin: top right; animation: menu-in 0.18s var(--ease); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+.app-body > * { animation-duration: 0.32s; }
+.page > .panel, .season-lower > .panel, .bb-grid > *, .v36-strip > *, .profile-main > .panel { animation: rise-in 0.42s var(--ease) backwards; }
+.bb-grid > :nth-child(2), .v36-strip > :nth-child(2) { animation-delay: 0.04s; } .bb-grid > :nth-child(3), .v36-strip > :nth-child(3) { animation-delay: 0.08s; }
+.bb-grid > :nth-child(4), .v36-strip > :nth-child(4) { animation-delay: 0.12s; } .bb-grid > :nth-child(5) { animation-delay: 0.16s; } .bb-grid > :nth-child(6) { animation-delay: 0.2s; }
+.bb-grid > :nth-child(7) { animation-delay: 0.24s; } .bb-grid > :nth-child(8) { animation-delay: 0.28s; }
+.tab-body > * { animation: fade-in 0.22s ease; }
+.pick.on, .pt-choice.on, .mode-chip.on { animation: chosen 0.3s var(--ease); }
+@keyframes chosen { 40% { transform: scale(0.975); } }
+
+/* ---------- queue ---------- */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
+.accept-ring { border: 0; box-shadow: none; width: 96px; height: 96px; margin: 16px auto 4px; font-size: 30px; transition: --p 0.25s linear;
+  background: radial-gradient(closest-side, var(--surface) 0 calc(100% - 4px), transparent calc(100% - 3px)), conic-gradient(var(--null-green) calc(var(--p, 1) * 360deg), var(--line-strong) 0); }
+.found .accept-ring { animation: ring-in 0.5s var(--spring) both; }
+@keyframes ring-in { from { opacity: 0; transform: scale(0.7); } }
+.find-match { position: relative; overflow: hidden; }
+.find-match::after, .tp-submit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+.find-match:not(:disabled):hover::after { transform: translateX(120%); transition: transform 0.6s var(--ease); }
+.friend-dot, .live-dot { will-change: opacity; }
+
+/* ---------- entering a match: the desk assembles around the chart ---------- */
+.match > .m-top { animation: from-top 0.42s var(--ease) backwards; }
+.match > .m-left > * { animation: from-left 0.42s var(--ease) 0.06s backwards; }
+.match > .m-left > :nth-child(2) { animation-delay: 0.12s; }
+.match > .m-center { animation: fade-in 0.42s ease 0.08s backwards; }
+.match > .m-right > * { animation: from-right 0.42s var(--ease) 0.06s backwards; }
+.match > .m-right > :nth-child(2) { animation-delay: 0.12s; }
+.match > .m-bottom { animation: from-bottom 0.42s var(--ease) 0.14s backwards; }
+@keyframes from-top { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes from-bottom { from { opacity: 0; transform: translateY(12px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(12px); } }
+
+/* ---------- trading: the desk ---------- */
+.fly-token { position: absolute; left: 0; top: 0; z-index: 48; pointer-events: none; white-space: nowrap; font-size: 13px; font-weight: 650; line-height: 28px; padding: 0 12px; border-radius: 999px; will-change: transform; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+.fly-token.buy { color: #0a1208; background: var(--buy); }
+.fly-token.sell { color: var(--text); background: var(--surface-3); border: 1px solid var(--line-strong); }
+
+.tp-side::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); border-radius: 5px; background: color-mix(in srgb, var(--buy) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--buy) 55%, transparent); transition: transform 0.28s var(--ease), background 0.28s, box-shadow 0.28s; }
+.tp-side.sell::before { transform: translateX(calc(100% + 4px)); background: color-mix(in srgb, var(--sell) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sell) 55%, transparent); }
+.tp-submit { position: relative; overflow: hidden; transition: transform 0.14s var(--ease), background 0.25s, border-color 0.25s, color 0.2s; }
+.tp-said { display: inline-flex; align-items: center; gap: 8px; animation: said-in 0.26s var(--ease) both; }
+.tp-said i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; color: var(--text); background: rgba(10, 18, 8, 0.85); animation: ring-in 0.36s var(--spring) both; }
+@keyframes said-in { from { opacity: 0.25; transform: translateY(8px); } }
+.tp-submit.said-ok::after { animation: sheen 0.6s var(--ease); }
+@keyframes sheen { to { transform: translateX(120%); } }
+.tp-submit.said-no { animation: refuse 0.34s ease; background: color-mix(in srgb, var(--down) 25%, var(--surface)) !important; border-color: var(--down) !important; color: var(--text) !important; }
+@keyframes refuse { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 90% { transform: translateX(1px); } }
+
+.pos-card:not(.sold) { animation: card-land 0.36s var(--ease) 0.18s backwards; }
+@keyframes card-land { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+.pos-card.sold { cursor: default; justify-content: center; border-color: color-mix(in srgb, var(--earn) 60%, transparent); background: color-mix(in srgb, var(--earn) 9%, transparent); animation: card-sold 1.3s var(--ease) both; }
+.pos-card.sold .pc-big { font-size: 28px; }
+.pc-soldret { font-size: 14px; color: var(--text-dim); }
+@keyframes card-sold { 0% { transform: scale(0.97); } 14% { transform: scale(1.015); } 24%, 76% { transform: none; opacity: 1; } 100% { transform: scale(0.94); opacity: 0; } }
+
+.asset-row { transition: background 0.18s, border-color 0.18s; }
+.lb-row.rose, .lb-row.fell { background: transparent; }
+.lb-row.me, .lb-row.me.rose, .lb-row.me.fell { background: color-mix(in srgb, var(--null-green) 6%, transparent); }
+.lb-row.rose { border-left-color: var(--up); } .lb-row.fell { border-left-color: var(--down); }
+.lb-row { transition: transform 0.45s var(--ease), border-color 0.4s; }
+.lb-delta { animation: lb-delta 1.8s var(--ease) both; }
+@keyframes lb-delta { 0% { opacity: 0; transform: translateY(6px); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* Messages sit over the chart, clear of its toolbar and price line labels. */
+.moment-stack { top: 188px; }
+.mode-advanced .moment-stack { top: 264px; }
+.moment { gap: 12px; padding: 10px 20px 10px 10px; min-width: 0; border-radius: var(--radius-lg); border-color: color-mix(in srgb, var(--tc) 45%, transparent); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
+.moment-icon { width: 38px; height: 38px; border-radius: var(--radius); font-size: 18px; box-shadow: none; animation: ring-in 0.45s var(--spring) both 0.08s; }
+.moment-txt b { font-size: 17px; line-height: 22px; }
+.moment-txt span { font-size: 13px; line-height: 17px; }
+@keyframes moment { 0% { opacity: 0; transform: translateY(-14px) scale(0.96); } 11% { opacity: 1; transform: none; } 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+.moment-glow.tone-up { box-shadow: inset 0 0 110px color-mix(in srgb, var(--up) 20%, transparent); }
+.moment-glow.tone-down { box-shadow: inset 0 0 110px color-mix(in srgb, var(--down) 22%, transparent); }
+.moment-glow.tone-gold { box-shadow: inset 0 0 130px color-mix(in srgb, var(--gold) 28%, transparent); }
+.moment-glow.tone-info { box-shadow: inset 0 0 110px color-mix(in srgb, var(--historical) 20%, transparent); }
+.prep-banner { top: 188px; border-radius: var(--radius-lg); animation: prep-in 0.4s var(--ease) 0.35s backwards; }
+.mode-advanced .prep-banner { top: 264px; }
+@keyframes prep-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+/* News sits low, over the volume bars, so it never hides the latest price. Everything centres on the chart, not the window. */
+.news-flash { top: auto; bottom: 306px; }
+.moment-stack, .prep-banner, .news-flash, .match .toast-stack { left: calc(50% - 40px); }
+@media (max-height: 960px) { .news-flash { bottom: 280px; } }
+.toast { animation: toast-in 0.28s var(--ease); }
+.tier-toast { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4); }
+
+/* ---------- the clock ---------- */
+.match.final .m-timer .t { text-shadow: none; }
+.match.critical .m-timer .t { text-shadow: none; animation: tick-pop 0.5s var(--ease); }
+@keyframes tick-pop { 0% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.m-timer-txt .t { transform-origin: left center; }
+.countdown-big { font-size: 160px; }
+.settle-box h2 { animation: rise-in 0.5s var(--ease) both; }
+.settle-box .caps, .settle-box p { animation: fade-in 0.6s ease 0.2s both; }
+
+/* ---------- reduced motion ---------- */
+.reduced-motion .seg::before, .reduced-motion .topnav::after, .reduced-motion .tabs::after, .reduced-motion .ac-tabs::after { transition: none; }

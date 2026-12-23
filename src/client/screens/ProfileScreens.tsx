@@ -153,7 +153,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         <div className="faint center">Live preview</div>
       </div>
       <div className="profile-main">
-        <PageHead eyebrow="Collection · Your look" title="Collection" sub="Titles, patterns, accents, emblems, banners and borders: every one is earned by playing, on the Season Track or through achievements. There is nothing to buy. The preview on the left updates as you choose." />
+        <PageHead eyebrow="Your look" title="Collection" sub="Titles, patterns, accents, emblems, banners and borders: every one is earned by playing, on the Season Track or through achievements. There is nothing to buy. The preview on the left updates as you choose." />
         <div className="panel pad">
           <div className="caps faint">Player name</div>
           <form className="name-row" onSubmit={(e) => { e.preventDefault(); void saveName(); }}>

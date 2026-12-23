@@ -46,7 +46,7 @@ function FoundClan({ profile, onCreate }: { profile: Profile; onCreate: (c: Clan
   const ok = name.trim().length >= 3 && /^[A-Z0-9]{2,4}$/.test(tag);
   return (
     <div className="page clans" data-testid="clans">
-      <PageHead eyebrow="Clans · first version" title="Clans" sub="Found a clan, earn clan XP from your matches, complete weekly goals and fight a weekly Clan War for a share of the losing side's Seasonal Bank." />
+      <PageHead eyebrow="Play for your side" title="Clans" sub="Found a clan, earn clan XP from your matches, complete weekly goals and fight a weekly Clan War for a share of the losing side's Seasonal Bank." />
       <div className="cl-found">
         <section className="panel pad cl-form rise" style={{ ['--i' as string]: 0 }}>
           <h2>Found a clan</h2>

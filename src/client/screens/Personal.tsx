@@ -36,7 +36,7 @@ export function PersonalScreen(props: {
   const hours = (k: MatchLengthPreset) => `${presetMarketSeconds(k) / 3600} hours`;
   return (
     <div className="page personal" data-testid="personal">
-      <PageHead eyebrow="Personal Trading · just you and the market" title="Personal Trading"
+      <PageHead eyebrow="Just you and the market" title="Personal Trading"
         sub="Practise at your own pace. No opponents and no LP. It never touches your rank or Seasonal Bank, and you can pause whenever you like." />
       <div className="pt-grid">
         <section className="panel pt-start rise" style={{ ['--i' as string]: 0 }}>

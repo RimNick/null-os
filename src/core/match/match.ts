@@ -116,6 +116,13 @@ export type MatchResult = {
   settledTick: number;
   /** The player left the match early from the in-game menu (always a defeat, last place). */
   forfeited?: true;
+  /** 0.3.30: an online match left while it was still running: standings are as of that moment, not final. */
+  midMatch?: true;
+  /**
+   * 0.3.30 Casual team modes: paper money given back to the Seasonal Bank because a teammate left this losing team
+   * short (LpConfig.shortHanded, the same share as the ranked LP relief). The match's own profit is unchanged.
+   */
+  bankRelief?: number;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
   boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
@@ -398,8 +405,10 @@ export class LocalMatch {
   private settledBase: { results: CompetitorResult[]; teams: TeamResult[] } | null = null;
 
   /** Deterministic settlement. */
+  /** Seats whose player left early, in the order they left (locally only the player can; online any human seat). */
+  readonly left = new Set<string>();
   /** true once the player left the match from the in-game menu (Escape → Leave match). */
-  forfeited = false;
+  get forfeited() { return this.left.has(this.player.id); }
 
   /**
    * Leave the match (in-game menu). The player's orders are cancelled and positions closed at the current price.
@@ -409,16 +418,42 @@ export class LocalMatch {
    */
   forfeit(): MatchResult {
     if (this.result) return this.result;
-    this.forfeited = true;
+    this.left.add(this.player.id);
     if (this.phase === 'prep') { this.prepElapsedMs = this.config.prepSeconds * 1000; this.phase = 'live'; }
     this.player.account.settle();
     if (this.competitors.length > 1) while (!this.market.isFinished) this.stepTick();
     return this.settle();
   }
 
+  /**
+   * 0.3.30 online server: one seat leaves while the match carries on. Its orders are cancelled, its coins sold and its
+   * Autopilot stopped; from here it stays in cash. Returns that player's own result as things stand now, always last
+   * and defeated. The match is still running for everyone else, so the result holds no opponents' trades and no market
+   * event annotations (AGENTS.md rule 8).
+   */
+  leaveSeat(seatId: string): MatchResult {
+    const comp = this.competitors.find((c) => c.id === seatId);
+    if (!comp || this.phase === 'settled' || this.left.has(seatId)) throw new Error(`Seat ${seatId} cannot leave`);
+    this.left.add(seatId);
+    const p = this.pilots.get(seatId);
+    if (p) p.runner = null;
+    comp.account.settle();
+    const base = this.tally(seatId);
+    const r = this.buildResult(seatId, base);
+    return { ...r, midMatch: true, events: [], competitors: r.competitors.map((c) => (c.id === seatId ? c : { ...c, trades: [] })) };
+  }
+
   settle(): MatchResult {
     if (this.result) return this.result;
     for (const c of this.competitors) c.account.settle();
+    this.settledBase = this.tally();
+    this.phase = 'settled';
+    this.result = this.resultFor(this.player.id);
+    return this.result;
+  }
+
+  /** Standings from the accounts as they are now. Players who left place last (`lastSeat` below all of them). */
+  private tally(lastSeat?: string): { results: CompetitorResult[]; teams: TeamResult[] } {
     const cfg = this.config;
     const results: CompetitorResult[] = this.competitors.map((c) => ({
       id: c.id, name: c.name, isPlayer: c.isPlayer, isBot: c.isBot, teamId: c.teamId, strategy: c.strategy?.label,
@@ -429,7 +464,7 @@ export class LocalMatch {
         feesPaid: c.account.feesPaid, slippagePaid: c.account.slippagePaid, finalEquity: c.account.equity(),
       }),
     }));
-    const order = [...results].sort((a, b) => (this.forfeited ? Number(a.id === this.player.id) - Number(b.id === this.player.id) : 0) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
+    const order = [...results].sort((a, b) => Number(a.id === lastSeat) - Number(b.id === lastSeat) || Number(this.left.has(a.id)) - Number(this.left.has(b.id)) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
     order.forEach((r, i) => (r.placement = i + 1));
     const teams: TeamResult[] = [];
     for (let t = 0; t < this.teamCount; t++) {
@@ -437,10 +472,7 @@ export class LocalMatch {
       teams.push({ teamId: t, name: this.teamName(t), memberIds: members.map((m) => m.id), score: members.reduce((a, m) => a + m.metrics.netReturn, 0) / members.length, placement: 0 });
     }
     [...teams].sort((a, b) => b.score - a.score || a.teamId - b.teamId).forEach((t, i) => (t.placement = i + 1));
-    this.settledBase = { results, teams };
-    this.phase = 'settled';
-    this.result = this.resultFor(this.player.id);
-    return this.result;
+    return { results, teams };
   }
 
   /**
@@ -449,16 +481,25 @@ export class LocalMatch {
    */
   resultFor(competitorId: string): MatchResult {
     if (!this.settledBase) this.settle();
-    const { results: base, teams } = this.settledBase!;
+    return this.buildResult(competitorId, this.settledBase!);
+  }
+
+  private buildResult(competitorId: string, { results: base, teams }: { results: CompetitorResult[]; teams: TeamResult[] }): MatchResult {
     const results = base.map((r) => ({ ...r, isPlayer: r.id === competitorId }));
     const p = results.find((r) => r.id === competitorId);
     const comp = this.competitors.find((c) => c.id === competitorId);
     if (!p || !comp) throw new Error(`Unknown competitor ${competitorId}`);
     const isSolo = FORMATS[this.setup.format].teamSize === 1;
     const myTeam = teams.find((t) => t.teamId === p.teamId)!;
-    const teamPlacement = isSolo ? null : myTeam.placement;
+    const left = this.left.has(competitorId);
+    // Leaving counts as a defeat in last place, for the team part of the LP too, whatever the team does afterwards.
+    const teamPlacement = isSolo ? null : left ? teams.length : myTeam.placement;
+    const shortHanded = !isSolo && !left && myTeam.memberIds.some((id) => this.left.has(id));
     // 0.3.18: Casual never awards or takes LP.
-    const lp: LpResult = this.mode === 'casual' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    const lp: LpResult = this.mode === 'casual' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    const lost = this.setup.config.startingCapital - p.metrics.finalEquity;
+    const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
+      ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
     const bossDef = this.mode === 'boss' ? this.setup.boss : undefined;
@@ -477,8 +518,9 @@ export class LocalMatch {
       teams,
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
-      forfeited: this.forfeited && competitorId === this.player.id ? true : undefined,
-      victory: this.forfeited && competitorId === this.player.id ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
+      ...(bankRelief ? { bankRelief } : {}),
+      forfeited: left ? true : undefined,
+      victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
       playerExposureCurve: [...comp.exposureCurve],
       events: this.market.reviewAnnotations().filter((e) => e.tickIndex >= this.market.historyTicks).map((e) => ({ ...e, title: titles.get(e.headlineId) ?? '' })),

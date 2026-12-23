@@ -39,7 +39,7 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
 
   return (
     <div className="page workshop" data-testid="workshop">
-      <PageHead eyebrow="Workshop · strategy builder" title="Workshop"
+      <PageHead eyebrow="Strategy builder" title="Workshop"
         sub="Turn an idea into simple rules and test it on simulated market sessions. Strategies only run here: they never trade for you in ranked matches." />
       <div className="ws-grid">
         <aside className="panel ws-list rise" style={{ ['--i' as string]: 0 }}>

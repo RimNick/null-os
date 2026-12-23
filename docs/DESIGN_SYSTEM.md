@@ -31,7 +31,28 @@ for titles, numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular 
 - Restrained glow only on primary states (active nav, Find Match, final-minute timer).
 - Lobby is spacious: key art, centred banners, a single primary action.
 - Trading screen: chart is the largest region; sidebars are dense but quiet.
-- Avoid: SaaS dashboards, heavy neon, casino imagery, avatars/mascots, military terms.
+- Avoid: SaaS dashboards, heavy neon, slot machines, chips, dice or other literal casino props, avatars/mascots, military terms.
+
+## Excitement (0.3.31)
+
+The owner wants the pull of an online gambling game: suspense, big win moments, streaks, richer colour and glow. How we do it:
+- **Earning ladder:** green, teal, purple, gold for what a trade earns now; red when it loses. The same colours are used on the chart, cards, takeovers and streaks (`match/climb.ts`).
+- **Honest only.** Every celebration shows a real result after fees. No loss shown as a win, no faked near misses, no pressure to keep playing, no paid chances. Streaks are looks only.
+- **Never in the way.** Takeovers ignore the pointer and end on any click or key.
+- **Safe.** Pulses stay at two a second or slower. Everything loud is scoped to `.fx-full` (Effects: Full); Calm and reduced motion drop it.
+- **Not in the Developer tab.** It can trade real money, so it gets none of this.
+
+## Spacing, corners and controls (0.3.29)
+`styles/clean.css` holds the layout rules and loads after the feature styles; `styles/motion.css` holds the animations. Both are desktop only: `main.tsx`
+adds them only when the phone interface is not in use.
+
+| Token | Value | Use |
+|---|---|---|
+| `--gap`, `--pad` | 16px | Between panels, inside panels |
+| `--radius`, `--radius-lg` | 8px, 12px | Controls, panels |
+| `--ctl`, `--ctl-s` | 36px, 30px | Button and field heights |
+| `--page` | 1440px | Widest page column |
+| `--ease`, `--spring` | | Movement, small arrivals |
 
 ## Components
 | Component | File | Notes |

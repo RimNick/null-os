@@ -1,3 +1,4 @@
+import { sparks } from '../components/sparks';
 import { useMemo } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xpIntoLevel, type SeasonRecap, type TrackReward } from '../state/progression';
@@ -21,7 +22,7 @@ export function SeasonScreen({ profile, onRecap, challenges, onClaim }: { profil
   const now: SeasonRecap = { seasonId: CURRENT_SEASON.id, seasonName: CURRENT_SEASON.name, endedAt: '', matches: profile.season.matches, wins: profile.season.wins, lpNet: profile.season.lpNet, bank: seasonBank(profile), bestReturn: profile.season.bestReturn, level, rankLabel: rankLabel(profile.rank), badge: null };
   return (
     <div className="page season-page" data-testid="season">
-      <PageHead eyebrow={`${CURRENT_SEASON.name} · ${CURRENT_SEASON.note} · ${daysLeft} days left`} title="Season Track"
+      <PageHead eyebrow={`${CURRENT_SEASON.name} · ${daysLeft} days left`} title="Season Track"
         sub="Free for everyone and earned only by playing. Every ranked match adds XP: more for a better finish and a profit. Each level unlocks a banner pattern, accent, title or badge that you keep.">
         <button className="btn" onClick={() => onRecap(now)} data-testid="season-recap-now">Season so far</button>
       </PageHead>
@@ -155,7 +156,7 @@ function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void })
         <span className="mono faint ch-count">{fmt(have)} / {fmt(c.need)}</span>
       </div>
       {c.claimed ? <span className="ch-xp claimed mono">✓ +{c.xp} XP</span>
-        : c.done ? <button className="btn small primary" onClick={onClaim} data-testid={`claim-${c.id}`}>Claim +{c.xp} XP</button>
+        : c.done ? <button className="btn small primary" onClick={(e) => { sparks(e.currentTarget, 'var(--gold)', 30, 110); onClaim(); }} data-testid={`claim-${c.id}`}>Claim +{c.xp} XP</button>
         : <span className="ch-xp mono faint">+{c.xp} XP</span>}
     </div>
   );

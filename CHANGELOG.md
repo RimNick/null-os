@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.3.31 (2026-12-23): every trade feels like something
+
+- **Your trade climbs on the chart:** once you buy, the trade's own line lights up from the price you paid, with your live profit growing beside it. It steps through green, teal, purple and gold as you earn, and shrinks and turns red when the trade falls. Your coin cards use the same colours.
+- **Big wins take over the screen:** Big win, Golden trade and Mega win, with the profit counting up, coins flying to your money and confetti. Any click or key clears it, and you can keep trading underneath. A win needs a real profit after fees and real money behind it; a loss is never dressed up as one.
+- **Win streaks:** wins in a row build a ×2, ×3, ×4, ×5 badge and a glow around the desk. It is only for show and never changes your profit.
+- **The last 30 seconds:** the clock turns gold, then red, the screen edge beats, and the header shows exactly how far you are from the next place, or how big your lead is.
+- **Results from last to first:** the final standings turn over one by one before Victory or Defeat. The victory or defeat sound now waits for that moment.
+- **Rank-ups** get their own screen: the badge changes metal and the new rank lands.
+- **Small actions hit harder:** sparks when you buy or claim, firmer button presses, a breathing Find Match button, bigger messages.
+- **New setting, Effects: Full or Calm** (Settings and the in-game menu). Calm keeps the colours and messages without takeovers, coins, confetti or pulsing. Reduced motion still stops almost everything.
+- The Developer tab and the phone app are unchanged.
+
+## 0.3.30 (2026-12-23): leave an online match
+
+- **Leave match works online** (Escape menu on the PC, a Leave button on the phone). The server cancels your orders, sells your coins, sends your result straight away and frees you to queue again; the match goes on for everyone else, who see a "Left" tag on you. Leaving is final. A dropped connection still keeps your seat with no penalty.
+- **Ranked penalty:** leaving is a defeat in last place, for you and for the team part of your LP, whatever your team does afterwards: at least 16 LP in Solo and 1v1, at least 26 LP in team formats. Nothing you had earned counts for LP. Leaving a local ranked team match now uses the same rule. Casual still never changes LP.
+- **Short-handed teams lose less:** in ranked team modes (any match length), if a teammate leaves and your team loses, the LP you lose is halved (`LpConfig.shortHanded`, a proposed number). In Casual team modes, which have no LP, half of the loss is kept off the Seasonal Bank instead. The player who left gets no relief.
+- If everyone else has left, ending the match early is not a forfeit.
+- A match you left gives no XP or achievements, and does not count towards free Championship entry. A profit from it is not added to cup tallies; a loss is.
+- Needs the updated match server. On an older server the game says that it could not leave.
+- Tests: leaving in Solo, team, 1v1 and Casual rooms, a full leave over a real connection, the LP rules.
+
+## 0.3.29 (2026-12-23): a cleaner look, and motion that shows what your trades do
+
+- **One layout for every screen:** the same gaps, padding, corners, button heights and headings everywhere. Pages share one column, cards in a row match, labels and numbers line up, and small grey text is brighter and easier to read. Colours are unchanged.
+- **The chart moves smoothly:** prices glide instead of jumping, a new candle slides in, and switching coin or timeframe draws the chart in. The price scale uses round numbers, the time scale uses whole times, and the latest candle has clear space beside it.
+- **Buying and selling:** the order button confirms with "Bought BTC". The amount flies from the button into a new position card, and from the card to your money when you sell. The chart marks your fill with a beam, rings and sparks, and a sold card shows its result before it folds away. The floating profit numbers and repeated sale messages are gone.
+- **Small finishing touches:** drawn icons in place of emoji, matching drop-downs, all eight leaderboard places visible on small laptop screens, and unfinished-sounding labels such as "Provisional" and "First version" removed.
+- **Numbers roll** to their new value, and rows in the coin list and leaderboard slide when the order changes.
+- **Everywhere else:** the highlight slides between tabs, menus and switches; the match screen assembles around the chart; the accept countdown ring runs down with the time left; windows, menus and pages open the same way.
+- **Fixed:** the startup logo glow and the chart's live dot used the wrong animation, leaderboard place badges never went away, the order button greyed out after each press, and the top bar wrapped in Advanced.
+- Reduced motion still turns all of this off. Sounds and when they play are unchanged. The phone app keeps its own layout and gets the smoother chart.
+
+## 0.3.28 (2026-12-23): new "Mallet" sound set
+
+The owner compared four styles by ear (arcade, sci-fi, mallet, cinematic) and picked Mallet. Every sound effect is new.
+- **Mallet sounds:** warm wooden marimba hits and runs, bright and lively but rounded, so nothing rings shrilly. Better trades get richer runs (silver one note, emerald two, amethyst four, gold a six-note run over a low hit and a ringing chord); crimson is a short muted knock. Play, Ready, Accept, match start and the big sales keep a low punch.
+- **Even loudness:** every effect is matched by how loud it *sounds* (K-weighted, loudest 100 ms) instead of by its peak sample, in three tiers: quiet (menu clicks, order ticks, countdown, LP ticks, Market Wire), normal, and big (match found/start/end, amethyst and gold sales, victory, defeat, promotion). Overall about as loud as 0.3.27, but nothing jumps out. A soft limiter rounds off peaks.
+- **Not harsh, not dull:** a 7.5 kHz roll-off and a mild 3 dB dip around 3 kHz (where sounds feel "sharp"), instead of 0.3.27's 4.5 kHz roll-off that dulled everything.
+- **Repeats:** the same cue fired again within 90 ms (fast menu clicking, a burst of fills) plays once. Cues landing together are still ducked (0.3.26).
+- Market Wire keeps one neutral cue (two soft equal knocks) for every headline. Music files are unchanged from 0.3.27.
+
 ## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
 
 - **Nothing shrill any more, still game-like:** every effect was re-rendered so the harsh 3 to 6 kHz edge is gone (energy up there is 15 to 30 dB lower than before) while the cues keep roughly their old loudness. Chimes use rounder bells (no clangy inharmonic overtones) and no chime plays above C6. The key cues gain a short, punchy low hit for weight, so they feel like a game rather than a notification ping.

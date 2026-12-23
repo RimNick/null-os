@@ -16,8 +16,8 @@
   --emerald: #7fd89c;
 
   --text: #e6ece8;
-  --text-dim: #9aa79f;
-  --text-faint: #66736b;
+  --text-dim: #a6b2ab;
+  --text-faint: #7f8d85;
   --line: rgba(186, 255, 134, 0.09);
   --line-strong: rgba(186, 255, 134, 0.2);
 
@@ -33,9 +33,16 @@
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
 
-  --radius: 6px;
+  /* One set of corners, gaps and control heights for every screen (0.3.29). */
+  --radius: 8px;
   --radius-lg: 12px;
+  --gap: 16px;
+  --pad: 16px;
+  --ctl: 36px;
+  --ctl-s: 30px;
+  --page: 1440px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
   --ui-scale: 1;
 }
 
@@ -56,7 +63,7 @@
   --gold: #ffd23f;
   --text: #f1f3ff;
   --text-dim: #a3a8c9;
-  --text-faint: #6b7096;
+  --text-faint: #858ab0;
   --line: rgba(157, 255, 61, 0.12);
   --line-strong: rgba(199, 125, 255, 0.32);
   --up: #3dffb1;
@@ -75,7 +82,7 @@
   --atmos: #1f2a1a;
   --text: #ececec;
   --text-dim: #9a9a9a;
-  --text-faint: #5e5e5e;
+  --text-faint: #7d7d7d;
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.16);
   --chart-grid: rgba(255, 255, 255, 0.045);

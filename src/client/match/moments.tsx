@@ -7,13 +7,11 @@ import { useCallback, useRef, useState } from 'react';
  */
 export type MomentTone = 'up' | 'down' | 'gold' | 'info';
 export type Moment = { id: number; kind: string; title: string; sub?: string; tone: MomentTone; icon: string };
-export type FloatPop = { id: number; text: string; tone: 'up' | 'down' };
 
 const HOLD_MS = 2600;
 
 export function useMoments() {
   const [queue, setQueue] = useState<Moment[]>([]);
-  const [pops, setPops] = useState<FloatPop[]>([]);
   const seq = useRef(0);
   const lastKind = useRef(new Map<string, number>());
   /** Queue a moment. `cooldownMs` stops the same kind repeating too often. */
@@ -26,16 +24,11 @@ export function useMoments() {
     setTimeout(() => setQueue((q) => q.filter((x) => x.id !== id)), HOLD_MS + 400);
     return true;
   }, []);
-  const pop = useCallback((text: string, tone: 'up' | 'down') => {
-    const id = ++seq.current;
-    setPops((p) => [...p.slice(-4), { id, text, tone }]);
-    setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1800);
-  }, []);
-  return { moments: queue, pops, push, pop };
+  return { moments: queue, push };
 }
 
-/** Banner stack under the header plus a tinted edge glow for the newest moment. */
-export function MomentLayer({ moments, pops, reducedMotion }: { moments: Moment[]; pops: FloatPop[]; reducedMotion: boolean }) {
+/** Banner stack at the top of the chart plus a tinted edge glow for the newest moment. */
+export function MomentLayer({ moments, reducedMotion }: { moments: Moment[]; reducedMotion: boolean }) {
   const top = moments[moments.length - 1];
   return (
     <>
@@ -47,9 +40,6 @@ export function MomentLayer({ moments, pops, reducedMotion }: { moments: Moment[
             <div className="moment-txt"><b>{m.title}</b>{m.sub && <span>{m.sub}</span>}</div>
           </div>
         ))}
-      </div>
-      <div className="pop-layer" aria-hidden>
-        {pops.map((p, i) => <span key={p.id} className={`pop mono ${p.tone}`} style={{ ['--k' as string]: i }}>{p.text}</span>)}
       </div>
     </>
   );

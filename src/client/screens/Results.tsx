@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { bossById } from '../../core/boss/bosses';
 import './bosses.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -60,6 +61,8 @@ export function Results(props: {
   demoted: boolean;
   newAchievements: string[];
   reducedMotion: boolean;
+  /** Calm effects: no standings reveal or rank-up screen. */
+  calm?: boolean;
   onLobby: () => void;
   recap?: RecapEntry[];
   review?: ReviewData | null;
@@ -93,14 +96,16 @@ export function Results(props: {
   const [prevTab, setPrevTab] = useState<Tab>('overview');
   const still = props.reducedMotion;
   const review = props.review ?? null;
-  useEffect(() => { emitAudio(r.victory ? 'results.victory' : 'results.defeat'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const sayOutcome = () => emitAudio(r.victory ? 'results.victory' : 'results.defeat');
+  // With the reveal, the outcome cue waits until the outcome itself is on screen.
+  useEffect(() => { if (stage === 'details') sayOutcome(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const emblem = (size: number) => <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={size} />;
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} emblem={emblem(130)} bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
+      <RevealSequence result={r} emblem={emblem(130)} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome} bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
         onDone={() => setStage('details')}
-        background={<Particles color={r.victory ? '237,202,119' : '189,115,123'} count={r.victory ? 70 : 50} rise={r.victory ? 0.5 : 0.18} disabled={props.reducedMotion} />} />
+        background={(known) => <Particles key={String(known)} color={!known ? '186,255,134' : r.victory ? '237,202,119' : '189,115,123'} count={known && r.victory ? 110 : 50} rise={known && r.victory ? 0.7 : 0.18} disabled={props.reducedMotion} />} />
     );
   }
 
@@ -139,7 +144,7 @@ export function Results(props: {
         )}
         <div className="rh-rank">
           {custom ? <p className="faint rh-note">Custom lobby: your rank and Seasonal Bank are unchanged.</p>
-            : casual ? <p className="faint rh-note">Casual: your profit counts towards your Seasonal Bank. Your rank and LP are unchanged.</p>
+            : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : 'Casual: your profit counts towards your Seasonal Bank.'} Your rank and LP are unchanged.</p>
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
             : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
@@ -147,7 +152,7 @@ export function Results(props: {
         </div>
         {boss && (
           <div className="res-boss" style={{ ['--bc' as string]: bossById(boss.id)?.color }} data-testid="res-boss">
-            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b>{boss.won ? `🏆 ${boss.trophy}` : `🔒 ${boss.trophy}`}</b></div>
+            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b><Icon name={boss.won ? 'trophy' : 'lock'} /> {boss.trophy}</b></div>
             <ul>{boss.checks.map((c) => <li key={c.label}><span className={c.met ? 'ok' : 'no'}>{c.met ? '✓' : '✗'}</span> {c.label}: <b className="mono">{c.value}</b> <span className="faint">(needed {c.target})</span></li>)}</ul>
           </div>
         )}
@@ -180,7 +185,7 @@ export function Results(props: {
               </div>
             </section>
             <section className="panel ov-stand2">
-              <div className="panel-h"><h3>Final standings</h3></div>
+              <div className="panel-h"><h3>{r.midMatch ? 'Standings when you left' : 'Final standings'}</h3></div>
               <Standings result={r} still={still} />
             </section>
           </div>
@@ -288,7 +293,7 @@ function LpBreakdown(props: { result: MatchResult; rankBefore: Rank; rankAfter: 
           <div className="caps faint">Rank progression</div>
           <div className="rank-line faint">{rankLabel(props.rankBefore)} · {props.rankBefore.lp} LP → <b>{rankLabel(props.rankAfter)} · {props.rankAfter.lp} LP</b></div>
           <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={props.reducedMotion} />
-          <p className="faint">Proposed balancing values. Trade tiers do not award LP. Local practice LP is stored on this device only; ranked LP will come from verified server results.</p>
+          <p className="faint">Trade tiers do not award LP. LP from local matches is stored on this device only; online matches get their LP from the server.</p>
         </div>
       )}
     </div>

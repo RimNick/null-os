@@ -151,6 +151,39 @@ describe('online match server with simulated clients', () => {
     for (const p of [dex, finn]) p.net.disconnect();
   }, 60_000);
 
+  it('leaving (0.3.30): the leaver gets the result at once, is freed to queue again, and the opponent plays on', async () => {
+    const gil = bot('Gil'), hana = bot('Hana');
+    for (const p of [gil, hana]) p.net.connect();
+    await until(() => gil.net.online && hana.net.online, 5000, 'welcome');
+    for (const p of [gil, hana]) p.net.send({ t: 'queue', format: 'duel', preset: 'quick' });
+    await until(() => !!gil.match && !!hana.match && gil.match.phase === 'live', 10_000, 'start');
+    const id = gil.match!.matchId;
+    expect(hana.match!.matchId).toBe(id);
+    gil.match!.leave();
+    await until(() => !!gil.result, 3000, 'leave result');
+    expect(gil.match!.phase).toBe('settled');
+    expect(gil.match!.settle()).toMatchObject({ forfeited: true, victory: false });
+    expect(gil.result!.result.player.lp.total).toBe(-16);
+    await until(() => hana.match!.lastStanding, 3000, 'opponent told');
+    expect(hana.notices.some((n) => /Gil left the match/.test(n))).toBe(true);
+    expect(hana.result).toBeNull();
+    const rec = [...srv.hub['store']['byId'].values()].find((p) => p.name === 'Gil')!;
+    expect(rec.season.matches).toBe(0);
+    expect(rec.history![0]).toMatchObject({ left: true });
+    // Free to play again while the first match still runs.
+    gil.match = null;
+    gil.net.send({ t: 'queue', format: 'duel', preset: 'quick', mode: 'casual' });
+    await until(() => !!gil.match, 8000, 'second match');
+    expect(gil.match!.matchId).not.toBe(id);
+    gil.match!.leave();
+    // Alone now: ending the match is a win for Hana.
+    hana.match!.leave();
+    await until(() => !!hana.result, 3000, 'winner result');
+    expect(hana.result!.result.victory).toBe(true);
+    expect(hana.result!.result.forfeited).toBeUndefined();
+    for (const p of [gil, hana]) p.net.disconnect();
+  }, 60_000);
+
   it('lets a lobby player watch a live match read-only and ends with standings', async () => {
     const p1 = bot('Dana');
     p1.net.connect();

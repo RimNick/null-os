@@ -33,6 +33,12 @@ export type LpConfig = {
   clamp: { min: number; max: number };
   /** Highest match total allowed when net return is negative. 0 = a losing match can never gain LP. */
   netLossMaxTotal: number;
+  /**
+   * 0.3.30: a losing team that a teammate left short-handed. The players who stayed lose this share less LP
+   * (0.5 = half the loss). Team formats only, any match length.
+   * Casual has no LP, so there the same share comes off the Seasonal Bank loss (MatchResult.bankRelief). The player who left never gets it.
+   */
+  shortHanded: { lossReduction: number };
 };
 
 export const DEFAULT_LP_CONFIG: LpConfig = {
@@ -46,6 +52,7 @@ export const DEFAULT_LP_CONFIG: LpConfig = {
   team: { best: 10, worst: -10 },
   clamp: { min: -40, max: 45 },
   netLossMaxTotal: 0,
+  shortHanded: { lossReduction: 0.5 },
 };
 
 export type LpModifier = { key: string; label: string; points: number; category: 'personal' | 'team'; detail: string };
@@ -60,6 +67,10 @@ export type LpInput = {
   /** 1-based placement among teams, or null for solo formats. */
   teamPlacement: number | null;
   teams: number | null;
+  /** 0.3.30: the player left the match early. Only penalties count, nothing they had earned. */
+  left?: boolean;
+  /** 0.3.30: a teammate left and this player stayed. */
+  shortHanded?: boolean;
 };
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -67,7 +78,7 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): LpResult {
   const m = input.metrics;
-  const mods: LpModifier[] = [];
+  let mods: LpModifier[] = [];
 
   // 1. Placement on net portfolio return among all competitors.
   const span = Math.max(1, input.competitors - 1);
@@ -124,6 +135,9 @@ export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): 
     mods.push({ key: 'team', category: 'team', points: pts, label: input.teamPlacement === 1 ? 'Team victory' : input.teamPlacement === input.teams ? 'Team defeat' : `Team placed #${input.teamPlacement}`, detail: `Team finished #${input.teamPlacement} of ${input.teams}.` });
   }
 
+  // 7. Leaving early forfeits every positive modifier, so it can never cost less than finishing last.
+  if (input.left) mods = mods.filter((x) => x.points < 0);
+
   const raw = mods.reduce((a, b) => a + b.points, 0);
   let total = Math.max(cfg.clamp.min, Math.min(cfg.clamp.max, raw));
   if (m.netReturn < 0 && total > cfg.netLossMaxTotal) {
@@ -131,8 +145,20 @@ export function calculateLp(input: LpInput, cfg: LpConfig = DEFAULT_LP_CONFIG): 
     mods.push({ key: 'netloss', category: 'personal', points: cut, label: 'Net loss cap', detail: `A match that ends at a net loss (${pct(m.netReturn)}) cannot gain LP.` });
     total = cfg.netLossMaxTotal;
   }
+  const lostAsTeam = input.teamPlacement !== null && input.teamPlacement > 1;
+  if (input.shortHanded && !input.left && lostAsTeam && total < 0) {
+    const back = Math.round(-total * Math.max(0, Math.min(1, cfg.shortHanded.lossReduction)));
+    if (back > 0) {
+      mods.push({ key: 'shorthanded', category: 'team', points: back, label: 'Teammate left', detail: `Your team was a player short, so you lose ${Math.round(cfg.shortHanded.lossReduction * 100)}% less LP.` });
+      total += back;
+      return { modifiers: mods.map((x) => ({ ...x, points: r1(x.points) })), total, clamped: total - back !== raw };
+    }
+  }
   return { modifiers: mods.map((x) => ({ ...x, points: r1(x.points) })), total, clamped: total !== raw };
 }
+
+/** LP lost for leaving a ranked match when nothing else counts against the player (shown before they confirm). */
+export const leaveLpCost = (team: boolean, cfg: LpConfig = DEFAULT_LP_CONFIG) => -(cfg.placement.worst + (team ? cfg.team.worst : 0));
 
 /** Share of the maximum attainable positive LP that comes from personal vs team modifiers. */
 export function describeWeights(cfg: LpConfig = DEFAULT_LP_CONFIG) {
