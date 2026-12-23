@@ -131,8 +131,8 @@ export function Confetti({ fire, colors }: { fire: number; colors: string[] }) {
 
 type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string; /** 0.3.40: the bounty star. */ badge?: ReactNode; /** 0.3.40 Last Trader Standing: knocked out, or next to go. */ state?: 'out' | 'last' };
 
-/** Live leaderboard: rows slide to their new place and show a rank-change badge. */
-export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; reducedMotion?: boolean; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {
+/** Live leaderboard: rows slide to their new place and show a rank-change badge. `emotes` are cards laid over a row; they move with it. */
+export function Leaderboard({ rows, reducedMotion, onPick, emotes }: { rows: Row[]; reducedMotion?: boolean; emotes?: { key: number; row: string; card: ReactNode }[]; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {
   const prevRank = useRef(new Map<string, number>());
   const [deltas, setDeltas] = useState<Map<string, { d: number; at: number }>>(new Map());
   const timers = useRef<number[]>([]);
@@ -166,6 +166,7 @@ export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; redu
           </div>
         );
       })}
+      {emotes?.map((e) => { const i = rows.findIndex((r) => r.id === e.row); return i < 0 ? null : <div key={`e${e.key}`} className={`lb-emote ${i === 0 ? 'first' : i === rows.length - 1 ? 'last' : ''}`} style={{ transform: `translateY(calc(${i} * var(--lb-h)))` }}>{e.card}</div>; })}
     </div>
   );
 }
@@ -210,7 +211,7 @@ export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView
 export const SHORTCUTS: Array<[string, string]> = [
   ['B', 'Switch to Buy'], ['S', 'Switch to Sell (or Down, in Casual)'], ['Enter', 'Submit the order'], ['X', 'Close your trade in the selected coin'], ['H', 'Close half of it'], ['R', 'Flip it: from a rise to a fall, or back (Casual)'], ['Shift + X', 'Close every trade'],
   ['1 / 2 / 3', 'Chart timeframe 1m / 5m / 15m'], ['C', 'Candles / line chart'], ['F', 'Favourite the selected asset'], ['/', 'Search assets'],
-  ['↑ / ↓', 'Previous / next asset in the list'], ['Q W E', 'Amount 25% / 50% / all (Max)'], ['Esc', 'Clear search / close this panel'], ['?', 'Show or hide shortcuts'],
+  ['↑ / ↓', 'Previous / next asset in the list'], ['Q W E', 'Amount 25% / 50% / all (Max)'], ['Esc', 'Clear search / close this panel'], ['T', 'Emotes: then 1 to 8 to use one'], ['?', 'Show or hide shortcuts'],
 ];
 
 export function ShortcutHelp({ onClose }: { onClose: () => void }) {

@@ -78,6 +78,13 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - The game pays; nothing is taken from the leader. Bounties are part of the final money.
 - Balance check: the same 150 seeded bot matches with and without bounties, per mode. The same trader won 87% (Standard), 92% (Blitz) and 91% (Last Trader Standing). Making Most Wanted $300 instead of $500 did not change that. Most Wanted appeared in 9%, 21% and 19% of matches.
 
+## Emotes and live rivalry (owner asked for them; numbers are proposed)
+
+- Eight emotes in every match with opponents, Ranked included. They are for show: money, trades, bots' decisions and results are the same with or without them.
+- Limit: 2.5 s between two, at most 4 in 20 s. Online, the server enforces it. Bots leave at least 26 s between their own, and 8 s between any two bots.
+- A player can mute one opponent for the match, or everyone for good. Muting is private: the other player isn't told.
+- Rivalry call-outs only use what the leaderboard already shows. They never reveal an opponent's coins or orders.
+
 ## Information rules (approved)
 All competitors see identical market data; the client only receives data up to the current tick; news appears only at its timestamp;
 market conditions never react to player performance; no forced trades, prompts or speed bonuses.
