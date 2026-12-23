@@ -13,7 +13,7 @@ import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import { BigHit, type Hit } from './BigHit';
 import { coins, sparks } from '../components/sparks';
-import { avatarOf } from '../components/Avatar';
+import { Avatar, avatarOf } from '../components/Avatar';
 import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
 import { Confetti, flyToken, Leaderboard, PnlTicker, pulse, RollNum, ShortcutHelp, useFlip } from './fx';
 import { earnOf, openedAt, type Climb, type Earn, plainReturn } from './climb';
@@ -678,7 +678,7 @@ export function MatchScreen(props: {
 
       <aside className="m-right">
         {watching
-          ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b>{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s. Click anyone on the leaderboard to follow them instead.</p></div>
+          ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b className="race-who"><Avatar code={avatarOf(match.player)} size={40} />{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s. Click anyone on the leaderboard to follow them instead.</p></div>
           : out ? <div className="panel spectate-panel"><span className="caps faint">You are out</span><b>{ordinal(standings.place)} place</b><p className="dim">Your trades are closed and your money is locked in. The rest play on until one is left.</p></div>
           : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} onSent={() => { sentAt.current = performance.now(); }} reducedMotion={props.reducedMotion} advanced={advanced} setAdvanced={setAdvanced} />}
         {ap && !out && <AutopilotCard match={ap} onOpen={() => setBottomTab('autopilot')} />}

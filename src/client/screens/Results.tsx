@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
-import { ACHIEVEMENTS, type EmblemId } from '../state/profile';
-import { Emblem } from '../components/art';
+import { ACHIEVEMENTS } from '../state/profile';
+import { RankMark } from '../components/art';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { emitAudio } from '../audio/hooks';
 import { ordinal, pct, signedPct, signedUsd, simTime, upDown, usd, price as fmtPrice } from '../format';
@@ -60,7 +60,6 @@ const EVENT_LABEL: Record<string, string> = {
 
 export function Results(props: {
   result: MatchResult;
-  emblem: EmblemId;
   /** 0.3.38: the player's win and loss animations. */
   finish?: FinishPair;
   rankBefore: Rank;
@@ -113,10 +112,9 @@ export function Results(props: {
   // With the reveal, the outcome cue waits until the outcome itself is on screen.
   useEffect(() => { if (stage === 'details') sayOutcome(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const emblem = (size: number) => <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={size} />;
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
+      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <RankMark tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
         bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
     );
   }
@@ -131,7 +129,7 @@ export function Results(props: {
     <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
         <div className="rh-title">
-          <div className="rh-emblem">{emblem(76)}</div>
+          <div className="rh-face"><Avatar code={avatarOf(pl)} size={80} /></div>
           <div>
             <h1>{personal ? (r.forfeited ? 'Session ended early' : 'Session complete') : r.forfeited && !boss ? 'Forfeited' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
             <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>

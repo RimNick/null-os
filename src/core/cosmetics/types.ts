@@ -1,4 +1,4 @@
-/** One cosmetic. `key` is "kind:id", for example "emblem:orbit" or "avatar.hat:crown". */
+/** One cosmetic. `key` is "kind:id", for example "banner:ember" or "avatar.hat:crown". */
 export type CosmeticItem = {
   key: string;
   kind: string;
