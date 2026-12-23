@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.42 (2026-12-23): The Play screen, remade
+
+- **Always five places.** You stand in the middle with four places beside you, in every format. Empty ones are hollow frames with a plus.
+- **Inviting makes room.** If the format has no room for another player, inviting one moves you to the closest that does: Solo or 1v1 to a two-player team, then Trio, then 5v5. The card says so before you click. In Last Trader Standing, where nobody has a team, the four places are your rivals.
+- **You are on your card.** Avatars stand in front of the banner at full size, with the rank metal as the frame. Your own card also shows your LP, season bank, last five matches and featured achievements, and opens the avatar maker with **Customise**. Profile and Collection use the same card.
+- **A picture for every mode.** Ranked, Casual, Last Trader Standing and Bots are large tiles that say what is at stake. The arena behind the party takes the colour of the one you pick.
+- **One console** along the bottom holds format, Find Match and match length, with the season level and today's challenges under it. The floating stats and the empty space between them are gone.
+- **Online, your real party stands beside you**, including invited players who have not answered yet. Before, the cards only ever showed demo friends, and online play ignored them. When a friend joins, the leader's format grows to fit. Only the leader can start the search, and the button now says so.
+- Fits from 1280 x 720 to ultrawide. Phones keep their own Play screen.
+- Not connected yet: party chat between players. Online it now says so.
+- Tests: which format a party moves to, and where each player stands.
+
 ## 0.3.41 (2026-12-23): Avatars instead of player icons
 
 - **Your avatar is your picture everywhere:** the player card on Play, the party, the loading screen, results, clans, the spectator panel and the phone all show it, for simulated players too. The card keeps your rank as text, in its metal frame and in the ring around the avatar.

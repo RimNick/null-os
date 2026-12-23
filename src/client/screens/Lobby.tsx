@@ -306,7 +306,8 @@ export function Lobby(props: {
         <section className="side-sec side-chat">
           <header><h2>Party chat</h2></header>
           <div className="chat-log" ref={chatRef}>
-            {chat.map((m, i) => <div key={i} className={m.system ? 'sys' : ''}>{!m.system && <b>{m.from}</b>} {m.text}</div>)}
+            {props.online && <div className="sys">Party chat is not connected between players yet. What you type here stays on this PC.</div>}
+            {chat.filter((m, i) => !(props.online && i === 0 && m.system)).map((m, i) => <div key={i} className={m.system ? 'sys' : ''}>{!m.system && <b>{m.from}</b>} {m.text}</div>)}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); send(); }}>
             <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message your party" maxLength={240} aria-label="Party message" />

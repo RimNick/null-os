@@ -35,6 +35,19 @@ Styles are in `styles/client.css`, loaded last and on the desktop only. The phon
 - **Headings** in sentence case. Capitals only in the menu bar and section strip.
 - **Clan heraldry** (`components/Crest.tsx`): 4 shapes, 8 symbols and the clan colour. Anything clan-coloured reads `--clan`.
 
+## Play screen (0.3.42, owner asked for a final-quality lobby)
+Styles: `styles/play.css`. Art: `components/lobbyArt.tsx`. What each reference taught, using only our own artwork:
+- League of Legends: tall player banners are the main thing on screen, you in the middle, the start button centred under you, friends down the right.
+- Valorant: its redesign removed decoration without a purpose and put the player card and one clear action first.
+- Fortnite: the players themselves fill the scene, so an avatar is shown large, never as a small icon.
+- Overwatch: modes are big pictures you choose between, not a row of small tabs.
+
+Rules to reuse on other screens:
+- Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.
+- `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.
+- Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest, sentence case.
+- Say each fact once. Rank, bank and form live on the player's card.
+
 ## Principles applied
 - Dark industrial atmosphere, thin 1px lines at low-alpha green instead of grey cards.
 - Restrained glow only on primary states (active nav, Find Match, final-minute timer).
@@ -75,7 +88,7 @@ adds them only when the phone interface is not in use.
 | Rank mark | `components/art.tsx` | The NULL mark in rank metal, for ranks and rank borders (`RankMark`). It never stands for a player |
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
-| Season 0 key art | `screens/Lobby.tsx` | Monolith silhouettes + giant faint logo; replace with commissioned art |
+| Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
 
 ## Layout
 Trading grid: left 270px (discovery + standings), centre chart + bottom panel (210px), right 330px (Market Wire + order entry).
