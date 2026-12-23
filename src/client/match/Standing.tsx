@@ -45,22 +45,23 @@ export function KnockoutStat({ match }: { match: MatchView }) {
   return (
     <div className={`m-stat big ko-stat ${danger ? 'danger' : ''} ${hot ? 'hot' : ''}`} data-testid="knockout" title="Last place is knocked out each time this reaches zero. Anyone who has not held a trade this round goes first.">
       <span className="caps">{danger ? 'You go out in' : 'Next knockout'}</span>
-      <span className="mono">{clock(next)} <span className="m-sub">{match.phase === 'prep' ? 'after the start' : danger ? (line.idle ? 'trade now to stay in' : `${usd(line.gap, 0)} behind`) : idle ? 'trade to stay in' : `${line.name} is last`}</span></span>
+      <span className="mono">{clock(next)} <span className="m-sub">{match.phase === 'prep' ? 'after the start' : danger ? (line.idle ? 'trade now' : `${usd(line.gap, 0)} behind`) : idle ? 'trade to stay in' : `Last: ${line.name}`}</span></span>
     </div>
   );
 }
 
-/** Header: the bounty on the leader, and the wait before a new leader is paid. */
-export function BountyStat({ match }: { match: MatchView }) {
-  const b = match.bounty;
-  if (!b || !b.level || match.phase !== 'live') return null;
-  const me = match.player.id;
-  const wait = Math.ceil(b.holdMs / 1000);
+/** The strip above the leaderboard: the bounty on the leader, and the wait before a new leader is paid. */
+export function BountyBar({ match }: { match: MatchView }) {
+  const b = match.bounty, me = match.player.id;
+  if (!b || match.phase !== 'live') return null;
+  const wait = Math.ceil(b.holdMs / 1000), on = b.level > 0;
   return (
-    <div className={`m-stat big bounty-stat ${TIER[b.level]} ${b.challenger ? 'chased' : ''}`} data-testid="bounty" title="Take first place and hold it for a few seconds to collect this. Leaders who hold on to the end collect their own. The money comes from the game, never from the leader.">
-      <span className="caps">{b.level === 4 ? 'Most Wanted' : `${BOUNTY_NAMES[b.level]} bounty`}</span>
-      <span className="mono"><BountyStar level={b.level} size={24} /> {usd(b.amount, 0)} <span className="m-sub">{b.challenger ? (b.challenger === me ? `yours in ${wait}s` : `${nameOf(match, b.challenger)} in ${wait}s`) : `on ${b.holder === me ? 'you' : nameOf(match, b.holder)}`}</span></span>
-    </div>
+    <section className={`panel bounty-bar ${TIER[b.level]} ${on && b.challenger ? 'chased' : ''}`} data-testid="bounty" title="Take first place and hold it for a few seconds to collect the bounty. A leader who holds on to the end collects their own. The money comes from the game, never from the leader.">
+      {on && <BountyStar level={b.level} size={30} />}
+      <span className="bb-txt"><b>{!on ? 'No bounty yet' : b.level === 4 ? 'Most Wanted' : `${BOUNTY_NAMES[b.level]} bounty`}</b>
+        <span>{!on ? (b.closed ? 'Too late for a new one' : 'It goes on whoever holds first') : b.challenger ? (b.challenger === me ? `Hold first: yours in ${wait}s` : `${nameOf(match, b.challenger)} gets it in ${wait}s`) : `${b.holder === me ? 'On you' : `On ${nameOf(match, b.holder)}`}${b.closed ? ', no more claims' : ''}`}</span></span>
+      {on && <strong className="mono">{usd(b.amount, 0)}</strong>}
+    </section>
   );
 }
 

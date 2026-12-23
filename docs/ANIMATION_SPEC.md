@@ -56,3 +56,13 @@ Order: final tally, winner's moment (only when someone else came first), your Vi
 - **Animations:** `src/client/finish/wins.ts` and `losses.ts`. Each one has `hit` (when the title and sound land) and `still` (the second used for its thumbnail). They never cover the avatar's face for long, and the title stays readable over them.
 - **Rules:** no coins, reels or other casino pictures, and no new sounds. A loss animation may be funny but never mocks the player.
 - **Calm:** no tally or animation, a still avatar with the result. **Reduced motion:** straight to the match review.
+
+## Bounties and knockouts (0.3.41)
+
+One card at a time, over the coin list on the PC and the lower side panel on the phone, never over the chart or the trade buttons. They ignore the pointer.
+
+- **Bronze** 1.9 s: a small star spins in. **Silver** 2.3 s: a larger star, the leader's avatar and one shine. **Gold** 2.9 s: a full card, a pop of the amount and sparks.
+- **Most Wanted** 4.6 s: a wanted poster with the leader's avatar slams down, swings on its nail, and drops away.
+- **Payout** 3 s: coins go from the old leader to the new one while the money counts up; when it is you, they carry on to your money. A Most Wanted payout first stamps the poster "Claimed" (4.4 s in all).
+- **Knocked out:** your avatar tips over and turns grey. Others get a one-line banner.
+- **Calm:** the same cards fade in and out without movement, sparks or coins.

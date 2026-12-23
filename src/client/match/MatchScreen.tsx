@@ -35,7 +35,7 @@ import type { StrategySpec } from '../../core/workshop/strategy';
 import { BossGoal } from './BossGoal';
 import { hasLeft, onlineLeave } from './leave';
 import { boardOrder, onTheLine } from './board';
-import { BountyShow, BountyStar, BountyStat, KnockoutStat, OutCard, useKnockouts } from './Standing';
+import { BountyBar, BountyShow, BountyStar, KnockoutStat, OutCard, useKnockouts } from './Standing';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import '../screens/bosses.css';
 
@@ -562,8 +562,7 @@ export function MatchScreen(props: {
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
           {!watching && <KnockoutStat match={match} />}
-          <BountyStat match={match} />
-          {chase && <div className={`m-stat big chase ${chase.lead ? 'lead' : ''}`} data-testid="chase"><span className="caps">{chase.label}</span><span className="mono"><RollNum value={chase.gap} format={(v) => pct(v, 2)} disabled={props.reducedMotion} /></span></div>}
+          {chase && !match.config.knockout && <div className={`m-stat big chase ${chase.lead ? 'lead' : ''}`} data-testid="chase"><span className="caps">{chase.label}</span><span className="mono"><RollNum value={chase.gap} format={(v) => pct(v, 2)} disabled={props.reducedMotion} /></span></div>}
           {streak >= 2 && <div className="streak earn-text" key={streak} data-testid="streak" title="Winning trades in a row. Just for show: it never changes your profit.">
             <b className="mono">×{streak}</b><span><em>Win streak</em><i aria-hidden>{[1, 2, 3, 4, 5].map((n) => <u key={n} className={n <= streak ? 'on' : ''} />)}</i></span></div>}
           {streak < 2 && streakLost > 0 && <div className="streak lost" aria-hidden><b className="mono">×{streakLost}</b><span><em>Streak over</em></span></div>}
@@ -623,6 +622,7 @@ export function MatchScreen(props: {
           </div>
         </section>
         {boss && <BossGoal match={match} />}
+        <BountyBar match={match} />
         {mode !== 'focus' && !personal && !(boss && match.competitors.length === 1) && (
           <section className="panel standings" data-tour="leaderboard">
             <div className="panel-h"><h3>{fmt.teamSize === 1 ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>

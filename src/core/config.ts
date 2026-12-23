@@ -230,7 +230,7 @@ export const presetMarketSeconds = (p: MatchLengthPreset) => presetDef(p).matchS
 export const MAX_PRESET_MARKET_SECONDS = Math.max(...Object.values(MATCH_LENGTH_PRESETS).map((d) => d.matchSeconds * d.acceleration));
 
 /** 0.3.41: when Last Trader Standing knocks out last place. */
-export const KNOCKOUT_RULES = { firstSeconds: 120, everySeconds: 60, tradeShare: 0.1, tradeSeconds: 10 };
+export const KNOCKOUT_RULES = { firstSeconds: 120, everySeconds: 60, tradeShare: 0.05, tradeSeconds: 10 };
 /** 0.3.41: the bounty on the leader. Short matches move faster, so they get half the waiting times. */
 export const BOUNTY_RULES: BountyConfig = { worth: [0.01, 0.02, 0.03, 0.05], holdSeconds: 10, closedSeconds: 30, silverShare: 0.25, streak: 3, goldShare: 0.5, farAhead: 0.15 };
 export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds < 400 ? { ...BOUNTY_RULES, holdSeconds: BOUNTY_RULES.holdSeconds / 2, closedSeconds: BOUNTY_RULES.closedSeconds / 2 } : { ...BOUNTY_RULES });

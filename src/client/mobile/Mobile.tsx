@@ -410,7 +410,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false }: { mat
         <aside className="mm-side">
           <div className="mm-hold">{pos
             ? <><span>{positionTag(pos) || 'You hold'} {symbol}{acct.wipePrice(pos) !== null ? ` · wiped out at ${fmtPrice(acct.wipePrice(pos)!)}` : ''}</span><b>{usd(posValue)}</b><em className={posPnl >= 0 ? 'up' : 'down'}>{signedUsd(posPnl)} · {signedPct(posPnl / pos.costBasis)}</em></>
-            : <><span>You hold no {symbol}</span><b>{usd(acct.cash, 0)}</b><em className="dim">cash ready to trade</em></>}</div>
+            : <><span>You hold no {symbol}</span><b>{usd(acct.cash, 0)}</b><em className="dim">{out ? 'locked in' : 'cash ready to trade'}</em></>}</div>
           <div className="mm-frac" role="radiogroup" aria-label="Trade size">
             {FRACTIONS.map((f, i) => <button key={f.label} role="radio" aria-checked={i === fracIdx} className={i === fracIdx ? 'on' : ''} onClick={() => setFracIdx(i)}>{f.label}</button>)}
             <button onClick={() => setSheet({ side: pos ? 'sell' : 'buy' })} aria-label="Custom amount">…</button>
