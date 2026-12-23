@@ -66,3 +66,9 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Payout** 3 s: coins go from the old leader to the new one while the money counts up; when it is you, they carry on to your money. A Most Wanted payout first stamps the poster "Claimed" (4.4 s in all).
 - **Knocked out:** your avatar tips over and turns grey. Others get a one-line banner.
 - **Calm:** the same cards fade in and out without movement, sparks or coins.
+
+## Emotes and rivalry call-outs
+
+- **Emote** 2.6 s: a card pops up over the player's leaderboard row (phone: bottom of the side panel) with the avatar's new expression, one movement of its own and pixel props. It moves with the row and leaves the place and the profit in view.
+- **Call-out** 3 s: slides over the rival strip on the leaderboard, at least 4 s apart. It waits for news, bounty cards, win takeovers and match banners, and is dropped if it is no longer true.
+- **Calm** and reduced motion: the same cards fade in and out.

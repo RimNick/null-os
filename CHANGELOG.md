@@ -1,38 +1,107 @@
 # Changelog
 
-## Unreleased (next update): Autopilot in every scenario
+## Unreleased (next update, planned 0.3.47): Autopilot in every scenario
 
-- **Meme Mania fixed:** its rockets launch in the very smallest coins, which every Autopilot model was set to skip, so in 24 test matches they bought 0 of 42 rockets. All four models now watch those coins too. In 24 fresh matches they bought 161 of 168 and averaged +391% a match (was +3%).
+- **Meme Mania fixed:** its rockets launch in the very smallest coins, which every Autopilot model was set to skip, so in 24 test matches they bought 0 of 42 rockets. All four models now watch those coins too. In 24 fresh matches they bought 161 of 168 and averaged +414% a match (was +3%).
 - **Keeps more of each rocket:** rides used to be sold at the first small dip, keeping about 15% of the move. They now hold through the dip part-way up, get more time (with a tighter stop) while still making new highs, and keep about a third of the move.
 - **Fewer Fake News traps:** a ride now also needs volume still climbing into the latest seconds. A fake-out's volume has already levelled off. Fake News went from about −1% and 3rd place on average to +49% and 1st.
 - **Bets on falls,** where the match allows them (on the practice market in Casual, Bots and Last Trader Standing): a coin collapsing on heavy volume and still at its low, the whole market sliding steadily, and the big coins falling hardest when the crash shield trips. Each bet has a stop above the price and closes itself when the price bounces off its low or after a few minutes. At most two are open at once, and every trade other than a rocket ride leaves 30% of the money in cash for the next rocket.
 - Only what a player can see is used: prices, volumes and spreads on the chart. Nothing changes on real market history or in Ranked.
-- **Results,** in 384 Casual Standard matches on seeds the tuning never used (6 of each scenario and 6 plain matches per model), average per match for the four models together:
+- **Popcorn and other quick pops:** a ride that stops making new highs for 2 minutes and slips back to within 10% of its buy price is sold, so a pop that is over does not ride all the way back down. A resting rocket, well above its buy price, keeps its ride.
+- **Results,** in 672 Casual Standard matches on seeds the tuning never used (6 of each of the 27 scenarios and 6 plain matches per model), average per match for the four models together:
 
 | Scenario | Before | After | Avg place before → after | Rockets bought before → after |
 |---|---|---|---|---|
 | No scenario | +16% | +52% | 2.4 → 1.2 | 19/24 → 20/24 |
-| Double Trouble | +10% | +32% | 2.3 → 1.6 | 22/32 → 20/32 |
-| Rollercoaster | +39% | +70% | 1.2 → 1.0 | 15/20 → 16/20 |
+| Double Trouble | +10% | +31% | 2.3 → 1.6 | 22/32 → 20/32 |
+| Rollercoaster | +39% | +71% | 1.2 → 1.0 | 15/20 → 16/20 |
 | Breaking News | +6% | +38% | 2.0 → 1.0 | 25/32 → 19/32 |
-| Happy Hour | +16% | +38% | 1.3 → 1.1 | 19/20 → 20/20 |
-| Moon Season | +46% | +110% | 1.1 → 1.4 | 99/120 → 112/120 |
+| Happy Hour | +16% | +39% | 1.3 → 1.1 | 19/20 → 20/20 |
+| Moon Season | +46% | +107% | 1.1 → 1.2 | 99/120 → 112/120 |
 | Crash Course | +30% | +83% | 1.1 → 1.0 | 19/24 → 24/24 |
-| Fake News | −1% | +49% | 3.4 → 1.0 | 22/24 → 23/24 |
+| Fake News | −1% | +48% | 3.4 → 1.0 | 22/24 → 23/24 |
 | Bull Run | +47% | +106% | 1.8 → 1.1 | 21/24 → 24/24 |
 | Boost Party | +33% | +59% | 1.2 → 1.2 | 27/32 → 28/32 |
-| Falling Sky | +33% | +61% | 1.7 → 1.1 | 12/20 → 15/20 |
+| Falling Sky | +33% | +62% | 1.7 → 1.1 | 12/20 → 15/20 |
 | Whale Wars | +30% | +75% | 1.2 → 1.0 | 17/20 → 20/20 |
-| Meme Mania | +3% | +391% | 3.7 → 1.0 | 0/168 → 161/168 |
+| Meme Mania | +3% | +414% | 3.7 → 1.0 | 0/168 → 161/168 |
 | Black Swan | +12% | +40% | 2.1 → 1.1 | (no rockets) |
-| Supernova | +36% | +55% | 2.0 → 1.6 | 17/24 → 17/24 |
+| Supernova | +23% | +32% | 1.9 → 1.8 | 17/24 → 17/24 |
 | Moonshot | +100% | +105% | 1.1 → 1.1 | (no rockets) |
+| Last Minute Madness | +11% | +37% | 1.7 → 1.0 | (no rockets) |
+| Popcorn | +34% | +27% | 1.0 → 1.1 | (no rockets) |
+| Disco Fever | +4% | +17% | 2.6 → 1.4 | (no rockets) |
+| Musical Chairs | +45% | +121% | 1.1 → 1.0 | (no rockets) |
+| Robin Hood | +6% | +14% | 4.0 → 2.2 | (no rockets) |
+| Coin Flip | +40% | +59% | 1.1 → 1.0 | (no rockets) |
+| Tug of War | +7% | +12% | 3.1 → 2.1 | (no rockets) |
+| Zombie Coin | +16% | +147% | 1.9 → 1.0 | (no rockets) |
+| Rug Pull | +44% | +576% | 1.1 → 1.0 | (no rockets) |
+| Piñata | +48% | +36% | 1.6 → 1.5 | (no rockets) |
+| Twin Rockets | +14% | +44% | 3.3 → 2.3 | (no rockets) |
+| One in a Million | +34% | +68% | 2.1 → 2.2 | 24/24 → 20/24 |
 
-- Per model, all scenarios together: Conservative +42% (was +21%), 81 of 96 wins (58); Balanced +97% (+33%), 90 (67); Aggressive +114% (+39%), 89 (69); Speculative +88% (+22%), 90 (58).
-- **Switched on part-way** (40% into the match, as a player might): Conservative +21% (was +10%), Balanced +44% (+15%), Aggressive +54% (+18%), Speculative +41% (+10%).
+- Per model, all 27 scenarios and plain matches together: Conservative +42% (was +18%), 132 of 168 wins (96); Balanced +99% (+30%), 147 (109); Aggressive +126% (+37%), 150 (116); Speculative +93% (+22%), 147 (99).
+- **Switched on part-way** (40% into the match, as a player might; the first 15 scenarios): Conservative +21% (was +10%), Balanced +44% (+15%), Aggressive +54% (+18%), Speculative +41% (+10%).
 - **Last Trader Standing** (20 matches per model): average place 1.0 to 1.1 (was 1.25 to 1.55).
-- Honest notes: in Moon Season the average place slipped a little (1.1 to 1.4) though the money made more than doubled; Double Trouble is now the weakest scenario for every model; on a few seeds a model bets on a fall in a rocket's pullback and loses a little. These are practice-market results and the numbers are balancing proposals.
-- Tests: rides in Meme Mania's smallest coins, bets on falls in Crash Course that close themselves and make money, and no bet on a fall where shorts are off. Full suite 360 passed, engine validation 0 violations.
+- Honest notes: Popcorn (+34% to +27%) and Piñata (+48% to +36%) are a little behind where they were, though the bots still win almost all of them; Supernova and One in a Million are better but the bots still keep only a small part of their single giant coin; Robin Hood and Tug of War are now the weakest; on a few seeds a model bets on a fall in a rocket's pullback and loses a little. These are practice-market results and the numbers are balancing proposals.
+- Tests: rides in Meme Mania's smallest coins, bets on falls in Crash Course that close themselves and make money, and no bet on a fall where shorts are off. Full suite 384 passed, engine validation 0 violations.
+## 0.3.43 (2026-12-23): Twelve new Casual scenarios, and emotes
+
+### Emotes and live rivalry
+
+- **Emotes:** press Emote on the leaderboard (or T, then 1 to 8) and your own avatar reacts for everyone in the match: laugh, too easy, celebrate, payday, shocked, panic, cry or respect. Your avatar keeps its look and changes its expression. On the PC the reaction shows on your leaderboard row; on the phone, under the trade buttons.
+- **In every match with opponents**, Ranked included, on this device and online. For show only: emotes never change money, trades or results.
+- **Bots** use them too, when they pass someone, lose the lead, win or lose big, or answer a rival's emote.
+- **Limit:** 2.5 seconds between two, and at most 4 in 20 seconds. The online server checks it as well.
+- **Mute** one player for the match from the Emotes panel, or everyone for good there or in Settings.
+- **Live rivalry:** the leaderboard always shows your nearest rival and the money between you, with a score of how often you passed each other. Call-outs name names: "Alex just passed you", "You took first from Alex", "$40 off first", "Alex is closing in".
+- Call-outs wait for big news, bounty cards and win animations, ignore flickers, and stay off the chart and the trade buttons. They replace the "Up to 3rd" and "Lost the lead" banners that covered the chart.
+- **Sounds:** one short, soft sound per emote. Other players' play quieter.
+- Calm effects and reduced motion show the same reactions without the movement.
+- The admin panel can switch online emotes off. Online emotes need the updated match server; with an older one the button stays hidden.
+- Tests: the limit, identical results with and without emotes, leaving, an online room, and every rule of the call-outs.
+
+### Twelve more Casual scenarios
+
+- **Party scenarios:** Popcorn, Disco Fever, Coin Flip, Tug of War, Musical Chairs and Piñata. Loud, quick and easy to read.
+- **More trouble:** Last Minute Madness, Robin Hood, Zombie Coin, Rug Pull and Twin Rockets.
+- **One in a Million:** a new rarity, mythic (0.5% of Casual matches). One hidden coin climbs 1000% to 2000%. About half the time it holds near the top, otherwise it crashes, and nobody is told which.
+- **Every scenario has its own detailed intro** with everyone's avatars in it: they pop out of popcorn tubs, race round chairs, swing at a piñata, climb out of graves or get the rug pulled from under them. Double Trouble, Breaking News, Happy Hour, Crash Course, Falling Sky and Moonshot were redrawn to the same standard.
+- **Sounds** are timed to what happens in each intro, and a rarer scenario lands with a bigger one.
+- **Changed:** Supernova's hidden coin now goes up around 500% (it was around 1000%), so One in a Million stands alone. Common is 54.5% of matches (it was 55%).
+- Intros take as long as before for each rarity (6 to 8 seconds in all, about 9 for the mythic one) and can be skipped. Calm effects show a still picture.
+- Tests: One in a Million's peak and both endings, Zombie Coin, Rug Pull, Last Minute Madness, and that every scenario has a scene with its sounds inside it.
+
+## 0.3.42 (2026-12-23): The Play screen, remade
+
+- **Always five places.** You stand in the middle with four places beside you, in every format. Empty ones are hollow frames with a plus.
+- **Inviting makes room.** If the format has no room for another player, inviting one moves you to the closest that does: Solo or 1v1 to a two-player team, then Trio, then 5v5. The card says so before you click. In Last Trader Standing, where nobody has a team, the four places are your rivals.
+- **You are on your card.** Avatars stand in front of the banner at full size, with the rank metal as the frame. Your own card also shows your LP, season bank, last five matches and featured achievements, and opens the avatar maker with **Customise**. Profile and Collection use the same card.
+- **A picture for every mode.** Ranked, Casual, Last Trader Standing and Bots are large tiles that say what is at stake. The arena behind the party takes the colour of the one you pick.
+- **One console** along the bottom holds format, Find Match and match length, with the season level and today's challenges under it. The floating stats and the empty space between them are gone.
+- **Online, your real party stands beside you**, including invited players who have not answered yet. Before, the cards only ever showed demo friends, and online play ignored them. When a friend joins, the leader's format grows to fit. Only the leader can start the search, and the button now says so.
+- Fits from 1280 x 720 to ultrawide. Phones keep their own Play screen.
+- Not connected yet: party chat between players. Online it now says so.
+- Tests: which format a party moves to, and where each player stands.
+
+## 0.3.41 (2026-12-23): Avatars instead of player icons, and a new Collection
+
+### Collection and avatar maker, rebuilt
+
+- **Your avatar takes the stage:** it stands under the lights in front of your banner, and the lights take the banner's colour.
+- **New Loadout page:** everything you wear on one screen, with how much of each you have collected and the four unlocks you are closest to.
+- **Try on anything:** locked banners, borders, titles, patterns and colours can be previewed on your real player card, with how to earn them. Nothing locked is ever saved.
+- **Avatar maker:** larger parts, a list of categories with counts, unlocked parts first, and only the parts scroll while you stay in view. An unsaved look is kept while you visit other pages. Next unlocks shows two tasks side by side.
+- **Featured** shows your three medals and every achievement. **Name and motto** previews both as you type.
+- The phone's avatar maker uses the same stage.
+
+### Avatars
+
+- **Your avatar is your picture everywhere:** the player card on Play, the party, the loading screen, results, clans, the spectator panel and the phone all show it, for simulated players too. The card keeps your rank as text, in its metal frame and in the ring around the avatar.
+- **Player icons are gone**, and so is the page to pick one. Collection has a Border page in its place.
+- **Nobody loses a reward:** the four icons unlocked by achievements are now avatar backgrounds with the same tasks: Candle Crown (In the Green), Orbiter (Capital Keeper), Ledger (Safety Net) and Apex (Golden Execution). Whoever earned or was given one of those icons has the background. The two icons everyone had are simply gone.
+- Online, the match server needs this update to carry earned icons over.
 
 ## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
 

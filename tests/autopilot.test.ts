@@ -242,7 +242,7 @@ describe('Autopilot on real market history (0.3.21)', () => {
   }, 60000);
 });
 
-describe('0.3.41 Autopilot in every scenario', () => {
+describe('0.3.47 Autopilot in every scenario', () => {
   it('rides Meme Mania rockets in the smallest coins', () => {
     const m = new LocalMatch({ seed: 'ap-meme-0', format: 'solo', mode: 'casual', config: matchConfigFor('standard'), playerName: 'P', twist: 'meme_mania' });
     expect(m.setAutopilot('balanced')).toBe(true);

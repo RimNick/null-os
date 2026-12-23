@@ -36,7 +36,7 @@ export const STAT_FIELDS = {
 export type StatField = keyof typeof STAT_FIELDS;
 
 /** Kinds a player wears one of. */
-export const WORN_KINDS = ['title', 'emblem', 'banner', 'pattern', 'accent', 'border', 'win', 'loss'];
+export const WORN_KINDS = ['title', 'banner', 'pattern', 'accent', 'border', 'win', 'loss'];
 
 const int = (v: unknown, min: number, max: number, what: string) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
@@ -163,6 +163,7 @@ export const SWITCHES = [
   { id: 'standing', name: 'Online Last Trader Standing', where: 'server' },
   { id: 'autopilot', name: 'Autopilot in online casual', where: 'server' }, { id: 'parties', name: 'Parties', where: 'server' },
   { id: 'spectating', name: 'Watching live matches', where: 'server' }, { id: 'cups', name: 'Clan Cup entry and hosting', where: 'server' },
+  { id: 'emotes', name: 'Emotes in online matches', where: 'server' },
   { id: 'friends', name: 'Adding friends', where: 'server' }, { id: 'signups', name: 'New accounts', where: 'server' },
   { id: 'bosses', name: 'Boss Battles', where: 'game' }, { id: 'personal', name: 'Personal Trading', where: 'game' },
   { id: 'academy', name: 'Academy', where: 'game' }, { id: 'season', name: 'Season Track and challenges', where: 'game' },

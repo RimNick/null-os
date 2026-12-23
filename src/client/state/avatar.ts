@@ -4,7 +4,7 @@
  */
 import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';
 import type { Metrics, Unlock } from '../../core/avatar/unlocks';
-import { AVATAR_ITEMS, onlyOwned, serverOnly, unlockedBy } from '../../core/cosmetics/avatar-items';
+import { AVATAR_ITEMS, AVATAR_UNLOCKS, onlyOwned, serverOnly, unlockedBy } from '../../core/cosmetics/avatar-items';
 import { finishesFor } from '../../core/cosmetics/finish-items';
 import { RANK_TIERS } from '../../core/scoring/ranks';
 import { load, save } from '../storage';
@@ -23,6 +23,7 @@ export function metricsOf(p: Profile): Metrics {
     streak: st.bestStreak, comebacks: st.comebacks, blitzWins: st.blitzWins, duelWins: st.formatWins.duel ?? 0, teamWins: st.teamWins, historical: st.historicalMatches, longWins: st.longWins, quickWins: st.quickWins,
     bank: seasonBank(p), level: seasonLevel(p), rank: RANK_TIERS.indexOf(p.highestRank.tier), achievements: Object.keys(p.achievements).length,
     lessons: Object.keys(a.lessons).length, drills: a.drills.played, bosses: beaten.length,
+    inGreen: +!!p.achievements.first_profit, keeper: +!!p.achievements.capital_keeper, safetyNet: +!!p.achievements.protected, golden: +!!p.achievements.gold_trade,
     ...Object.fromEntries(beaten.map((id) => [id, 1])),
   };
 }
@@ -42,6 +43,18 @@ export function progressOf(u: Unlock, m: Metrics): { have: number; need: number 
 
 /** What the player wears right now: their saved look without anything they do not own. */
 export const myAvatar = (p: Profile): string => encodeAvatar(onlyOwned(decodeAvatar(p.avatar) ?? DEFAULT_AVATAR, (k) => owns(p, k)));
+/** Locked avatar items grouped by task, closest first. Tasks only the server can count come last. */
+export function nextGoals(p: Profile) {
+  const m = metricsOf(p), groups = new Map<string, { u: NonNullable<Unlock>; keys: string[] }>();
+  for (const it of AVATAR_ITEMS) {
+    const u = AVATAR_UNLOCKS.get(it.key);
+    if (!u || owns(p, it.key)) continue;
+    const g = groups.get(u.join(':')) ?? { u, keys: [] };
+    g.keys.push(it.key);
+    groups.set(u.join(':'), g);
+  }
+  return [...groups.values()].map((g) => { const at = progressOf(g.u, m); return { ...g, at, share: at ? at.have / at.need : -1 }; }).sort((a, b) => b.share - a.share || a.u[1] - b.u[1]);
+}
 export const ownedCount = (p: Profile) => AVATAR_ITEMS.filter((i) => owns(p, i.key)).length;
 
 /** Saved looks on this device. */

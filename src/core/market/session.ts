@@ -111,6 +111,8 @@ export class SimulatedMarketSession implements MarketSession {
   private readonly scenario?: MarketScenario;
   private scenarioRng?: Rng;
   private scenarioBeats: Array<{ tick: number; beat: ScenarioBeat }> = [];
+  /** Big scenario news still waiting for its recap. */
+  private scenarioRecaps: Array<{ from: number; at: number; headline: Headline; recap: { title: string; body: string } }> = [];
   constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig, scenario?: MarketScenario) {
     this.seed = seed;
     this.assets = assets;
@@ -200,10 +202,30 @@ export class SimulatedMarketSession implements MarketSession {
     if (!beat.headline) return;
     const fill = (x: string) => x.replace(/\{sym\}/g, symbols[0] ?? 'BTC').replace(/\{syms\}/g, symbols.join(', '));
     const id = `s${++this.eventCounter}`;
-    const headline: Headline = { id: `n-${id}`, time: this.timeAt(t), tickIndex: t, kind: beat.headline.kind ?? 'markets', title: fill(beat.headline.title), body: fill(beat.headline.body), symbols, source: 'NULL SIM WIRE (fictional)', fictional: true };
+    const { recap } = beat.headline;
+    const headline: Headline = { id: `n-${id}`, time: this.timeAt(t), tickIndex: t, kind: beat.headline.kind ?? 'markets', title: `${recap ? 'Market event · ' : ''}${fill(beat.headline.title)}`, body: fill(beat.headline.body), symbols, source: 'NULL SIM WIRE (fictional)', fictional: true, ...(recap ? { major: 'live' as const } : {}) };
     this._headlines.push(headline);
+    if (recap) {
+      const ticks = Math.round((beat.span + (beat.then?.span ?? 0)) * this.sessionTicks);
+      this.scenarioRecaps.push({ from: Math.max(0, t - 1), at: Math.min(this.totalTicks - 1, t + Math.max(1, ticks)), headline, recap: { title: fill(recap.title), body: fill(recap.body) } });
+    }
     this._events.push({ id, tickIndex: t, time: headline.time, symbols, headlineId: headline.id });
     this._eventTypes.set(id, beat.type ?? 'noise');
+  }
+
+  /** Say what became of big scenario news, using only prices up to t. */
+  private recapScenario(t: number) {
+    const due = this.scenarioRecaps.filter((x) => x.at === t);
+    if (!due.length) return;
+    this.scenarioRecaps = this.scenarioRecaps.filter((x) => x.at !== t);
+    for (const { from, headline: h, recap } of due) {
+      const p = this.state(h.symbols[0]).prices;
+      let hi = from, lo = from;
+      for (let k = from; k <= t; k++) { if (p[k] > p[hi]) hi = k; if (p[k] < p[lo]) lo = k; }
+      const pct = (k: number) => { const x = p[k] / p[from] - 1; return `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`; };
+      const fill = (x: string) => x.replace(/\{move\}/g, pct(t)).replace(/\{high\}/g, pct(hi)).replace(/\{low\}/g, pct(lo));
+      this._headlines.push({ ...h, id: `${h.id}-recap`, time: this.timeAt(t), tickIndex: t, title: `Recap · ${fill(recap.title)}`, body: fill(recap.body), major: 'recap' });
+    }
   }
 
   private scheduleMajors() {
@@ -453,6 +475,7 @@ export class SimulatedMarketSession implements MarketSession {
     }
     if (this.majorRuns.length) this.recapMajors(t);
     if (live) for (const st of this.stories) if (st.endTick === t && st.id) this.recapStory(t, st);
+    if (this.scenarioRecaps.length) this.recapScenario(t);
     for (const e of this.effects) e.ticksRemaining--;
     const next: Effect[] = [];
     for (const e of this.effects) {

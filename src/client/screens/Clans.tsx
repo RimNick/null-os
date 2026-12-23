@@ -1,4 +1,6 @@
 import { emitAudio } from '../audio/hooks';
+import { Avatar, avatarOf } from '../components/Avatar';
+import { myAvatar } from '../state/avatar';
 import { useMemo, useState, type ReactNode } from 'react';
 import { createRng } from '../../core/rng';
 import { BOT_ROSTER } from '../../core/match/bots';
@@ -7,7 +9,7 @@ import { rankLabel } from '../../core/scoring/ranks';
 import { CLAN_WAR_RULES, settleClanWar, type WarParticipant } from '../../core/clans/war';
 import { CLAN_MEDALS, CLAN_XP, MEDAL_TIERS, bankMatches, clanLevel, matchXp, medalFor } from '../../core/clans/progress';
 import { CREST_SHAPES, CREST_SYMBOLS, Crest, type CrestShape, type CrestSymbol } from '../components/Crest';
-import { BannerArt, Emblem } from '../components/art';
+import { BannerArt } from '../components/art';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { signedUsd } from '../format';
@@ -221,8 +223,8 @@ function Overview({ profile, clan, onPlay, go }: { profile: Profile; clan: Clan;
 
       <aside className="clan-side-list">
         <header><h2>Roster</h2><button className="clan-more" onClick={() => go('roster')}>View all</button></header>
-        <div className="clan-person me"><Emblem id={profile.emblem} tier={profile.rank.tier} size={34} /><div><b>{profile.name}</b><span>Founder, {rankLabel(profile.rank)}</span></div><span className={`mono ${tone(seasonBank(profile))}`}>{signedUsd(seasonBank(profile))}</span></div>
-        {members.map((m) => <div key={m.name} className="clan-person sim"><span className="clan-blank"><Icon name="user" size={16} /></span><div><b>{m.name}</b><span>{m.role}</span></div><span className="tag bot">Simulated</span></div>)}
+        <div className="clan-person me"><Avatar code={myAvatar(profile)} size={38} /><div><b>{profile.name}</b><span>Founder, {rankLabel(profile.rank)}</span></div><span className={`mono ${tone(seasonBank(profile))}`}>{signedUsd(seasonBank(profile))}</span></div>
+        {members.map((m) => <div key={m.name} className="clan-person sim"><Avatar code={avatarOf({ name: m.name, isBot: true })} size={38} /><div><b>{m.name}</b><span>{m.role}</span></div><span className="tag bot">Simulated</span></div>)}
         <p>Simulated members hold the places until real players can join online.</p>
       </aside>
     </div>
@@ -239,7 +241,7 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
         <article className="clan-card me">
           <div className="clan-card-art"><BannerArt id={profile.banner} uid="roster-me" pattern={profile.pattern} accent={clan.color} /></div>
           <span className="clan-role">Founder</span>
-          <Emblem id={profile.emblem} tier={profile.rank.tier} size={92} />
+          <Avatar code={myAvatar(profile)} size={120} />
           <h3>{profile.name}</h3>
           <span className="clan-card-rank">{rankLabel(profile.rank)}</span>
           <dl>
@@ -252,7 +254,7 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
           <article key={m.name} className="clan-card">
             <div className="clan-card-art"><BannerArt id="obsidian" uid={`r-${m.name.replace(/\W/g, '')}`} /></div>
             <span className="clan-role">{m.role}</span>
-            <span className="clan-blank big"><Icon name="user" size={40} /></span>
+            <Avatar code={avatarOf({ name: m.name, isBot: true })} size={96} />
             <h3>{m.name}</h3>
             <span className="tag bot">Simulated</span>
           </article>
