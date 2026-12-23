@@ -215,7 +215,7 @@ export function MobilePlay(props: {
             ? <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>
             : <div className="seg mp-mode">
                 <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')} data-testid="m-ranked"><b>Ranked</b><span>LP and Seasonal Bank</span></button>
-                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')} data-testid="m-casual"><b>Casual</b><span>Down and boosts · no LP</span></button>
+                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')} data-testid="m-casual"><b>Casual</b><span>Surprise scenario · no LP</span></button>
                 <button className={on.mode === 'standing' ? 'on' : ''} onClick={() => on.setMode('standing')} data-testid="m-standing"><b>Last Standing</b><span>Last place goes out</span></button>
               </div>}
         </>}

@@ -49,3 +49,6 @@
 .mm-top .tw-badge + .mm-ready { margin-left: 0; }
 @media (max-width: 640px) { .mm-top:has(.tw-badge) { gap: 12px; } .mm-top .tw-badge { font-size: 11px; padding: 2px 6px; gap: 4px; } }
 @media (max-height: 420px) { .tw-skip { font-size: 11px; bottom: max(4px, env(safe-area-inset-bottom)); } }
+/* PC match header: make room for the badge on smaller screens ("How to play" stays in the menu). */
+@media (max-width: 1560px) { .match:has(.m-top .tw-badge) [data-testid='tour-open'] { display: none; } }
+@media (max-width: 1380px) { .match:has(.m-top .tw-badge) .m-score .m-sub { display: none; } }
