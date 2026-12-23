@@ -48,6 +48,10 @@ All of it needs Effects: Full and no reduced motion, and every full-screen step 
 
 Sections fade or rise in within 0.45 s. Clan banners drop in (0.55 s), progress bars fill (up to 1.05 s), the war bar settles (1.2 s) and the boss line draws itself (0.9 s), once each on opening. Cards lift 2 to 3px on hover. None of these loop. Reduced motion makes all of them instant.
 
+## Finding a match
+
+An arc turns around your avatar (1.5 s a turn). When a match is found the ring is full and empties over the time left to accept. The loading line-up rises in one card after another. Reduced motion: the arc and the cards stand still.
+
 ## The grand reveal (0.3.38)
 
 Order: final tally, winner's moment (only when someone else came first), your Victory or Defeat, then a new rank. A click, tap or key moves on. Desktop, phone, ranked, casual, custom and boss matches use the same sequence. Personal Trading has none.

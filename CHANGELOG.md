@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.46 (2026-12-23): The finishing pass, on PC and phone
+
+- **Match:** every coin has its own badge (NULL's own art), the strip under the chart shows the coin's high, low, last hour and volume, and the trade panel shows what a 2% or 5% move would make or lose before you trade. Open trades are redrawn. The whole leaderboard is always in view, and short messages no longer cover big news.
+- **Loading screen:** all players stand in a line-up with their avatar and banner.
+- **Finding a match and Match found** show your avatar in a ring that counts down, with one large Accept button.
+- **Results:** a header with your avatar, place and money, and the same style on Coach, LP, trades and highlights. "+0 LP" is no longer green.
+- **One style for every pop-up:** game menu, custom match, shortcuts, season recap, invites and confirmations, with matching sliders, switches and tick boxes.
+- **Season, Clans, Boss Battles, Workshop, Personal Trading, Academy and Settings** fill the window. Challenges and badges are cards, the clan roster shows full avatars, and an empty list says what will appear there.
+- **New items** are announced in the corner instead of over the page.
+- **Phone:** Play, Season, Profile and Settings are rebuilt in the PC's style, with your avatar at the top and tabs along the bottom when the phone is upright. Bots is a match type like the others. The phone uses the PC's loading screen.
+- **Loot and the Seasonal Bank** match the rest: after a match, wheel progress, milestones and your leaderboard place have their own rows under the result.
+- **Fixed on phones:** your avatar was missing from the avatar maker with the phone held sideways, the Ready button and online settings could run off the screen upright, and the amount panel was cut off.
+
 ## 0.3.45 (2026-12-23): A reason to grow your Seasonal Bank
 
 - **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.

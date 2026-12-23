@@ -29,7 +29,7 @@ export function MobileOnlineSettings({ name, rank, onSignIn }: { name: string; r
 }
 
 /** 0.4.3: online queue / match-found overlay on the phone (server-driven). */
-export function MobileOnlineQueue() {
+export function MobileOnlineQueue({ avatar }: { avatar?: string }) {
   const s = useOnline();
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, []);
@@ -38,5 +38,5 @@ export function MobileOnlineQueue() {
   const fmt = f?.format ?? (s.searching?.key.split(':').find((k) => k in FORMATS) as MatchFormat | undefined) ?? 'solo';
   const sub = f ? `${f.mode === 'standing' ? 'Last Trader Standing' : `${f.mode === 'casual' ? 'Casual' : 'Ranked'} · ${FORMATS[f.format].label}`} · ${f.seats.filter((x) => x.human).length} real player${f.seats.filter((x) => x.human).length === 1 ? '' : 's'}`
     : `${FORMATS[fmt].label} · online · ${s.searching?.humans ?? 1} searching`;
-  return <MobileQueue stage={f ? 'found' : 'searching'} format={fmt} secondsLeft={left} subtitle={sub} accepted={!!f?.accepted} onAccept={() => online.accept()} onCancel={() => (f ? online.decline() : online.unqueue())} />;
+  return <MobileQueue avatar={avatar} stage={f ? 'found' : 'searching'} format={fmt} secondsLeft={left} subtitle={sub} accepted={!!f?.accepted} onAccept={() => online.accept()} onCancel={() => (f ? online.decline() : online.unqueue())} />;
 }

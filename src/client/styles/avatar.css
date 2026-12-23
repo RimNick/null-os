@@ -85,7 +85,6 @@
 }
 
 /* Where avatars show */
-.ls2-nm { white-space: normal; line-height: 1.2; }
 .st2-row { grid-template-columns: 40px minmax(0, 1.8fr) minmax(0, 1fr) 72px; }
 .race-nm { display: flex; align-items: center; gap: 8px; }
 .race-who { display: flex; align-items: center; gap: 12px; }
