@@ -72,6 +72,8 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
               <select value={settings.reducedMotion} onChange={(e) => set('reducedMotion', e.target.value as Settings['reducedMotion'])}>
                 <option value="system">Follow system</option><option value="on">On</option><option value="off">Off</option>
               </select></Opt>
+            <h2>Matches</h2>
+            <Opt title="Other players' emotes" note="Turn off to mute everyone's reactions on the leaderboard. You can also mute one player from the Emotes panel in a match."><input type="checkbox" checked={!settings.muteEmotes} onChange={(e) => set('muteEmotes', !e.target.checked)} data-testid="emotes" /></Opt>
           </>}
           {section === 'audio' && <>
             <h2>Audio</h2>

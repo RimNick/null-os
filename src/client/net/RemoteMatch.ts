@@ -21,6 +21,7 @@ import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type Matc
 import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/match/autopilot';
 import { twistById, type TwistDef } from '../../core/match/twists';
 import type { SpinOutcome } from '../../core/loot/loot';
+import { EmoteLimiter, emoteById, type EmoteId } from '../../core/match/emotes';
 import type { NetClient } from './connection';
 
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
@@ -72,6 +73,10 @@ export class RemoteMatch {
   spectateEnd: Extract<ServerMsg, { t: 'spectateEnd' }> | null = null;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
+  onEmote?: (id: string, emote: EmoteId) => void;
+  /** The server passes emotes on (an older one does not). */
+  readonly emotesOn: boolean;
+  private readonly emoteLimit = new EmoteLimiter();
   /** Server messages worth showing the player (rejected orders, connection changes). */
   onNotice?: (text: string, kind: 'error' | 'info') => void;
   private prepRemaining: number;
@@ -93,6 +98,7 @@ export class RemoteMatch {
     const cfg = start.config;
     this.rules = start.rules ?? SPOT_RULES;
     this.trailing = !!start.rules;
+    this.emotesOn = !!start.emotes;
     this.twist = twistById(start.twist) ?? null;
     this.competitors = start.seats.map((s) => this.makeCompetitor(s, cfg, s.id === start.seatId));
     this.player = this.competitors.find((c) => c.id === start.seatId)!;
@@ -110,6 +116,8 @@ export class RemoteMatch {
       net.on('result', (m) => this.onResult(m)),
       net.on('spectateEnd', (m) => { if (m.matchId === this.matchId && this.spectating) { this.spectateEnd = m; this.phase = 'settled'; this.onTick?.(); } }),
       net.on('autopilot', (m) => this.onAutopilot(m)),
+      // Your own is already on screen: it shows the moment you press it.
+      net.on('emote', (m) => { const e = emoteById(m.emote); if (e && (this.spectating || m.seatId !== this.player.id)) this.onEmote?.(m.seatId, e.id); }),
       net.on('orderAck', (m) => { if (!m.ok && m.error) this.onNotice?.(`Server rejected the order: ${m.error}`, 'error'); }),
       net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) { c.connected = m.connected; c.left = m.left; } if (c && m.left && this.isOut(c.id)) return; if (c && c !== this.player && m.left) this.onNotice?.(`${c.name} left the match and finishes last.${this.lastStanding ? ' Nobody is left against you: play on, or end the match from the menu.' : ''}`, 'info'); else if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
     );
@@ -272,6 +280,14 @@ export class RemoteMatch {
     const ok = this.player.account.cancel(orderId);
     this.net.send({ t: 'cancel', orderId });
     return ok;
+  }
+
+  get emoteWaitMs() { return this.emoteLimit.waitMs(performance.now()); }
+  emote(emote: EmoteId): boolean {
+    if (!this.emotesOn || this.spectating || this.phase === 'settled' || !this.net.online || !this.emoteLimit.take(performance.now())) return false;
+    this.net.send({ t: 'emote', emote });
+    this.onEmote?.(this.player.id, emote);
+    return true;
   }
 
   /** 0.3.30: every other player has left, so ending the match now is not a forfeit. */

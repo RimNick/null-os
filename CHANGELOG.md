@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased: a reason to grow your Seasonal Bank
+## Unreleased
+
+### A reason to grow your Seasonal Bank
 
 - **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.
 - **Global leaderboard:** the most earned this season, across everyone on the server. It shows the top 100, your own place, who is just ahead and the exact amount you need to pass them. Real players only, never bots.
@@ -11,6 +13,20 @@
 - Online play needs the updated match server. All amounts are proposed numbers (`src/core/season/season.ts`).
 - Fix: an animated banner could be drawn far too large after its size was set once.
 - Tests: milestones paid once, places and gaps, season-end prizes, the Autopilot's half, and a real online match reaching the leaderboard.
+
+### Emotes and live rivalry
+
+- **Emotes:** press Emote on the leaderboard (or T, then 1 to 8) and your own avatar reacts for everyone in the match: laugh, too easy, celebrate, payday, shocked, panic, cry or respect. Your avatar keeps its look and changes its expression. On the PC the reaction shows on your leaderboard row; on the phone, under the trade buttons.
+- **In every match with opponents**, Ranked included, on this device and online. For show only: emotes never change money, trades or results.
+- **Bots** use them too, when they pass someone, lose the lead, win or lose big, or answer a rival's emote.
+- **Limit:** 2.5 seconds between two, and at most 4 in 20 seconds. The online server checks it as well.
+- **Mute** one player for the match from the Emotes panel, or everyone for good there or in Settings.
+- **Live rivalry:** the leaderboard always shows your nearest rival and the money between you, with a score of how often you passed each other. Call-outs name names: "Alex just passed you", "You took first from Alex", "$40 off first", "Alex is closing in".
+- Call-outs wait for big news, bounty cards and win animations, ignore flickers, and stay off the chart and the trade buttons. They replace the "Up to 3rd" and "Lost the lead" banners that covered the chart.
+- **Sounds:** one short, soft sound per emote. Other players' play quieter.
+- Calm effects and reduced motion show the same reactions without the movement.
+- The admin panel can switch online emotes off. Online emotes need the updated match server; with an older one the button stays hidden.
+- Tests: the limit, identical results with and without emotes, leaving, an online room, and every rule of the call-outs.
 
 ## 0.3.42 (2026-12-23): The Play screen, remade
 

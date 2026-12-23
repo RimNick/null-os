@@ -95,7 +95,7 @@ def soften(x, lp=SFX_LP):
 # Values are dBFS of the loudest 100 ms (before the player's own volume): about as loud as 0.3.27, and evened out.
 SFX_LOUDNESS = {'faint': -24.0, 'quiet': -18.0, 'normal': -14.0, 'big': -12.0}
 FAINT = {'ui.hover', 'ui.tab', 'ui.toggle.on', 'ui.toggle.off'}  # very frequent: kept well under everything else
-QUIET = {'ui.navigate', 'ui.panel.close', 'social.message', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
+QUIET = {'ui.navigate', 'ui.panel.close', 'social.message', 'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
          'wire.headline', 'startup.flicker'}
 BIG = {'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
        'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark', 'wire.big'}
@@ -213,6 +213,26 @@ def client_sfx():
     mark = mix(hx_impact(1.0), 0.5 * hx_bell(note(60), 1.2), 0.4 * hx_bell(note(67), 1.2), 0.35 * a(0.08, hx_bell(note(72), 1.1)), 0.25 * a(0.16, hx_bell(note(79), 1.0)))
     write('startup.wordmark', tail(reverb(mark, 1.0, 0.25)[: int(1.6 * SR)], 0.3))
 
+# ---------------- Emotes ----------------
+# Wooden mallets and soft air, each with its own rhythm, so you can tell them apart without looking. Short (under 0.7 s),
+# in the middle register and at the quiet level: with eight players they come often. Own noise generator, so adding or
+# changing one never alters another file.
+def emote_sfx():
+    global _hx_rng
+    keep = _hx_rng; _hx_rng = np.random.default_rng(77)
+    def slide(f0, f1, d, k=7):
+        tt = t(d); f = f0 * (f1 / f0) ** (tt / d); ph = 2 * np.pi * np.cumsum(f) / SR
+        return (np.sin(ph) + 0.22 * np.sin(2 * ph)) * env(len(tt), 0.008, d, 2.2) * np.exp(-tt * k * 0.3)
+    write('emote.laugh', mix(*[a(i * 0.085, marimba(note(m), 0.16, 1.8) * g) for i, (m, g) in enumerate([(72, 0.9), (69, 1.0), (72, 0.85), (69, 0.9), (67, 0.8)])]))
+    write('emote.easy', mix(slide(note(62), note(67), 0.16), a(0.17, slide(note(67), note(60), 0.26)), a(0.42, 0.7 * marimba(note(60), 0.2, 1.6))))
+    write('emote.cheer', mix(run([64, 67, 72], 0.055, 0.4, 1.2, 1.0), 0.25 * a(0.1, hx_air(0.3, 900, 2800, 'puff'))))
+    write('emote.cash', mix(0.7 * marimba(note(76), 0.2, 1.5), a(0.07, 0.8 * hx_bell(note(79), 0.35, 0.6)), 0.3 * a(0.02, hx_air(0.08, 1200, 3000, 'puff'))))
+    write('emote.shock', mix(0.8 * thump(0.12, 210, 90, 1.0), slide(note(60), note(72), 0.2) * 0.8))
+    write('emote.panic', mix(*[a(i * 0.07, marimba(note([69, 65][i % 2]), 0.12, 2.2) * (1 - i * 0.06)) for i in range(7)]))
+    write('emote.cry', mix(slide(note(67), note(63), 0.24), a(0.22, slide(note(64), note(57), 0.38))))
+    write('emote.respect', mix(0.8 * marimba(note(67), 0.4, 1.0), a(0.11, marimba(note(71), 0.45, 1.0) * 0.8), 0.3 * thump(0.08, 180, 90, 1.0)))
+    _hx_rng = keep
+
 def sfx():
     # UI
     write('ui.navigate', marimba(note(79), 0.08, 1.6))
@@ -323,4 +343,5 @@ def music():
 if __name__ == '__main__':
     what = os.environ.get('NULL_AUDIO', 'all')
     if what in ('all', 'sfx'): sfx(); client_sfx()  # client set overrides the Mallet menu cues
+    if what in ('all', 'sfx', 'emotes'): emote_sfx()
     if what in ('all', 'music'): music()

@@ -509,6 +509,7 @@ export class Hub {
       case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
       case 'cancel': { const ok = room?.cancel(p.id, msg.orderId) ?? false; return this.send(c, { t: 'cancelAck', orderId: String(msg.orderId).slice(0, 80), ok }); }
       case 'history': return room?.history(p.id, msg.symbol);
+      case 'emote': room?.emote(p.id, msg.emote); return;
       case 'spectate': if (this.live.isOff('spectating')) return this.send(c, { t: 'error', code: 'spectate', message: 'Watching matches is switched off right now.' }); return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined, typeof msg.seatId === 'string' ? msg.seatId.slice(0, 20) : undefined);
       case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
       case 'partyInvite': if (this.live.isOff('parties')) return this.send(c, { t: 'error', code: 'party', message: 'Parties are switched off right now.' }); return this.partyInvite(c, msg.name);
@@ -728,6 +729,7 @@ export class Hub {
       id, format: q.format, preset: q.preset, mode: q.mode ?? 'ranked', humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
       // The seed is secret (it generates every price): players only ever see the match id.
       seed: `online-${id}-${randomBytes(12).toString('hex')}`, rosterSeed,
+      emotesOn: () => !this.live.isOff('emotes'),
       onSettled: (r, results) => this.settled(r, results),
       log: this.log,
     });
