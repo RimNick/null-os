@@ -5,7 +5,8 @@
 export type LobbyMode = 'ranked' | 'casual' | 'standing' | 'bots';
 
 /** Shapes are seeded, so the picture never changes between renders. */
-const W = 1600, H = 900;
+/** The middle 1600 is what a normal window shows. WING is the extra city each side, so an ultrawide sees more of it, not larger. */
+const W = 1600, H = 900, WING = 700, FULL = W + 2 * WING;
 const seeded = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -25,9 +26,10 @@ function towers(seed: number, from: number, to: number, wMin: number, wMax: numb
 }
 const body = (t: Tower) => { const { x, w, top: y } = t, b = SHORE; const s = Math.round(w * 0.22);
   return t.cap < 0.3 ? `M${x} ${b}V${y}H${x + w}V${b}Z` : t.cap < 0.55 ? `M${x} ${b}V${y + 30}H${x + s}V${y}H${x + w - s}V${y + 30}H${x + w}V${b}Z` : t.cap < 0.8 ? `M${x} ${b}V${y + 34}L${x + w} ${y}V${b}Z` : `M${x} ${b}V${y + 22}L${x + w / 2} ${y}L${x + w} ${y + 22}V${b}Z`; };
-const C_FAR = towers(41, -20, 1620, 26, 50, (m) => 330 - 130 * Math.exp(-((m / 0.42) ** 2)) + 50 * Math.sin(m * 9), 110, [6, 8], 0.13);
-const C_MID = towers(97, -20, 1620, 48, 84, (m) => 500 - 260 * Math.abs(m) ** 1.6, 130, [7, 10], 0.15);
-const C_NEAR = [...towers(23, -30, 210, 84, 118, () => 300, 130, [8, 12], 0.15), ...towers(61, 1390, 1640, 84, 118, () => 290, 130, [8, 12], 0.15)];
+const wings = (seed: number, ...a: [number, number, (mid: number) => number, number, [number, number], number]) => [...towers(seed, -WING - 20, -20, ...a), ...towers(seed + 6, W + 20, W + WING + 20, ...a)];
+const C_FAR = [...wings(43, 26, 50, (m) => 330 + 50 * Math.sin(m * 9), 110, [6, 8], 0.13), ...towers(41, -20, 1620, 26, 50, (m) => 330 - 130 * Math.exp(-((m / 0.42) ** 2)) + 50 * Math.sin(m * 9), 110, [6, 8], 0.13)];
+const C_MID = [...wings(103, 48, 84, (m) => 330 + 60 * Math.sin(m * 7), 130, [7, 10], 0.15), ...towers(97, -20, 1620, 48, 84, (m) => 500 - 260 * Math.abs(m) ** 1.6, 130, [7, 10], 0.15)];
+const C_NEAR = [...towers(131, -WING - 20, -WING + 170, 84, 118, () => 330, 130, [8, 12], 0.15), ...towers(149, W + WING - 210, W + WING + 20, 84, 118, () => 310, 130, [8, 12], 0.15), ...towers(23, -30, 210, 84, 118, () => 300, 130, [8, 12], 0.15), ...towers(61, 1390, 1640, 84, 118, () => 290, 130, [8, 12], 0.15)];
 const all = (l: Tower[]) => l.map(body).join(''), lights = (l: Tower[]) => l.map((t) => t.lit).join('');
 
 /** Warning lights on the tallest near towers. They pulse slowly, and stay lit under reduced motion. */
@@ -37,14 +39,14 @@ const BEACONS = C_NEAR.filter((t) => t.cap < 0.55).map((t): [number, number] => 
 export function CityScene() {
   const skyline = <>
     <path d={all(C_FAR)} fill="url(#ct-far)" /><path d={lights(C_FAR)} fill="currentColor" fillOpacity="0.42" />
-    <rect y="300" width={W} height={SHORE - 300} fill="url(#ct-haze)" />
+    <rect x={-WING} y="300" width={FULL} height={SHORE - 300} fill="url(#ct-haze)" />
     <path d={all(C_MID)} fill="url(#ct-mid)" /><path d={lights(C_MID)} fill="currentColor" fillOpacity="0.62" />
-    <rect y="430" width={W} height={SHORE - 430} fill="url(#ct-haze)" />
+    <rect x={-WING} y="430" width={FULL} height={SHORE - 430} fill="url(#ct-haze)" />
     <path d={all(C_NEAR)} fill="url(#ct-near)" /><path d={lights(C_NEAR)} fill="currentColor" fillOpacity="0.6" />
     {BEACONS.map(([x, y], i) => <g key={x}><path d={`M${x} ${y}v18`} stroke="#0a1213" strokeWidth="3" /><circle className="city-beacon" cx={x} cy={y} r="3" fill="currentColor" style={{ animationDelay: `${i * -1.3}s` }} /></g>)}
   </>;
   return (
-    <svg className="arena" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <svg className="arena" viewBox={`${-WING} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
         <linearGradient id="ct-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#08121a" /><stop offset="0.4" stopColor="#132a31" /><stop offset="0.75" stopColor="#2a4a48" /></linearGradient>
         <radialGradient id="ct-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="currentColor" stopOpacity="0.5" /><stop offset="0.5" stopColor="currentColor" stopOpacity="0.16" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
@@ -55,14 +57,14 @@ export function CityScene() {
         <linearGradient id="ct-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1517" stopOpacity="0.35" /><stop offset="0.6" stopColor="#070d0e" stopOpacity="0.88" /><stop offset="1" stopColor="#050909" /></linearGradient>
         <filter id="ct-soft" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="2.4 5" /></filter>
       </defs>
-      <rect width={W} height={H} fill="url(#ct-sky)" />
-      <ellipse cx="800" cy="330" rx="900" ry="470" fill="url(#ct-glow)" />
+      <rect x={-WING} width={FULL} height={H} fill="url(#ct-sky)" />
+      <ellipse cx="800" cy="330" rx="1250" ry="470" fill="url(#ct-glow)" />
       {skyline}
-      <rect y={SHORE} width={W} height={H - SHORE} fill="#0a1416" />
-      <svg y={SHORE} width={W} height={H - SHORE} viewBox={`0 ${SHORE} ${W} ${H - SHORE}`}><g transform={`translate(0 ${SHORE * 1.62}) scale(1 -0.62)`} opacity="0.8" filter="url(#ct-soft)">{skyline}</g></svg>
-      <rect y={SHORE} width={W} height={H - SHORE} fill="url(#ct-water)" />
+      <rect x={-WING} y={SHORE} width={FULL} height={H - SHORE} fill="#0a1416" />
+      <svg x={-WING} y={SHORE} width={FULL} height={H - SHORE} viewBox={`${-WING} ${SHORE} ${FULL} ${H - SHORE}`}><g transform={`translate(0 ${SHORE * 1.62}) scale(1 -0.62)`} opacity="0.8" filter="url(#ct-soft)">{skyline}</g></svg>
+      <rect x={-WING} y={SHORE} width={FULL} height={H - SHORE} fill="url(#ct-water)" />
       <ellipse cx="800" cy={SHORE + 30} rx="620" ry="90" fill="url(#ct-glow)" opacity="0.7" />
-      <path d={`M0 ${SHORE}H${W}`} stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path d={`M${-WING} ${SHORE}H${W + WING}`} stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
       <g stroke="currentColor" strokeLinecap="round">{RIPPLES.map(([x, y, w, o]) => <path key={`${x}-${y}`} d={`M${x} ${y}h${w}`} strokeOpacity={o} strokeWidth="1.4" />)}</g>
     </svg>
   );

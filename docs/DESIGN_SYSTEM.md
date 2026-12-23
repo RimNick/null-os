@@ -42,7 +42,7 @@ Styles: `styles/play.css`. Art: `components/lobbyArt.tsx`. What each reference t
 - Fortnite: the players themselves fill the scene, so an avatar is shown large, never as a small icon.
 - Overwatch: modes are big pictures you choose between, not a row of small tabs.
 
-Size (owner found the first version too large): the five cards take about 85% of the row and stop at 254px wide (300px from 2400px up), so the background stays visible around them. Do not let the cards fill the screen.
+Size (owner found the first version too large): the five cards take about 78% of the row and stop at 210px wide at every window size, and the tiles and console stop at 1480px. The owner plays maximised on a 3440px ultrawide, so check 3440x1400 first and never enlarge things for wide windows, so the background stays visible around them. Do not let the cards fill the screen.
 
 Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
