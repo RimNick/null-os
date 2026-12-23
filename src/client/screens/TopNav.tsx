@@ -3,42 +3,35 @@ import { rankLabel } from '../../core/scoring/ranks';
 import { seasonBank, type Profile } from '../state/profile';
 import { signedUsd } from '../format';
 import { Emblem } from '../components/art';
+import { Icon } from '../components/Icon';
 
 export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
+const LEFT: Array<[NavTarget, string]> = [['season', 'Season'], ['clans', 'Clans'], ['bosses', 'Boss Battles'], ['personal', 'Personal Trading'], ['workshop', 'Workshop'], ['academy', 'Academy']];
+const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['settings', 'Settings', 'gear']];
+
+/** The menu bar (0.3.35): Play stands apart on the left, places to go in the middle, everything about you on the right. */
 export function TopNav({ active, profile, onNav, clanTag, badges, developer }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
-  const item = (t: NavTarget, label: string) => (
-    <button key={t} className={`nav-item ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`} onClick={() => onNav(t)} title={PLANNED[t] ? 'Planned for a later phase' : undefined}>
-      {label}
-      {PLANNED[t] && <span className="nav-soon">Planned</span>}
-      {!!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to claim`}>{badges[t]}</span>}
-    </button>
-  );
+  const bank = seasonBank(profile);
+  const cls = (t: NavTarget, extra = '') => `nav-item ${extra} ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`;
+  const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to claim`}>{badges[t]}</span>;
   return (
     <header className="topnav">
-      <div className="topnav-brand"><NullMark size={30} /><span>NULL</span></div>
-      <nav className="topnav-main">
-        {item('play', 'Play')}
-        {item('profile', 'Profile')}
-        {item('collection', 'Collection')}
-        {item('season', 'Season')}
-        {item('workshop', 'Workshop')}
-        {item('clans', 'Clans')}
-        {item('settings', 'Settings')}
+      <button className={cls('play', 'nav-play')} onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
+      <nav className="topnav-main" aria-label="Main">
+        {LEFT.map(([t, label]) => <button key={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
+        {developer && <button className={cls('dev', 'nav-dev')} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
-      <nav className="topnav-side">
-        {item('bosses', 'Boss Battles')}
-        {item('personal', 'Personal Trading')}
-        {item('academy', 'Academy')}
-        {developer && <button className={`nav-item nav-dev ${active === 'dev' ? 'on' : ''}`} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
+      <nav className="topnav-side" aria-label="You">
+        {RIGHT.map(([t, label, icon]) => <button key={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
       </nav>
-      <button className="topnav-me" onClick={() => onNav('profile')}>
-        <Emblem id={profile.emblem} tier={profile.rank.tier} size={30} />
+      <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, open your profile`}>
+        <span className="me-ring"><Emblem id={profile.emblem} tier={profile.rank.tier} size={30} /></span>
         <div>
           <div className="me-name">{clanTag && <span className="me-clan mono">[{clanTag}]</span>}{profile.name}</div>
-          <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${seasonBank(profile) > 0 ? 'up' : seasonBank(profile) < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(seasonBank(profile))}</span></div>
+          <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(bank)}</span></div>
         </div>
       </button>
     </header>

@@ -20,6 +20,8 @@ import { bossMatchConfig, type BossDef } from '../core/boss/bosses';
 import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } from './state/bosses';
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
+import { Backdrop } from './components/Backdrop';
+import { bankMatches } from '../core/clans/progress';
 import { LoadingScreen } from './screens/Loading';
 import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
 import type { StrategySpec } from '../core/workshop/strategy';
@@ -97,6 +99,12 @@ export function App() {
   const setJournal = (j: JournalEntry[]) => { setJournalState(j); saveJournal(j); };
   const setStrategies = (x: StrategySpec[]) => { setStrategiesState(x); saveStrategies(x); };
   const setClan = (c: Clan | null) => { setClanState(c); saveClan(c); };
+  // Bank finished ranked matches on the clan, because the profile only keeps the latest 25.
+  useEffect(() => {
+    if (!clan) return;
+    const totals = bankMatches(clan.totals, clan.createdAt, profile.history);
+    if (totals !== clan.totals) setClan({ ...clan, totals });
+  }, [clan, profile.history]);
   const returning = useRef(settings.hasLaunchedBefore);
   const reduced = prefersReducedMotion(settings);
   const bold = !reduced && settings.effects !== 'calm';
@@ -462,6 +470,7 @@ export function App() {
       {screen.name === 'nav' && !(screen.target === 'dev' && devUnlocked) && (
         <>
           <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} developer={devUnlocked} />
+          {screen.target !== 'play' && <Backdrop target={screen.target} tint={screen.target === 'clans' ? clan?.color : undefined} />}
           <div className="app-body">
             {screen.target === 'play' && (
               <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />} />
@@ -474,7 +483,7 @@ export function App() {
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'bosses' && <BossesScreen records={bossRecords} onFight={startBoss} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
-            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} />}
+            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} onPlay={() => nav('play')} onSettings={() => nav('settings')} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
           </div>
         </>

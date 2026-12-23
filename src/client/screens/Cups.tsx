@@ -3,6 +3,7 @@ import { CHAMPIONSHIP_RULES, CUP_RULES, roundName, type CupPairing } from '../..
 import { normaliseServerUrl } from '../net/connection';
 import { httpBase, loadSession, useOnline } from '../net/online';
 import type { Clan } from '../state/local';
+import { Icon } from '../components/Icon';
 import { signedUsd } from '../format';
 import './cups.css';
 
@@ -23,7 +24,7 @@ type Me = { callsign: string; supporter: { active: boolean; until: string | null
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-export function CupsPanel({ clan }: { clan: Clan | null }) {
+export function CupsPanel({ clan, onSettings }: { clan: Clan | null; onSettings: () => void }) {
   const net = useOnline();
   const [cups, setCups] = useState<PubCup[] | null>(null);
   const [billing, setBilling] = useState(false);
@@ -62,9 +63,21 @@ export function CupsPanel({ clan }: { clan: Clan | null }) {
   };
 
   if (!base || !net.prefs.enabled) return (
-    <section className="panel pad cups" data-testid="cups">
+    <section className="cups" data-testid="cups">
       <CupsHead />
-      <p className="dim">Clan Cups and the Monthly Championship run on the online server. Turn on online play in Settings to see them.</p>
+      <div className="cups-off">
+        <div className="cups-off-art" aria-hidden>{[0, 1, 2, 3].map((i) => <i key={i} />)}<Icon name="trophy" size={84} /></div>
+        <div>
+          <h3>Clans against clans, knockout rounds</h3>
+          <p>Cups run on the online server, so nothing shows while you play offline. Turn on online play to see the brackets, live scores and the Monthly Championship.</p>
+          <button className="btn primary big" onClick={onSettings}>Open online settings</button>
+        </div>
+      </div>
+      <ul className="cups-facts">
+        <li><b>{CUP_RULES.roundHours} hour rounds</b><span>Each round, the clan with the bigger profit goes through.</span></li>
+        <li><b>4 or 8 clans</b><span>One loss and you are out.</span></li>
+        <li><b>Trophies for the top three</b><span>With a title, and a banner for the winner.</span></li>
+      </ul>
     </section>
   );
 
@@ -74,7 +87,7 @@ export function CupsPanel({ clan }: { clan: Clan | null }) {
   const freeOk = (me?.seasonMatches ?? 0) >= CHAMPIONSHIP_RULES.freeEntryMatches;
 
   return (
-    <section className="panel pad cups" data-testid="cups">
+    <section className="cups" data-testid="cups">
       <CupsHead />
       {err && <p className="cups-err">{err}</p>}
       {!token && <p className="dim">Sign in to your NULL account (Online settings) to enter cups.</p>}
@@ -103,7 +116,7 @@ export function CupsPanel({ clan }: { clan: Clan | null }) {
 }
 
 function CupsHead() {
-  return <div className="cups-head"><div><div className="caps faint">Online</div><h2>Cups &amp; Championship</h2></div></div>;
+  return <header className="section-head"><div><h1>Cups</h1><p>Clan tournaments and the Monthly Championship, live from the online server.</p></div></header>;
 }
 
 function EnterForm({ clan, official, busy, onEnter, cupId, tags }: { clan: Clan | null; official?: boolean; busy: boolean; cupId: string; tags: string[]; onEnter: (b: Record<string, unknown>) => void }) {
