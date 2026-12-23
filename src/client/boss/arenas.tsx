@@ -1,35 +1,12 @@
 import type { ReactNode } from 'react';
 import type { BossId } from '../../core/boss/bosses';
+import { Fill, FULL, H, Line, Moon, X0, X1, clouds, deadTree, forest, glints, many, r1, ridge, seeded, stars, swell } from '../art/scenery';
 
 /**
  * The bosses' arenas. PROVISIONAL ORIGINAL VECTOR ART, like the city behind the lobby: the middle 1600 is what a normal
  * window shows, and WING is the extra scenery each side for an ultrawide. `front` is drawn over the boss.
  */
-const W = 1600, H = 900, WING = 700, X0 = -WING, X1 = W + WING, FULL = X1 - X0;
-const seeded = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const r1 = (n: number) => Math.round(n * 10) / 10;
-const many = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
-
-/** A mountain line, as a filled shape. */
-function ridge(seed: number, y: number, amp: number, step: number, shape: (m: number) => number = () => 0): [string, Array<[number, number]>] {
-  const rnd = seeded(seed), pts: Array<[number, number]> = [];
-  for (let x = X0 - 40, up = true; x <= X1 + 40; x += step * (0.6 + rnd() * 0.8), up = !up) pts.push([r1(x), r1(y + shape((x - 800) / 800) + (up ? -1 : 0.25) * amp * (0.4 + rnd() * 0.8))]);
-  return [`M${X0 - 40} ${H}L${pts.map((p) => p.join(' ')).join('L')}L${X1 + 40} ${H}Z`, pts];
-}
-/** Smooth hills, dunes or waves. */
-const swell = (y: number, amp: number, len: number, phase: number, sharp = 1) => { let d = `M${X0} ${H}`; for (let x = X0; x <= X1; x += 20) d += `L${x} ${r1(y - amp * Math.pow((Math.sin(x / len + phase) + 1) / 2, sharp) - amp * 0.35 * Math.sin(x / (len * 0.43) + phase * 2))}`; return `${d}L${X1} ${H}Z`; };
-const pine = (x: number, y: number, h: number) => { const w = h * 0.36; return `M${r1(x)} ${r1(y - h)}L${r1(x + w * 0.42)} ${r1(y - h * 0.6)}H${r1(x + w * 0.22)}L${r1(x + w * 0.72)} ${r1(y - h * 0.3)}H${r1(x + w * 0.34)}L${r1(x + w)} ${r1(y)}H${r1(x - w)}L${r1(x - w * 0.34)} ${r1(y - h * 0.3)}H${r1(x - w * 0.72)}L${r1(x - w * 0.22)} ${r1(y - h * 0.6)}H${r1(x - w * 0.42)}Z`; };
-const forest = (seed: number, n: number, y: number, h: number, gap = 0) => { const rnd = seeded(seed); return many(n, (i) => { const x = X0 + (i + rnd() * 0.8) * (FULL / n), m = Math.abs(x - 800); return m < gap ? '' : pine(x, y + rnd() * 26, h * (0.55 + rnd() * 0.7) * (1 + m / 2600)); }).join(''); };
-const deadTree = (x: number, y: number, k: number) => `M${x} ${y}q${10 * k} ${-90 * k} ${-4 * k} ${-170 * k}M${x + 3 * k} ${y - 80 * k}q${30 * k} ${-30 * k} ${62 * k} ${-74 * k}M${x + 34 * k} ${y - 114 * k}q${24 * k} ${-6 * k} ${40 * k} ${4 * k}M${x + 2 * k} ${y - 112 * k}q${-30 * k} ${-24 * k} ${-62 * k} ${-88 * k}M${x - 36 * k} ${y - 146 * k}q${-22 * k} ${0} ${-38 * k} ${16 * k}M${x - 3 * k} ${y - 168 * k}q${16 * k} ${-26 * k} ${14 * k} ${-58 * k}M${x - 4 * k} ${y - 160 * k}q${-14 * k} ${-26 * k} ${-26 * k} ${-46 * k}`;
-const clouds = (seed: number, n: number, y0: number, y1: number, w: number) => { const rnd = seeded(seed); return many(n, () => { const x = X0 + rnd() * FULL, y = y0 + rnd() * (y1 - y0), l = w * (0.5 + rnd()); return `M${r1(x)} ${r1(y)}h${r1(l)}a${10} ${10} 0 0 1 0 14h${r1(-l * 0.7)}a8 8 0 0 0 0 12h${r1(-l * 0.5)}a13 13 0 0 1 0-26Z`; }).join(''); };
-const stars = (seed: number, n: number, y1: number) => { const rnd = seeded(seed); return many(n, () => `M${r1(X0 + rnd() * FULL)} ${r1(rnd() ** 1.3 * y1)}h2v2h-2z`).join(''); };
-
 type Scene = { sky: [string, string, string, string]; light: string; at: [number, number]; back: ReactNode; front: ReactNode };
-const Fill = ({ d, c, o }: { d: string; c: string; o?: number }) => <path d={d} fill={c} fillOpacity={o} />;
-const Line = ({ d, c, w = 2, o }: { d: string; c: string; w?: number; o?: number }) => <path d={d} fill="none" stroke={c} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" />;
-const Moon = ({ x, y, r, c, dark }: { x: number; y: number; r: number; c: string; dark: string }) => <><circle cx={x} cy={y} r={r * 2.6} fill="url(#ar-glow)" /><circle cx={x} cy={y} r={r} fill={c} />{[[-0.35, -0.3, 0.2], [0.3, 0.1, 0.26], [-0.15, 0.42, 0.15], [0.42, -0.42, 0.11], [-0.55, 0.2, 0.1]].map(([a, b, k], i) => <circle key={i} cx={x + a * r} cy={y + b * r} r={k * r} fill={dark} opacity="0.35" />)}</>;
-const glints = (seed: number, y0: number, spread: number) => { const rnd = seeded(seed); return many(90, () => { const d = rnd() ** 1.3, l = 12 + d * 70 * rnd(); return `M${r1(800 + (rnd() + rnd() - 1) * spread * (0.5 + d) - l / 2)} ${r1(y0 + 8 + d * 150)}h${r1(l)}`; }).join(''); };
-
 const SCENES: Record<BossId, () => Scene> = {
   bear: () => {
     const [far, fp] = ridge(11, 470, 190, 150, (m) => 60 - 90 * Math.min(1, Math.abs(m) * 0.7)), [mid] = ridge(29, 610, 90, 120);
@@ -52,7 +29,7 @@ const SCENES: Record<BossId, () => Scene> = {
   },
   whale: () => ({ sky: ['#050b14', '#0e2136', '#1f4460', '#4a7d92'], light: '#cfe9ff', at: [1010, 210],
     back: <><Fill d={stars(9, 200, 330)} c="#e0f2ff" o={0.7} /><Moon x={1010} y={190} r={105} c="#e6f4fb" dark="#8fb0c2" /><Fill d={clouds(21, 26, 60, 420, 380)} c="#0b1a29" o={0.6} /><Fill d={clouds(44, 14, 300, 470, 420)} c="#5f8ba0" o={0.18} />
-      <g transform="translate(225 0)"><path d="M170 560l26-210h34l26 210z" fill="#0a1520" /><path d="M188 350h50v-34l-25-22-25 22z" fill="#0a1520" /><path className="ar-beam" d="M213 330L-760 170V-10z" fill="#ffe9ad" opacity="0.16" /><rect x="199" y="318" width="28" height="24" fill="#ffe9ad" /><Fill d="M20 600q60-70 190-66t210 66z" c="#071019" /></g>
+      <g transform="translate(225 0)"><path d="M170 560l26-210h34l26 210z" fill="#0a1520" /><path d="M188 350h50v-34l-25-22-25 22z" fill="#0a1520" /><path className="ar-beam" d="M213 330L-1000 130V-90z" fill="#ffe9ad" opacity="0.16" /><rect x="199" y="318" width="28" height="24" fill="#ffe9ad" /><Fill d="M20 600q60-70 190-66t210 66z" c="#071019" /></g>
       <Fill d={swell(590, 26, 120, 0.4, 1.6)} c="#1c4056" /><Fill d={swell(630, 34, 150, 2.2, 1.8)} c="#163448" /><Line d={swell(630, 34, 150, 2.2, 1.8)} c="#9cc7d6" o={0.25} /><Fill d={swell(690, 44, 190, 4, 2)} c="#102a3c" /><Line d={swell(690, 44, 190, 4, 2)} c="#bfe0ea" o={0.35} w={3} /></>,
     front: <><path d="M430 760q40-90 90-50 20-80 80-40 30-60 90-20 60-70 130-10 50-50 100 10 60-40 90 30 60-20 70 40 40 0 60 50z" fill="#d6ecf2" opacity="0.5" /><path d="M500 780q40-60 90-30 40-60 100-10 70-50 130 0 60-40 110 10 60-20 80 40z" fill="#ffffff" opacity="0.55" /><Fill d={swell(760, 46, 210, 1.1, 2)} c="#0c2233" /><Line d={swell(760, 46, 210, 1.1, 2)} c="#d6ecf2" o={0.45} w={4} /><Fill d={swell(830, 40, 260, 3.3, 2)} c="#071623" /><Line d={swell(830, 40, 260, 3.3, 2)} c="#bfe0ea" o={0.25} w={3} /></> }),
   phantom: () => {
@@ -92,7 +69,7 @@ const SCENES: Record<BossId, () => Scene> = {
     const chart = (x: number, y: number, w: number, h: number, seed: number) => { const r = seeded(seed); let v = 0.8; return <g key={x}><rect x={x - 10} y={y - 10} width={w + 20} height={h + 20} rx="5" fill="#101513" /><rect x={x} y={y} width={w} height={h} fill="#0c1a12" /><path d={`M${x + w / 2 - 14} ${y + h + 10}h28l8 50h-44z`} fill="#101513" />{many(Math.floor(w / 13), (i) => { const o = v; v = Math.max(0.1, Math.min(0.9, v - 0.035 + (r() - 0.45) * 0.16)); const t = Math.min(o, v), up = v < o; return <rect key={i} x={x + 6 + i * 13} y={y + t * h} width="8" height={Math.max(3, Math.abs(v - o) * h)} fill={up ? '#baff86' : '#bd737b'} />; })}</g>; };
     return { sky: ['#1b2b33', '#3c5a62', '#87a09a', '#d9d3b4'], light: '#e8f5d8', at: [800, 260],
       back: <><Fill d={towers} c="#3d565b" /><Fill d={lit} c="#ffe9ad" o={0.5} /><rect x={X0} y="560" width={FULL} height={H - 560} fill="#2a352f" /><rect x={X0} y="0" width={FULL} height="70" fill="#1d2622" />{many(12, (i) => <rect key={i} x={X0 + i * 262} y="0" width="16" height="560" fill="#18201c" />)}<rect x={X0} y="546" width={FULL} height="22" fill="#18201c" />{many(9, (i) => <g key={i}><rect x={X0 + 90 + i * 340} y="58" width="170" height="14" fill="#f4ffe6" /><path d={`M${X0 + 90 + i * 340} 72h170l90 500h-350z`} fill="#f4ffe6" opacity="0.045" /></g>)}
-        <g><rect x="150" y="200" width="210" height="150" fill="#101513" /><rect x="160" y="210" width="190" height="130" fill="#e9eedd" /><text x="255" y="268" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="40" fill="#24402a">HOLD</text><text x="255" y="306" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="600" fontSize="19" fill="#24402a">since day one</text></g>
+        <g transform="translate(-330 0)"><rect x="150" y="200" width="210" height="150" fill="#101513" /><rect x="160" y="210" width="190" height="130" fill="#e9eedd" /><text x="255" y="268" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="40" fill="#24402a">HOLD</text><text x="255" y="306" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="600" fontSize="19" fill="#24402a">since day one</text></g>
         <rect x={X0} y="690" width={FULL} height={H - 690} fill="#1b231f" />{chart(-560, 470, 300, 170, 5)}{chart(20, 440, 330, 190, 8)}{chart(1250, 440, 330, 190, 12)}{chart(1880, 470, 300, 170, 19)}
         <path d="M1690 700l12-90h70l12 90z" fill="#7a5a34" />{[[-70, -90], [-40, -150], [6, -180], [46, -140], [80, -80]].map(([a, b], i) => <path key={i} d={`M1737 612q${a * 0.2} ${b * 0.7} ${a} ${b}q${-a * 0.2 + 18} ${-b * 0.3} ${-a} ${-b}`} fill="#3f7a3a" />)}</>,
       front: <><rect x={X0} y="786" width={FULL} height="22" fill="#a5845a" /><rect x={X0} y="808" width={FULL} height={H - 808} fill="#4a3823" /><path d="M420 786l20-34h150l16 34z" fill="#e9eedd" /><path d="M452 762h110M448 772h120" stroke="#8a948c" strokeWidth="3" /><rect x="1120" y="748" width="150" height="38" fill="#24302a" /><rect x="1128" y="756" width="134" height="6" fill="#baff86" opacity="0.7" /></> };
