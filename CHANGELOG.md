@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased (next update, planned 0.3.47): Autopilot in every scenario
+
+- **Meme Mania fixed:** its rockets launch in the very smallest coins, which every Autopilot model was set to skip, so in 24 test matches they bought 0 of 42 rockets. All four models now watch those coins too. In 24 fresh matches they bought 161 of 168 and averaged +414% a match (was +3%).
+- **Keeps more of each rocket:** rides used to be sold at the first small dip, keeping about 15% of the move. They now hold through the dip part-way up, get more time (with a tighter stop) while still making new highs, and keep about a third of the move.
+- **Fewer Fake News traps:** a ride now also needs volume still climbing into the latest seconds. A fake-out's volume has already levelled off. Fake News went from about −1% and 3rd place on average to +49% and 1st.
+- **Bets on falls,** where the match allows them (on the practice market in Casual, Bots and Last Trader Standing): a coin collapsing on heavy volume and still at its low, the whole market sliding steadily, and the big coins falling hardest when the crash shield trips. Each bet has a stop above the price and closes itself when the price bounces off its low or after a few minutes. At most two are open at once, and every trade other than a rocket ride leaves 30% of the money in cash for the next rocket.
+- Only what a player can see is used: prices, volumes and spreads on the chart. Nothing changes on real market history or in Ranked.
+- **Popcorn and other quick pops:** a ride that stops making new highs for 2 minutes and slips back to within 10% of its buy price is sold, so a pop that is over does not ride all the way back down. A resting rocket, well above its buy price, keeps its ride.
+- **Results,** in 672 Casual Standard matches on seeds the tuning never used (6 of each of the 27 scenarios and 6 plain matches per model), average per match for the four models together:
+
+| Scenario | Before | After | Avg place before → after | Rockets bought before → after |
+|---|---|---|---|---|
+| No scenario | +16% | +52% | 2.4 → 1.2 | 19/24 → 20/24 |
+| Double Trouble | +10% | +31% | 2.3 → 1.6 | 22/32 → 20/32 |
+| Rollercoaster | +39% | +71% | 1.2 → 1.0 | 15/20 → 16/20 |
+| Breaking News | +6% | +38% | 2.0 → 1.0 | 25/32 → 19/32 |
+| Happy Hour | +16% | +39% | 1.3 → 1.1 | 19/20 → 20/20 |
+| Moon Season | +46% | +107% | 1.1 → 1.2 | 99/120 → 112/120 |
+| Crash Course | +30% | +83% | 1.1 → 1.0 | 19/24 → 24/24 |
+| Fake News | −1% | +48% | 3.4 → 1.0 | 22/24 → 23/24 |
+| Bull Run | +47% | +106% | 1.8 → 1.1 | 21/24 → 24/24 |
+| Boost Party | +33% | +59% | 1.2 → 1.2 | 27/32 → 28/32 |
+| Falling Sky | +33% | +62% | 1.7 → 1.1 | 12/20 → 15/20 |
+| Whale Wars | +30% | +75% | 1.2 → 1.0 | 17/20 → 20/20 |
+| Meme Mania | +3% | +414% | 3.7 → 1.0 | 0/168 → 161/168 |
+| Black Swan | +12% | +40% | 2.1 → 1.1 | (no rockets) |
+| Supernova | +23% | +32% | 1.9 → 1.8 | 17/24 → 17/24 |
+| Moonshot | +100% | +105% | 1.1 → 1.1 | (no rockets) |
+| Last Minute Madness | +11% | +37% | 1.7 → 1.0 | (no rockets) |
+| Popcorn | +34% | +27% | 1.0 → 1.1 | (no rockets) |
+| Disco Fever | +4% | +17% | 2.6 → 1.4 | (no rockets) |
+| Musical Chairs | +45% | +121% | 1.1 → 1.0 | (no rockets) |
+| Robin Hood | +6% | +14% | 4.0 → 2.2 | (no rockets) |
+| Coin Flip | +40% | +59% | 1.1 → 1.0 | (no rockets) |
+| Tug of War | +7% | +12% | 3.1 → 2.1 | (no rockets) |
+| Zombie Coin | +16% | +147% | 1.9 → 1.0 | (no rockets) |
+| Rug Pull | +44% | +576% | 1.1 → 1.0 | (no rockets) |
+| Piñata | +48% | +36% | 1.6 → 1.5 | (no rockets) |
+| Twin Rockets | +14% | +44% | 3.3 → 2.3 | (no rockets) |
+| One in a Million | +34% | +68% | 2.1 → 2.2 | 24/24 → 20/24 |
+
+- Per model, all 27 scenarios and plain matches together: Conservative +42% (was +18%), 132 of 168 wins (96); Balanced +99% (+30%), 147 (109); Aggressive +126% (+37%), 150 (116); Speculative +93% (+22%), 147 (99).
+- **Switched on part-way** (40% into the match, as a player might; the first 15 scenarios): Conservative +21% (was +10%), Balanced +44% (+15%), Aggressive +54% (+18%), Speculative +41% (+10%).
+- **Last Trader Standing** (20 matches per model): average place 1.0 to 1.1 (was 1.25 to 1.55).
+- Honest notes: Popcorn (+34% to +27%) and Piñata (+48% to +36%) are a little behind where they were, though the bots still win almost all of them; Supernova and One in a Million are better but the bots still keep only a small part of their single giant coin; Robin Hood and Tug of War are now the weakest; on a few seeds a model bets on a fall in a rocket's pullback and loses a little. These are practice-market results and the numbers are balancing proposals.
+- Tests: rides in Meme Mania's smallest coins, bets on falls in Crash Course that close themselves and make money, and no bet on a fall where shorts are off. Full suite 384 passed, engine validation 0 violations.
 ## 0.3.43 (2026-12-23): Twelve new Casual scenarios, and emotes
 
 ### Emotes and live rivalry
