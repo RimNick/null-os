@@ -52,6 +52,7 @@ function SessionSource({ result, reveal }: { result: MatchResult; reveal: Reveal
 const EVENT_LABEL: Record<string, string> = {
   crash: 'Market crash', rally: 'Sudden rally', false_breakout: 'False breakout', liquidity_crisis: 'Liquidity crisis', recovery: 'Recovery',
   economic_announcement: 'Economic announcement', exchange_development: 'Exchange development', volume_surge: 'Volume surge', noise: 'No material market effect',
+  explosion: 'Coin explosion', fakeout: 'Fake-out', coin_crash: 'Coin crash', market_wave: 'Market-wide swing', false_rumour: 'False rumour',
 };
 
 export function Results(props: {

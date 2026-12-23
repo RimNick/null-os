@@ -32,6 +32,7 @@ const TONES: Partial<Record<AudioEvent, Tone>> = {
   'trade.exit.amethyst': { f: [587, 784, 988], d: 0.08, type: 'sine', gain: 0.4 },
   'trade.exit.gold': { f: [784, 988, 1175, 1568], d: 0.08, type: 'triangle', gain: 0.45 },
   'wire.headline': { f: [700], d: 0.06, type: 'sine', gain: 0.18 },
+  'wire.big': { f: [392, 392, 392], d: 0.12, type: 'sine', gain: 0.4 },
   'results.victory': { f: [523, 659, 784, 1046], d: 0.13, type: 'triangle', gain: 0.5 },
   'results.defeat': { f: [392, 330, 262], d: 0.16, type: 'triangle', gain: 0.4 },
   'results.lp.modifier': { f: [880], d: 0.03, type: 'sine', gain: 0.2 },
@@ -47,7 +48,7 @@ TONES['moment.rank_up'] = TONES['ui.confirm'];
 TONES['moment.lead'] = TONES['match.found'];
 TONES['moment.rank_down'] = TONES['order.cancelled'];
 TONES['moment.close'] = TONES['match.final_minute'];
-const WIRE: AudioEvent[] = ['wire.headline'];
+const WIRE: AudioEvent[] = ['wire.headline', 'wire.big'];
 
 let ctx: AudioContext | null = null;
 let settings = { enabled: true, master: 0.8, wire: 0.5 };
@@ -63,7 +64,7 @@ export const AUDIO_FILES: AudioEvent[] = [
   'match.prep.start', 'match.live.start', 'match.final_minute', 'match.countdown', 'match.end',
   'order.submitted', 'order.filled', 'order.rejected', 'order.cancelled',
   'trade.entry', 'trade.exit.crimson', 'trade.exit.silver', 'trade.exit.emerald', 'trade.exit.amethyst', 'trade.exit.gold',
-  'wire.headline',
+  'wire.headline', 'wire.big',
   'results.victory', 'results.defeat', 'results.lp.modifier', 'results.lp.total', 'results.promotion',
   'moment.streak', 'moment.high', 'moment.stop', 'moment.target', 'moment.rank_up', 'moment.lead', 'moment.rank_down', 'moment.close',
   'ui.hover', 'ui.tab', 'ui.panel.open', 'ui.panel.close', 'ui.toggle.on', 'ui.toggle.off',
