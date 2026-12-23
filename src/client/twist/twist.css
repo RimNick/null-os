@@ -26,6 +26,11 @@
 @keyframes tw-up { from { opacity: 0; transform: translateY(10px); } }
 .tw-skip { position: absolute; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: #a9b6ad; text-shadow: 0 1px 6px #000; }
 
+/* Mythic: the name shines in more than one colour, and the light keeps moving across it. */
+.tw.landed.r-mythic:not(.calm) h1 { background: linear-gradient(100deg, #ff6bd6 0 22%, #ffd45c 36%, #ffffff 44%, #6fe7ff 54%, #ff6bd6 70% 100%); background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--tw) 70%, transparent)) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5)); animation: tw-slam 0.42s var(--ease) both, tw-shine 2.6s linear infinite; }
+@keyframes tw-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.tw.r-mythic .tw-kind > span:first-child { letter-spacing: 0.08em; }
+
 /* Good, bad or either: a colour, an arrow and a word. */
 .tw-mood { display: inline-flex; align-items: center; gap: 6px; color: #dfe7e1; }
 .tw-mood i, .tw-badge i { font-style: normal; font-size: 0.72em; letter-spacing: 0; } .tw-mood u, .tw-badge u { text-decoration: none; }
