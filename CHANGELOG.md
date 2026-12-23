@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.43 (2026-12-23): Twelve new Casual scenarios, and emotes
 
 ### Emotes and live rivalry
 
