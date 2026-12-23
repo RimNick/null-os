@@ -66,27 +66,41 @@ export type Story = {
   /** Set when its headline is published. */
   id?: string;
 };
+/** A chosen mix of stories (Casual scenarios). Only the order, timing and coins stay random. */
+export type StoryMix = {
+  kinds: StoryKind[];
+  /** Liquidity tiers to use instead of BIG_MOVES.tiers. */
+  tiers?: number[];
+  /** Peak gain of every explosion, instead of BIG_MOVES.explosion.sizes. */
+  gain?: Range;
+  /** How long an explosion climbs, instead of BIG_MOVES.explosion.launch. */
+  launch?: Range;
+};
 export type StoryNow = { drift: number; vol: number; volume: number; spread: number; depth: number };
 
 /** Which stories a match gets: always a mix, in a random order. */
-function deck(r: Rng, n: number): StoryKind[] {
+function deck(r: Rng, n: number, mix?: StoryMix): StoryKind[] {
+  if (mix) return shuffled(r, [...mix.kinds]);
   const x = r.next(), [p0, p1] = BIG_MOVES.explosionCount;
   const booms = x < p0 ? 0 : x < p0 + p1 ? 1 : 2;
   const out: StoryKind[] = [...Array<StoryKind>(booms).fill('explosion'), 'fakeout', 'coin_crash', 'market_wave', 'false_rumour'];
   while (out.length < n) out.push(r.pick<StoryKind>(['fakeout', 'fakeout', 'coin_crash', 'market_wave']));
-  for (let i = out.length - 1; i > 0; i--) { const j = r.int(0, i); [out[i], out[j]] = [out[j], out[i]]; }
-  return out.slice(0, n);
+  return shuffled(r, out).slice(0, n);
+}
+function shuffled<T>(r: Rng, xs: T[]): T[] {
+  for (let i = xs.length - 1; i > 0; i--) { const j = r.int(0, i); [xs[i], xs[j]] = [xs[j], xs[i]]; }
+  return xs;
 }
 
 /** Plan every story of a session. Uses only its own random stream, so the rest of the market is unchanged by it. */
-export function planStories(r: Rng, count: number, assets: Asset[], historyTicks: number, sessionTicks: number): Story[] {
-  const n = Math.max(0, Math.floor(count));
+export function planStories(r: Rng, count: number, assets: Asset[], historyTicks: number, sessionTicks: number, mix?: StoryMix): Story[] {
+  const n = mix ? mix.kinds.length : Math.max(0, Math.floor(count));
   if (!n || sessionTicks < 200) return [];
   const B = BIG_MOVES;
   const span = (x: Range) => Math.max(2, Math.round(r.range(x[0], x[1]) * sessionTicks));
   const crypto = assets.filter((a) => !a.assetClass);
   if (!crypto.length) return [];
-  let pool = crypto.filter((a) => B.tiers.includes(a.tier));
+  let pool = crypto.filter((a) => (mix?.tiers ?? B.tiers).includes(a.tier));
   if (pool.length < n) pool = [...crypto].sort((a, b) => b.tier - a.tier).slice(0, Math.max(n, 8));
   const symbols = pool.map((a) => a.symbol);
   const takeSymbol = () => (symbols.length ? symbols.splice(r.int(0, symbols.length - 1), 1)[0] : null);
@@ -95,7 +109,7 @@ export function planStories(r: Rng, count: number, assets: Asset[], historyTicks
   const free = Array.from({ length: slots }, (_, i) => i);
   for (let i = 0; i < B.calmSlots; i++) free.splice(r.int(0, free.length - 1), 1);
   const width = (B.window[1] - B.window[0]) / slots;
-  const kinds = deck(r, n);
+  const kinds = deck(r, n, mix);
 
   return kinds.flatMap((kind, i): Story[] => {
     const startTick = historyTicks + Math.round((B.window[0] + (free[i] + r.range(0.1, 0.9)) * width) * sessionTicks);
@@ -117,13 +131,13 @@ export function planStories(r: Rng, count: number, assets: Asset[], historyTicks
         warn(Math.log(1 + r.range(...B.warn.rise)), r.next() < B.misleading ? drying : building);
         let x = r.next();
         const band = E.sizes.find((s) => (x -= s.p) <= 0) ?? E.sizes[0];
-        const top = Math.log(1 + r.range(...band.gain));
+        const top = Math.log(1 + r.range(...(mix?.gain ?? band.gain)));
         const boom = { vol: 2.2, spread: 1.3, depth: 5 };
         if (r.next() < E.shakeout.p) {
           const dip = Math.log(1 - r.range(...E.shakeout.dip)), k = Math.max(3, Math.round(sessionTicks * 0.006));
           legs.push({ n: k, move: dip, vol: 1.6, volume: [5, 5], spread: 1.3, depth: 2 }, { n: k, move: -dip, vol: 1.6, volume: [5, 7], spread: 1.3, depth: 3 });
         }
-        const L = span(E.launch), back = Math.log(1 - r.range(...E.pullback)), first = r.range(0.35, 0.55);
+        const L = span(mix?.launch ?? E.launch), back = Math.log(1 - r.range(...E.pullback)), first = r.range(0.35, 0.55);
         const a = Math.round(L * 0.4), b = Math.max(2, Math.round(L * 0.15));
         legs.push({ n: a, move: top * first, volume: [8, 14], ...boom });
         legs.push({ n: b, move: back, volume: [10, 8], ...boom });

@@ -222,10 +222,10 @@ export class Room {
     const bars = encodeBars(mk, mk.tickIndex - START_BARS + 1);
     const curveStart = Math.max(0, m.competitors[0].equityCurve.length - 2000);
     return {
-      t: 'matchStart', matchId: this.id, seed: m.setup.seed, format: this.format, preset: this.preset, config: m.config,
+      t: 'matchStart', matchId: this.id, seed: m.setup.seed, format: this.format, preset: this.preset, config: { ...m.config, market: publicMarket(m.config.market) },
       seatId: seat.seatId, seats: this.seatList(seat.playerId),
       teamNames: Array.from({ length: FORMATS[this.format].teams }, (_, t) => m.teamName(t)),
-      market: { kind: mk.kind, provenance: mk.provenance, assets: mk.assets, historyTicks: mk.historyTicks, sessionTicks: mk.sessionTicks, totalTicks: mk.totalTicks, sessionOpenTime: mk.sessionOpenTime, marketConfig: mk.config },
+      market: { kind: mk.kind, provenance: mk.provenance, assets: mk.assets, historyTicks: mk.historyTicks, sessionTicks: mk.sessionTicks, totalTicks: mk.totalTicks, sessionOpenTime: mk.sessionOpenTime, marketConfig: publicMarket(mk.config) },
       barsFrom: bars.barsFrom, bars: bars.bars, tickIndex: mk.tickIndex, frame: encodeFrameB64(mk),
       headlines: mk.headlines(), events: mk.revealedEvents(),
       phase: m.phase, prepRemainingMs: m.prepRemainingMs, liveElapsedMs: m.liveElapsedMs,
@@ -234,6 +234,7 @@ export class Room {
       readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
       spectator: spectator || undefined,
       rules: m.rules,
+      ...(m.twist ? { twist: m.twist.id } : {}),
       ...(this.mode === 'casual' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
   }
@@ -476,6 +477,9 @@ export function checkOrderShape(req: unknown): string | null {
   for (const k of Object.keys(r)) if (!allowed.has(k)) return `Unexpected field ${k}.`;
   return null;
 }
+
+/** A scenario's exact mix of stories stays on the server. */
+function publicMarket({ stories: _s, ...rest }: MatchConfig['market']): MatchConfig['market'] { void _s; return rest; }
 
 function hashStr(s: string) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 

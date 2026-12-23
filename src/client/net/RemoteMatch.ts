@@ -16,6 +16,7 @@ import type { OrderRequest, SubmitResult } from '../../core/trading/types';
 import { MirrorMarketSession } from '../../core/net/mirror';
 import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type MatchStart, type QueueMode, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
 import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/match/autopilot';
+import { twistById, type TwistDef } from '../../core/match/twists';
 import type { NetClient } from './connection';
 
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
@@ -44,6 +45,8 @@ export class RemoteMatch {
   /** 0.3.40: from the server. A server that sends none is older: no shorts, boosts or trailing stops. */
   readonly rules: TradeRules;
   readonly trailing: boolean;
+  /** 0.3.43 Casual: the server's scenario. Null when there is none, or when this version does not know it. */
+  readonly twist: TwistDef | null;
   phase: MatchPhase;
   prepElapsedMs = 0;
   liveElapsedMs: number;
@@ -78,6 +81,7 @@ export class RemoteMatch {
     const cfg = start.config;
     this.rules = start.rules ?? SPOT_RULES;
     this.trailing = !!start.rules;
+    this.twist = twistById(start.twist) ?? null;
     this.competitors = start.seats.map((s) => this.makeCompetitor(s, cfg, s.id === start.seatId));
     this.player = this.competitors.find((c) => c.id === start.seatId)!;
     this.phase = start.phase;
@@ -204,6 +208,8 @@ export class RemoteMatch {
   get config(): MatchConfig { return this.setup.config; }
   get format(): MatchFormat { return this.setup.format; }
   get prepRemainingMs() { return Math.max(0, this.prepRemaining); }
+  /** The server counts the opening as part of the time before trading, so every player sees the roll land together. */
+  get introRemainingMs() { return this.phase === 'prep' && this.twist ? Math.max(0, this.prepRemaining - this.config.prepSeconds * 1000) : 0; }
   get liveRemainingMs() { return Math.max(0, this.config.matchSeconds * 1000 - this.liveElapsedMs); }
   get inFinalPhase() { return this.phase === 'live' && this.liveRemainingMs <= this.config.finalPhaseSeconds * 1000; }
   teamName(teamId: number) { return this.teamNames[teamId] ?? `Team ${teamId + 1}`; }

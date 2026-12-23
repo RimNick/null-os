@@ -129,6 +129,8 @@ export type MatchStart = {
   spectator?: boolean;
   /** 0.3.40: shorts and boosts in this match. Absent = a server that knows neither these nor trailing stops. */
   rules?: TradeRules;
+  /** 0.3.43 Casual: the scenario of this match (core/match/twists.ts). */
+  twist?: string;
   /** 0.3.18: absent = ranked. */
   mode?: QueueMode;
   /** 0.3.18 Casual: this seat's Autopilot and its recent thinking (resync after reconnect). */

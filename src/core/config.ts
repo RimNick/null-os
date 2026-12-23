@@ -1,3 +1,5 @@
+import type { StoryMix } from './market/moves';
+
 /**
  * Balancing defaults. Every value here is a PROPOSED playtesting default from
  * the product brief or a prototype assumption, not a permanently validated rule.
@@ -53,6 +55,8 @@ export type MarketConfig = {
   majorEvents?: number;
   /** Big moves per live session: explosions, fake-outs, crashes and market waves (synthetic only; 0/undefined = none). See market/moves.ts. */
   bigMoves?: number;
+  /** Casual scenarios: this exact mix of stories instead of `bigMoves` random ones. */
+  stories?: StoryMix;
 };
 
 export type MatchConfig = {

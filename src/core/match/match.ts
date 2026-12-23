@@ -16,6 +16,7 @@ import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 import type { ModelMemory } from './edge';
+import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
@@ -81,6 +82,8 @@ export type MatchSetup = {
   mode?: MatchMode;
   /** Boss Battles (mode 'boss'): the boss's scripted market, objective and optional rival. Synthetic market only. */
   boss?: BossDef;
+  /** Casual only: play this scenario instead of the one the seed draws, or none (null). For tests and tuning. */
+  twist?: TwistId | null;
 };
 
 /** 'custom' (0.3.6): a custom-lobby match. Plays exactly like ranked but never touches LP, rank or the Seasonal Bank. */
@@ -131,6 +134,8 @@ export type MatchResult = {
    */
   bankRelief?: number;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
+  /** Casual: the scenario this match was played under. */
+  twist?: TwistId;
   boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
 
@@ -150,6 +155,7 @@ export class LocalMatch {
   readonly player: Competitor;
   readonly actions: PlayerAction[] = [];
   phase: MatchPhase = 'prep';
+  /** Below zero while the scenario's opening plays: preparation starts at 0. */
   prepElapsedMs = 0;
   liveElapsedMs = 0;
   result: MatchResult | null = null;
@@ -160,6 +166,10 @@ export class LocalMatch {
   private readonly tickRealMs: number;
   /** 0.3.40: shorts and boosts, the same for every seat. */
   readonly rules: TradeRules;
+  /** Casual on the practice market: the scenario everyone plays under (see twists.ts). */
+  readonly twist: TwistDef | null;
+  /** The setup's config with the scenario applied. */
+  readonly config: MatchConfig;
   /** Trailing stops are offered (always here; an older online server does not know them). */
   readonly trailing: boolean = true;
   onHeadlines?: (h: Headline[]) => void;
@@ -169,11 +179,16 @@ export class LocalMatch {
 
   constructor(setup: MatchSetup) {
     this.setup = setup;
-    const cfg = setup.config;
-    this.rules = tradeRulesFor(setup.mode ?? 'ranked');
-    this.market = setup.marketFactory
-      ? setup.marketFactory(cfg)
-      : new SimulatedMarketSession(setup.seed, setup.universe ?? buildUniverse(), cfg.market, cfg.execution, setup.boss?.scenario);
+    // Real price history is never altered, so scenarios need the practice market.
+    this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed);
+    const cfg = (this.config = this.twist?.config?.(setup.config) ?? setup.config);
+    this.prepElapsedMs = -introMsOf(this.twist);
+    this.rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
+    if (setup.marketFactory) this.market = setup.marketFactory(cfg);
+    else {
+      const universe = setup.universe ?? buildUniverse();
+      this.market = new SimulatedMarketSession(setup.seed, universe, cfg.market, cfg.execution, setup.boss?.scenario ?? (this.twist ? twistScript(this.twist, setup.seed, universe) : undefined));
+    }
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
     const fmt = FORMATS[setup.format];
     const rng = createRng(`roster:${setup.seed}`);
@@ -220,14 +235,19 @@ export class LocalMatch {
     return this.mode === 'personal' ? 1 : this.mode === 'boss' ? new Set(this.competitors.map((c) => c.teamId)).size : FORMATS[this.setup.format].teams;
   }
 
-  get config() {
-    return this.setup.config;
-  }
   get mode(): MatchMode {
     return this.setup.mode ?? 'ranked';
   }
   get prepRemainingMs() {
     return Math.max(0, this.config.prepSeconds * 1000 - this.prepElapsedMs);
+  }
+  /** Real time left of the scenario's opening (0 when it is over or there is none). */
+  get introRemainingMs() {
+    return this.phase === 'prep' ? Math.max(0, -this.prepElapsedMs) : 0;
+  }
+  /** Local matches only: the player skipped the opening. */
+  skipIntro() {
+    this.prepElapsedMs = Math.max(0, this.prepElapsedMs);
   }
   get liveRemainingMs() {
     return Math.max(0, this.config.matchSeconds * 1000 - this.liveElapsedMs);
@@ -509,7 +529,7 @@ export class LocalMatch {
     const shortHanded = !isSolo && !left && myTeam.memberIds.some((id) => this.left.has(id));
     // 0.3.18: Casual never awards or takes LP.
     const lp: LpResult = this.mode === 'casual' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
-    const lost = this.setup.config.startingCapital - p.metrics.finalEquity;
+    const lost = this.config.startingCapital - p.metrics.finalEquity;
     const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
       ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
@@ -522,6 +542,7 @@ export class LocalMatch {
       format: this.setup.format,
       mode: this.mode,
       ...(this.pilots.get(competitorId)?.used.size ? { autopilot: [...this.pilots.get(competitorId)!.used] } : {}),
+      ...(this.twist ? { twist: this.twist.id } : {}),
       paperTrading: true,
       simulated: this.market.kind === 'synthetic',
       provenance: this.market.provenance,
