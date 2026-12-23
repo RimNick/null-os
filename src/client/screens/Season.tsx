@@ -1,75 +1,128 @@
 import { sparks } from '../components/sparks';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xpIntoLevel, type SeasonRecap, type TrackReward } from '../state/progression';
-import { PageHead } from '../components/Spark';
-import { BannerArt } from '../components/art';
+import { Icon } from '../components/Icon';
+import { SubNav } from '../components/SubNav';
+import { BannerArt, Emblem } from '../components/art';
 import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
 import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
 
+/** What a level's reward is, in plain words. */
+const KIND: Record<TrackReward['kind'], string> = { pattern: 'Banner pattern', accent: 'Banner accent', title: 'Title', badge: 'Badge' };
+const rewardName = (r: TrackReward) => r.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '');
+
+type Tab = 'track' | 'challenges' | 'history';
+
 /**
- * Season (0.3.6): the free Season Track, season countdown, badges and past-season recaps.
+ * Season (0.3.6, laid out as a hub in 0.3.35): the free Season Track, daily and weekly challenges, badges and past seasons.
  * Every level is earned by playing ranked matches (Personal Trading adds a little). Nothing is for sale.
  */
 export function SeasonScreen({ profile, onRecap, challenges, onClaim }: { profile: Profile; onRecap: (r: SeasonRecap) => void; challenges?: ChallengeState; onClaim?: (id: string) => void }) {
-  const xp = seasonXp(profile);
   const level = seasonLevel(profile);
-  const into = xpIntoLevel(xp);
-  const daysLeft = Math.max(0, Math.ceil((Date.parse(CURRENT_SEASON.endsAt) - Date.now()) / 86_400_000));
-  const next = SEASON_TRACK.find((r) => r.level > level);
+  const ready = challenges ? view(challenges, loadAcademy()).filter((c) => c.done && !c.claimed).length : 0;
+  const [tab, setTab] = useState<Tab>(ready > 0 ? 'challenges' : 'track');
   const now: SeasonRecap = { seasonId: CURRENT_SEASON.id, seasonName: CURRENT_SEASON.name, endedAt: '', matches: profile.season.matches, wins: profile.season.wins, lpNet: profile.season.lpNet, bank: seasonBank(profile), bestReturn: profile.season.bestReturn, level, rankLabel: rankLabel(profile.rank), badge: null };
   return (
-    <div className="page season-page" data-testid="season">
-      <PageHead eyebrow={`${CURRENT_SEASON.name} · ${daysLeft} days left`} title="Season Track"
-        sub="Free for everyone and earned only by playing. Every ranked match adds XP: more for a better finish and a profit. Each level unlocks a banner pattern, accent, title or badge that you keep.">
-        <button className="btn" onClick={() => onRecap(now)} data-testid="season-recap-now">Season so far</button>
-      </PageHead>
-      <section className="panel pad st-head rise">
-        <div className="st-level"><span className="caps faint">Level</span><b className="mono">{level}</b><span className="faint">of {TRACK_LEVELS}</span></div>
-        <div className="st-xp">
-          <div className="st-xp-bar"><i style={{ width: `${(into / XP_PER_LEVEL) * 100}%` }} /></div>
-          <div className="st-xp-row"><span className="mono">{level >= TRACK_LEVELS ? 'Track complete' : `${into} / ${XP_PER_LEVEL} XP to level ${level + 1}`}</span><span className="faint">{xp.toLocaleString()} XP this season</span></div>
-          {next && <div className="st-next">Next reward at level {next.level}: <b>{next.name}</b></div>}
+    <>
+      <SubNav label="Season" active={tab} onPick={setTab} tabs={[{ id: 'track', label: 'Season track' }, { id: 'challenges', label: 'Challenges', badge: ready }, { id: 'history', label: 'Badges and history' }]}>
+        <button onClick={() => onRecap(now)} data-testid="season-recap-now">Season so far</button>
+      </SubNav>
+      <div className="page season-page" data-testid="season" key={tab}>
+        {tab === 'track' && <Track profile={profile} />}
+        {tab === 'challenges' && challenges && <Challenges state={challenges} onClaim={(id) => onClaim?.(id)} />}
+        {tab === 'history' && <History profile={profile} onRecap={onRecap} />}
+      </div>
+    </>
+  );
+}
+
+function Track({ profile }: { profile: Profile }) {
+  const xp = seasonXp(profile), level = seasonLevel(profile), into = xpIntoLevel(xp);
+  const daysLeft = Math.max(0, Math.ceil((Date.parse(CURRENT_SEASON.endsAt) - Date.now()) / 86_400_000));
+  const next = SEASON_TRACK.find((r) => r.level > level);
+  const [picked, setPicked] = useState<number | null>(null);
+  const shown = SEASON_TRACK.find((r) => r.level === picked) ?? next ?? SEASON_TRACK[SEASON_TRACK.length - 1];
+  const got = shown.level <= level;
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rail.current, at = el?.querySelector<HTMLElement>('.next, .got:last-of-type');
+    if (el && at) el.scrollLeft = at.offsetLeft - el.clientWidth / 2 + at.clientWidth / 2;
+  }, []);
+  const move = (d: number) => rail.current?.scrollBy({ left: d * rail.current.clientWidth * 0.8, behavior: 'smooth' });
+  return (
+    <>
+      <div className="season-hero">
+        <div className="season-hero-txt">
+          <h1>{CURRENT_SEASON.name}</h1>
+          <p>{daysLeft} days left. The track is free, and every reward is earned by playing and yours to keep.</p>
+          <div className="season-level"><span className="clan-diamond"><b>{level}</b></span>
+            <div>
+              <div className="season-level-t"><b>{level >= TRACK_LEVELS ? 'Track complete' : `Level ${level} of ${TRACK_LEVELS}`}</b><span>{level >= TRACK_LEVELS ? `${xp.toLocaleString()} XP this season` : `${into} / ${XP_PER_LEVEL} XP`}</span></div>
+              <div className="clan-bar tall"><i style={{ width: `${level >= TRACK_LEVELS ? 100 : (into / XP_PER_LEVEL) * 100}%` }} /></div>
+            </div>
+          </div>
+          <dl className="season-how">
+            <div><dt>120</dt><dd>for a ranked match</dd></div><div><dt>Up to 80</dt><dd>for your placing</dd></div><div><dt>60</dt><dd>for a win</dd></div><div><dt>Up to 60</dt><dd>for profit</dd></div><div><dt>40</dt><dd>for a Personal session</dd></div>
+          </dl>
         </div>
-        <div className="st-how faint">
-          <div><b className="mono">120</b> per ranked match</div>
-          <div><b className="mono">+80</b> for first place (less lower down)</div>
-          <div><b className="mono">+60</b> for a win · <b className="mono">+60</b> max for profit</div>
-          <div><b className="mono">40</b> per Personal Trading session</div>
+        <div className="season-feature" key={shown.id}>
+          <RewardArt r={shown} big emblem={<Emblem id={profile.emblem} tier={profile.rank.tier} size={84} />} />
+          <div><span className={`season-state ${got ? 'got' : ''}`}>{got ? 'Unlocked' : shown.level === next?.level ? 'Next reward' : `Unlocks at level ${shown.level}`}</span><h2>{rewardName(shown)}</h2><p>{KIND[shown.kind]}, level {shown.level}</p>{!got && <p>{((shown.level - level) * XP_PER_LEVEL - into).toLocaleString()} XP to go</p>}</div>
+        </div>
+      </div>
+      <div className="season-rail-wrap">
+        <button className="season-arrow" onClick={() => move(-1)} aria-label="Earlier levels">‹</button>
+        <div className="season-rail" ref={rail}>
+          {Array.from({ length: TRACK_LEVELS }, (_, i) => i + 1).map((lv) => {
+            const r = SEASON_TRACK.find((x) => x.level === lv);
+            const cls = `season-step ${lv <= level ? 'got' : ''} ${lv === level + 1 ? 'next' : ''} ${r ? '' : 'bare'} ${r && shown.level === lv ? 'on' : ''}`;
+            const fill = lv <= level ? 100 : lv === level + 1 ? (into / XP_PER_LEVEL) * 100 : 0;
+            return (
+              <button key={lv} className={cls} disabled={!r} onClick={() => setPicked(lv)} aria-label={r ? `Level ${lv}: ${r.name}` : `Level ${lv}`}>
+                <span className="season-card">{r && <><RewardArt r={r} /><span className="season-card-n">{rewardName(r)}</span>{lv <= level && <span className="season-tick"><Icon name="check" size={14} /></span>}</>}</span>
+                <span className="season-line"><i style={{ width: `${fill}%` }} /></span>
+                <span className="season-n">{lv}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button className="season-arrow" onClick={() => move(1)} aria-label="Later levels">›</button>
+      </div>
+    </>
+  );
+}
+
+/** A reward drawn as what it is: a banner for patterns and accents, the words for a title, a medal for a badge. */
+function RewardArt({ r, big, emblem }: { r: TrackReward; big?: boolean; emblem?: ReactNode }) {
+  const uid = `${big ? 'big' : 'st'}-${r.id}`;
+  if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{emblem}</span>;
+  if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{emblem}</span>;
+  if (r.kind === 'badge') return <span className="season-art-m"><svg viewBox="0 0 24 24" aria-hidden><path d="M12 1.5 20.5 6v6c0 5-4 8.7-8.5 10.5C7.5 20.7 3.5 17 3.5 12V6Z" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d="M12 6.5l1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800L8.600 17l.7-3.800-2.800-2.700 3.800-.5Z" fill="currentColor" /></svg></span>;
+  return <span className="season-art-t">{big ? rewardName(r) : 'Title'}</span>;
+}
+
+function History({ profile, onRecap }: { profile: Profile; onRecap: (r: SeasonRecap) => void }) {
+  const badges = profile.badges ?? [], past = profile.pastSeasons ?? [];
+  return (
+    <div className="season-hist">
+      <section>
+        <h2>Your badges</h2>
+        <p>Earned at track levels 10, 20 and 30, and for finishing a season you played in.</p>
+        <div className="season-badges">
+          {Object.entries(BADGES).filter(([k]) => !badges.some((b) => b.replace(/^s\d+_/, 's0_') === k)).map(([k, b]) => <div key={k} className="season-badge off"><Icon name="lock" size={22} /><b>{b.name}</b><span>Not earned yet</span></div>)}
+          {badges.map((b) => <div key={b} className="season-badge"><Badge id={b} /></div>)}
         </div>
       </section>
-      {challenges && <Challenges state={challenges} onClaim={(id) => onClaim?.(id)} />}
-      <div className="st-track">
-        {Array.from({ length: TRACK_LEVELS }, (_, i) => i + 1).map((lv) => {
-          const reward = SEASON_TRACK.find((r) => r.level === lv);
-          const got = lv <= level;
-          return (
-            <div key={lv} className={`st-cell ${got ? 'got' : ''} ${lv === level + 1 ? 'next' : ''} ${reward ? 'has' : ''}`} title={reward ? reward.name : `Level ${lv}`}>
-              <span className="st-lv mono">{lv}</span>
-              {reward ? <RewardPreview r={reward} /> : <span className="st-dot" />}
-              {reward && <span className="st-name">{reward.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '')}</span>}
-            </div>
-          );
-        })}
-      </div>
-      <div className="season-lower">
-        <section className="panel pad">
-          <h3 className="caps faint">Your badges</h3>
-          <div className="badge-row">
-            {(profile.badges ?? []).length === 0 && <span className="faint">Season badges arrive at levels 10, 20 and 30, and when a season you played in ends.</span>}
-            {(profile.badges ?? []).map((b) => <Badge key={b} id={b} />)}
-          </div>
-        </section>
-        <section className="panel pad">
-          <h3 className="caps faint">Past seasons</h3>
-          {(profile.pastSeasons ?? []).length === 0 && <span className="faint">Your first season recap appears here when {CURRENT_SEASON.name} ends.</span>}
-          {(profile.pastSeasons ?? []).map((r) => (
-            <button key={r.seasonId} className="ps-row" onClick={() => onRecap(r)}><b>{r.seasonName}</b><span className="faint">{r.matches} matches · level {r.level} · {r.rankLabel}</span><b className={`mono ${r.bank >= 0 ? 'up' : 'down'}`}>{signedUsd(r.bank)}</b></button>
-          ))}
-        </section>
-      </div>
+      <section>
+        <h2>Past seasons</h2>
+        {past.length === 0 && <p>{CURRENT_SEASON.name} is your first. Its recap lands here when it ends.</p>}
+        {past.map((r) => (
+          <button key={r.seasonId} className="ps-row" onClick={() => onRecap(r)}><b>{r.seasonName}</b><span className="faint">{r.matches} matches, level {r.level}, {r.rankLabel}</span><b className={`mono ${r.bank >= 0 ? 'up' : 'down'}`}>{signedUsd(r.bank)}</b></button>
+        ))}
+      </section>
     </div>
   );
 }
@@ -79,13 +132,6 @@ export function Badge({ id }: { id: string }) {
   const b = BADGES[key];
   const season = id.match(/^s(\d+)_/)?.[1] ?? '0';
   return <span className={`badge tone-${b?.tone ?? 'silver'}`} title={b?.name.replace('Season 0', `Season ${season}`) ?? id}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2L20 6V12C20 17 16 20.5 12 22C8 20.5 4 17 4 12V6Z" fill="currentColor" /></svg>{b?.name.replace('Season 0', `Season ${season}`) ?? id}</span>;
-}
-
-function RewardPreview({ r }: { r: TrackReward }) {
-  if (r.kind === 'pattern') return <div className="st-prev"><BannerArt id="obsidian" uid={`st-${r.id}`} pattern={r.id} accent="#baff86" /></div>;
-  if (r.kind === 'accent') return <div className="st-prev"><BannerArt id="obsidian" uid={`st-${r.id}`} accent={ACCENTS.find((a) => a.id === r.id)?.color} /></div>;
-  if (r.kind === 'badge') return <span className="st-glyph badge-glyph">◆</span>;
-  return <span className="st-glyph">❝</span>;
 }
 
 /** End-of-season (or season-so-far) recap. */
@@ -132,17 +178,20 @@ const left = (t: Date) => {
 function Challenges({ state, onClaim }: { state: ChallengeState; onClaim: (id: string) => void }) {
   const rows = view(state, loadAcademy());
   const r = resetsAt(new Date());
-  const col = (period: 'daily' | 'weekly', title: string, reset: Date) => (
-    <div className="ch-col">
-      <div className="ch-col-h"><b>{title}</b><span className="faint">Resets in {left(reset)}</span></div>
-      {rows.filter((x) => x.period === period).map((x) => <ChallengeRow key={x.id} c={x} onClaim={() => onClaim(x.id)} />)}
-    </div>
-  );
+  const col = (period: 'daily' | 'weekly', title: string, reset: Date) => {
+    const list = rows.filter((x) => x.period === period);
+    return (
+      <section className="season-chal">
+        <header><h2>{title}</h2><span>{list.filter((x) => x.done).length} of {list.length} done, resets in {left(reset)}</span></header>
+        {list.map((x) => <ChallengeRow key={x.id} c={x} onClaim={() => onClaim(x.id)} />)}
+      </section>
+    );
+  };
   return (
-    <section className="panel pad ch-panel rise" style={{ ['--i' as string]: 1 }} data-testid="challenges">
-      <div className="ch-head"><h3 className="caps faint">Challenges</h3><span className="faint">Free goals for extra Season Track XP. Everyone gets the same ones each day.</span></div>
-      <div className="ch-cols">{col('daily', 'Daily', r.day)}{col('weekly', 'Weekly', r.week)}</div>
-    </section>
+    <div data-testid="challenges">
+      <header className="section-head"><div><h1>Challenges</h1><p>Free goals for extra Season Track XP. Everyone gets the same ones.</p></div></header>
+      <div className="season-chals">{col('daily', 'Daily', r.day)}{col('weekly', 'Weekly', r.week)}</div>
+    </div>
   );
 }
 function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void }) {
