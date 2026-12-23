@@ -655,4 +655,4 @@ export class LocalMatch {
 }
 
 /** What a match adds to the Seasonal Bank: its profit or loss, less half of what the Autopilot earned, plus any relief for a short-handed team. */
-export const bankedProfit = (r: MatchResult) => Math.round((r.player.metrics.finalEquity - r.player.metrics.startingCapital + (r.bankRelief ?? 0) - (r.autopilotCut ?? 0)) * 100) / 100;
+export const bankedProfit = (r: MatchResult) => r.player.metrics.finalEquity - r.player.metrics.startingCapital + (r.bankRelief ?? 0) - (r.autopilotCut ?? 0);

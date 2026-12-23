@@ -10,6 +10,7 @@ import { FinishPicker, Still } from '../finish/FinishPicker';
 import { online, useOnline } from '../net/online';
 import { COSMETICS, cosmetic } from '../../core/cosmetics/catalog';
 import { LOOT_BANNERS, LOOT_HOW, LOOT_TITLES } from '../../core/cosmetics/loot-items';
+import { SEASON_BANNERS, SEASON_TITLES } from '../../core/season/items';
 import { RARITY } from '../../core/loot/loot';
 import { finishDef, type FinishKind } from '../../core/cosmetics/finish-items';
 import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar, type Avatar as Look } from '../../core/avatar/avatar';
@@ -178,6 +179,8 @@ function Banners(p: PickerProps) {
       <ItemTile key={b.id} name={b.name} on={profile.banner === b.id} trying={trial?.wear.banner === b.id} owned={has(`banner:${b.id}`)} how={how} onPick={() => pick({ key: `banner:${b.id}`, on: profile.banner === b.id, wear: { banner: b.id }, name: b.name, how })}><BannerArt id={b.id} uid={`pick-${b.id}`} /></ItemTile>); })}</Shelf>
     <Shelf title="From chests" note={count('banner', LOOT_BANNERS)}>{order('banner', LOOT_BANNERS).map((b) => (
       <ItemTile key={b.id} name={b.name} edge={RARITY[b.rarity].color} tag={b.animated ? 'Animated' : undefined} on={profile.banner === b.id} trying={trial?.wear.banner === b.id} owned={has(`banner:${b.id}`)} how={LOOT_HOW} onPick={() => pick({ key: `banner:${b.id}`, on: profile.banner === b.id, wear: { banner: b.id }, name: b.name, how: LOOT_HOW })}><LootBannerArt id={b.id} still /></ItemTile>))}</Shelf>
+    <Shelf title="Seasonal Bank" note={count('banner', SEASON_BANNERS)}>{order('banner', SEASON_BANNERS).map((b) => (
+      <ItemTile key={b.id} name={b.name} edge="var(--gold)" tag={b.animated ? 'Animated' : undefined} on={profile.banner === b.id} trying={trial?.wear.banner === b.id} owned={has(`banner:${b.id}`)} how={b.how} onPick={() => pick({ key: `banner:${b.id}`, on: profile.banner === b.id, wear: { banner: b.id }, name: b.name, how: b.how })}><LootBannerArt id={b.id} still /></ItemTile>))}</Shelf>
     <Shelf title="Accent colour" note={count('accent', ACCENTS)} kind="dots">{order('accent', ACCENTS).map((b) => { const how = trackLevel('accent', b.id), ok = has(`accent:${b.id}`), on = (profile.accent ?? 'default') === b.id; return (
       <button key={b.id} className={`co-dot ${on ? 'on' : ''} ${ok ? '' : 'locked'} ${trial?.wear.accent === b.id ? 'trying' : ''}`} aria-pressed={on} title={ok ? b.name : `${b.name}: ${how}`} onClick={() => pick({ key: `accent:${b.id}`, on, wear: { accent: b.id }, name: `${b.name} accent`, how })}>
         <i style={{ background: b.id === 'default' ? 'linear-gradient(135deg, #2a4433, #0c130f)' : b.color }}>{!ok && <Icon name="lock" size={15} />}</i><span>{b.name}</span></button>); })}</Shelf>
@@ -197,7 +200,7 @@ function Borders(p: PickerProps) {
   );
 }
 
-const ALL_TITLES = [...TITLES, ...LOOT_TITLES.map((t) => ({ id: t.id, name: t.name, how: LOOT_HOW }))];
+const ALL_TITLES = [...TITLES, ...LOOT_TITLES.map((t) => ({ id: t.id, name: t.name, how: LOOT_HOW })), ...SEASON_TITLES];
 function Titles(p: PickerProps) {
   const { profile, trial, pick } = p, { has, order, count } = useShelf(p);
   return (
