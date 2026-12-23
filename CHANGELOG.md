@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (next update after 0.3.46): A smaller lobby
+
+- **Same Play screen, less oversized.** Player cards are about a quarter smaller on a large window and about an eighth smaller on a small one. The mode tiles, Find Match, the bottom bar and the friends column are smaller to match, so more of the arena shows.
+- Small windows: the activity list no longer wraps, and your season bank stays on your card.
+
 ## 0.3.45 (2026-12-23): A reason to grow your Seasonal Bank
 
 - **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.

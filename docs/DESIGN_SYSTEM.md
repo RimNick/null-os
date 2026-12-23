@@ -42,10 +42,12 @@ Styles: `styles/play.css`. Art: `components/lobbyArt.tsx`. What each reference t
 - Fortnite: the players themselves fill the scene, so an avatar is shown large, never as a small icon.
 - Overwatch: modes are big pictures you choose between, not a row of small tabs.
 
+Size (owner found the first version too large): the five cards take about 85% of the row and stop at 254px wide (300px from 2400px up), so the arena stays visible around them. Do not let the cards fill the screen.
+
 Rules to reuse on other screens:
 - Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.
-- Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest, sentence case.
+- Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest (12px only for second lines), sentence case.
 - Say each fact once. Rank, bank and form live on the player's card.
 
 ## Principles applied
