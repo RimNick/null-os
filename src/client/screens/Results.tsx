@@ -4,7 +4,8 @@ import { twistById } from '../../core/match/twists';
 import { TwistBadge } from '../twist/TwistIntro';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
 import { Icon } from '../components/Icon';
-import { bossById } from '../../core/boss/bosses';
+import { bossById, type BossId } from '../../core/boss/bosses';
+import { BossTrophy } from '../boss/BossFigure';
 import './bosses.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
@@ -182,7 +183,8 @@ export function Results(props: {
         </div>
         {boss && (
           <div className="res-boss" style={{ ['--bc' as string]: bossById(boss.id)?.color }} data-testid="res-boss">
-            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b><Icon name={boss.won ? 'trophy' : 'lock'} /> {boss.trophy}</b></div>
+            <BossTrophy id={boss.id as BossId} won={boss.won} />
+            <div className="rb-trophy"><span className="faint">{boss.won ? 'Trophy won' : 'Trophy still to win'}</span><b>{boss.trophy}</b></div>
             <ul>{boss.checks.map((c) => <li key={c.label}><span className={c.met ? 'ok' : 'no'}>{c.met ? '✓' : '✗'}</span> {c.label}: <b className="mono">{c.value}</b> <span className="faint">(needed {c.target})</span></li>)}</ul>
           </div>
         )}

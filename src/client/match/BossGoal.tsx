@@ -1,5 +1,7 @@
 import { judgeBoss } from '../../core/boss/objective';
 import { computeMetrics } from '../../core/scoring/metrics';
+import { BossFace } from '../boss/BossFigure';
+import '../boss/boss.css';
 import type { MatchView } from '../net/view';
 
 /** Boss Battles: the boss's objective with your numbers so far. Recomputed from the same rules that judge the result. */
@@ -14,7 +16,7 @@ export function BossGoal({ match }: { match: MatchView }) {
   const { results } = judgeBoss(boss.checks, { ...met, rivalReturn: rival ? rival.account.equity() / rival.account.startingCapital - 1 : undefined });
   return (
     <section className="panel boss-goal" style={{ ['--bc' as string]: boss.color }} data-testid="boss-goal">
-      <div className="panel-h"><h3>Beat {boss.name}</h3><span className="faint">so far</span></div>
+      <div className="panel-h"><BossFace id={boss.id} /><h3>Beat {boss.name}</h3><span className="faint">so far</span></div>
       <div className="bg-list">
         {results.map((r) => (
           <div key={r.label} className="bg-row">
