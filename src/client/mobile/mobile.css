@@ -265,3 +265,12 @@ html.mobile #root { position: static; transform: none !important; width: auto; h
 .mo-online .err { color: #ff8f95; font-size: 13px; }
 .m-notice { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 90; display: flex; gap: 12px; align-items: center; max-width: 90vw; padding: 10px 14px; border-radius: 12px; background: #142017; border: 1px solid #2d4935; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 14px; }
 .m-notice button { height: 32px; padding: 0 12px; border-radius: 8px; background: #baff86; color: #0a1409; font-weight: 800; }
+
+/* 0.3.39 news: big stories sit on top of the chart and lead the coin list */
+.mm-flash { top: 38px; bottom: auto; cursor: pointer; }
+.mm-flash.major { border-color: #edca77; background: #231f10; }
+.mm-flash.major span { color: #edca77; }
+.mm-flash b { display: block; font-size: 15px; } .mm-flash small { color: var(--mm); font-size: 11.5px; }
+.coin.newsy { border-color: #edca77 !important; }
+.coin em { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #edca77; }
+.mm-news li.big { border-left: 2px solid #edca77; padding-left: 8px; } .mm-news li:not(.big) b { font-weight: 400; color: var(--mm); }

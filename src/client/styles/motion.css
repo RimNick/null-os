@@ -111,10 +111,7 @@
 .prep-banner { top: 188px; border-radius: var(--radius-lg); animation: prep-in 0.4s var(--ease) 0.35s backwards; }
 .mode-advanced .prep-banner { top: 264px; }
 @keyframes prep-in { from { opacity: 0; transform: translate(-50%, -8px); } }
-/* News sits low, over the volume bars, so it never hides the latest price. Everything centres on the chart, not the window. */
-.news-flash { top: auto; bottom: 306px; }
-.moment-stack, .prep-banner, .news-flash, .match .toast-stack { left: calc(50% - 40px); }
-@media (max-height: 960px) { .news-flash { bottom: 280px; } }
+.moment-stack, .prep-banner, .match .toast-stack { left: calc(50% - 40px); }
 .toast { animation: toast-in 0.28s var(--ease); }
 .tier-toast { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4); }
 
