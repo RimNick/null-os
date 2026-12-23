@@ -18,7 +18,8 @@ import type { CompletedTrade } from '../../core/trading/types';
 import { classifyTrade } from '../../core/scoring/tiers';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import type { Profile } from '../state/profile';
-import { Avatar, avatarOf, avatarUrl } from '../components/Avatar';
+import { Avatar, avatarOf } from '../components/Avatar';
+import { LiveFigure } from '../home/LiveFigure';
 import { Coin } from '../components/Coin';
 import { myBanner } from '../components/Banner';
 import { ModeArt } from '../components/lobbyArt';
@@ -197,12 +198,12 @@ const PHONE_MODES: Array<{ id: QueueMode | 'bots'; label: string; line: string }
 ];
 
 /** The player's own character on their banner colours: the head of the Play and Profile tabs. */
-function PhoneHero({ profile, children }: { profile: Profile; children?: ReactNode }) {
+function PhoneHero({ profile, still, children }: { profile: Profile; still?: boolean; children?: ReactNode }) {
   const bank = seasonBank(profile), b = myBanner(profile);
   return (
     <section className="ph" style={{ ['--metal' as string]: RANK_METAL[profile.rank.tier][0] }}>
       <BannerArt id={b.banner} uid="phone" pattern={b.pattern} accent={b.accent} />
-      <img className="ph-figure" src={avatarUrl(myAvatar(profile), true)} alt="" draggable={false} />
+      <LiveFigure className="ph-figure" code={myAvatar(profile)} name={profile.name} still={still} />
       <div className="ph-text">
         <h1>{profile.name}</h1>
         {b.title && <em>{b.title}</em>}
@@ -217,6 +218,8 @@ function PhoneHero({ profile, children }: { profile: Profile; children?: ReactNo
 }
 
 export function MobilePlay(props: {
+  /** Calm effects or reduced motion: your avatar stands still. */
+  still?: boolean;
   profile: Profile; format: MatchFormat; setFormat: (f: MatchFormat) => void; preset: MatchLengthPreset; setPreset: (p: MatchLengthPreset) => void;
   onFind: () => void; onPersonal: () => void; online?: MobileOnline; stake: number; setStake: (s: number) => void;
 }) {
@@ -225,7 +228,7 @@ export function MobilePlay(props: {
   const bank = seasonBank(props.profile), blocked = mode === 'winner' ? stakeProblem(bank, props.stake) : null;
   return (
     <div className="mp">
-      <PhoneHero profile={props.profile} />
+      <PhoneHero profile={props.profile} still={props.still} />
       <div className="mp-set">
         <div className="mp-modes" role="radiogroup" aria-label="Match type">
           {PHONE_MODES.map((m) => (
@@ -670,13 +673,13 @@ function MobileTrack({ profile, challenges, onClaim }: { profile: Profile; chall
 }
 
 // ---------------------------------------------------------------- profile
-export function MobileProfile({ profile, onAvatar, onFinish }: { profile: Profile; onAvatar: () => void; onFinish: () => void }) {
+export function MobileProfile({ profile, still, onAvatar, onFinish }: { profile: Profile; still?: boolean; onAvatar: () => void; onFinish: () => void }) {
   const l = profile.lifetime;
   const winRate = l.matches ? l.wins / l.matches : 0;
   const tradeRate = l.trades ? l.profitableTrades / l.trades : 0;
   return (
     <div className="mpf">
-      <PhoneHero profile={profile}>
+      <PhoneHero profile={profile} still={still}>
         <button className="m-ghost" onClick={onAvatar} data-testid="m-avatar">Edit avatar</button>
         <button className="m-ghost" onClick={onFinish} data-testid="m-finish">Win and loss animations</button>
       </PhoneHero>

@@ -46,6 +46,8 @@ Size (owner found the first version too large): the five cards take about 78% of
 
 Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
+The trophy and the chest (`home/home.css`) stand in the free space beside the five cards, at most 204px wide, and measure with the cards. They never move or shrink them. Trophies are cast in pixels by `home/cast.ts`: gold for wins and bosses, silver, emerald and amethyst for the other badges, dark stone for nothing yet.
+
 Rules to reuse on other screens:
 - Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.

@@ -35,6 +35,9 @@ const all = (l: Tower[]) => l.map(body).join(''), lights = (l: Tower[]) => l.map
 /** Warning lights on the tallest near towers. They pulse slowly, and stay lit under reduced motion. */
 const BEACONS = C_NEAR.filter((t) => t.cap < 0.55).map((t): [number, number] => [t.x + t.w / 2, t.top - 16]);
 
+/** For the layer of small movement on top (home/CityLife.tsx): the picture's frame, and the lit windows no nearer tower hides. */
+export const CITY = { left: -WING, width: FULL, height: H, shore: SHORE, windows: [...C_NEAR, ...C_MID].flatMap((t, i) => [...t.lit.matchAll(/M(\S+) (\S+)h(\S+)v([\d.]+)/g)].map((q) => ({ x: +q[1], y: +q[2], w: +q[3], h: +q[4] })).filter((q) => i < C_NEAR.length || !C_NEAR.some((n) => q.x > n.x - 6 && q.x < n.x + n.w && q.y > n.top - 2))) };
+
 /** The city behind the party: a trading district at night across the water. Windows, haze and ripples take the mode's colour. */
 export function CityScene({ uid = 'ct' }: { /** Two cities on one screen need their own, or the second takes the first one's colour. */ uid?: string } = {}) {
   const skyline = <>

@@ -10,6 +10,9 @@ import { POT_RULES } from '../../core/match/pot';
 import { potRange, StakePicker, stakeProblem } from '../match/Pot';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
+import { CityLife } from '../home/CityLife';
+import { ChestStand } from '../home/ChestStand';
+import { TrophyStand } from '../home/TrophyStand';
 import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
 import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
 import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
@@ -56,6 +59,10 @@ export function Lobby(props: {
   /** true when the next match replays a prepared historical pack. */
   historical?: boolean;
   reducedMotion: boolean;
+  /** Calm effects or reduced motion: the home screen keeps still. */
+  calm?: boolean;
+  /** Left out when chests are switched off: then no chest stands on the home screen. */
+  chest?: { setProfile: (p: Profile) => void; onLoot: () => void };
   onFindMatch: () => void;
   /** Desktop app only: open Settings → Market data (first-run hint for historical sessions). */
   onOpenMarketData?: () => void;
@@ -90,7 +97,7 @@ export function Lobby(props: {
   /** Online Local/Online dock, rendered at the top of the side column. */
   dock?: ReactNode;
 }) {
-  const { profile, format, party, setParty } = props;
+  const { profile, format, party, setParty } = props, calm = props.calm ?? props.reducedMotion, live = calm ? 'still' : 'moves';
   const size = FORMATS[format].teamSize;
   const [inviting, setInviting] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
@@ -190,11 +197,11 @@ export function Lobby(props: {
     if (standing) return <div key={`s${i}`} className="play-place" style={place(at)}><EmptySlot uid={`s${i}`} label="Rival" note="Joins at the start" /></div>;
     if (props.online && mates[i]) {
       const m = mates[i];
-      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
     }
     if (!props.online && party[i]) {
       const m = party[i];
-      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={checking ? m.ready : undefined} onRemove={checking ? undefined : () => remove(m.id)} /></div>;
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={checking ? m.ready : undefined} onRemove={checking ? undefined : () => remove(m.id)} /></div>;
     }
     const invited = pending[i - inParty];
     if (invited) return <div key={`p${invited}`} className="play-place" style={place(at)}><EmptySlot uid={`p${i}`} inTeam label={invited} note="Invited, waiting for an answer" /></div>;
@@ -203,11 +210,20 @@ export function Lobby(props: {
     return <div key={`e${i}`} className="play-place" style={place(at)}><EmptySlot uid={`e${i}`} inTeam={inTeam} label="Invite" note={note} onInvite={checking ? undefined : () => setInviting(true)} /></div>;
   });
 
+  // The city shifts a little against the pointer, as if you were standing in front of it.
+  const scene = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (calm) { scene.current?.style.removeProperty('--mx'); scene.current?.style.removeProperty('--my'); return; }
+    const move = (e: PointerEvent) => { const s = scene.current?.style; s?.setProperty('--mx', String(1 - (2 * e.clientX) / window.innerWidth)); s?.setProperty('--my', String(1 - (2 * e.clientY) / window.innerHeight)); };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => window.removeEventListener('pointermove', move);
+  }, [calm]);
+
   const goals = props.goals ?? [];
   const xp = seasonXp(profile);
   return (
     <div className={`play mode-${props.queueMode}`}>
-      <div className="play-scene" aria-hidden><CityScene /><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
+      <div className="play-scene" aria-hidden ref={scene}><div className="city-drift"><CityScene /><CityLife still={calm} /></div><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
       <main className="play-main">
         <MarketTicker still={props.reducedMotion} />
 
@@ -224,10 +240,12 @@ export function Lobby(props: {
         <section className="play-stage" aria-label="Your party">
           <div className="play-cards" data-testid="banner-row">
             <div className="play-place me" style={place(0)}>
-              <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
+              <PlayerBanner uid="me" live={live} seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
             </div>
             {beside}
           </div>
+          <TrophyStand profile={profile} still={calm} />
+          {props.chest && <ChestStand profile={profile} setProfile={props.chest.setProfile} still={calm} onLoot={props.chest.onLoot} />}
         </section>
 
         <footer className="play-deck">
