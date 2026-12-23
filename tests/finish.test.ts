@@ -29,7 +29,7 @@ describe('win and loss animations (0.3.38)', () => {
     expect(new Set(FINISHES.map(finishKey)).size).toBe(FINISHES.length);
     for (const f of FINISHES) {
       expect(hasScene(f.kind, f.id), finishKey(f)).toBe(true);
-      if (f.unlock) expect(ACHIEVEMENTS.some((a) => a.id === f.unlock), f.unlock).toBe(true);
+      if (f.unlock && f.unlock !== 'chest') expect(ACHIEVEMENTS.some((a) => a.id === f.unlock), f.unlock).toBe(true);
     }
     for (const kind of ['win', 'loss'] as const) {
       expect(FINISHES.filter((f) => f.kind === kind && !f.unlock).length).toBeGreaterThanOrEqual(4);

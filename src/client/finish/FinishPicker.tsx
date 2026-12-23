@@ -64,7 +64,7 @@ export function FinishPicker({ profile, setProfile, still = false, onBack }: { p
             {list.map((x) => { const ok = owns(profile, finishKey(x)); return (
               <button key={x.id} className={`fp-tile ${x.id === id ? 'on' : ''} ${ok ? '' : 'locked'}`} onClick={() => setSeen({ ...seen, [kind]: x.id })} aria-pressed={x.id === id} data-testid={`finish-${x.kind}-${x.id}`}>
                 <Still kind={kind} id={x.id} code={code} />
-                <span><b>{!ok && <Icon name="lock" />}{x.name}</b><small>{worn[kind] === x.id ? 'In use' : ok ? (x.unlock ? 'Unlocked' : 'Free') : ACHIEVEMENTS.find((a) => a.id === x.unlock)?.name}</small></span>
+                <span><b>{!ok && <Icon name="lock" />}{x.name}</b><small>{worn[kind] === x.id ? 'In use' : ok ? (x.unlock ? 'Unlocked' : 'Free') : ACHIEVEMENTS.find((a) => a.id === x.unlock)?.name ?? finishHow(x)}</small></span>
               </button>); })}
           </div>
         </div>
