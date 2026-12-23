@@ -7,6 +7,7 @@
  * MarketSession's reveal-only API on the server, so future prices never leave it.
  * Shared by server/ and src/client/net/. Pure TypeScript, no DOM, no Node APIs.
  */
+import type { SeasonStep } from '../season/season';
 import type { MatchConfig, TradeRules } from '../config';
 import type { Asset } from '../market/assets';
 import type { Headline, RevealedEvent } from '../market/types';
@@ -177,7 +178,7 @@ export type ServerMsg =
   | { t: 'cancelAck'; orderId: string; ok: boolean }
   | { t: 'history'; symbol: string; barsFrom: number; bars: string }
   | { t: 'seat'; seatId: string; connected: boolean; /** 0.3.30: left for good (no reconnect). */ left?: boolean }
-  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number; /** A rematch is on offer; `others` = other real players who could join it. */ rematch?: { matchId: string; others: number }; /** 0.3.44: the rewards wheel, already decided and in the book. Absent = this match earned none, or an older server. */ loot?: SpinOutcome }
+  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number; /** A rematch is on offer; `others` = other real players who could join it. */ rematch?: { matchId: string; others: number }; /** 0.3.44: the rewards wheel, already decided and in the book. Absent = this match earned none, or an older server. */ loot?: SpinOutcome; /** What the match did for the milestones and the global leaderboard. Absent from older servers. */ season?: SeasonStep }
   /** Rematch: who wants one and when it starts, or that the offer is over. */
   | { t: 'rematch'; matchId: string; state: 'open'; ready: string[]; startsInMs: number }
   | { t: 'rematch'; matchId: string; state: 'closed'; reason: string }

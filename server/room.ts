@@ -1,3 +1,4 @@
+import { bankedProfit } from '../src/core/match/match';
 import type { FinishPair } from '../src/core/cosmetics/finish-items';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
 import { STRATEGIES } from '../src/core/match/bots';
@@ -229,7 +230,7 @@ export class Room {
     this.toHumans({ t: 'seat', seatId: seat.seatId, connected: false, left: true });
     if (this.byPlayer.size) this.maybeSkipPrep();
     else this.finish(); // only bots remain: nobody is waiting for this match
-    return { playerId, result, profit: result.player.metrics.finalEquity - this.match.config.startingCapital, curves };
+    return { playerId, result, profit: bankedProfit(result), curves };
   }
   /** 0.3.30: this player was in the match and left. */
   hasLeft(playerId: string) { return [...this.seats.values()].some((s) => s.left && s.playerId === playerId); }
@@ -483,7 +484,7 @@ export class Room {
     for (const c of m.competitors) curves[c.id] = [...c.equityCurve, c.account.equity()];
     const results = [...this.seats.values()].filter((s) => !s.left).map((s) => {
       const result = m.resultFor(s.seatId);
-      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital + (result.bankRelief ?? 0), curves };
+      return { playerId: s.playerId, result, profit: bankedProfit(result), curves };
     });
     for (const id of [...this.spectators.keys()]) this.unspectate(id, 'The match is over.');
     this.log(`settled: ${results.map((r) => `${this.byPlayer.get(r.playerId)?.name} #${r.result.player.placement} ${r.profit.toFixed(2)}`).join(', ')}`);

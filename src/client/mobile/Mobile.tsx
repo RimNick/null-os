@@ -3,6 +3,8 @@
  * in a match the coin list sits under the left thumb, the chart in the middle and the trade panel under the right thumb. Every rule, price, bot and result comes from the same core
  * engine and the same App flows as the desktop build; only the presentation differs.
  */
+import type { SeasonStep } from '../../core/season/season';
+import { BankTab, BoardTab, SeasonStepCard } from '../season/SeasonBank';
 import { closeEverything, closeShare, flip, setTrail, trailOf, trailSteps, type Outcome } from '../match/actions';
 import { positionTag } from '../match/tradeWords';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -530,7 +532,7 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
+export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
@@ -553,7 +555,9 @@ export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. 
         {twistById(r.twist) && <div className="mr-twist"><TwistBadge twist={twistById(r.twist)!} /></div>}
         <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>
         {me.bounty ? <p className="m-fine">Your profit includes {usd(me.bounty, 0)} in bounties.</p> : null}
+        {r.autopilotCut ? <p className="m-fine">Autopilot profits count half, so {usd(r.autopilotCut)} was kept off your Seasonal Bank.</p> : null}
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
+        {props.season && <SeasonStepCard step={props.season} bank={props.bankAfter ?? 0} />}
         {reward.line}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
@@ -607,7 +611,16 @@ export function MobileLearn() {
 }
 
 // ---------------------------------------------------------------- season
-export function MobileSeason({ profile, challenges, onClaim }: { profile: Profile; challenges: ChallengeState; onClaim: (id: string) => void }) {
+export function MobileSeason({ onSignIn, onPlay, ...track }: { onSignIn: () => void; onPlay: () => void; profile: Profile; challenges: ChallengeState; onClaim: (id: string) => void }) {
+  const [tab, setTab] = useState<'track' | 'bank' | 'board'>('track');
+  return (
+    <>
+      <div className="ms-tabs" role="tablist" aria-label="Season">{([['track', 'Track'], ['bank', 'Bank'], ['board', 'Leaderboard']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} data-testid={`ms-${id}`}>{label}</button>)}</div>
+      {tab === 'track' ? <MobileTrack {...track} /> : tab === 'bank' ? <BankTab onSignIn={onSignIn} onPlay={onPlay} onBoard={() => setTab('board')} /> : <BoardTab onSignIn={onSignIn} onPlay={onPlay} />}
+    </>
+  );
+}
+function MobileTrack({ profile, challenges, onClaim }: { profile: Profile; challenges: ChallengeState; onClaim: (id: string) => void }) {
   const xp = profile.season.xp ?? 0;
   const lvl = levelFor(xp);
   const into = xpIntoLevel(xp);

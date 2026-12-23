@@ -1,3 +1,4 @@
+import { isSeasonKey } from '../src/core/season/items';
 import { isFinishKey } from '../src/core/cosmetics/finish-items';
 import { randomBytes, randomInt } from 'node:crypto';
 import type { WebSocket } from 'ws';
@@ -145,7 +146,7 @@ export class Hub {
 
   /** 0.3.34: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
   private saveAvatar(playerId: string, msg: Extract<ClientMsg, { t: 'avatar' }>) {
-    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && !isLootKey(k) && (isFinishKey(k) || (k.startsWith('avatar.') && !serverOnly(k)))) : [];
+    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && !isLootKey(k) && !isSeasonKey(k) && (isFinishKey(k) || (k.startsWith('avatar.') && !serverOnly(k)))) : [];
     if (earned.length && this.store.markEarned(playerId, earned)) this.cosmeticsChanged(playerId);
     if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
     if (msg.finish !== undefined) this.store.setFinish(playerId, msg.finish);
@@ -211,10 +212,17 @@ export class Hub {
     const ops = this.store.get(playerId)?.remote;
     if (ops?.length) this.sendTo(playerId, { t: 'remote', ops });
   }
+  /** Pay the Seasonal Bank milestones a player has just reached, and show them the new items and chests. */
+  private payMilestones(playerId: string): number[] {
+    const reached = this.store.payMilestones(playerId);
+    if (reached.length) { this.cosmeticsChanged(playerId); this.lootChanged(playerId); }
+    return reached;
+  }
   /** The bank or name changed on the server: tell the player's game and the lobby. */
   playerChanged(playerId: string, what: 'bank' | 'name') {
     const p = this.store.get(playerId);
     if (!p) return;
+    if (what === 'bank') this.payMilestones(playerId);
     this.sendTo(playerId, what === 'bank' ? { t: 'bank', bank: this.store.bank(p) } : { t: 'name', name: p.name });
     this.lobbyDirty = true;
   }
@@ -564,6 +572,7 @@ export class Hub {
     c.player = player;
     c.rank = typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined;
     this.online.set(player.id, c);
+    this.store.payMilestones(player.id); // banks from before milestones existed
     const markets = this.cfg.rankedMarket === 'historical' && this.historical?.available ? ['historical'] : ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
     this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, avatar: player.avatar, finish: player.finish, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds, modes: QUEUE_MODES }, protocol: PROTOCOL_VERSION });
     const roomId = this.inRoom.get(player.id);
@@ -734,15 +743,16 @@ export class Hub {
 
   /** Bank a player's result and send it (or hold it until they reconnect). Frees them for the next match. */
   private payOut(room: Room, r: SeatResult, left = false, rematch?: { matchId: string; others: number }) {
-    const pm = r.result.player;
+    const pm = r.result.player, placeBefore = this.store.standingOf(r.playerId).place;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
     const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode !== 'ranked' ? { mode: room.mode } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+    const reached = this.payMilestones(r.playerId);
     if (!left && this.store.countOnline(r.playerId, r.result.victory)) this.cosmeticsChanged(r.playerId);
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode === 'ranked' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
     const loot = this.spin(room, r, left);
-    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
+    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, season: { reached, next: this.store.nextMilestone(r.playerId), placeBefore, ...this.store.standingOf(r.playerId) }, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
     this.inRoom.delete(r.playerId);
     if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
     else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });

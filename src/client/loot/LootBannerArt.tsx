@@ -1,5 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
+import { seasonBanner, type SeasonBannerId } from '../../core/season/items';
+import { SEASON_BANNER_ART } from '../season/banners';
 import { BANNER_ART, finishSheet, SHEET, STILL_AT } from './banners';
 
 /** One clock for every animated banner on screen: 30 pictures a second is smooth for slow scenery and half the work. */
@@ -17,13 +19,14 @@ const run = (p: Painter) => { painters.add(p); if (!raf) raf = requestAnimationF
 /** The player asked for less movement, in Windows or in Settings. */
 const wantsStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!document.querySelector('.reduced-motion') || document.documentElement.dataset.motion === 'still';
 
-/** A chest banner filling its box. Animated ones move only while they are on screen. */
-export const LootBannerArt = memo(function LootBannerArt({ id, still = false, plain = false }: { id: LootBannerId; still?: boolean; /** No shade under the text. */ plain?: boolean }) {
+const ART = { ...BANNER_ART, ...SEASON_BANNER_ART };
+/** A chest or Seasonal Bank banner filling its box. Animated ones move only while they are on screen. */
+export const LootBannerArt = memo(function LootBannerArt({ id, still = false, plain = false }: { id: LootBannerId | SeasonBannerId; still?: boolean; /** No shade under the text. */ plain?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current!, c = cv.getContext('2d');
     if (!c) return;
-    const moves = !still && !!lootBanner(id)?.animated && !wantsStill();
+    const moves = !still && !!(lootBanner(id) ?? seasonBanner(id))?.animated && !wantsStill();
     let kept = new Map<string, HTMLCanvasElement>(), k = 1, dx = 0, dy = 0;
     const size = () => {
       const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
@@ -36,7 +39,7 @@ export const LootBannerArt = memo(function LootBannerArt({ id, still = false, pl
       const place = (x: CanvasRenderingContext2D) => x.setTransform(k, 0, 0, k, dx, dy);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt';
       place(c);
-      BANNER_ART[id]({ c, t, keep: (name, draw) => {
+      ART[id]({ c, t, keep: (name, draw) => {
         let layer = kept.get(name);
         if (!layer) { layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height; const l = layer.getContext('2d')!; place(l); draw(l); kept.set(name, layer); }
         c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(layer, 0, 0); place(c);

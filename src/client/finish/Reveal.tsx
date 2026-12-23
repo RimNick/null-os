@@ -8,6 +8,7 @@ import { Particles } from '../components/Particles';
 import { ordinal, signedUsd, upDown, usd } from '../format';
 import { RankBar, RankUp, useCountUp } from '../screens/ResultsFx';
 import { FinishCanvas, useLanded } from './Finish';
+import { BankStage } from './BankStage';
 import { sceneOf } from './scenes';
 import { TallyReveal } from './TallyReveal';
 
@@ -50,8 +51,11 @@ export function RevealSequence(props: {
   const kind = r.victory ? 'win' : 'loss', id = props.finish[kind], scene = sceneOf(kind, id);
   const tally = !props.calm && !r.forfeited && !r.midMatch && r.competitors.length > 1;
   const winner = tally && !boss && (pl.teamPlacement ? pl.teamPlacement > 1 : pl.placement > 1);
-  const [stage, setStage] = useState<'tally' | 'winner' | 'outcome' | 'rank'>(tally ? 'tally' : 'outcome');
+  const [stage, setStage] = useState<'tally' | 'winner' | 'outcome' | 'rank' | 'bank'>(tally ? 'tally' : 'outcome');
   const [step, setStep] = useState(0);
+  /** Autopilot profits go into the bank at half: shown on its own, last, so it never looks like part of the result. */
+  const halved = !!r.autopilotCut;
+  const [bankEnd, setBankEnd] = useState(false);
   const me = useMemo(() => avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }), [r]); // eslint-disable-line react-hooks/exhaustive-deps
   const outcome = useRef(props.onOutcome), done = useRef(props.onDone);
   outcome.current = props.onOutcome; done.current = props.onDone;
@@ -62,15 +66,15 @@ export function RevealSequence(props: {
     const ts = [setTimeout(() => outcome.current(), hit), ...[0, 900, 1700, 2600, 4400].map((ms, i) => setTimeout(() => setStep((s) => Math.max(s, i + 1)), hit + ms))];
     return () => ts.forEach(clearTimeout);
   }, [stage, hit]);
-  const leave = () => { if (props.promoted && !props.calm && stage !== 'rank') setStage('rank'); else done.current(); };
+  const leave = () => { if (stage === 'bank') done.current(); else if (halved) setStage('bank'); else if (props.promoted && !props.calm && stage !== 'rank') setStage('rank'); else done.current(); };
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
-    if (step < 5) return;
+    if (step < 5 || stage === 'bank') return;
     const t = setTimeout(() => leaveRef.current(), stage === 'rank' ? 4200 : props.promoted && !props.calm ? 1200 : 4000);
     return () => clearTimeout(t);
   }, [step, stage]); // eslint-disable-line react-hooks/exhaustive-deps
-  const advance = () => (stage === 'tally' || stage === 'winner' ? setStage('outcome') : step < 5 ? setStep(5) : leave());
+  const advance = () => (stage === 'bank' ? (bankEnd ? leave() : setBankEnd(true)) : stage === 'tally' || stage === 'winner' ? setStage('outcome') : step < 5 ? setStep(5) : leave());
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.repeat) return; e.preventDefault(); advance(); };
     window.addEventListener('keydown', k);
@@ -88,7 +92,8 @@ export function RevealSequence(props: {
         {stage === 'tally' && <><Particles count={40} /><TallyReveal result={r} onDone={() => setStage(winner ? 'winner' : 'outcome')} /></>}
         {stage === 'winner' && <WinnerMoment result={r} onDone={() => setStage('outcome')} />}
         {stage === 'rank' && <><Particles count={50} /><div className="outcome-inner"><RankUp before={props.rankBefore} after={props.rankAfter} art={props.art} /></div></>}
-        <div className="startup-skip rv-hint">{stage === 'rank' ? 'Click or press any key to see your match review' : 'Click or press any key to skip'}</div>
+        {stage === 'bank' && <BankStage result={r} bankBefore={props.bankBefore} bankAfter={props.bankAfter} calm={props.calm} skip={bankEnd} onDone={() => done.current()} />}
+        <div className="startup-skip rv-hint">{stage === 'rank' || bankEnd ? 'Click or press any key to see your match review' : 'Click or press any key to skip'}</div>
       </div>
     );
   }
@@ -118,7 +123,7 @@ export function RevealSequence(props: {
             <div className="caps">Profit</div>
             <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{signedUsd(all ? profit : money)}</div>
             <div className="rv-sub">{upDown(pl.metrics.netReturn)} on {usd(pl.metrics.startingCapital, 0)}</div>
-            {props.bankAfter !== undefined && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
+            {props.bankAfter !== undefined && !halved && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
           </div>
           {ranked && (
             <div className={`rv-card ${step >= 4 ? 'in' : ''}`}>

@@ -91,6 +91,10 @@ HTTP API (JSON; the token goes in `Authorization: Bearer <token>`, no cookies):
 | `GET /api/auth/friends` | | `{ friends: [{ callsign, online, status, matchId?, rank, seasonBank }] }` |
 | `POST /api/auth/friends` | `{ callsign }` | `{ friends }` (adds) |
 | `POST /api/auth/friends/remove` | `{ callsign }` | `{ friends }` |
+| `GET /api/season` | (session optional) | `{ season, players, top, you }`: the global leaderboard, your place, milestones reached and who is just ahead |
+
+When the server first starts on a new `SEASON_ID`, it pays the old season's prizes, once, and keeps a copy of its final
+standings. The countdown in the game does not switch the season by itself: change `SEASON_ID` when the season ends.
 
 Sign-up and sign-in are rate limited (12 a minute per address). `CORS_ORIGIN` (default `*`) sets which website origins may
 call the API; list origins separated by commas to lock it to your site. The website's account centre uses this API when

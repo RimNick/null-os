@@ -10,6 +10,7 @@ import { RemoteMatch } from './RemoteMatch';
 import { setCosmetics } from '../state/cosmetics';
 import type { GameSnapshot, QueuedOp } from '../../core/remote/remote';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
+import type { SeasonBoard } from '../../core/season/season';
 import type { LootBook } from '../../core/loot/loot';
 import type { LiveMatch, ClientMsg, LobbyPlayer, PartyInfo, QueueMode, SeasonBank, ServerMsg } from '../../core/net/protocol';
 import type { MatchFormat } from '../../core/match/match';
@@ -211,6 +212,18 @@ class OnlineService {
       const j = await r.json().catch(() => ({}));
       return typeof j.grant === 'string' ? j.grant : null;
     } catch { return null; }
+  }
+  /** The global leaderboard, with this account's own place when signed in. Throws with a readable message. */
+  async seasonBoard(): Promise<SeasonBoard> {
+    const base = this.base();
+    if (!base) throw new Error('Set a server address in Settings, Online.');
+    const sess = loadSession(base);
+    let r: Response;
+    try { r = await fetch(`${base}/api/season`, { headers: sess ? { authorization: `Bearer ${sess.token}` } : {} }); }
+    catch { throw new Error('Could not reach the NULL server. Check your connection.'); }
+    const j = await r.json().catch(() => null) as SeasonBoard | null;
+    if (!r.ok || !Array.isArray(j?.top)) throw new Error('This server is an older version without a global leaderboard.');
+    return j;
   }
   /** 0.3.10 friends (accounts only). */
   async refreshFriends() { if (!this.snap.account) { if (this.snap.friends.length) this.set({ friends: [] }); return; } try { this.set({ friends: await this.friendsApi('friends') }); } catch { /* keep the last list */ } }
