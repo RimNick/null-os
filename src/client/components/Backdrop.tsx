@@ -2,7 +2,7 @@ import type { NavTarget } from '../screens/TopNav';
 
 /** Each tab's own light behind the page. Colours only from the approved palette. */
 const TINT: Partial<Record<NavTarget, string>> = {
-  profile: 'var(--gold)', collection: 'var(--amethyst)', season: 'var(--gold)', bosses: 'var(--crimson)', clans: 'var(--null-green)',
+  profile: 'var(--gold)', collection: 'var(--amethyst)', avatar: 'var(--amethyst)', loot: 'var(--gold)', season: 'var(--gold)', bosses: 'var(--crimson)', clans: 'var(--null-green)',
 };
 /** Candle skyline: x, top, width. Fixed shapes, not market data. */
 const TOWERS: Array<[number, number, number]> = [[40, 560, 54], [128, 470, 54], [216, 610, 54], [1010, 520, 60], [1106, 380, 60], [1202, 450, 60], [1298, 250, 60], [1394, 330, 60], [1490, 140, 60]];

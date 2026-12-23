@@ -21,6 +21,9 @@ import { RevealSequence } from '../finish/Reveal';
 import { DEFAULT_FINISH, type FinishPair } from '../../core/cosmetics/finish-items';
 import type { ReviewData } from '../match/review';
 import { Term } from '../components/Term';
+import { useReward } from '../loot/AfterMatch';
+import type { MatchLoot } from '../loot/bank';
+import type { Profile } from '../state/profile';
 import { CandleChart, type ChartStyle } from '../match/Chart';
 import type { RecapEntry } from '../match/recap';
 
@@ -61,6 +64,10 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 export function Results(props: {
+  /** 0.3.43: what the rewards wheel gave this match. */
+  loot?: MatchLoot | null;
+  profile: Profile;
+  setProfile: (p: Profile) => void;
   result: MatchResult;
   /** 0.3.38: the player's win and loss animations. */
   finish?: FinishPair;
@@ -113,6 +120,7 @@ export function Results(props: {
   const [prevTab, setPrevTab] = useState<Tab>('overview');
   const still = props.reducedMotion;
   const review = props.review ?? null;
+  const reward = useReward({ loot: props.loot, victory: r.victory, still: still || !!props.calm, profile: props.profile, setProfile: props.setProfile });
   const sayOutcome = () => emitAudio(r.victory ? 'results.victory' : 'results.defeat');
   // With the reveal, the outcome cue waits until the outcome itself is on screen.
   useEffect(() => { if (stage === 'details') sayOutcome(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,6 +131,7 @@ export function Results(props: {
         bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
     );
   }
+  if (reward.stage) return <>{reward.stage}</>;
 
   const m = pl.metrics;
   const profit = m.finalEquity - m.startingCapital;
@@ -163,6 +172,7 @@ export function Results(props: {
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
             : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
+          {reward.line}
           <div className="rh-go">
           {props.rematch}
           <button className={`btn ${props.rematch ? '' : 'primary'} rh-lobby`} onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : boss ? 'Back to Boss Battles' : 'Return to lobby'}</button>

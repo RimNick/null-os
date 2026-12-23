@@ -39,6 +39,8 @@ import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
 import { twistById } from '../../core/match/twists';
 import { boardOrder, onTheLine } from '../match/board';
 import { BountyShow, BountyStar, OutCard, useKnockouts } from '../match/Standing';
+import { useReward } from '../loot/AfterMatch';
+import type { MatchLoot } from '../loot/bank';
 import type { QueueMode } from '../../core/net/protocol';
 import './mobile.css';
 
@@ -48,7 +50,7 @@ export type MobileOnline = {
   setEnabled: (on: boolean) => void; setMode: (m: QueueMode) => void; onSignIn: () => void;
 };
 
-export type MobileTab = 'play' | 'learn' | 'season' | 'profile' | 'more';
+export type MobileTab = 'play' | 'learn' | 'season' | 'loot' | 'profile' | 'more';
 type MatchLike = LocalMatch | RemoteMatch;
 
 /** Phones and the Android app get the mobile interface; `?desktop` forces the PC layout, `?mobile` the phone one. */
@@ -65,12 +67,13 @@ const md = (s: string) => s.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b
 
 // ---------------------------------------------------------------- shell
 export function MobileShell(props: {
-  tab: MobileTab; setTab: (t: MobileTab) => void; profile: Profile; badge: number; children: ReactNode;
+  tab: MobileTab; setTab: (t: MobileTab) => void; profile: Profile; badge: number; /** Chests to open and the daily chest. */ loot: number; children: ReactNode;
 }) {
   const tabs: Array<{ id: MobileTab; label: string; icon: ReactNode }> = [
     { id: 'play', label: 'Play', icon: <path d="M8 5v14l11-7z" /> },
     { id: 'learn', label: 'Learn', icon: <path d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2v4L12 21l7-3.8v-4L12 17z" /> },
     { id: 'season', label: 'Season', icon: <path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" /> },
+    { id: 'loot', label: 'Loot', icon: <path d="M6 4h12a4 4 0 0 1 4 4v3h-7V9.5H9V11H2V8a4 4 0 0 1 4-4zM2 13h7v1.5h6V13h7v7H2z" /> },
     { id: 'profile', label: 'Profile', icon: <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 5.5V22h18v-2.5C21 16.5 17 14 12 14z" /> },
     { id: 'more', label: 'More', icon: <path d="M4 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" /> },
   ];
@@ -85,6 +88,7 @@ export function MobileShell(props: {
             <svg viewBox="0 0 24 24" aria-hidden>{t.icon}</svg>
             <span>{t.label}</span>
             {t.id === 'season' && props.badge > 0 && <em>{props.badge}</em>}
+            {t.id === 'loot' && props.loot > 0 && <em>{props.loot}</em>}
           </button>
         ))}
       </nav>
@@ -518,14 +522,16 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
+export function MobileResults(props: { /** 0.3.43: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
   // 0.3.38: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
   const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
+  const reward = useReward({ loot: props.loot, victory: r.victory, still: props.still || props.calm, profile: props.profile, setProfile: props.setProfile });
   if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <RankMark tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
     rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
+  if (reward.stage) return <>{reward.stage}</>;
   return (
     <div className="mr">
       <div className="mr-left">
@@ -542,6 +548,7 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
         {r.autopilotCut ? <p className="m-fine">Autopilot profits count half, so {usd(r.autopilotCut)} was kept off your Seasonal Bank.</p> : null}
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.season && <SeasonStepCard step={props.season} bank={props.bankAfter ?? 0} />}
+        {reward.line}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
       <div className="mr-right">

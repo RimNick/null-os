@@ -307,3 +307,9 @@ export const BANNER_ART: Record<LootBannerId, (s: Sheet) => void> = {
 export function finishSheet(c: Ctx) { const g = c.createLinearGradient(0, H * 0.42, 0, H); g.addColorStop(0, 'rgba(5,8,6,0)'); g.addColorStop(0.45, 'rgba(5,8,6,0.5)'); g.addColorStop(1, 'rgba(5,8,6,0.78)'); c.fillStyle = g; c.fillRect(0, H * 0.42, W, H); }
 /** The second that shows an animated banner at its best when it stands still. */
 export const STILL_AT = 1.42;
+
+/** The colour a chest banner throws on the room it hangs in. */
+export const LOOT_LIGHT: Record<LootBannerId, string> = {
+  slate: '#b9c9c0', firstchart: '#a6e87a', blueprint: '#7ab8f0', dunes: '#e09a78', contour: '#a6e87a', monolith: '#a8f08a', skyline: '#c08ad0', marble: '#e8c878', pines: '#9ad8c0', tape: '#a6f070', nightrain: '#7a9ae0',
+  glass: '#e8c08a', summit: '#f0b08a', vaultdoor: '#d8c08a', tide: '#8ab8f0', forge: '#ff9a50', fireflies: '#a8e8a0', gilded: '#f0d080', crystal: '#c08aff', northern: '#70e8b8', thunder: '#a89af0', warp: '#8aa8ff', molten: '#ff8a40', horizon: '#ffa868', nullcore: '#a6f070', liquidgold: '#ffd870',
+};

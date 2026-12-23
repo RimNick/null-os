@@ -44,7 +44,9 @@ Styles are in `styles/client.css`, loaded last and on the desktop only. The phon
 
 ## Avatars (0.3.34, owner asked for them)
 - Pixel portraits on a 40×40 grid in the website's style: dark outline, light from the left, muted greens by default. Draw new parts with `src/core/avatar/pen.ts`, never with image files.
-- Beside a name at 20 to 34 px; 80 px and up on profiles, with hard pixel edges. Emblems stay on banners.
+- Beside a name at 20 to 34 px; 80 px and up on profiles, with hard pixel edges. Since 0.3.41 the avatar is also the picture on the player banner, ringed in the rank colour: there are no player icons.
+- **The stage** (`components/Stage.tsx`, 0.3.41) is the one scene for everything a player wears: two lights in the banner's colour, the banner on its rank metal, and the avatar in front, cut out from its background. Collection and the avatar maker share it. Backgrounds, effects and frames show the square portrait instead, and banners, borders and titles show the real player card. Avatar sizes are whole multiples of 40 px.
+- Anything locked can be tried on. The stage then says in gold what it is and how to earn it, and nothing is saved.
 - A locked part looks dimmed, with a lock and its task in words. Never sell parts or hand them out at random.
 
 ## Excitement (0.3.31)
@@ -71,8 +73,8 @@ adds them only when the phone interface is not in use.
 ## Components
 | Component | File | Notes |
 |---|---|---|
-| Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, emblem, name, rank, 3 featured achievements |
-| Emblems (6) | `components/art.tsx` | Original geometric vectors rendered in rank metal |
+| Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, avatar, name, rank, 3 featured achievements |
+| Rank mark | `components/art.tsx` | The NULL mark in rank metal, for ranks and rank borders (`RankMark`). It never stands for a player |
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Season 0 key art | `screens/Lobby.tsx` | Monolith silhouettes + giant faint logo; replace with commissioned art |
