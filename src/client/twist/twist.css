@@ -40,3 +40,12 @@
 @media (orientation: portrait) { .tw-title h1 { font-size: clamp(30px, 10vw, 60px); } .tw-window { --row: 58px; } .tw-reel > div { font-size: 30px; } .tw::before { height: 58px; } }
 .prep-twist { margin-top: 6px; } .prep-banner:has(.prep-twist) { max-width: 640px; text-align: center; }
 .mr-twist { margin-bottom: 8px; }
+
+/* Touch screens have no keys to press. */
+.tw-tap { display: none; }
+@media (hover: none) and (pointer: coarse) { .tw-tap { display: inline; } .tw-key { display: none; } }
+/* The phone header has little room: the badge takes what is left between the numbers and the Ready button. */
+.mm-top .tw-badge { margin-left: auto; font-size: 12px; color: var(--tw); text-transform: none; letter-spacing: 0; min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.mm-top .tw-badge + .mm-ready { margin-left: 0; }
+@media (max-width: 640px) { .mm-top:has(.tw-badge) { gap: 12px; } .mm-top .tw-badge { font-size: 11px; padding: 2px 6px; gap: 4px; } }
+@media (max-height: 420px) { .tw-skip { font-size: 11px; bottom: max(4px, env(safe-area-inset-bottom)); } }

@@ -24,7 +24,7 @@ export function rollOf(result: TwistDef, seed: string): TwistDef[] {
   return [...out, r.pick(TWISTS.filter((t) => t !== result))]; // one more below the result, so the window never shows a gap
 }
 /** Which name is in the window `k` (0–1) of the way through: fast, then slower and slower, then a soft stop. */
-export const rollAt = (k: number) => ROLL_STEPS * (1 - (1 - Math.min(1, k)) ** 2.2);
+export const rollAt = (k: number) => ROLL_STEPS * (1 - (1 - Math.max(0, Math.min(1, k))) ** 2.2);
 
 const colors = (t: TwistDef) => ({ '--tw': RARITIES[t.rarity].color, '--tw-l': MOODS[t.mood].glow[0], '--tw-r': MOODS[t.mood].glow[1] }) as CSSProperties;
 
@@ -95,7 +95,7 @@ export function TwistIntro({ match, twist, calm, onDone }: { match: MatchView; t
           <p className="tip">{twist.tip}</p>
         </div>
       )}
-      <div className="tw-skip">{calm ? 'Click or press any key to continue' : 'Click or press any key to skip'}</div>
+      <div className="tw-skip"><span className="tw-key">Click or press any key</span><span className="tw-tap">Tap</span> to {calm ? 'continue' : 'skip'}</div>
     </div>
   );
 }

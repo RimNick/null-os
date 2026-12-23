@@ -128,6 +128,7 @@ describe('the roll', () => {
       for (const x of roll.slice(ROLL_STEPS - 4, ROLL_STEPS)) expect(x.rarity).toBe(t.rarity);
       for (let i = 1; i < roll.length; i++) expect(roll[i]).not.toBe(roll[i - 1]);
     }
+    expect(rollAt(-0.1)).toBe(0); // the first frame's clock can be a hair early
     expect(rollAt(0)).toBe(0); expect(rollAt(1)).toBe(ROLL_STEPS);
   });
   it('an unknown scenario from a newer server is simply not shown', () => { expect(twistById('from_the_future')).toBeUndefined(); });

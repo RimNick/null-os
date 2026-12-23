@@ -377,6 +377,7 @@ export function MobileMatch({ match, calm = false, onSettled, onPersist }: { mat
         <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(profit / start)}</b></div>
         <div><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
         <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>
+        {match.twist && <TwistBadge twist={match.twist} />}
         {match.phase === 'prep' && <button className="mm-ready" onClick={() => match.skipPrep()}>Ready</button>}
         {leave && match.phase !== 'settled' && <button className="mm-leave" onClick={() => setLeaving(true)} data-testid="m-leave">Leave</button>}
       </header>
@@ -392,7 +393,6 @@ export function MobileMatch({ match, calm = false, onSettled, onPersist }: { mat
         <section className="mm-chart">
           <div className="mm-quote">
             <b>{symbol}</b><span>{fmtPrice(q.mid)}</span><em className={change(symbol) >= 0 ? 'up' : 'down'}>{signedPct(change(symbol), 2)}</em>
-            {match.twist && <TwistBadge twist={match.twist} />}
             <div className="mm-tf">{[60, 300, 900].map((t) => <button key={t} className={tf === t ? 'on' : ''} onClick={() => setTf(t)}>{t / 60}m</button>)}</div>
           </div>
           <div className="mm-canvas">
