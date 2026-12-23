@@ -101,8 +101,19 @@ function stackGain(): number {
   return stack.n > MAX_STACK ? 0 : STACK_DUCK ** (stack.n - 1);
 }
 
+/** 0.3.28: the same cue repeated faster than this (fast menu clicking, bursts of fills) plays once. */
+const REPEAT_MS = 90;
+const lastPlayed = new Map<AudioEvent, number>();
+function tooSoon(e: AudioEvent): boolean {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const last = lastPlayed.get(e) ?? -Infinity;
+  if (now - last < REPEAT_MS) return true;
+  lastPlayed.set(e, now);
+  return false;
+}
+
 function play(e: AudioEvent) {
-  if (!settings.enabled) return;
+  if (!settings.enabled || tooSoon(e)) return;
   const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * stackGain();
   if (vol <= 0) return;
   if (tryFile(e, vol)) return;

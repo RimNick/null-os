@@ -63,8 +63,11 @@ def reverb(x, size=1.2, mix=0.25, damp=5000):
 def place(buf, sig, at):
     i = int(at * SR); j = min(len(buf), i + len(sig)); buf[i:j] += sig[: j - i]; return buf
 def click(d=0.03, fc=6000, gain=0.6):
-    n = noise(d) * env(int(d * SR), 0.0005, d * 0.5, 6)
-    return hp_fast(n, fc) * gain
+    # 0.3.28: a rounded "tok" instead of a hiss tick. The noise burst is band-limited to ~0.6-2.4 kHz (fc only nudges
+    # where in that band it sits), with a 1.5 ms attack, so menu and order clicks stay crisp without the needle-like top.
+    n = noise(d) * env(int(d * SR), 0.0015, d * 0.5, 6)
+    lo = min(max(fc / 4, 500), 1200)
+    return lp_fast(hp_fast(n, lo), 2400) * gain
 def norm(x, peak=0.8):
     m = np.max(np.abs(x)) + 1e-9; return x / m * peak
 def mix(*xs):
@@ -77,18 +80,44 @@ def tail(x, d=0.02):
 # 0.3.26 "softer" pass (owner: sounds were piercing, worst on a big-profit sale and the Ready button).
 # Every effect goes through soften(): a warm low-pass that takes the edge off the 3-6 kHz band the ear is most sensitive
 # to, a short fade-in so nothing starts with a click, and a lower overall level. Music is softened in loop() instead.
-SFX_LEVEL = 0.85   # 0.3.27: a touch under 0.3.6 (0.62 was too soft, owner asked for more game-like punch)
-SFX_LP = 4500      # Hz, gentle 4th-order knee: keeps some crispness, still cuts the shrill top
+SFX_LP = 4000      # Hz, gentle 4th-order knee
 def soften(x, lp=SFX_LP):
-    x = lp_fast(np.asarray(x, dtype=np.float64), lp)
+    # 0.3.28: low-pass plus a ~7 dB dip around 3 kHz, where the ear canal resonates and sounds feel "sharp".
+    x = np.asarray(x, dtype=np.float64)
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    dip = 1 - 0.55 * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 3000) / 0.6) ** 2)
+    x = np.fft.irfft(X * dip / (1 + (f / lp) ** 4), len(x))
     n = min(len(x), int(0.004 * SR)); x[:n] *= np.linspace(0, 1, n)
     return x
+
+# 0.3.28 loudness levels. Every effect is matched by how loud it SOUNDS (K-weighted, loudest 100 ms), not by its peak
+# sample, so a bright cue can no longer jump out of the mix. Three tiers; anything unlisted is "normal".
+# Values are dBFS of the loudest 100 ms (before the player's own volume), about 4 to 5 dB below 0.3.27.
+SFX_LOUDNESS = {'quiet': -23.0, 'normal': -18.0, 'big': -16.0}
+QUIET = {'ui.navigate', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
+         'wire.headline', 'startup.flicker'}
+BIG = {'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
+       'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark'}
+def kweight(x):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    hp = 1 - 1 / (1 + (f / 60) ** 4); shelf = 1 + (10 ** (4 / 20) - 1) / (1 + (1500 / np.maximum(f, 1)) ** 2)
+    return np.fft.irfft(X * hp * shelf, len(x))
+def loudest(x):
+    y = kweight(x) ** 2; w = int(0.1 * SR)
+    m = np.max(np.convolve(y, np.ones(w) / w, 'valid')) if len(y) > w else y.mean()
+    return 10 * np.log10(m + 1e-12)
+def level(name, x):
+    tier = 'quiet' if name in QUIET else 'big' if name in BIG else 'normal'
+    x = x * 10 ** ((SFX_LOUDNESS[tier] - loudest(x)) / 20)
+    # Soft limiter: peaks above -3 dBFS are rounded off rather than clipped.
+    c = 10 ** (-3 / 20)
+    return np.where(np.abs(x) > c * 0.8, np.sign(x) * (c * 0.8 + c * 0.2 * np.tanh((np.abs(x) - c * 0.8) / (c * 0.2))), x)
 
 def write(name, x, stereo=False, peak=0.8, q='5'):
     os.makedirs(OUT, exist_ok=True)
     x = np.asarray(x, dtype=np.float64)
-    if not name.startswith('music.'): x = soften(x); peak *= SFX_LEVEL
-    x = norm(x, peak)
+    if name.startswith('music.'): x = norm(x, peak)
+    else: x = level(name, soften(x))  # peak= is ignored for effects since 0.3.28; level() sets loudness
     if stereo and x.ndim == 1: x = np.stack([x, x], 1)
     data = (np.clip(x, -1, 1) * 32767).astype('<i2')
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: tmp = f.name
@@ -138,18 +167,18 @@ def sfx():
     pulse = np.zeros(int(0.9 * SR))
     for i in range(2): place(pulse, sine(440, 0.12) * env(int(0.12 * SR), 0.003, 0.1, 3) + 0.3 * sine(880, 0.12) * env(int(0.12 * SR), 0.003, 0.08, 3), i * 0.22)
     write('match.final_minute', tail(reverb(pulse, 0.8, 0.2)), peak=0.55)
-    write('match.countdown', tail(mix(click(0.02, 2000, 0.4), sine(1046, 0.08) * env(int(0.08 * SR), 0.001, 0.05, 4))), peak=0.45)
+    write('match.countdown', tail(mix(click(0.02, 2000, 0.3), thump(0.06, 260, 140, 0.4), sine(659, 0.08) * env(int(0.08 * SR), 0.003, 0.05, 4))), peak=0.45)
     write('match.end', tail(reverb(np.concatenate([fm_bell(note(72), 0.25, 2.0, 1.0), fm_bell(note(67), 0.25, 2.0, 1.0), fm_bell(note(60), 1.2, 2.0, 1.0)]), 1.6, 0.3)), peak=0.45)
     # Orders (neutral)
-    write('order.submitted', tail(mix(click(0.02, 4000, 0.5), 0.4 * sine(1480, 0.05) * env(int(0.05 * SR), 0.001, 0.03, 4))), peak=0.4)
+    write('order.submitted', tail(mix(click(0.02, 4000, 0.5), 0.4 * sine(740, 0.05) * env(int(0.05 * SR), 0.003, 0.03, 4))), peak=0.4)
     f = np.zeros(int(0.35 * SR)); place(f, click(0.015, 5000, 0.6), 0); place(f, fm_bell(note(79), 0.3, 1.0, 0.3) * 0.6, 0.01); place(f, fm_bell(note(84), 0.25, 1.0, 0.3) * 0.4, 0.05)
     write('order.filled', tail(reverb(f, 0.5, 0.15)), peak=0.5)
     write('order.rejected', tail(lp_fast(np.concatenate([pluck(note(41), 0.09, 0.1), pluck(note(41), 0.16, 0.1)]), 1200)), peak=0.45)
-    write('order.cancelled', tail(lp_fast(np.concatenate([pluck(note(74), 0.06), pluck(note(69), 0.12)]), 4000)), peak=0.35)
-    write('trade.entry', tail(mix(click(0.015, 3000, 0.4), 0.5 * pluck(note(76), 0.15))), peak=0.35)
+    write('order.cancelled', tail(lp_fast(np.concatenate([pluck(note(67), 0.06, 0.3), pluck(note(62), 0.12, 0.3)]), 4000)), peak=0.35)
+    write('trade.entry', tail(mix(click(0.015, 3000, 0.4), 0.5 * pluck(note(69), 0.15, 0.3))), peak=0.35)
     # Trade exits by TIER (quality of execution), not market direction
     write('trade.exit.crimson', tail(reverb(lp_fast(np.concatenate([pluck(note(57), 0.12, 0.2), pluck(note(53), 0.4, 0.2)]), 2500), 0.6, 0.15)), peak=0.45)
-    write('trade.exit.silver', tail(reverb(pluck(note(74), 0.5, 0.5), 0.6, 0.15)), peak=0.45)
+    write('trade.exit.silver', tail(reverb(pluck(note(69), 0.5, 0.25), 0.6, 0.15)), peak=0.45)
     write('trade.exit.emerald', mix(thump(0.14, 190, 70, 0.5), chime([69, 74], 0.07, 0.6, 2.0, 0.9, 0.18)), peak=0.55)
     write('trade.exit.amethyst', mix(thump(0.18, 170, 60, 0.6), chime([69, 74, 78], 0.06, 0.8, 2.0, 1.0, 0.22)), peak=0.6)
     gold = chime([67, 71, 74, 79], 0.07, 1.2, 2.0, 1.0, 0.3)
@@ -161,8 +190,8 @@ def sfx():
     # Results
     write('results.victory', tail(reverb(np.concatenate([chime([60, 64, 67], 0.06, 0.3, 2.0, 1.0, 0.0)[: int(0.3 * SR)], chime([67, 72, 76, 79, 84], 0.08, 1.8, 2.0, 1.2, 0.0)]), 1.8, 0.3)), peak=0.5)
     write('results.defeat', tail(reverb(lp_fast(np.concatenate([pluck(note(64), 0.35, 0.3), pluck(note(60), 0.35, 0.3), pluck(note(55), 1.2, 0.3)]), 2500), 1.6, 0.3)), peak=0.6)
-    write('results.lp.modifier', tail(mix(click(0.012, 5000, 0.4), 0.4 * sine(1760, 0.04) * env(int(0.04 * SR), 0.001, 0.02, 4))), peak=0.3)
-    write('results.lp.total', chime([79, 84], 0.07, 0.7, 2.0, 1.0, 0.2), peak=0.55)
+    write('results.lp.modifier', tail(mix(click(0.012, 5000, 0.4), 0.4 * sine(880, 0.04) * env(int(0.04 * SR), 0.001, 0.02, 4))), peak=0.3)
+    write('results.lp.total', chime([72, 79], 0.07, 0.7, 2.0, 1.0, 0.2), peak=0.55)
     write('results.promotion', chime([60, 64, 67, 72, 76, 79], 0.08, 1.8, 2.0, 1.2, 0.3), peak=0.62)
     # Moments
     write('moment.streak', chime([67, 72, 76], 0.06, 0.7, 2.0, 1.0, 0.2), peak=0.45)
@@ -174,7 +203,7 @@ def sfx():
     write('moment.rank_down', tail(reverb(lp_fast(np.concatenate([pluck(note(67), 0.1), pluck(note(62), 0.35)]), 3000), 0.6, 0.15)), peak=0.4)
     write('moment.close', tail(reverb(np.concatenate([sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3), np.zeros(int(0.08 * SR)), sine(440, 0.1) * env(int(0.1 * SR), 0.003, 0.08, 3)]), 0.6, 0.2)), peak=0.45)
     # Startup
-    write('startup.flicker', tail(hp_fast(noise(0.25), 3000) * (rng.random(int(0.25 * SR)) > 0.7) * 0.4), peak=0.3)
+    write('startup.flicker', tail(lp_fast(hp_fast(noise(0.25) * (rng.random(int(0.25 * SR)) > 0.7), 500), 1600) * 0.4), peak=0.3)  # 0.3.28: crackle filtered after gating, so no hiss
     write('startup.glow', tail(reverb(lp_fast(noise(1.2), 600) * env(int(1.2 * SR), 0.6, 0.6, 3) + 0.4 * sine(110, 1.2) * env(int(1.2 * SR), 0.6, 0.6, 3), 1.5, 0.3)), peak=0.5)
     write('startup.wordmark', chime([60, 67, 72, 79], 0.09, 1.6, 2.0, 1.2, 0.35), peak=0.5)
 

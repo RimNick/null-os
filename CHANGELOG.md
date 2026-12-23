@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.28 (2026-12-23): sound effects rebuilt to be easy on the ears
+
+- **Even loudness:** every effect is now matched by how loud it *sounds* (K-weighted, loudest 100 ms) instead of by its peak sample, in three tiers: quiet (menu clicks, order ticks, countdown, Market Wire), normal, and big (match found/start/end, amethyst and gold sales, victory, defeat, promotion). Big cues sit about 5 dB below 0.3.27 and about 7 dB below the original 0.3.6 set. Nothing can jump out of the mix any more, and a soft limiter rounds off peaks.
+- **No sharp edge:** a ~7 dB dip around 3 kHz (where the ear canal resonates and sounds feel "sharp") on top of a 4 kHz roll-off. Clicks are a rounded "tok" instead of a hiss tick. The order-submitted, LP-tick, entry, silver and cancel cues moved down in pitch, and the startup crackle no longer hisses.
+- **Still a game:** the low punch on Ready, Play, Match found, Accept and the good sales stays; the countdown tick gained a small low knock and dropped from 1046 Hz to 659 Hz.
+- **Repeats:** the same cue fired again within 90 ms (fast menu clicking, a burst of fills) plays once.
+- Music files are unchanged from 0.3.27.
+
 ## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
 
 - **Nothing shrill any more, still game-like:** every effect was re-rendered so the harsh 3 to 6 kHz edge is gone (energy up there is 15 to 30 dB lower than before) while the cues keep roughly their old loudness. Chimes use rounder bells (no clangy inharmonic overtones) and no chime plays above C6. The key cues gain a short, punchy low hit for weight, so they feel like a game rather than a notification ping.
