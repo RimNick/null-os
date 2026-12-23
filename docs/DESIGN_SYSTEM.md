@@ -46,7 +46,7 @@ Size (owner found the first version too large): the five cards take about 78% of
 
 Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
-The trophy and the chest (`home/home.css`) stand in the free space beside the five cards, at most 204px wide, and measure with the cards. They never move or shrink them. Trophies are cast in pixels by `home/cast.ts`: gold for wins and bosses, silver, emerald and amethyst for the other badges, dark stone for nothing yet.
+The trophy (`home/home.css`) stands in the free space left of the five cards, at most 204px wide, and measures with the cards. It never moves or shrinks them. No chest stands on the home screen (owner, 2026-12-24). Trophies are cast in pixels by `home/cast.ts`: gold for wins and bosses, silver, emerald and amethyst for the other badges, dark stone for nothing yet.
 
 Rules to reuse on other screens:
 - Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.

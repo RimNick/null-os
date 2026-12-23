@@ -11,7 +11,6 @@ import { potRange, StakePicker, stakeProblem } from '../match/Pot';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
 import { CityLife } from '../home/CityLife';
-import { ChestStand } from '../home/ChestStand';
 import { TrophyStand } from '../home/TrophyStand';
 import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
 import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
@@ -61,8 +60,6 @@ export function Lobby(props: {
   reducedMotion: boolean;
   /** Calm effects or reduced motion: the home screen keeps still. */
   calm?: boolean;
-  /** Left out when chests are switched off: then no chest stands on the home screen. */
-  chest?: { setProfile: (p: Profile) => void; onLoot: () => void };
   onFindMatch: () => void;
   /** Desktop app only: open Settings → Market data (first-run hint for historical sessions). */
   onOpenMarketData?: () => void;
@@ -245,7 +242,6 @@ export function Lobby(props: {
             {beside}
           </div>
           <TrophyStand profile={profile} still={calm} />
-          {props.chest && <ChestStand profile={profile} setProfile={props.chest.setProfile} still={calm} onLoot={props.chest.onLoot} />}
         </section>
 
         <footer className="play-deck">

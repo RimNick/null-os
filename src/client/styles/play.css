@@ -75,7 +75,7 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 
 /* ---------- the party ---------- */
 .play-stage { position: relative; container: stage / size; min-height: 0; display: grid; place-items: center; }
-/* The trophy and the chest (home/home.css) stand beside the cards, so they measure with them. */
+/* The trophy (home/home.css) stands beside the cards, so it measures with them. */
 .play-cards, .play-stage > .stand { --gap: 16px; --w: min((100cqw - 2 * var(--side) - 4 * var(--gap)) / 5 * 0.78, 210px, 46cqh); --h: min(100cqh - 56px, var(--w) * 1.95); }
 .play-cards { display: flex; align-items: center; justify-content: center; gap: var(--gap); margin-top: -8px; }
 .play-place { width: var(--w); animation: card-rise 0.5s var(--ease) calc(var(--i) * 70ms) backwards; }

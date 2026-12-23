@@ -1,4 +1,4 @@
-/* The living home screen: the avatar that moves, the trophy and the chest beside the party, and the city's small life. */
+/* The living home screen: the avatar that moves, the trophy beside the party, and the city's small life. */
 
 /* ---------- the avatar ---------- */
 .live-fig { display: block; padding: 0; border: 0; background: none; aspect-ratio: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -12,18 +12,17 @@
 .live-say.still { animation: none; }
 @keyframes live-say { 0% { opacity: 0; transform: translateY(10px) scale(0.6); } 9% { opacity: 1; transform: translateY(-2px) scale(1.06); } 15%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 
-/* ---------- the trophy and the chest ---------- */
+/* ---------- the trophy ---------- */
 .stand { --free: calc((100cqw - 5 * var(--w) - 4 * var(--gap)) / 2 - var(--gap)); --s: min(var(--free) - 14px, 204px, var(--h) * 0.56); position: absolute; top: calc(50% - 8px + var(--h) / 2); translate: 0 -100%; width: var(--s); display: grid; justify-items: center; gap: 6px; text-align: center; animation: card-rise 0.6s var(--ease) 0.24s backwards; }
-.stand.trophy { right: calc(50% + 2.5 * var(--w) + 2 * var(--gap) + min(var(--gap) * 1.6, (var(--free) - var(--s)) / 2 + var(--gap))); } .stand.chest { left: calc(50% + 2.5 * var(--w) + 2 * var(--gap) + min(var(--gap) * 1.6, (var(--free) - var(--s)) / 2 + var(--gap))); }
-.stand-grab { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; } .stand-grab:active { cursor: grabbing; } .stand.chest.none .stand-grab { cursor: pointer; }
-.stand-grab canvas { position: relative; display: block; width: 100%; pointer-events: none; transition: transform 0.25s var(--ease); } .stand.trophy canvas { aspect-ratio: 96 / 116; image-rendering: pixelated; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.55)); } .stand.chest canvas { aspect-ratio: 1; }
+.stand.trophy { right: calc(50% + 2.5 * var(--w) + 2 * var(--gap) + min(var(--gap) * 1.6, (var(--free) - var(--s)) / 2 + var(--gap))); }
+.stand-grab { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; } .stand-grab:active { cursor: grabbing; }
+.stand-grab canvas { position: relative; display: block; width: 100%; pointer-events: none; transition: transform 0.25s var(--ease); } .stand.trophy canvas { aspect-ratio: 96 / 116; image-rendering: pixelated; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.55)); }
 .stand-grab:hover canvas { transform: translateY(-3px); } .stand-grab:focus-visible { outline: 2px solid var(--null-green); outline-offset: 2px; }
-.stand-light { position: absolute; left: -12%; right: -12%; bottom: -7%; height: 34%; background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--r, var(--gold)) 38%, transparent), transparent); pointer-events: none; } .stand.none .stand-light { opacity: 0.3; }
+.stand-light { position: absolute; left: -12%; right: -12%; bottom: -7%; height: 34%; background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--gold) 38%, transparent), transparent); pointer-events: none; } .stand.none .stand-light { opacity: 0.3; }
 .stand-text { display: grid; justify-items: center; gap: 1px; width: 100%; padding: 7px 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--bg) 74%, transparent); }
-.stand-text > b { max-width: 100%; font: 600 16px / 20px var(--font-display); color: color-mix(in srgb, var(--r, var(--gold)) 82%, white); } .stand-text > span { font-size: 13px; line-height: 17px; color: var(--text-dim); text-wrap: balance; } .stand.none .stand-text > b { color: var(--text); }
+.stand-text > b { max-width: 100%; font: 600 16px / 20px var(--font-display); color: color-mix(in srgb, var(--gold) 82%, white); } .stand-text > span { font-size: 13px; line-height: 17px; color: var(--text-dim); text-wrap: balance; } .stand.none .stand-text > b { color: var(--text); }
 .stand-pick { display: flex; align-items: center; gap: 6px; margin-top: 2px; } .stand-pick i { min-width: 38px; font-style: normal; font-size: 12px; color: var(--text-dim); } .stand-pick button { display: grid; place-items: center; width: 28px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--text-dim); } .stand-pick button:first-child svg { transform: scaleX(-1); } .stand-pick button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
-.stand-more { margin-top: 2px; padding: 2px 8px; border: 0; background: none; font-size: 13px; color: var(--null-green); } .stand-more:hover { text-decoration: underline; }
-@container stage (max-height: 380px) { .stand-text > span { display: none; } .stand.chest .stand-text > span[role='alert'] { display: block; } }
+@container stage (max-height: 380px) { .stand-text > span { display: none; } }
 
 /* ---------- the city ---------- */
 .city-drift { position: absolute; inset: -14px; transform: translate3d(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 6px), 0); transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.3, 1); will-change: transform; } .reduced-motion .city-drift { transform: none; transition: none; }

@@ -107,6 +107,6 @@ Code: `src/client/home/`. Everything here waits for the player and never covers 
 - **Avatar:** breathes (3.3 s), blinks every 2 to 6 s, turns up to 2 avatar pixels towards the pointer and glances about when it rests. One drawing is bent (`warp.ts`), so it works with every face, hat and mask. 30 pictures a second.
 - **Poke** 1.7 s: a push away from the finger, an emote face with its pixel props, its sound at half volume and one line of text (`pokes.ts`). From the 4th quick poke it has had enough, from the 8th it is dizzy.
 - **Trophy:** turns once in 18 s. A drag follows the hand, a flick runs down in about 3 s, a click is a full spin.
-- **Chest:** knocks every 6.5 s. The lid follows the hand up to a sixth of the way, with light and shaking, then opens (the usual opening, begun half way). Let go early and it falls shut.
+- **Chest** (the opening screen in Loot): the lid follows the hand up to a sixth of the way, with light and shaking, then opens (the usual opening, begun half way). Let go early and it falls shut.
 - **City** (`CityLife.tsx`): windows, traffic, glints and an aircraft on their own layer. The picture shifts up to 10 px against the pointer.
 - **Calm** and reduced motion: all still. The trophy moves only by hand, and the chest's lid still follows the hand.

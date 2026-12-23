@@ -18,12 +18,12 @@ const SOUND = { common: 'trade.exit.silver', uncommon: 'trade.exit.emerald', rar
 function tell(chest: Rarity, prize: Rarity, k: number) { const a = Math.min(RARITY_ORDER.indexOf(chest), RARITY_ORDER.indexOf(prize)), b = RARITY_ORDER.indexOf(prize); const r = RARITY_ORDER[Math.min(b, a + Math.floor(clamp(k) * (b - a + 0.999)))]; return r === chest ? chestGlow(r) : RARITY[r].color; }
 
 /** Opening a chest, full screen (0.3.44). What is inside is decided before the lid moves, so closing early loses nothing. */
-export function ChestOpening({ tier, where, profile, setProfile, still = false, byHand = false, onClose }: { tier: Rarity; where: Where; profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion or calm effects. */ still?: boolean; /** The lid was already pulled up before this screen: open at once. */ byHand?: boolean; onClose: () => void }) {
+export function ChestOpening({ tier, where, profile, setProfile, still = false, onClose }: { tier: Rarity; where: Where; profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion or calm effects. */ still?: boolean; onClose: () => void }) {
   const state = useLoot(), book = where === state.where ? state.book : state.offline ?? state.book, left = book.chests[tier];
   const [prize, setPrize] = useState<Prize | null>(null), [phase, setPhase] = useState<'shut' | 'ask' | 'charge' | 'open'>('shut'), [error, setError] = useState<string | null>(null);
   const at = useRef(performance.now()), alive = useRef(true), me = useRef(profile); me.current = profile;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const head = useRef(0), began = useRef(false);
+  const head = useRef(0);
   const open = async (hand = false) => {
     head.current = hand ? HAND : 0; setError(null); setPrize(null); setPhase('ask');
     try {
@@ -35,7 +35,6 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
   };
   useEffect(() => { if (phase !== 'charge') return; const t = setTimeout(() => { at.current = performance.now(); setPhase('open'); }, CHARGE * 1000 * (1 - head.current)); return () => clearTimeout(t); }, [phase]);
   useEffect(() => { if (phase === 'open' && prize) emitAudio(SOUND[prize.rarity]); }, [phase, prize]);
-  useEffect(() => { if (byHand && !began.current) { began.current = true; void open(true); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { pull, hands, clicked } = usePull(() => void open(true), () => emitAudio('ui.panel.open'), () => emitAudio('ui.panel.close'), () => Math.max(90, window.innerHeight * 0.16), phase === 'shut');
   const last = useRef(0);
   const main = phase === 'shut' ? () => void open() : phase === 'charge' ? () => { at.current = performance.now(); setPhase('open'); } : phase === 'open' ? (left > 0 ? () => void open() : onClose) : () => undefined;
