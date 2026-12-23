@@ -20,13 +20,22 @@ Queue availability will be introduced gradually by population (Phase 5); locally
 
 ## Capital and instruments
 - **$10,000 (P)** virtual starting capital per player. Personal trading balances never affect it.
-- Spot only: **no leverage, no short selling (P)**. Sells are limited to held quantity.
-- Order types: market, limit, stop-loss, take-profit (protective orders are sells against an existing position). Equal for all players and modes.
+- **Ranked and Boss Battles:** buy, and sell what you hold. No shorts and no boosts **(P)**; ranked needs its own balancing first.
+- **Every other mode (0.3.40, `TradeRules` in `src/core/config.ts`):**
+  - **Down** (a short): a bet that a coin falls. The stake is the most it can lose.
+  - **Boosts 2x, 5x, 10x (P):** multiply the result on the stake. Fees and price impact follow the boosted size.
+  - **Wipe-out:** when a short or boosted trade is worth nothing, it closes and the stake is gone. A price jump past that point costs nothing extra.
+  - **Boost cap (P):** at most 25% of a player's money can be staked in boosted trades at once.
+  - A trade is refused when opening and closing it at once would already cost over 30% of the stake **(P)** (mostly 10x on the thinnest coins).
+  - One direction and one boost per coin. Boosted trades and shorts open at the current price only.
+  - Trade tiers are judged on the price move behind a boosted trade, so a boost does not earn a better tier.
+- Order types: market, limit, stop-loss, take-profit and (0.3.40) trailing stop, all in every mode. Protective orders only close an open trade.
+- One-tap trades (0.3.40) in every mode: sell half, sell all, sell everything. Flip needs shorts.
 - Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.
 
 ## Settlement (deterministic, communicated in-game)
 At the final tick: (1) all resting orders are cancelled and reserves released; (2) every open position is valued by a liquidation at the
-final bid using the same impact model, with no depth cap; (3) final equity = cash. Players are never forced to close early.
+final bid (the ask for a short) using the same impact model, with no depth cap; (3) final equity = cash. Players are never forced to close early.
 
 ## Placement and outcome
 - Individual placement: net return descending; ties broken by lower max drawdown, then competitor id.

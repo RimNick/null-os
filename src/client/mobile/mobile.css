@@ -111,6 +111,7 @@ html.mobile #root { position: static; transform: none !important; width: auto; h
 .mm-boost button, .mm-quick button, .mm-all { height: 28px; border-radius: 8px; background: var(--ms) !important; border: 1px solid var(--ml) !important; font-size: 12px; font-weight: 700; color: var(--mm); }
 .mm-boost button.on, .mm-quick button.on { border-color: var(--ma) !important; color: var(--ma); background: #16240f !important; }
 .mm-quick button { color: inherit; } .mm-quick button:disabled, .mm-all:disabled { opacity: .35; }
+.m-go + .m-go { margin-top: 8px; }
 .mm-all { width: 100%; color: #ffb3b8; } .mm-pos i { font-style: normal; font-size: 11px; font-weight: 700; }
 .mm-trade button:disabled { opacity: .35; }
 .mm-trade button:active:not(:disabled) { transform: scale(.97); }

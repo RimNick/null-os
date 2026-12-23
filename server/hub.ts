@@ -791,5 +791,5 @@ export function groupsOf(entries: Array<{ playerId: string; party?: string }>): 
 
 /** 0.3.39 (owner's choice): Casual always plays the practice market, where big moves and rumours happen. Ranked follows the server's rule. */
 export function queueMarketFor(mode: QueueMode, policy: 'historical' | 'player', requested: unknown, hasHistory: boolean): 'historical' | 'synthetic' {
-  return mode === 'casual' ? 'synthetic' : rankedMarketFor(policy, requested, hasHistory);
+  return mode !== 'ranked' ? 'synthetic' : rankedMarketFor(policy, requested, hasHistory);
 }

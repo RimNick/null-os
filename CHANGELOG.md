@@ -10,7 +10,6 @@
 - **Collecting it:** take first place and hold it for 10 seconds (5 in Blitz). It then starts again on the new leader. A leader who holds on to the end collects their own. Nothing can be claimed in the last 30 seconds (15 in Blitz). The money comes from the game, never from the leader. Nobody is paid twice for the same player, or for passing a teammate.
 - **Animations:** a Bronze star, a Silver and a Gold card with the leader's avatar, and a wanted poster for Most Wanted. A claimed bounty stamps the poster, moves the coins to the new leader and counts up the money. They stay off the chart and the trade buttons. Effects: Calm fades them in without movement.
 - Leaving a Casual match on your own device no longer says that you lose LP. An interrupted Casual match says that it can be resumed.
-- The phone can now pick Casual and Last Trader Standing in Local too.
 - The admin panel can start Last Trader Standing matches and switch the mode off. Online play needs the updated match server; an older server refuses the new mode.
 - Tests: the knockout clock, sitting out, leaving, resuming, every bounty size and rule, swapping first place back and forth, and an online room.
 
@@ -23,6 +22,19 @@
 - **Online rematch:** the other real players see who asked and have 15 seconds to join. Seats of players who don't come back go to bots. In Ranked it needs at least one other real player; otherwise it searches for a new match, so LP can't be collected from the same bots over and over.
 - The admin panel can switch bot matches off. The online rematch needs the updated match server; on an older server the button finds a new match instead.
 - Tests: bot matches in every format, no LP, resuming, and rematches online and on one device.
+## 0.3.40 (2026-12-23): bet on a fall, boost a trade
+
+- **Down:** in Casual, custom lobbies and Personal Trading you can now bet that a coin falls. If it drops, you win. A crash is a chance, not only a danger.
+- **Boosts:** run a trade at 2x, 5x or 10x. Wins and losses multiply, and if the price goes too far against you the trade is wiped out. You always see the wipe-out price first, you can never lose more than you put in, and at most a quarter of your money can be in boosted trades at once.
+- **One-tap buttons:** every open trade has Sell all, Half and Flip (from a rise to a fall, or back). Sell everything closes all trades at once. Keys: X, H, R and Shift + X.
+- **Trailing stop:** pick a distance on any open trade. It follows the best price and closes the trade when the price turns back by that much. In every mode, Ranked included.
+- **Ranked and Boss Battles** keep buy and sell only.
+- **Bots:** most of them now bet on falls too, and the bolder ones use boosts. Two that did badly on the livelier market, the dip buyer and the speculator, choose their trades more carefully there. Bots in Ranked trade exactly as before.
+- **Phone:** all of the above, and the phone can now play Casual offline as well as online.
+- The Autopilot and Workshop strategies still only buy and sell.
+- Online play needs the updated match server; with an older one the new tools stay hidden.
+- Tests: accounting through thousands of random orders and violent prices, wipe-outs across price jumps, stops on both sides, crash recovery, and an online match.
+
 ## 0.3.39 (2026-12-23): coins explode, coins crash, and news you can't miss
 
 - **Big moves on the practice market:** each match now has seven big stories: explosions (usually one, sometimes none or two; most peak at +60% to +250%), fake-outs, coin crashes (about half bounce back hard), swings of the whole market, and rumours that come to nothing. One gap is left empty so there is a calmer stretch. Every player in a match gets the same market.

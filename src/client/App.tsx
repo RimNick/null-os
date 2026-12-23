@@ -678,7 +678,7 @@ type LobbyQueue = 'ranked' | 'casual' | 'standing' | 'bots';
 /** The lobby's match types, in order. Add an entry here to offer another one. */
 const LOBBY_QUEUES: Array<{ id: LobbyQueue; label: string; note: string }> = [
   { id: 'ranked', label: 'Ranked', note: 'LP and rank · Seasonal Bank · your own trading only' },
-  { id: 'casual', label: 'Casual', note: 'Seasonal Bank counts · no LP · bounty on the leader · Autopilot allowed' },
+  { id: 'casual', label: 'Casual', note: 'Seasonal Bank, no LP · bet on falls, boosts, Autopilot · bounty on the leader' },
   { id: 'standing', label: 'Last Standing', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
   { id: 'bots', label: 'Bots', note: 'Starts at once · no LP or Seasonal Bank · Autopilot allowed' },
 ];

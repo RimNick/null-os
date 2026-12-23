@@ -209,13 +209,13 @@ export function MobilePlay(props: {
             <button className={!on.enabled ? 'on' : ''} onClick={() => on.setEnabled(false)} data-testid="m-local"><b>Local</b><span>offline · simulated</span></button>
             <button className={on.enabled ? 'on' : ''} onClick={() => on.setEnabled(true)} data-testid="m-online"><b>Online</b><span>{on.enabled ? on.status : 'real players'}</span></button>
           </div>
-          {(!on.enabled || on.callsign
-            ? <div className="seg mp-mode">
-                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')}><b>Ranked</b><span>LP and Seasonal Bank</span></button>
-                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')}><b>Casual</b><span>Bank counts · no LP</span></button>
+          {on.enabled && !on.callsign
+            ? <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>
+            : <div className="seg mp-mode">
+                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')} data-testid="m-ranked"><b>Ranked</b><span>LP and Seasonal Bank</span></button>
+                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')} data-testid="m-casual"><b>Casual</b><span>Down and boosts · no LP</span></button>
                 <button className={on.mode === 'standing' ? 'on' : ''} onClick={() => on.setMode('standing')} data-testid="m-standing"><b>Last Standing</b><span>Last place goes out</span></button>
-              </div>
-            : <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>)}
+              </div>}
         </>}
         {on?.mode === 'standing' && <p className="m-fine mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Take and hold first place to collect the bounty on the leader.</p>}
         {on?.mode !== 'standing' && <><h2 className="m-h2">Format</h2>
@@ -236,7 +236,7 @@ export function MobilePlay(props: {
         </div>
         </>}
         <div className="mp-go">
-          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? on.mode === 'standing' ? 'Find Last Trader Standing' : `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
+          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on ? on.mode === 'standing' ? 'Find Last Trader Standing' : `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
           <button className="m-ghost" onClick={props.onBots} data-testid="m-bots">Play bots <span>starts now · no LP</span></button>
           <button className="m-ghost mp-wide" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
         </div>
@@ -491,11 +491,11 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
   return (
     <div className="m-sheet-back" onClick={props.onClose}>
       <div className="m-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="m-sheet-side">
+        {!(props.onDown && !props.canSell) && <div className="m-sheet-side">
           <button className={buy ? 'on buy' : ''} onClick={() => props.onSide('buy')}>{props.words.buy.split(' ')[0]}</button>
           <button className={!buy ? 'on sell' : ''} disabled={!props.canSell} onClick={() => props.onSide('sell')}>{props.words.sell}</button>
-        </div>
-        <h2>{buy ? props.words.buy : props.words.sell} {props.symbol}{buy && props.size > 1 ? ` · ${props.size}x` : ''}</h2>
+        </div>}
+        <h2>{props.onDown && buy ? 'Trade' : buy ? props.words.buy : props.words.sell} {props.symbol}{buy && props.size > 1 ? ` · ${props.size}x` : ''}</h2>
         <div className="m-amt">{usd(amt, 0)}</div>
         <input type="range" min={0} max={Math.max(1, Math.floor(props.max))} step={10} value={Math.floor(amt)} onChange={(e) => setAmt(Number(e.target.value))} aria-label="Amount in dollars" />
         <div className="m-steps">
