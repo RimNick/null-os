@@ -15,6 +15,14 @@
 - Online play needs the updated match server; with an older one there are no scenarios.
 - Tests: the odds, identical draws for everyone, each scenario's effect on the market, Ranked staying untouched, the clock waiting for the opening, and nothing private reaching clients.
 
+### Autopilot rides explosions
+
+- **Conservative, Balanced and Aggressive now ride exploding coins.** They used to buy only the biggest coins, so they sat out every explosion (which happen in smaller coins) while Speculative caught most of them. All four now watch smaller coins for what a player can see on the chart before a real explosion: a steady climb, higher at every step, on building volume. One-off spikes and fake-outs, where volume jumps and then dries up, are skipped.
+- **Boosted where the match allows:** Balanced, Aggressive and Speculative boost these rides 2x. Conservative never boosts. Nothing changes in Ranked, where boosts are off, or on real market history.
+- Results in 30 Casual Standard matches with scenarios that the tuning never used, average per match (and wins): Conservative +17.7% (was +13.5%), 18 wins (13); Balanced +22.4% (+11.0%), 17 (11); Aggressive +30.9% (+16.4%), 19 (14); Speculative +16.7% (+14.3%), 15 (14). They also trade more, about 10 more trades a Standard match, and bought about 9 in 10 explosions (Speculative 6 in 10).
+- Honest notes: in Last Trader Standing the bigger swings mean Balanced, Aggressive and Speculative are knocked out a little earlier on average (average place about 2.1 to 2.4, was 1.6 to 1.7), and Fake News, with its many fake-outs, is the worst scenario for them.
+- While waiting, a model now says how close the market came to its trigger and that it is watching smaller coins.
+
 ### Last Trader Standing, and a bounty on the leader
 
 - **Last Trader Standing:** a new choice beside Ranked, Casual and Bots, on the PC, the phone and online. Eight traders start together on the practice market. After two minutes last place is knocked out, then one more every minute, until one is left. A match lasts at most eight minutes. The Seasonal Bank counts; LP does not change.

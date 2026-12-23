@@ -230,4 +230,14 @@ describe('Autopilot on real market history (0.3.21)', () => {
     expect(m.signals.trend).toEqual({ n: 0, wins: 0, sumR: 0 });
     expect(m.signals.tide).toEqual({ n: 0, wins: 0, sumR: 0 });
   });
+  it('0.3.40: Aggressive rides a smaller coin climbing on building volume, boosted 2x where boosts are on', () => {
+    const m = new LocalMatch({ seed: 'ap-boom-0', format: 'solo', mode: 'casual', config: matchConfigFor('quick'), playerName: 'P', twist: null });
+    expect(m.setAutopilot('aggressive')).toBe(true);
+    m.skipPrep();
+    play(m);
+    const small = m.player.account.fills.filter((f) => f.side === 'buy' && (m.market.assets.find((a) => a.symbol === f.symbol)?.tier ?? 0) >= 3);
+    expect(small.length).toBeGreaterThan(0);
+    expect(m.thoughts.some((t) => t.kind === 'buy' && / at 2x/.test(t.text))).toBe(true);
+    expect(m.player.account.checkInvariants()).toEqual([]);
+  }, 60000);
 });
