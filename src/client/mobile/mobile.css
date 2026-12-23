@@ -36,6 +36,7 @@ html.mobile #root { position: static; transform: none !important; width: auto; h
 /* play */
 .mp-hero { border-radius: 18px; padding: 14px 16px; background: radial-gradient(120% 140% at 100% 0%, #2a4a1d 0%, #13210f 45%, #0d150e 100%); border: 1px solid #2b4220; }
 .mp-kicker { color: var(--ma); font-size: 11px; font-weight: 700; }
+.mp-who { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; } .mp-hero .mp-who h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .mp-hero h1 { margin: 4px 0 10px; font-size: 26px; font-weight: 800; line-height: 1.05; }
 .mp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mp-stats div, .mr-grid div { display: flex; flex-direction: column; gap: 2px; background: rgba(0, 0, 0, .25); border-radius: 10px; padding: 8px 10px; min-width: 0; }

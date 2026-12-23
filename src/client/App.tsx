@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Startup } from './screens/Startup';
 import { SwitchedOff, TopNav, Unavailable, PLANNED, type NavTarget } from './screens/TopNav';
-import { Lobby, type PartyMember } from './screens/Lobby';
-import { CollectionScreen, ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
+import { Lobby, type LobbyModeInfo, type PartyMember } from './screens/Lobby';
+import { CollectionScreen } from './screens/Collection';
+import { ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
 import { type SettingsSection, SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
 import { Results } from './screens/Results';
 import { AcademyScreen } from './academy/AcademyHome';
@@ -557,14 +558,14 @@ export function App() {
           <MobileShell tab={mobileTab} setTab={(t) => { setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} profile={profile} badge={claimable(chal, loadAcademy())}>
             {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onBots={startBots} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
               online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode === 'bots' ? 'ranked' : queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
-            {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} onBack={() => setMobileAvatar(false)} /> : mobileFinish ? <FinishPicker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileFinish(false)} /> : <MobileProfile profile={profile} onAvatar={() => setMobileAvatar(true)} onFinish={() => setMobileFinish(true)} />)}
+            {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileAvatar(false)} /> : mobileFinish ? <FinishPicker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileFinish(false)} /> : <MobileProfile profile={profile} onAvatar={() => setMobileAvatar(true)} onFinish={() => setMobileFinish(true)} />)}
             {mobileTab === 'learn' && (net.off.includes('academy') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileLearn />)}
             {mobileTab === 'season' && (net.off.includes('season') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />)}
             {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
         )}
         {screen.name === 'match' && <MobileMatch bold={bold} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
-        {screen.name === 'results' && <MobileResults result={screen.result} finish={myFinish(profile)} emblem={profile.emblem} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
+        {screen.name === 'results' && <MobileResults result={screen.result} finish={myFinish(profile)} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
         {queue && <MobileQueue stage={queue.stage} format={format} subtitle={queueMode === 'standing' && queue.stage !== 'loading' ? 'Last Trader Standing · simulated opponents' : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
           <div className="m-over"><div className="m-card">
@@ -595,12 +596,11 @@ export function App() {
           <div className="app-body">
             {net.off.includes(screen.target) ? <SwitchedOff onBack={() => nav('play')} /> : <>
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} inParty={playOnline && (net.party?.members.length ?? 0) > 1} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} setQueueMode={setQueueMode} modes={LOBBY_QUEUES} onlineParty={net.party} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
-            {screen.target === 'collection' && <CollectionScreen key={collectionAt ?? 'collection'} initial={collectionAt} profile={profile} setProfile={setProfile} still={reduced} onAvatar={() => nav('avatar')} />}
-            {screen.target === 'avatar' && <AvatarMaker profile={profile} setProfile={setProfile} onBack={() => nav('profile')} />}
+            {(screen.target === 'collection' || screen.target === 'avatar') && <CollectionScreen key={screen.target === 'avatar' ? 'avatar' : collectionAt ?? 'collection'} initial={screen.target === 'avatar' ? 'avatar' : collectionAt} profile={profile} setProfile={setProfile} still={reduced} />}
             {screen.target === 'settings' && <SettingsScreen key={settingsAt ?? 'settings'} initial={settingsAt} settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE, avatar: encodeAvatar(DEFAULT_AVATAR), finish: { ...DEFAULT_FINISH } })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'academy' && <AcademyScreen key={academyOpen.current ? JSON.stringify(academyOpen.current) : 'a'} initialTab={academyOpen.current?.tab} initialLesson={academyOpen.current?.lesson ? COURSE.find((l) => l.title.startsWith(academyOpen.current!.lesson!))?.id : undefined} onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
@@ -628,7 +628,7 @@ export function App() {
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
-        <Results result={screen.result} emblem={profile.emblem} finish={myFinish(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} calm={!bold} rematch={rematchButton()} onLobby={() => { noRematch(); nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play'); }} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { noRematch(); academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { noRematch(); academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results result={screen.result} finish={myFinish(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} calm={!bold} rematch={rematchButton()} onLobby={() => { noRematch(); nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play'); }} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { noRematch(); academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { noRematch(); academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (
@@ -675,22 +675,10 @@ export function App() {
 
 
 type LobbyQueue = 'ranked' | 'casual' | 'standing' | 'bots';
-/** The lobby's match types, in order. Add an entry here to offer another one. */
-const LOBBY_QUEUES: Array<{ id: LobbyQueue; label: string; note: string }> = [
-  { id: 'ranked', label: 'Ranked', note: 'LP and rank · Seasonal Bank · your own trading only' },
-  { id: 'casual', label: 'Casual', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
-  { id: 'standing', label: 'Last Standing', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
-  { id: 'bots', label: 'Bots', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
+/** The lobby's match types, in order. Add an entry here (and its picture in lobbyArt.tsx) to offer another one. */
+const LOBBY_QUEUES: LobbyModeInfo[] = [
+  { id: 'ranked', label: 'Ranked', line: 'Climb the ladder', stake: 'Your rank and LP at stake', note: 'LP and rank · Seasonal Bank · your own trading only' },
+  { id: 'casual', label: 'Casual', line: 'A surprise every match', stake: 'Season bank counts, no LP', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
+  { id: 'standing', label: 'Last Trader Standing', line: 'Last place is out every minute', stake: 'Season bank counts, no LP', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
+  { id: 'bots', label: 'Bots', line: 'Practice, starts at once', stake: 'Nothing at stake', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
 ];
-
-/** 0.3.18: which match Find Match looks for. Bots starts at once on this device, without the online party. */
-function QueueSwitch({ mode, setMode, inParty }: { mode: LobbyQueue; setMode: (m: LobbyQueue) => void; inParty?: boolean }) {
-  return (
-    <div>
-      <div className="seg queue-switch" role="radiogroup" aria-label="Queue">
-        {LOBBY_QUEUES.map((q) => <button key={q.id} role="radio" aria-checked={mode === q.id} className={mode === q.id ? 'on' : ''} onClick={() => setMode(q.id)} data-testid={`queue-${q.id}`}>{q.label}</button>)}
-      </div>
-      <span className="queue-switch-note faint">{LOBBY_QUEUES.find((q) => q.id === mode)!.note}{mode === 'bots' && inParty ? ' · you play without your party' : ''}</span>
-    </div>
-  );
-}

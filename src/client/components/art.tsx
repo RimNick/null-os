@@ -1,4 +1,4 @@
-import type { BannerId, EmblemId } from '../state/profile';
+import type { BannerId } from '../state/profile';
 import type { RankTier } from '../../core/scoring/ranks';
 
 /**
@@ -29,21 +29,13 @@ export function MetalGradient({ id, tier }: { id: string; tier: RankTier }) {
   );
 }
 
-const EMBLEM_PATHS: Record<EmblemId, string> = {
-  'twin-slash': 'M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z',
-  monolith: 'M52 22H76V106H52Z M40 98H88V106H40Z M58 30H70V40H58Z',
-  'candle-crown': 'M30 52V96H42V52Z M58 34V96H70V34Z M86 52V96H98V52Z M35 40V52H37V40Z M63 22V34H65V22Z M91 40V52H93V40Z M26 100H102V106H26Z',
-  orbit: 'M64 26A38 38 0 1 0 64.1 26Z M64 38A26 26 0 1 1 63.9 38Z M60 60H68V68H60Z M96 30L102 24 106 28 100 34Z',
-  ledger: 'M34 28H94V100H34Z M42 36V92H86V36Z M48 46H80V50H48Z M48 58H80V62H48Z M48 70H70V74H48Z',
-  apex: 'M64 18L104 98H24Z M64 40L42 88H86Z M64 58L54 80H74Z',
-};
-
-export function Emblem({ id, tier = 'NULL', size = 64 }: { id: EmblemId; tier?: RankTier; size?: number }) {
-  const gid = `em-${id}-${tier}`;
+/** The NULL mark in a rank's metal. Shows a rank; players themselves are shown by their avatar. */
+export function RankMark({ tier = 'NULL', size = 64 }: { tier?: RankTier; size?: number }) {
+  const gid = `rank-${tier}`;
   return (
     <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden>
       <defs><MetalGradient id={gid} tier={tier} /></defs>
-      <path d={EMBLEM_PATHS[id]} fill={`url(#${gid})`} fillRule="evenodd" />
+      <path d="M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z" fill={`url(#${gid})`} fillRule="evenodd" />
     </svg>
   );
 }

@@ -1,20 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodeAvatar, DEFAULT_AVATAR, DYES, encodeAvatar, PART_SLOTS, PARTS, renderAvatar, SKINS } from '../src/core/avatar/avatar';
 import { avatarCodeFor, randomAvatar, RIVALS } from '../src/core/avatar/looks';
 import { unlockText } from '../src/core/avatar/unlocks';
-import { AVATAR_ITEMS, AVATAR_UNLOCKS, cleanAvatar, itemsIn, serverOnly, unlockedBy } from '../src/core/cosmetics/avatar-items';
+import { AVATAR_ITEMS, AVATAR_UNLOCKS, cleanAvatar, itemsIn, serverOnly, unlockedBy, withoutIcons } from '../src/core/cosmetics/avatar-items';
 import { createRng } from '../src/core/rng';
 import { matchConfigFor } from '../src/core/config';
 import { LocalMatch } from '../src/core/match/match';
-import { collectUnlocks, metricsOf, myAvatar, progressOf } from '../src/client/state/avatar';
+import { collectUnlocks, metricsOf, myAvatar, nextGoals, progressOf } from '../src/client/state/avatar';
 import { owns, wearOnlyOwned } from '../src/client/state/cosmetics';
 import { applyOp, type LocalState } from '../src/client/state/remote';
 import { DEFAULT_PROFILE, type Profile } from '../src/client/state/profile';
 import { NetClient } from '../src/client/net/connection';
 import type { ServerMsg } from '../src/core/net/protocol';
+import { PlayerStore } from '../server/store';
 import { startServer } from '../server/index';
 
 const fresh = (): Profile => structuredClone(DEFAULT_PROFILE);
@@ -90,6 +91,21 @@ describe('avatar unlocks (0.3.34)', () => {
     expect(unlockedBy({ onlineWins: 1e6, online: 1e6 }).sort()).toEqual(online.sort());
   });
 
+  it('turns old player icons into the backgrounds that replaced them', () => {
+    expect(withoutIcons(['emblem:apex', 'emblem:monolith', 'title:duelist'])).toEqual(['avatar.bg:apex', 'title:duelist']);
+    expect(withoutIcons(['emblem:*'])).toHaveLength(4);
+    for (const k of withoutIcons(['emblem:*'])) expect(AVATAR_UNLOCKS.has(k)).toBe(true);
+    const p = { ...fresh(), achievements: { first_profit: 'x', gold_trade: 'x' } };
+    expect(collectUnlocks(p).fresh).toEqual(expect.arrayContaining(['avatar.bg:candlecrown', 'avatar.bg:apex']));
+    expect(collectUnlocks(p).fresh).not.toContain('avatar.bg:ledger');
+    const dir = mkdtempSync(join(tmpdir(), 'null-icons-'));
+    const old = { id: 'p1', tokenHash: 'h', name: 'Ada', createdAt: '', lastSeen: '', season: { id: 's0', bank: 0, matches: 0 }, matches: 0, cosmetics: { earned: [], granted: ['emblem:orbit'], blocked: ['emblem:ledger'] }, remote: [{ id: 'q', change: { op: 'equip', key: 'emblem:orbit' } }] };
+    writeFileSync(join(dir, 'players.json'), JSON.stringify({ players: [old] }));
+    const store = new PlayerStore(dir, 's0');
+    expect(store.cosmeticsOf('p1')).toMatchObject({ granted: ['avatar.bg:orbiter'], blocked: ['avatar.bg:ledger'] });
+    expect(store.get('p1')!.remote).toEqual([]);
+  });
+
   it('takes off a blocked item and leaves the rest of the look alone', () => {
     const look = { ...DEFAULT_AVATAR, hat: 'crown' };
     const p: Profile = { ...fresh(), avatar: encodeAvatar(look), earnedItems: ['avatar.hat:crown'] };
@@ -112,6 +128,17 @@ describe('avatar unlocks (0.3.34)', () => {
     const p: Profile = { ...fresh(), avatar: encodeAvatar({ ...DEFAULT_AVATAR, hair: 'none' }) };
     const m = new LocalMatch({ seed: 'av', format: 'solo', mode: 'ranked', config: matchConfigFor('quick'), playerName: 'Me', playerAvatar: myAvatar(p), marketSource: { kind: 'synthetic' } });
     expect(m.player.avatar).toBe(p.avatar);
+  });
+});
+
+describe('closest unlocks (0.3.41)', () => {
+  it('lists each open task once, closest first, and never one that is already met', () => {
+    const p = { ...DEFAULT_PROFILE, lifetime: { ...DEFAULT_PROFILE.lifetime, matches: 49, wins: 1 } };
+    const goals = nextGoals(collectUnlocks(p).profile);
+    expect(goals[0].u).toEqual(['matches', 50]);
+    expect(new Set(goals.map((g) => g.u.join(':'))).size).toBe(goals.length);
+    expect(goals.every((g, i) => i === 0 || goals[i - 1].share >= g.share)).toBe(true);
+    expect(goals.every((g) => !g.at || g.at.have < g.at.need)).toBe(true);
   });
 });
 

@@ -6,7 +6,7 @@ import { seasonBank, seasonLevel, CURRENT_SEASON, type Profile } from '../state/
 import { ACCENTS, EMPTY_STATS, titleName } from '../state/progression';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { RANK_TIERS, rankIndex, rankLabel } from '../../core/scoring/ranks';
-import { Emblem } from '../components/art';
+import { RankMark } from '../components/art';
 import { signedPct, signedUsd } from '../format';
 
 /** Profile stats charts (0.3.6): rank over time, return per match, and record by format. */
@@ -106,7 +106,7 @@ export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profi
           {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${700 + i * 40} 630L${900 + i * 40} 0`} stroke={accent} strokeOpacity="0.06" />)}
           <rect x="1" y="1" width="1198" height="628" fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="2" />
           <image href={avatarUrl(myAvatar(profile))} x="70" y="90" width="220" height="220" style={{ imageRendering: 'pixelated' }} />
-          <g transform="translate(1030 60)"><Emblem id={profile.emblem} tier={profile.rank.tier} size={100} /></g>
+          <g transform="translate(1030 60)"><RankMark tier={profile.rank.tier} size={100} /></g>
           <text x="330" y="130" fill="#e6ece8" fontSize="64" fontWeight="600" fontFamily="Segoe UI, Inter, sans-serif">{clanTag ? `[${clanTag}] ` : ''}{profile.name}</text>
           {titleName(profile.title) && <text x="332" y="178" fill={accent} fontSize="28" fontStyle="italic" fontFamily="Segoe UI, Inter, sans-serif">{titleName(profile.title)}</text>}
           <text x="332" y="232" fill="#edca77" fontSize="30" letterSpacing="6" fontFamily="Segoe UI, Inter, sans-serif">{rankLabel(profile.rank).toUpperCase()} · {profile.rank.lp} LP</text>

@@ -1,11 +1,13 @@
 import { emitAudio } from '../audio/hooks';
+import { Avatar } from '../components/Avatar';
+import { myAvatar } from '../state/avatar';
 import { sparks } from '../components/sparks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xpIntoLevel, type SeasonRecap, type TrackReward } from '../state/progression';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
-import { BannerArt, Emblem } from '../components/art';
+import { BannerArt } from '../components/art';
 import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
 import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
@@ -71,7 +73,7 @@ function Track({ profile }: { profile: Profile }) {
           </dl>
         </div>
         <div className="season-feature" key={shown.id}>
-          <RewardArt r={shown} big emblem={<Emblem id={profile.emblem} tier={profile.rank.tier} size={84} />} />
+          <RewardArt r={shown} big face={<Avatar code={myAvatar(profile)} size={80} />} />
           <div><span className={`season-state ${got ? 'got' : ''}`}>{got ? 'Unlocked' : shown.level === next?.level ? 'Next reward' : `Unlocks at level ${shown.level}`}</span><h2>{rewardName(shown)}</h2><p>{KIND[shown.kind]}, level {shown.level}</p>{!got && <p>{((shown.level - level) * XP_PER_LEVEL - into).toLocaleString()} XP to go</p>}</div>
         </div>
       </div>
@@ -98,10 +100,10 @@ function Track({ profile }: { profile: Profile }) {
 }
 
 /** A reward drawn as what it is: a banner for patterns and accents, the words for a title, a medal for a badge. */
-function RewardArt({ r, big, emblem }: { r: TrackReward; big?: boolean; emblem?: ReactNode }) {
+function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: ReactNode }) {
   const uid = `${big ? 'big' : 'st'}-${r.id}`;
-  if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{emblem}</span>;
-  if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{emblem}</span>;
+  if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{face}</span>;
+  if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{face}</span>;
   if (r.kind === 'badge') return <span className="season-art-m"><svg viewBox="0 0 24 24" aria-hidden><path d="M12 1.5 20.5 6v6c0 5-4 8.7-8.5 10.5C7.5 20.7 3.5 17 3.5 12V6Z" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d="M12 6.5l1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800L8.600 17l.7-3.800-2.800-2.700 3.800-.5Z" fill="currentColor" /></svg></span>;
   return <span className="season-art-t">{big ? rewardName(r) : 'Title'}</span>;
 }

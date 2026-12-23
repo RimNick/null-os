@@ -3,9 +3,9 @@ import { Avatar, avatarOf } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel } from '../../core/scoring/ranks';
-import { BannerArt, Emblem } from '../components/art';
+import { BannerArt } from '../components/art';
 import { signedUsd } from '../format';
-import { seasonBank, type BannerId, type EmblemId, type Profile } from '../state/profile';
+import { seasonBank, type BannerId, type Profile } from '../state/profile';
 
 /**
  * One player card on the loading screen. Fed by plain data so the online layer can pass real players.
@@ -13,14 +13,13 @@ import { seasonBank, type BannerId, type EmblemId, type Profile } from '../state
  */
 export type LoadingPlayer = {
   id: string; name: string; isYou: boolean; simulated: boolean;
-  emblem: EmblemId; banner: BannerId;
+  banner: BannerId;
   rank?: string; lp?: number; seasonBank?: number; clanTag?: string; avatar: string;
   /** 0..1 when the online layer reports real loading progress; omitted = local cosmetic progress. */
   progress?: number;
 };
 export type LoadingGroup = { name: string; players: LoadingPlayer[]; mine: boolean };
 
-const SIM_EMBLEMS: EmblemId[] = ['monolith', 'orbit', 'ledger', 'candle-crown', 'apex'];
 const SIM_BANNERS: BannerId[] = ['obsidian', 'meridian', 'verdant', 'ember', 'aurora'];
 
 /** Build loading-screen groups for a local match. */
@@ -31,8 +30,8 @@ export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: s
     name: match.mode === 'personal' ? 'Personal Trading' : fmt.teamSize === 1 ? '' : match.teamName(t),
     mine: t === 0,
     players: match.competitors.filter((c) => c.teamId === t).map((c, i): LoadingPlayer => c.isPlayer
-      ? { id: c.id, name: c.name, isYou: true, simulated: false, emblem: profile.emblem, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag, avatar: avatarOf(c) }
-      : { id: c.id, name: c.name, isYou: false, simulated: true, emblem: SIM_EMBLEMS[(t + i) % SIM_EMBLEMS.length], banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length], avatar: avatarOf(c) }),
+      ? { id: c.id, name: c.name, isYou: true, simulated: false, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag, avatar: avatarOf(c) }
+      : { id: c.id, name: c.name, isYou: false, simulated: true, banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length], avatar: avatarOf(c) }),
   }));
 }
 
@@ -104,9 +103,9 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
   return (
     <div className={`ls2-card ${p.isYou ? 'you' : ''} ${prog >= 1 ? 'ready' : ''}`} style={{ ['--i' as string]: i }} data-testid="loading-card">
       <div className="ls2-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
-      <div className="ls2-emblem"><Emblem id={p.emblem} tier={p.isYou ? 'NULL' : 'Silver'} size={56} /></div>
+      <div className="ls2-face"><Avatar code={p.avatar} size={80} /></div>
       <div className="ls2-info">
-        <div className="ls2-name"><Avatar code={p.avatar} size={28} />{p.clanTag && <span className="mono ls2-clan">[{p.clanTag}]</span>}<span className="ls2-nm">{p.name}</span>{p.isYou && <span className="tag up">You</span>}</div>
+        <div className="ls2-name">{p.clanTag && <span className="mono ls2-clan">[{p.clanTag}]</span>}<span className="ls2-nm">{p.name}</span>{p.isYou && <span className="tag up">You</span>}</div>
         {p.simulated
           ? <div className="ls2-meta"><span className="tag bot">Simulated</span></div>
           : <>

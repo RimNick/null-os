@@ -6,17 +6,22 @@ const GRID = 40, SCALE = 4;
 const drawn = new Map<string, string>();
 const DEFAULT_CODE = encodeAvatar(DEFAULT_AVATAR);
 
-/** An avatar code as a PNG data URL (160 px, hard pixel edges). Kept, because lists redraw several times a second. */
-export function avatarUrl(code: string): string {
-  const hit = drawn.get(code);
+/**
+ * An avatar code as a PNG data URL (160 px, hard pixel edges). Kept, because lists redraw several times a second.
+ * `cut` leaves out the background and the frame, so the person can stand in a scene.
+ */
+export function avatarUrl(code: string, cut = false): string {
+  const key = cut ? `cut:${code}` : code;
+  const hit = drawn.get(key);
   if (hit) return hit;
   const c = document.createElement('canvas');
   c.width = c.height = GRID * SCALE;
   const ctx = c.getContext('2d')!;
-  renderAvatar(decodeAvatar(code) ?? DEFAULT_AVATAR).forEach((col, i) => { if (col) { ctx.fillStyle = col; ctx.fillRect((i % GRID) * SCALE, Math.floor(i / GRID) * SCALE, SCALE, SCALE); } });
+  const look = decodeAvatar(code) ?? DEFAULT_AVATAR;
+  renderAvatar(cut ? { ...look, frame: 'none' } : look, { background: !cut }).forEach((col, i) => { if (col) { ctx.fillStyle = col; ctx.fillRect((i % GRID) * SCALE, Math.floor(i / GRID) * SCALE, SCALE, SCALE); } });
   const url = c.toDataURL('image/png');
   if (drawn.size > 1500) drawn.delete(drawn.keys().next().value!);
-  drawn.set(code, url);
+  drawn.set(key, url);
   return url;
 }
 
