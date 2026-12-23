@@ -47,7 +47,7 @@ const PLACES: Record<SceneId, Place> = {
     const [far] = ridge(51, 470, 120, 170), [mid] = ridge(57, 600, 100, 130, (m) => 40 - 60 * Math.abs(m));
     return <><Fill d={stars(19, 190, 280)} c="#fff" o={0.65} /><circle cx="800" cy="500" r="120" fill="#ffe7c4" /><circle cx="800" cy="500" r="420" fill="url(#ar-glow)" /><Fill d={clouds(25, 20, 260, 520, 420)} c="#f3b59c" o={0.28} />
       <Fill d={far} c="#5d568a" /><path d="M250 780L560 420 640 470 800 150 940 400 1010 360 1370 780Z" fill="#3d3a66" /><path d="M800 150L940 400 1010 360 1370 780H880L830 560 870 420z" fill="#2b2950" /><path d="M800 150l-86 172 44-26 30 40 26-46 38 38 32-42 24 24z" fill="#ffeadb" />
-      <path d="M800 152v-62" stroke="#1b1a33" strokeWidth="5" /><path className="sc-flag" d="M802 92h58l-14 17 14 17h-58z" fill="#baff86" /><Line d="M800 170q46 60 20 110t-60 90 50 90-90 100 110 100-70 90" c="#ffd2a8" w={5} o={0.45} />
+      <path d="M800 152v-62" stroke="#1b1a33" strokeWidth="5" /><path className="sc-flag" d="M802 92h58l-14 17 14 17h-58z" fill="#baff86" />
       <Fill d={mid} c="#2a2a52" />{both((s) => <path key={s} d="M-700 900V360L-560 260-470 330-380 230-210 520-60 640 130 760 200 900Z" fill="#1c1d3d" />)}<Fill d={forest(63, 86, 740, 150, 200)} c="#15172f" /><Fill d={swell(762, 26, 330, 1)} c="#101226" /><Fill d={forest(67, 40, 830, 260, 620)} c="#0a0c1c" /><Fill d={swell(836, 22, 260, 3)} c="#0a0c1c" />
       <g transform="translate(-150 720)"><path d="M0 40L60-40 120 40z" fill="#e0914f" /><path d="M60-40L120 40H78z" fill="#a8602d" /><path d="M46 40l14-44 14 44z" fill="#ffe2a0" /><circle cx="60" cy="20" r="90" fill="#ffc879" opacity="0.12" /></g></>;
   } },

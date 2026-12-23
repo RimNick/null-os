@@ -7,6 +7,10 @@ import { drillAccuracy, loadAcademy, saveAcademy, type AcademyProgress } from '.
 import { SubNav } from '../components/SubNav';
 import { pct } from '../format';
 import { emitAudio } from '../audio/hooks';
+import { avatarUrl } from '../components/Avatar';
+import { Icon } from '../components/Icon';
+import { academyRank, DRILL_REWARDS, LESSON_REWARDS } from './rewards';
+import './academy.css';
 
 type Tab = 'course' | 'drills' | 'basics';
 
@@ -20,7 +24,7 @@ export function Rich({ text }: { text: string }) {
  * Academy (0.3.6): "When to buy and sell" course (12 lessons with illustrated charts and quizzes), Chart drills
  * (decide on a real or practice chart, then see what happened) and the original Basics of how NULL works.
  */
-export function AcademyScreen(props: { onPlay: () => void; onPersonal: () => void; historicalPackId: string | null; reducedMotion: boolean; initialTab?: Tab; initialLesson?: string }) {
+export function AcademyScreen(props: { onPlay: () => void; onPersonal: () => void; historicalPackId: string | null; reducedMotion: boolean; avatar: string; initialTab?: Tab; initialLesson?: string }) {
   const [tab, setTab] = useState<Tab>(props.initialTab ?? 'course');
   const [prog, setProgState] = useState<AcademyProgress>(loadAcademy);
   const setProg = (a: AcademyProgress) => { setProgState(a); saveAcademy(a); };
@@ -29,33 +33,91 @@ export function AcademyScreen(props: { onPlay: () => void; onPersonal: () => voi
   const quizTotal = COURSE.reduce((a, l) => a + l.quiz.length, 0);
   const quizRight = Object.values(prog.quiz).reduce((a, b) => a + b, 0);
   const acc = drillAccuracy(prog);
-  const openLesson = (id: string) => { setLessonId(id); setTab('course'); };
+  const [reading, setReading] = useState(!!props.initialLesson);
+  const openLesson = (id: string) => { setLessonId(id); setReading(true); setTab('course'); };
+  const pickTab = (t: Tab) => { if (t === 'course') setReading(false); setTab(t); };
+  const map = tab === 'course' && !reading;
   return (
     <>
-    <SubNav label="Academy" active={tab} onPick={setTab} tabs={[{ id: 'course', label: 'Lessons' }, { id: 'drills', label: 'Chart drills' }, { id: 'basics', label: 'How NULL works' }]}>
+    <SubNav label="Academy" active={tab} onPick={pickTab} tabs={[{ id: 'course', label: 'The climb' }, { id: 'drills', label: 'Chart drills' }, { id: 'basics', label: 'How NULL works' }]}>
       <button onClick={props.onPersonal}>Practise alone</button>
     </SubNav>
-    <div className="page academy wide" data-testid="academy">
-      <header className="ac-top">
-        <div><h1>{tab === 'course' ? 'When to buy and when to sell' : tab === 'drills' ? 'Chart drills' : 'How NULL works'}</h1>
-          <p>{tab === 'course' ? 'Twelve short lessons, each with a chart and a quick quiz.' : tab === 'drills' ? 'Read a chart, make the call, then see what happened.' : 'The rules, costs and scoring behind every match.'}</p></div>
-        <dl>
-          <div className="wide"><dt>Lessons</dt><dd>{done} of {COURSE.length}</dd><span className="ss-bar"><i style={{ width: `${(done / COURSE.length) * 100}%` }} /></span></div>
-          <div><dt>Quiz answers</dt><dd>{quizRight} of {quizTotal}</dd></div>
-          <div><dt>Drills played</dt><dd>{prog.drills.played}</dd></div>
-          <div><dt>Good calls</dt><dd>{acc === null ? 'None yet' : pct(acc, 0)}</dd></div>
-          <div><dt>Best streak</dt><dd>{prog.drills.bestStreak}</dd></div>
-        </dl>
-      </header>
-      {tab === 'course' && <CourseView lessonId={lessonId} setLessonId={setLessonId} prog={prog} setProg={setProg} reducedMotion={props.reducedMotion} onDrills={() => setTab('drills')} />}
-      {tab === 'drills' && <DrillsView prog={prog} setProg={setProg} historicalPackId={props.historicalPackId} reducedMotion={props.reducedMotion} openLesson={(title) => { const l = COURSE.find((x) => x.title.startsWith(title)); if (l) openLesson(l.id); }} />}
-      {tab === 'basics' && <BasicsView />}
-    </div>
+    {map ? (
+      <div className="page academy wide cl" data-testid="academy">
+        <Climb prog={prog} avatar={props.avatar} picked={lessonId} pick={setLessonId} open={openLesson} onDrills={() => setTab('drills')} />
+      </div>
+    ) : (
+      <div className="page academy wide" data-testid="academy">
+        <header className="ac-top">
+          <div>{tab === 'course' ? <button className="btn ac-back" onClick={() => setReading(false)} data-testid="ac-map">‹ Back to the climb</button> : <><h1>{tab === 'drills' ? 'Chart drills' : 'How NULL works'}</h1>
+            <p>{tab === 'drills' ? 'Read a chart, make the call, then see what happened.' : 'The rules, costs and scoring behind every match.'}</p></>}</div>
+          <dl>
+            <div className="wide"><dt>Lessons</dt><dd>{done} of {COURSE.length}</dd><span className="ss-bar"><i style={{ width: `${(done / COURSE.length) * 100}%` }} /></span></div>
+            <div><dt>Quiz answers</dt><dd>{quizRight} of {quizTotal}</dd></div>
+            <div><dt>Drills played</dt><dd>{prog.drills.played}</dd></div>
+            <div><dt>Good calls</dt><dd>{acc === null ? 'None yet' : pct(acc, 0)}</dd></div>
+            <div><dt>Best streak</dt><dd>{prog.drills.bestStreak}</dd></div>
+          </dl>
+        </header>
+        {tab === 'course' && <CourseView lessonId={lessonId} setLessonId={setLessonId} prog={prog} setProg={setProg} avatar={props.avatar} reducedMotion={props.reducedMotion} onDrills={() => setTab('drills')} />}
+        {tab === 'drills' && <><DrillsView prog={prog} setProg={setProg} historicalPackId={props.historicalPackId} reducedMotion={props.reducedMotion} openLesson={(title) => { const l = COURSE.find((x) => x.title.startsWith(title)); if (l) openLesson(l.id); }} />
+          <section className="ac-prizes"><h2>What drills unlock</h2><div>{DRILL_REWARDS.map((r) => <div key={r.name + r.at} className={prog.drills.played >= r.at ? 'got' : ''}><img src={avatarUrl(r.look!(props.avatar))} alt="" draggable={false} /><b>{r.name}</b><span>{prog.drills.played >= r.at ? 'Yours' : `${r.at} drills`}</span></div>)}</div></section></>}
+        {tab === 'basics' && <BasicsView />}
+      </div>
+    )}
     </>
   );
 }
 
-function CourseView({ lessonId, setLessonId, prog, setProg, reducedMotion, onDrills }: { lessonId: string; setLessonId: (id: string) => void; prog: AcademyProgress; setProg: (a: AcademyProgress) => void; reducedMotion: boolean; onDrills: () => void }) {
+/** Where each camp stands on the mountain, in percent of the map: along the foot, back across the face, then the ridge and the summit. */
+const CAMPS: Array<[number, number]> = [[9, 88], [30, 84], [51, 88], [72, 84], [88, 69], [69, 60], [48, 64], [27, 58], [33, 38], [53, 40], [71, 34], [50, 14]];
+
+/** The course as a climb: a camp for each lesson, your avatar at the one you have reached, and what each camp gives you. */
+function Climb({ prog, avatar, picked, pick, open, onDrills }: { prog: AcademyProgress; avatar: string; picked: string; pick: (id: string) => void; open: (id: string) => void; onDrills: () => void }) {
+  const done = COURSE.filter((l) => prog.lessons[l.id]).length, rank = academyRank(done);
+  const here = COURSE.findIndex((l) => !prog.lessons[l.id]), at = here < 0 ? COURSE.length - 1 : here;
+  const i = Math.max(0, COURSE.findIndex((l) => l.id === picked)), lesson = COURSE[i];
+  const next = LESSON_REWARDS.find((r) => r.at > done);
+  const line = (to: number) => CAMPS.slice(0, to + 1).map(([x, y], k) => { if (!k) return `M${x} ${y}`; const [px, py] = CAMPS[k - 1]; return `Q${(px + x) / 2 + (y - py) * 0.12} ${(py + y) / 2 + 3} ${x} ${y}`; }).join('');
+  const right = prog.quiz[lesson.id], prize = LESSON_REWARDS.filter((r) => r.at === i + 1);
+  return (
+    <>
+      <aside className="cl-you">
+        <img src={avatarUrl(avatar, true)} alt="" draggable={false} />
+        <span>Your rank</span><h1>{rank.name}</h1>
+        <div className="cl-bar"><i style={{ width: `${(done / COURSE.length) * 100}%` }} /></div>
+        <p>{done} of {COURSE.length} lessons{rank.next ? `, ${rank.next.need} more to ${rank.next.name}` : '. You made it.'}</p>
+        {next && <div className="cl-next">{next.look ? <img src={avatarUrl(next.look(avatar))} alt="" draggable={false} /> : <Icon name="trophy" size={44} />}<div><span>Next reward</span><b>{next.name}</b><span>at {next.at} {next.at === 1 ? 'lesson' : 'lessons'}</span></div></div>}
+      </aside>
+      <div className="cl-map">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={line(COURSE.length - 1)} className="cl-line" /><path d={line(at)} className="cl-line walked" /></svg>
+        {COURSE.map((l, k) => {
+          const got = !!prog.lessons[l.id], r = LESSON_REWARDS.find((x) => x.at === k + 1);
+          return (
+            <button key={l.id} className={`cl-camp ${got ? 'done' : ''} ${k === here ? 'here' : ''} ${l.id === lesson.id ? 'on' : ''} ${k === COURSE.length - 1 ? 'top' : ''}`} style={{ left: `${CAMPS[k][0]}%`, top: `${CAMPS[k][1]}%` }} onClick={() => pick(l.id)} onDoubleClick={() => open(l.id)} data-testid={`lesson-${l.id}`}>
+              {k === here && <img className="cl-me" src={avatarUrl(avatar, true)} alt="You are here" draggable={false} />}
+              <span className="cl-dot">{got ? <Icon name="check" size={26} /> : k === COURSE.length - 1 ? <Icon name="trophy" size={30} /> : k + 1}</span>
+              <b>{l.title}</b>
+              {r?.look && <img className="cl-prize" src={avatarUrl(r.look(avatar))} alt={`Reward: ${r.name}`} draggable={false} />}
+            </button>
+          );
+        })}
+      </div>
+      <aside className="cl-lesson" key={lesson.id}>
+        <span>Lesson {i + 1}, {lesson.minutes} minutes</span>
+        <h2>{lesson.title}</h2>
+        <p>{lesson.intro}</p>
+        <ul>{lesson.keyPoints.slice(0, 3).map((k) => <li key={k}>{k}</li>)}</ul>
+        {right !== undefined && <p className="cl-score">Best quiz: {right} of {lesson.quiz.length} right</p>}
+        {prize.map((r) => <div key={r.name} className={`cl-next ${done >= r.at ? 'got' : ''}`}>{r.look ? <img src={avatarUrl(r.look(avatar))} alt="" draggable={false} /> : <Icon name="trophy" size={44} />}<div><span>{done >= r.at ? 'Yours' : `Finish ${r.at} ${r.at === 1 ? 'lesson' : 'lessons'} for`}</span><b>{r.name}</b></div></div>)}
+        <button className="btn primary cl-go" onClick={() => open(lesson.id)} data-testid="ac-start">{prog.lessons[lesson.id] ? 'Read it again' : 'Start lesson'}</button>
+        <button className="btn" onClick={onDrills}>Practise on chart drills</button>
+      </aside>
+    </>
+  );
+}
+
+function CourseView({ lessonId, setLessonId, prog, setProg, avatar, reducedMotion, onDrills }: { avatar: string; lessonId: string; setLessonId: (id: string) => void; prog: AcademyProgress; setProg: (a: AcademyProgress) => void; reducedMotion: boolean; onDrills: () => void }) {
   const idx = Math.max(0, COURSE.findIndex((l) => l.id === lessonId));
   const lesson = COURSE[idx];
   return (
@@ -68,20 +130,23 @@ function CourseView({ lessonId, setLessonId, prog, setProg, reducedMotion, onDri
           </button>
         ))}
       </nav>
-      <LessonView key={lesson.id} lesson={lesson} n={idx + 1} prog={prog} setProg={setProg} reducedMotion={reducedMotion}
+      <LessonView key={lesson.id} lesson={lesson} n={idx + 1} prog={prog} setProg={setProg} avatar={avatar} reducedMotion={reducedMotion}
         onPrev={idx > 0 ? () => setLessonId(COURSE[idx - 1].id) : undefined}
         onNext={idx < COURSE.length - 1 ? () => setLessonId(COURSE[idx + 1].id) : undefined} onDrills={onDrills} />
     </div>
   );
 }
 
-function LessonView({ lesson, n, prog, setProg, reducedMotion, onPrev, onNext, onDrills }: { lesson: Lesson; n: number; prog: AcademyProgress; setProg: (a: AcademyProgress) => void; reducedMotion: boolean; onPrev?: () => void; onNext?: () => void; onDrills: () => void }) {
+function LessonView({ lesson, n, prog, setProg, avatar, reducedMotion, onPrev, onNext, onDrills }: { avatar: string; lesson: Lesson; n: number; prog: AcademyProgress; setProg: (a: AcademyProgress) => void; reducedMotion: boolean; onPrev?: () => void; onNext?: () => void; onDrills: () => void }) {
   const candles = useMemo(() => (lesson.figure ? figureCandles(lesson.figure) : null), [lesson]);
   const [answers, setAnswers] = useState<Array<number | null>>(lesson.quiz.map(() => null));
+  const [won, setWon] = useState<typeof LESSON_REWARDS>([]);
   const allAnswered = answers.every((a) => a !== null);
   const right = answers.filter((a, i) => a === lesson.quiz[i].answer).length;
   useEffect(() => {
     if (!allAnswered) return;
+    const count = Object.keys(prog.lessons).length + 1;
+    if (!prog.lessons[lesson.id]) setWon(LESSON_REWARDS.filter((r) => r.at === count));
     const best = Math.max(prog.quiz[lesson.id] ?? 0, right);
     setProg({ ...prog, lessons: { ...prog.lessons, [lesson.id]: prog.lessons[lesson.id] ?? new Date().toISOString() }, quiz: { ...prog.quiz, [lesson.id]: best } });
     emitAudio(right === lesson.quiz.length ? 'ui.confirm' : 'ui.navigate');
@@ -119,6 +184,7 @@ function LessonView({ lesson, n, prog, setProg, reducedMotion, onPrev, onNext, o
           </div>
         ))}
         {allAnswered && <div className="ac-done">{right === lesson.quiz.length ? 'Lesson complete, full marks.' : `Lesson complete: ${right} of ${lesson.quiz.length} right.`} {onNext ? 'On to the next one, or test it on a real chart.' : 'Course complete. Put it to work in the drills.'}</div>}
+        {won.map((r) => <div key={r.name} className="ac-won">{r.look ? <img src={avatarUrl(r.look(avatar))} alt="" draggable={false} /> : <Icon name="trophy" size={64} />}<div><span>Reward unlocked</span><b>{r.name}</b><span>Put it on in Collection.</span></div></div>)}
       </div>
       <div className="ac-foot">
         <button className="btn small" disabled={!onPrev} onClick={onPrev}>‹ Previous</button>
