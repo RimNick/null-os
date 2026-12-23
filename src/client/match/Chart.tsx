@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Candle, Headline } from '../../core/market/types';
 import type { Fill } from '../../core/trading/types';
 import type { TradeTier } from '../../core/scoring/tiers';
-import { price as fmtPrice, qty as fmtQty, signedPct, simTime } from '../format';
+import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown } from '../format';
+import { RollNum } from './fx';
+import { earnRank, type Climb, type Earn } from './climb';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
 export type ChartStyle = 'candles' | 'line';
@@ -39,6 +41,7 @@ function palette() {
 }
 type Palette = ReturnType<typeof palette>;
 const tierColor = (p: Palette, t?: TradeTier) => (t ? ({ crimson: p.crimson, silver: p.silver, emerald: p.emerald, amethyst: p.amethyst, gold: p.gold } as const)[t] : p.sell);
+const earnColor = (p: Palette, e: Earn) => ({ loss: p.down, even: p.silver, green: p.up, teal: p.emerald, purple: p.amethyst, gold: p.gold })[e];
 const alpha = (c: string, a: number) => (c.startsWith('#') && c.length === 7 ? c + Math.round(a * 255).toString(16).padStart(2, '0') : c);
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -59,6 +62,8 @@ const SMOOTH_MS = 90;
 const EDGE = 16;
 /** Row above the prices for the open/high/low/close line, so candles never run under it. */
 const TOP = 34;
+/** Height kept free above the price for the live profit number. */
+const CLIMB_ROOM = 88;
 const REVEAL_MS = 420;
 const POP_MS = 420;
 
@@ -83,6 +88,8 @@ export function CandleChart(props: {
   staticView?: boolean;
   reducedMotion?: boolean;
   themeKey?: string;
+  /** The open trade on this coin (or the one just sold): its line glows from the entry and carries the live profit. */
+  climb?: Climb | null;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -104,6 +111,7 @@ export function CandleChart(props: {
   const raf = useRef(0);
   const lastFrame = useRef(0);
   const liveDot = useRef<HTMLSpanElement>(null);
+  const climbEl = useRef<HTMLDivElement>(null);
   const fxEls = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
@@ -137,6 +145,7 @@ export function CandleChart(props: {
   const offset = Math.max(0, endIdx - count);
   const data = useMemo(() => props.candles.slice(offset, endIdx), [props.candles, endIdx, offset]);
 
+  const climbing = !!props.climb && props.climb.pnl >= 0 && b === 0;
   const layout = useMemo(() => {
     if (!data.length) return null;
     const volH = props.indicators.volume ? (size.h - axisH) * 0.16 : 0;
@@ -145,13 +154,15 @@ export function CandleChart(props: {
     for (const d of data) { hi = Math.max(hi, d.high); lo = Math.min(lo, d.low); }
     const pad = (hi - lo) * 0.1 || hi * 0.01;
     hi += pad; lo -= pad;
+    // Keep room above the price for the live profit while a trade is up.
+    if (climbing) { const f = CLIMB_ROOM / priceH; hi = Math.max(hi, (data[data.length - 1].close - f * lo) / (1 - f)); }
     const y = (p: number) => TOP + (1 - (p - lo) / (hi - lo)) * priceH;
     const x = (i: number) => i * effW + effW / 2;
     const tfMs = props.timeframeSec * 1000;
     const first = data[0].time;
     const idxOf = (t: number) => Math.floor((t - first) / tfMs);
     return { volH, priceH, hi, lo, y, x, tfMs, first, idxOf, invY: (py: number) => lo + (1 - (py - TOP) / priceH) * (hi - lo) };
-  }, [data, size, effW, props.indicators.volume, props.timeframeSec]);
+  }, [data, size, effW, props.indicators.volume, props.timeframeSec, climbing]);
 
   useLayoutEffect(() => {
     const c = canvas.current!;
@@ -378,6 +389,27 @@ export function CandleChart(props: {
       ctx.restore();
     }
     ctx.textAlign = 'left';
+    // the climb: this trade's path from its entry price to now, in the colour of what it is earning
+    const climb = props.climb;
+    if (climb && b === 0) {
+      const col = earnColor(P, climb.earn);
+      const n = shown.length - 1;
+      const start = Math.min(n, Math.max(0, idxOf(climb.from)));
+      const base = y(climb.avg);
+      const trace = () => {
+        ctx.beginPath(); ctx.moveTo(x(start) - (idxOf(climb.from) < 0 ? 0 : bodyW / 2), idxOf(climb.from) < 0 ? y(shown[0].close) : base);
+        for (let i = start; i <= n; i++) ctx.lineTo(x(i), y(shown[i].close));
+      };
+      const grad = ctx.createLinearGradient(0, base, 0, tagY);
+      grad.addColorStop(0, alpha(col, 0.03)); grad.addColorStop(1, alpha(col, 0.34));
+      trace(); ctx.lineTo(x(n), base); ctx.lineTo(x(start), base); ctx.closePath();
+      ctx.fillStyle = grad; ctx.fill();
+      trace();
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.shadowColor = col; ctx.shadowBlur = (6 + earnRank(climb.earn) * 3) * dpr;
+      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+      ctx.shadowBlur = 0; ctx.lineWidth = 1; ctx.lineCap = 'butt';
+    }
     // last price line + tag (the tag glides with the candle)
     const lastCol = V.close >= real.open ? P.up : P.down;
     ctx.strokeStyle = alpha(lastCol, 0.45);
@@ -410,6 +442,12 @@ export function CandleChart(props: {
       ctx.fillText(tl, x(hover.i) - 16, plotBottom + axisH / 2);
     }
     // DOM overlays follow the same picture
+    if (climbEl.current) {
+      // Above the price while the trade is up, below it while it is down, so the number stays off its own line.
+      const below = !climbing ? tagY < plotBottom - volH - 70 : tagY < TOP + 70;
+      climbEl.current.style.transform = `translate(${Math.min(plotW - 6, x(data.length - 1) + 10)}px, ${tagY + (below ? 30 : -30)}px)`;
+      climbEl.current.classList.toggle('below', below);
+    }
     if (liveDot.current) liveDot.current.style.transform = `translate(${x(data.length - 1)}px, ${tagY}px)`;
     for (const f of freshRef.current) {
       const el = fxEls.current.get(f.id);
@@ -442,7 +480,7 @@ export function CandleChart(props: {
       draw(now);
       raf.current = requestAnimationFrame(frame);
     } else { Object.assign(view.current!, target); draw(now); }
-  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hoverCandle = hover !== null ? data[hover.i] : data[data.length - 1];
   const hoverMarker = hover && layout ? props.markers.find((m) => m.time >= layout.first && layout.idxOf(m.time) === hover.i) : undefined;
@@ -486,6 +524,7 @@ export function CandleChart(props: {
       {!props.staticView && lastPt && b === 0 && !props.reducedMotion && (
         <span ref={liveDot} className={`chart-live ${lastPt.up ? 'up' : 'down'}`} data-chart-live aria-hidden />
       )}
+      {layout && b === 0 && props.climb && <ClimbRead at={climbEl} climb={props.climb} still={!!props.reducedMotion} />}
       {layout && fresh.map((f) => {
         if (f.time < layout.first) return null;
         const i = Math.min(data.length - 1, layout.idxOf(f.time));
@@ -502,5 +541,28 @@ export function CandleChart(props: {
       {b > 0 && <button className="btn small chart-live-btn" onClick={() => setBack(0)}>Live ›</button>}
       {props.flash && <div key={props.flash.time} className={`chart-flash tier-${props.flash.tier}`} />}
     </div>
+  );
+}
+
+/** The live profit riding on the end of the trade's line. It grows with each colour step and bursts when you sell at a profit. */
+function ClimbRead({ at, climb, still }: { at: RefObject<HTMLDivElement>; climb: Climb; still: boolean }) {
+  const won = climb.ended && climb.pnl > 0;
+  const best = useRef({ id: climb.id, rank: earnRank('green'), steps: 0 });
+  if (best.current.id !== climb.id) best.current = { id: climb.id, rank: earnRank('green'), steps: 0 };
+  const rank = earnRank(climb.earn);
+  if (rank > best.current.rank) best.current = { id: climb.id, rank, steps: best.current.steps + 1 };
+  const steps = best.current.steps;
+  return (
+    <>
+      <div className={`climb-edge earn-${climb.earn}`} aria-hidden />
+      <div ref={at} className={`climb earn-${climb.earn} ${climb.ended ? (won ? 'won' : 'ended') : ''}`} data-testid="climb">
+        {!still && steps > 0 && !climb.ended && <i key={steps} className="climb-step" aria-hidden />}
+        {!still && won && <span className="climb-burst" aria-hidden>{Array.from({ length: 20 }, (_, k) => <i key={k} style={{ ['--a' as string]: `${k * 18 + (k % 3) * 5}deg`, ['--d' as string]: `${70 + (k % 4) * 26}px` }} />)}</span>}
+        <div className="climb-read" key={`${climb.id}:${steps}:${climb.ended}`}>
+          <RollNum value={climb.pnl} format={signedUsd} disabled={still} className="climb-usd mono" />
+          <span className="climb-ret mono">{climb.ended ? 'Sold · ' : ''}{upDown(climb.ret, 2)}</span>
+        </div>
+      </div>
+    </>
   );
 }

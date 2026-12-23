@@ -8,6 +8,7 @@ import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import { Confetti, flyToken, Leaderboard, PnlTicker, pulse, RollNum, ShortcutHelp, useFlip } from './fx';
+import { earnOf, openedAt, type Climb, type Earn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
 import type { OrderCommand } from './OrderEntry';
 import { MarketWire, NewsFlash } from './MarketWire';
@@ -70,6 +71,8 @@ export function MatchScreen(props: {
   const { moments, push: pushMoment } = useMoments();
   /** Positions that just closed: their cards stay for a moment showing the result, then fold away. */
   const [sold, setSold] = useState<SoldCard[]>([]);
+  /** Colour of each open trade by what it is earning now (see climb.ts). */
+  const earning = useRef(new Map<string, Earn>());
   const sentAt = useRef(0); // when the player last pressed the trade button (its token starts there)
   const [streak, setStreak] = useState(0);
   const streakRef = useRef(0);
@@ -123,8 +126,9 @@ export function MatchScreen(props: {
       const tier = classifyTrade(t);
       emitAudio(`trade.exit.${tier}` as const);
       setFlash({ time: Date.now(), tier });
-      notify(`Sold ${t.symbol}  ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
-      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier };
+      // The chart already shows the result when that coin is open on it.
+      if (kb.current.symbol !== t.symbol) notify(`Sold ${t.symbol}  ${signedUsd(t.netPnl)} (${signedPct(t.netReturn)})`, tier);
+      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(t.netReturn, earning.current.get(t.symbol)), avg: t.avgEntryPrice, from: openedAt(match.player.account.fills, t.symbol) };
       setSold((x) => [...x, card]);
       setTimeout(() => setSold((x) => x.filter((y) => y !== card)), props.reducedMotion ? 900 : 1300);
       // Streaks and exit moments.
@@ -139,7 +143,7 @@ export function MatchScreen(props: {
       if (!props.reducedMotion && (tier === 'gold' || tier === 'amethyst' || t.netPnl >= 0.015 * match.player.account.startingCapital)) {
         const css = getComputedStyle(document.documentElement);
         const c = (v: string) => css.getPropertyValue(v).trim();
-        setConfetti((k) => ({ n: k.n + 1, colors: tier === 'gold' ? [c('--gold'), '#fff3c4', c('--up')] : tier === 'amethyst' ? [c('--amethyst'), '#e9d8ff', c('--up')] : [c('--up'), c('--emerald'), '#ffffff'] }));
+        setConfetti((k) => ({ n: k.n + 1, colors: card.earn === 'gold' ? [c('--gold'), '#fff3c4', c('--up')] : card.earn === 'purple' ? [c('--amethyst'), '#e9d8ff', c('--up')] : [c('--up'), c('--emerald'), '#ffffff'] }));
       }
     };
     match.onHeadlines = () => emitAudio('wire.headline');
@@ -285,6 +289,19 @@ export function MatchScreen(props: {
   const chartStyleRef = useRef(chartStyle);
   chartStyleRef.current = chartStyle;
   const equity = acct.equity();
+  const nowEarning = new Map<string, Earn>();
+  for (const p of acct.openPositions()) nowEarning.set(p.symbol, earnOf(p.quantity * m.quote(p.symbol).bid / p.costBasis - 1, earning.current.get(p.symbol)));
+  earning.current = nowEarning;
+  const climb = useMemo<Climb | null>(() => {
+    const p = acct.position(symbol);
+    const from = openedAt(acct.fills, symbol);
+    if (p && from !== null) {
+      const pnl = p.quantity * m.quote(symbol).bid - p.costBasis;
+      return { id: `${symbol}:${from}`, from, avg: p.costBasis / p.quantity, pnl, ret: pnl / p.costBasis, earn: earning.current.get(symbol) ?? 'even', ended: false };
+    }
+    const s = [...sold].reverse().find((x) => x.symbol === symbol);
+    return s && s.from !== null ? { id: `${symbol}:${s.from}`, from: s.from, avg: s.avg, pnl: s.pnl, ret: s.ret, earn: s.earn, ended: true } : null;
+  }, [version, symbol, sold]); // eslint-disable-line react-hooks/exhaustive-deps
   const ret = equity / acct.startingCapital - 1;
   const fmt = FORMATS[match.setup.format];
 
@@ -581,7 +598,7 @@ export function MatchScreen(props: {
         </div>
         {mode === 'advanced' && <PnlTicker match={match} onSymbol={setSymbol} reducedMotion={props.reducedMotion} />}
         <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} flash={props.reducedMotion ? null : flash}
-          style={chartStyle} levels={levels} reducedMotion={props.reducedMotion} themeKey={prefs.theme} />
+          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} />
       </main>
 
       <aside className="m-right">
@@ -606,7 +623,7 @@ export function MatchScreen(props: {
         </div>
         <div className="tab-body" key={bottomTab}>
           {bottomTab === 'positions' && (
-            <PositionCards match={match} symbol={symbol} sold={sold} watching={watching} reducedMotion={props.reducedMotion} onPick={setSymbol} onClose={closePosition} />
+            <PositionCards match={match} symbol={symbol} sold={sold} earning={earning.current} watching={watching} reducedMotion={props.reducedMotion} onPick={setSymbol} onClose={closePosition} />
           )}
           {bottomTab === 'orders' && (
             <table className="grid">

@@ -3,13 +3,14 @@ import type { MatchView } from '../net/view';
 import type { TradeTier } from '../../core/scoring/tiers';
 import { price as fmtPrice, qty as fmtQty, signedUsd, upDown, usd } from '../format';
 import { RollNum, useFlip } from './fx';
+import type { Earn } from './climb';
 
 /** A position that has just closed. Its card shows the result for a moment before it folds away. */
-export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier };
+export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier; earn: Earn; avg: number; from: number | null };
 
 /** "Your coins": one card per coin you hold. New cards drop in, sold ones show their result, the rest slide over. */
-export function PositionCards({ match, symbol, sold, watching, reducedMotion, onPick, onClose }: {
-  match: MatchView; symbol: string; sold: SoldCard[]; watching: boolean; reducedMotion: boolean; onPick: (s: string) => void; onClose: (s: string) => void;
+export function PositionCards({ match, symbol, sold, earning, watching, reducedMotion, onPick, onClose }: {
+  match: MatchView; symbol: string; sold: SoldCard[]; earning: Map<string, Earn>; watching: boolean; reducedMotion: boolean; onPick: (s: string) => void; onClose: (s: string) => void;
 }) {
   const m = match.market;
   const acct = match.player.account;
@@ -31,9 +32,9 @@ export function PositionCards({ match, symbol, sold, watching, reducedMotion, on
       {cards.map((c) => {
         if (c.sold) {
           return (
-            <div key={`sold-${c.sold.id}`} data-flip={c.key} data-card={c.key} className={`pos-card sold tier-${c.sold.tier}`} data-testid="sold-card">
+            <div key={`sold-${c.sold.id}`} data-flip={c.key} data-card={c.key} className={`pos-card sold earn-${c.sold.earn}`} data-testid="sold-card">
               <div className="pc-top"><b>{c.key}</b><span className="faint pc-name">Sold</span></div>
-              <div className={`pc-big mono ${c.sold.pnl > 0 ? 'up' : c.sold.pnl < 0 ? 'down' : ''}`}>{signedUsd(c.sold.pnl)}</div>
+              <div className="pc-big mono earn-text">{signedUsd(c.sold.pnl)}</div>
               <div className="pc-soldret">{upDown(c.sold.ret)}</div>
             </div>
           );
@@ -46,9 +47,9 @@ export function PositionCards({ match, symbol, sold, watching, reducedMotion, on
         const prot = acct.openOrders().filter((o) => o.symbol === p.symbol && (o.type === 'stop_loss' || o.type === 'take_profit'));
         const name = m.assets.find((a) => a.symbol === p.symbol)?.name ?? '';
         return (
-          <div key={p.symbol} data-flip={p.symbol} data-card={p.symbol} className={`pos-card ${tone ? `is-${tone}` : ''} ${p.symbol === symbol ? 'on' : ''}`} onClick={() => onPick(p.symbol)} data-testid="position-card">
+          <div key={p.symbol} data-flip={p.symbol} data-card={p.symbol} className={`pos-card earn-${earning.get(p.symbol) ?? 'even'} ${tone ? `is-${tone}` : ''} ${p.symbol === symbol ? 'on' : ''}`} onClick={() => onPick(p.symbol)} data-testid="position-card">
             <div className="pc-top"><b>{p.symbol}</b><span className="faint pc-name">{name}</span><span className={`chg-pill ${tone}`}>{upDown(r, 2)}</span></div>
-            <RollNum value={u} format={signedUsd} disabled={reducedMotion} className={`pc-big mono ${tone}`} />
+            <RollNum value={u} format={signedUsd} disabled={reducedMotion} className="pc-big mono earn-text" />
             <div className="pc-rows">
               <span className="faint">You hold</span><span className="mono">{fmtQty(p.quantity)}</span>
               <span className="faint">You paid</span><span className="mono">{usd(p.costBasis)}</span>

@@ -1166,3 +1166,32 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 @keyframes fx-label { 0% { transform: translateY(6px); opacity: 0; } 14% { transform: none; opacity: 1; } 82% { transform: none; opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
 
 .reduced-motion .chart-live::after { display: none; }
+
+/* ---------- the climb (0.3.31): an open trade's line, number and card, coloured by what it earns ---------- */
+.earn-loss { --earn: var(--down); } .earn-even { --earn: var(--silver); } .earn-green { --earn: var(--up); }
+.earn-teal { --earn: var(--emerald); } .earn-purple { --earn: var(--amethyst); } .earn-gold { --earn: var(--gold); }
+.earn-text { color: var(--earn); transition: color 0.3s; }
+.climb { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; --size: 26px; }
+.climb.earn-teal { --size: 29px; } .climb.earn-purple { --size: 33px; } .climb.earn-gold { --size: 38px; }
+.climb-read { position: absolute; right: 0; bottom: 0; display: grid; justify-items: end; white-space: nowrap; color: var(--earn); }
+.climb.below .climb-read { bottom: auto; top: 0; }
+.climb-usd { font-size: var(--size); line-height: 1.05; font-weight: 650; text-shadow: 0 0 2px var(--bg), 0 0 10px var(--bg), 0 0 22px color-mix(in srgb, var(--earn) 55%, transparent); transition: font-size 0.35s var(--ease), color 0.3s; }
+.climb-ret { font-size: 13px; line-height: 18px; font-weight: 600; padding: 0 7px; margin-top: 3px; border-radius: 5px; background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.climb-edge { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s, box-shadow 0.5s; box-shadow: inset 0 0 90px color-mix(in srgb, var(--earn) 30%, transparent); }
+.climb-edge.earn-teal { opacity: 0.3; } .climb-edge.earn-purple { opacity: 0.6; } .climb-edge.earn-gold { opacity: 1; }
+.climb-read { animation: climb-pop 0.5s var(--ease); transform-origin: right bottom; }
+@keyframes climb-pop { 0% { transform: scale(0.8); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.climb-step { position: absolute; left: -26px; top: 14px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--earn); opacity: 0; animation: climb-step 0.9s cubic-bezier(0.1, 0.6, 0.3, 1); }
+.climb.below .climb-step { top: -46px; }
+@keyframes climb-step { from { transform: scale(0.4); opacity: 1; } to { transform: scale(5); opacity: 0; } }
+.climb.won .climb-read { animation: climb-won 1.3s var(--ease) both; }
+@keyframes climb-won { 0% { transform: scale(1); } 14% { transform: scale(1.32); } 26%, 74% { transform: scale(1.2); opacity: 1; } 100% { transform: translateY(-26px) scale(1.2); opacity: 0; } }
+.climb.ended .climb-read { animation: climb-ended 1.3s ease both; }
+@keyframes climb-ended { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.climb-burst { position: absolute; left: -10px; top: 30px; }
+.climb.below .climb-burst { top: -30px; }
+.climb.won ~ .chart-fill-fx.sell .fx-label, .climb.ended ~ .chart-fill-fx.sell .fx-label { display: none; }
+.climb-burst i { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--earn); box-shadow: 0 0 8px var(--earn); animation: climb-burst 0.95s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+@keyframes climb-burst { from { transform: rotate(var(--a)) translateX(14px); opacity: 1; } to { transform: rotate(var(--a)) translateX(calc(var(--d) + 14px)) scale(0.3); opacity: 0; } }
+.climb.earn-green ~ .chart-fill-fx.sell { --fx: var(--up); } .climb.earn-teal ~ .chart-fill-fx.sell { --fx: var(--emerald); }
+.climb.earn-purple ~ .chart-fill-fx.sell { --fx: var(--amethyst); } .climb.earn-gold ~ .chart-fill-fx.sell { --fx: var(--gold); }
