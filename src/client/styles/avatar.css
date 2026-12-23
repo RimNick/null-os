@@ -1,4 +1,4 @@
-/* Avatars and the avatar maker (0.3.33). */
+/* Avatars and the avatar maker (0.3.34). */
 .avatar { display: block; flex: none; border-radius: 4px; background: #101b13; }
 .avatar.big { image-rendering: pixelated; border-radius: 6px; }
 
@@ -51,18 +51,20 @@
 
 /* Where avatars show */
 .ls2-nm { white-space: normal; line-height: 1.2; }
+.race-nm { display: flex; align-items: center; gap: 8px; }
 .race-who { display: flex; align-items: center; gap: 12px; }
 .mm-board li .avatar { display: inline-block; vertical-align: middle; margin: -2px 6px -2px 0; }
 .nm .avatar + .nm-t { min-width: 0; }
 .pf-me { position: relative; padding: 0; border: 1px solid var(--line-strong); border-radius: 7px; background: none; } .pf-me:hover { border-color: var(--null-green); }
 .av-entry { display: flex; align-items: center; gap: 20px; } .av-entry p { margin: 4px 0 12px; }
-.unlock-toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(600px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid var(--null-green); border-radius: var(--radius-lg, 12px); background: var(--surface-2, #142219); color: var(--text, #e6ece8); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); font-size: 14px; }
-.unlock-toast > div { display: grid; gap: 2px; min-width: 0; } .unlock-toast button { white-space: nowrap; }
+.unlock-toast { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 288px; padding: 12px 16px; border: 1px solid var(--null-green); border-radius: var(--radius-lg, 12px); background: var(--surface-2, #142219); color: var(--text, #e6ece8); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); font-size: 14px; }
+.unlock-toast > div { flex: 1 0 100%; display: grid; gap: 2px; min-width: 0; } .unlock-toast button { white-space: nowrap; }
 
 @media (max-width: 1100px) { .av-layout { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; } .av-goals { grid-template-columns: 1fr; } }
 
 /* Phones: the preview stays on screen above the choices, tabs and colours scroll sideways. */
 @media (max-width: 760px) {
+  .av-page { --line: #24352a; --line-strong: #3a5443; --radius: 8px; } .av-page .btn:not(.primary) { border: 1px solid var(--line); }
   .page.av-page { padding: 4px 0 12px; } .av-page .page-sub { font-size: 13px; line-height: 18px; }
   .av-page > header h1, .av-page h1 { font-size: 24px; line-height: 30px; margin: 0; }
   .av-layout { grid-template-columns: minmax(0, 1fr); margin-top: 8px; gap: 12px; }
@@ -74,8 +76,8 @@
   .av-work { padding: 10px; }
   .av-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 16px; padding-bottom: 10px; scrollbar-width: none; } .av-group > div { flex-wrap: nowrap; } .av-tabs button { height: 40px; white-space: nowrap; }
   .av-dyes > div { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 34px); overflow-x: auto; padding: 4px; scrollbar-width: none; justify-content: start; } .av-dyes button { width: 34px; height: 34px; }
-  .av-gap { display: none; } .av-head h3 { font-size: 17px; }
+  .av-gap { display: none; } .av-head { padding: 10px 0; } .av-filter { flex-basis: 100%; } .av-head h3 { font-size: 17px; }
   .av-grid { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; } .av-tile { padding: 8px 4px; font-size: 12px; letter-spacing: 0; } .av-tile .avatar { width: 68px; height: 68px; }
   .av-goals li { grid-template-columns: 1fr; gap: 8px; }
-  .unlock-toast { left: 12px; right: 12px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; flex-wrap: wrap; } .unlock-toast > div { flex: 1 0 100%; }
+  .unlock-toast { left: 12px; right: 12px; bottom: 12px; width: auto; }
 }

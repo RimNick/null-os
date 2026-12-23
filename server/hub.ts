@@ -3,13 +3,16 @@ import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
+import { rankLabel } from '../src/core/scoring/ranks';
 import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
-import { AccountStore } from './accounts';
+import { AccountError, AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
 import { CupStore } from './cups';
 import { serverOnly } from '../src/core/cosmetics/avatar-items';
 import { AuditLog } from './admin';
+import { LiveSettings } from './live';
+import { cleanSnapshot, type RemoteOp } from '../src/core/remote/remote';
 import { OAuthService } from './oauth';
 import { Room, seatPlan, type HumanEntry, type SeatResult } from './room';
 import type { HistoricalSource } from './markets';
@@ -37,6 +40,8 @@ export class Hub {
   readonly audit: AuditLog;
   /** 0.3.14 sign in with Google / Discord / Microsoft. */
   readonly oauth: OAuthService;
+  /** 0.3.32 settings changed from the admin panel. */
+  readonly live: LiveSettings;
   private conns = new Set<Conn>();
   private online = new Map<string, Conn>();
   private queues = new Map<string, Queue>();
@@ -54,11 +59,16 @@ export class Hub {
   private rng = createRng(`hub:${Date.now()}`);
 
   constructor(readonly cfg: ServerConfig, readonly historical: HistoricalSource | null, readonly log: (m: string) => void = console.log) {
+    this.live = new LiveSettings(cfg);
     this.store = new PlayerStore(cfg.dataDir, cfg.seasonId);
     this.accounts = new AccountStore(cfg.dataDir);
     this.cups = new CupStore(cfg.dataDir);
     this.audit = new AuditLog(cfg.dataDir);
-    this.oauth = new OAuthService(cfg.oauth, this.accounts, (cs) => this.store.createForAccount(cs).id);
+    this.audit.nameOf = (id) => this.store.get(id)?.name;
+    this.oauth = new OAuthService(cfg.oauth, this.accounts, (cs) => {
+      if (this.live.isOff('signups')) throw new AccountError('New accounts are closed right now. Please try again later.', 403);
+      return this.store.createForAccount(cs).id;
+    });
     this.timers.push(setInterval(() => this.tickCups(), 30_000));
     this.timers.push(setInterval(() => this.tickQueues(), 500));
     this.timers.push(setInterval(() => { if (this.lobbyDirty) { this.lobbyDirty = false; this.broadcastLobby(); } }, 500));
@@ -105,25 +115,125 @@ export class Hub {
    * Sends the new record to the player if they are online.
    */
   cosmeticsChanged(playerId: string) {
-    // 0.3.33: take off anything on the avatar that is no longer owned.
+    // 0.3.34: take off anything on the avatar that is no longer owned.
     const worn = this.store.get(playerId)?.avatar;
     if (worn && this.store.setAvatar(playerId, worn)) this.avatarChanged(playerId);
     this.sendTo(playerId, { t: 'cosmetics', cosmetics: this.store.cosmeticsOf(playerId) });
     this.lobbyDirty = true;
   }
 
-  /** 0.3.33: show a new avatar in the lobby and to the player's party. Running matches keep the look they started with. */
+  /** 0.3.34: show a new avatar in the lobby and to the player's party. Running matches keep the look they started with. */
   private avatarChanged(playerId: string) {
     const party = this.parties.get(this.partyOf.get(playerId) ?? '');
     if (party) this.sendParty(party);
     this.lobbyDirty = true;
   }
 
-  /** 0.3.33: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
+  /** 0.3.34: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
   private saveAvatar(playerId: string, msg: Extract<ClientMsg, { t: 'avatar' }>) {
     const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && k.startsWith('avatar.') && !serverOnly(k)) : [];
     if (earned.length && this.store.markEarned(playerId, earned)) this.cosmeticsChanged(playerId);
     if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
+  }
+
+  // ---------------------------------------------------------------- 0.3.32 admin panel
+  /** Queue a change for a player's profile. Returns true when their game has it now, false when it waits for them. */
+  remote(playerId: string, change: RemoteOp): boolean {
+    this.store.queueOp(playerId, change);
+    this.sendRemote(playerId);
+    return this.online.has(playerId);
+  }
+  private sendRemote(playerId: string) {
+    const ops = this.store.get(playerId)?.remote;
+    if (ops?.length) this.sendTo(playerId, { t: 'remote', ops });
+  }
+  /** The bank or name changed on the server: tell the player's game and the lobby. */
+  playerChanged(playerId: string, what: 'bank' | 'name') {
+    const p = this.store.get(playerId);
+    if (!p) return;
+    this.sendTo(playerId, what === 'bank' ? { t: 'bank', bank: this.store.bank(p) } : { t: 'name', name: p.name });
+    this.lobbyDirty = true;
+  }
+  /** Live settings changed: apply switches now. */
+  settingsChanged() {
+    for (const [pid] of this.online) this.sendTo(pid, { t: 'switches', off: this.live.data.off });
+    for (const q of this.queues.values()) for (const e of [...q.entries]) {
+      const why = this.closedReason(q.mode ?? 'ranked', q.format, q.preset);
+      if (why) this.unqueue(e.playerId, why);
+    }
+    if (this.live.isOff('parties')) for (const id of [...this.parties.keys()]) this.disbandParty(id);
+    if (this.live.isOff('spectating')) for (const pid of [...this.watching.keys()]) this.stopWatching(pid);
+  }
+  private closedReason(mode: QueueMode, format: string, preset: string): string | null {
+    if (this.live.data.maintenance !== null) return this.live.data.maintenance;
+    if (this.live.isOff(mode)) return `${mode === 'casual' ? 'Casual' : 'Ranked'} online matches are switched off right now.`;
+    if (this.live.data.formatsOff.includes(format)) return `${FORMATS[format as MatchFormat]?.label ?? 'That format'} is switched off right now.`;
+    if (!this.cfg.presets.includes(preset)) return 'This server does not offer that match length.';
+    return null;
+  }
+  adminQueues() {
+    return [...this.queues.values()].filter((q) => q.entries.length).map((q) => ({ key: q.key, format: q.format, preset: q.preset, market: q.market, mode: q.mode ?? 'ranked', startsInMs: Math.max(0, (q.formAt ?? Date.now()) - Date.now()), players: q.entries.map((e) => ({ playerId: e.playerId, name: this.store.get(e.playerId)?.name ?? 'Player', waitingMs: Date.now() - e.joinedAt })) }));
+  }
+  adminParties() {
+    return [...this.parties.values()].map((p) => ({ id: p.id, members: p.members.map((m) => ({ playerId: m, name: this.store.get(m)?.name ?? 'Player', leader: m === p.leader })), invited: [...p.invited].filter(([, u]) => u > Date.now()).map(([m]) => this.store.get(m)?.name ?? 'Player') }));
+  }
+  /** Take a player (and their party) out of the queue. */
+  unqueue(playerId: string, reason: string) {
+    const party = this.parties.get(this.partyOf.get(playerId) ?? '');
+    for (const m of party?.members ?? [playerId]) { this.leaveQueue(m); this.sendTo(m, { t: 'queue', state: 'idle', reason }); }
+  }
+  /** Start a queue now; bots fill the empty seats. */
+  startQueue(key: string): boolean {
+    const q = this.queues.get(key);
+    if (!q?.entries.length) return false;
+    q.formAt = 0;
+    this.tickQueues();
+    return true;
+  }
+  disbandParty(id: string): boolean {
+    const party = this.parties.get(id);
+    if (!party) return false;
+    party.invited.clear();
+    for (const m of [...party.members]) if (this.partyOf.get(m) === id) this.leaveParty(m);
+    this.parties.delete(id);
+    this.lobbyDirty = true;
+    return true;
+  }
+  /** Put chosen online players straight into a match together. Throws with the reason when it cannot. */
+  async startFor(players: string[], o: { format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; mode: QueueMode }) {
+    if (players.length > this.seatsFor(o.format)) throw new Error(`${FORMATS[o.format].label} has ${this.seatsFor(o.format)} seats.`);
+    if (o.market === 'historical' && !this.historical?.available) throw new Error('This server has no real-history packs yet. Use the practice market.');
+    const busy = () => { for (const pid of players) {
+      const name = this.store.get(pid)?.name ?? 'That player';
+      if (!this.online.has(pid)) throw new Error(`${name} is not online.`);
+      if (this.inRoom.has(pid)) throw new Error(`${name} is already in a match.`);
+      if ([...this.pending.values()].some((p) => p.players.includes(pid))) throw new Error(`${name} is about to start a match.`);
+    } };
+    busy();
+    for (const pid of players) { this.leaveQueue(pid); this.sendTo(pid, { t: 'queue', state: 'idle' }); this.stopWatching(pid, false); }
+    return this.startRoom(o, players);
+  }
+  /** End a running match: 'settle' pays out on the current standings, 'cancel' counts for nobody. */
+  endRoom(id: string, how: 'settle' | 'cancel', reason: string): boolean {
+    const room = this.rooms.get(id);
+    if (!room || room.finished) return false;
+    if (how === 'settle') { room.endNow(); return true; }
+    const players = [...room.byPlayer.keys()];
+    room.callOff(reason);
+    for (const pid of players) this.inRoom.delete(pid);
+    for (const [pid, rid] of this.watching) if (rid === id) this.watching.delete(pid);
+    this.rooms.delete(id);
+    this.lobbyDirty = true;
+    return true;
+  }
+  /** Take one player out of their match. For them it counts as leaving. */
+  removeFromMatch(playerId: string): boolean {
+    const room = this.rooms.get(this.inRoom.get(playerId) ?? '');
+    if (!room) return false;
+    const r = room.leave(playerId);
+    if (r) this.payOut(room, r, true);
+    this.lobbyDirty = true;
+    return true;
   }
 
   private deliverInbox(p: PlayerRecord) {
@@ -326,14 +436,24 @@ export class Hub {
       case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
       case 'cancel': { const ok = room?.cancel(p.id, msg.orderId) ?? false; return this.send(c, { t: 'cancelAck', orderId: String(msg.orderId).slice(0, 80), ok }); }
       case 'history': return room?.history(p.id, msg.symbol);
-      case 'spectate': return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined, typeof msg.seatId === 'string' ? msg.seatId.slice(0, 20) : undefined);
+      case 'spectate': if (this.live.isOff('spectating')) return this.send(c, { t: 'error', code: 'spectate', message: 'Watching matches is switched off right now.' }); return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined, typeof msg.seatId === 'string' ? msg.seatId.slice(0, 20) : undefined);
       case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
-      case 'partyInvite': return this.partyInvite(c, msg.name);
+      case 'partyInvite': if (this.live.isOff('parties')) return this.send(c, { t: 'error', code: 'party', message: 'Parties are switched off right now.' }); return this.partyInvite(c, msg.name);
       case 'partyAccept': case 'partyDecline': return this.partyAnswer(c, msg.partyId, msg.t === 'partyAccept');
       case 'avatar': return this.saveAvatar(p.id, msg);
       case 'partyLeave': this.leaveParty(p.id); this.lobbyDirty = true; return;
-      case 'autopilot': { if (!room) return this.send(c, { t: 'autopilot', model: null, thoughts: [], error: 'You are not in a match.' }); const err = room.autopilot(p.id, (msg as { choice?: unknown }).choice ?? null); if (err) room.autopilotError(p.id, err); return; }
+      case 'autopilot': { if (!room) return this.send(c, { t: 'autopilot', model: null, thoughts: [], error: 'You are not in a match.' }); const choice = (msg as { choice?: unknown }).choice ?? null; const err = choice !== null && this.live.isOff('autopilot') ? 'Autopilot is switched off right now.' : room.autopilot(p.id, choice); if (err) room.autopilotError(p.id, err); return; }
       // 0.3.30: leaving is a choice and is final. A dropped connection still keeps the seat (see disconnect).
+      case 'profile': {
+        // Reported by the player's own game: shown in the admin panel and the lobby, never used to decide a result.
+        p.game = { ...cleanSnapshot(msg.profile), at: new Date().toISOString() };
+        const rank = rankLabel(p.game.rank);
+        if (rank !== c.rank) { c.rank = rank; this.lobbyDirty = true; }
+        p.rank = rank;
+        this.store.save();
+        return;
+      }
+      case 'remoteAck': if (Array.isArray(msg.ids)) this.store.dropOps(p.id, msg.ids.slice(0, 500).map(String)); return;
       case 'leave': { if (!room) return; const r = room.leave(p.id); if (r) this.payOut(room, r, true); this.lobbyDirty = true; return; }
     }
   }
@@ -384,6 +504,8 @@ export class Hub {
     const held = this.held.get(player.id);
     if (held) { this.send(c, held.msg); this.held.delete(player.id); }
     this.cosmeticsChanged(player.id);
+    if (this.live.data.off.length) this.send(c, { t: 'switches', off: this.live.data.off });
+    this.sendRemote(player.id);
     this.deliverInbox(player);
     this.lobbyDirty = true;
     this.broadcastLobby();
@@ -416,6 +538,8 @@ export class Hub {
     // 0.3.13: ranked runs on real history whenever the server has it (RANKED_MARKET=player restores the old choice).
     // 0.3.18: Casual is a separate queue. It follows the same market rule as ranked so both feel the same.
     const mode: QueueMode = msg.mode === 'casual' ? 'casual' : 'ranked';
+    const closed = this.closedReason(mode, msg.format, msg.preset);
+    if (closed) return this.send(c, { t: 'queue', state: 'idle', reason: closed });
     const market = rankedMarketFor(this.cfg.rankedMarket, msg.market, hasHistory);
     if (market === 'historical' && !hasHistory) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
     const party = this.parties.get(this.partyOf.get(p.id) ?? '');

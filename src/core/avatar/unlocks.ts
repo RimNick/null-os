@@ -1,5 +1,5 @@
 /**
- * How avatar items are unlocked (0.3.33): free, or by reaching a count in something you already do in the game.
+ * How avatar items are unlocked (0.3.34): free, or by reaching a count in something you already do in the game.
  * Nothing here can be bought and nothing is random (AGENTS.md hard rule 1).
  */
 export const METRICS = {

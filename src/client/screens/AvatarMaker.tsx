@@ -27,7 +27,7 @@ const COLOR_NAME: Record<ColorSlot, string> = {
 };
 const slotOfKey = (key: string): Tab => key.slice('avatar.'.length, key.indexOf(':')) as Tab;
 
-/** The avatar maker (0.3.33): change every part and colour, try locked items on, and wear what you own. */
+/** The avatar maker (0.3.34): change every part and colour, try locked items on, and wear what you own. */
 export function AvatarMaker({ profile, setProfile, onBack }: { profile: Profile; setProfile: (p: Profile) => void; onBack: () => void }) {
   useOnline(); // redraw when the server grants or takes away an item
   const saved = myAvatar(profile);
@@ -80,6 +80,10 @@ export function AvatarMaker({ profile, setProfile, onBack }: { profile: Profile;
     return () => window.removeEventListener('keydown', k);
   }, []);
 
+  // On a phone the tabs scroll sideways: keep the open one in view.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => { const n = tabs.current, on = n?.querySelector<HTMLElement>('button.on'); if (n && on) n.scrollLeft += on.getBoundingClientRect().left - n.getBoundingClientRect().left - (n.clientWidth - on.offsetWidth) / 2; }, [tab]);
+
   const setSlot = (i: number, v: string | null) => { const next = slots.map((x, j) => (j === i ? v : x)); setSlots(next); saveLooks(next); };
   const usePasted = () => { const a = decodeAvatar(paste.trim()); if (a) { put(a); setPaste(''); } else setNote('That is not a look code.'); };
   const copy = () => { void navigator.clipboard?.writeText(code).then(() => setNote('Look code copied. A friend can paste it in their Looks tab.'), () => setNote('Could not copy the code.')); };
@@ -118,7 +122,7 @@ export function AvatarMaker({ profile, setProfile, onBack }: { profile: Profile;
         </aside>
 
         <section className="av-work panel">
-          <nav className="av-tabs" aria-label="Avatar parts">
+          <nav ref={tabs} className="av-tabs" aria-label="Avatar parts">
             {GROUPS.map((g) => (
               <div key={g.name} className="av-group"><span className="caps faint">{g.name}</span>
                 <div>{g.tabs.map(([t, label]) => <button key={t} className={tab === t ? 'on' : ''} aria-pressed={tab === t} onClick={() => setTab(t)} data-testid={`av-tab-${t}`}>{label}{pinned.has(t) && <i title="Kept when you shuffle" />}</button>)}</div>

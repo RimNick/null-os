@@ -1,5 +1,5 @@
 /**
- * Avatars (0.3.33): a look is a small set of part ids and colours. It travels as one short text code, and every client
+ * Avatars (0.3.34): a look is a small set of part ids and colours. It travels as one short text code, and every client
  * draws it from its own artwork, so players never upload images and nothing needs moderating.
  */
 import { Pen, ramp, SIZE, skinRamp, type Ramp } from './pen';

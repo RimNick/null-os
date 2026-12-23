@@ -1,5 +1,5 @@
 /**
- * The player's avatar and its unlocks (0.3.33). Progress is read from what the game already records on this device;
+ * The player's avatar and its unlocks (0.3.34). Progress is read from what the game already records on this device;
  * items stay unlocked once earned, even after a season reset. The server keeps the same list for signed-in players.
  */
 import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';

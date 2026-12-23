@@ -49,6 +49,8 @@ export const saveDevMemories = (learned: Record<string, ModelMemory>) => {
   if (!Object.keys(learned).length) return;
   save(DKEY, { models: { ...loadDevMemories(), ...learned } });
 };
+/** 0.3.32: forget everything every model learned in matches. */
+export const forgetAllModelMemories = () => save(AKEY, { models: {} });
 export const forgetModelMemory = (key: string) => {
   const models = loadModelMemories();
   delete models[key];

@@ -1,5 +1,5 @@
 /**
- * Pixel pen for avatar parts (0.3.33). Pure TypeScript, no DOM: a part draws on a 40 × 40 layer with colour tokens,
+ * Pixel pen for avatar parts (0.3.34). Pure TypeScript, no DOM: a part draws on a 40 × 40 layer with colour tokens,
  * and the layer is then shaded and outlined the same way for every part, so hundreds of parts read as one set.
  * The website's portraits are 20 × 20; doubling the grid keeps their look with room for detail.
  */

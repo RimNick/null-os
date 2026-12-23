@@ -16,6 +16,7 @@ import type { OrderRequest } from '../trading/types';
 import type { MatchFormat, MatchResult } from '../match/match';
 import type { MatchLengthPreset } from '../config';
 import type { CosmeticsRecord } from '../cosmetics/types';
+import type { GameSnapshot, QueuedOp } from '../remote/remote';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
 
 /** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
@@ -81,8 +82,8 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
 }
 
 export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; you: boolean }>; pending: string[] };
-export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.33 */ avatar?: string };
-export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.33: avatar code (players only; bots get theirs from their name). */ avatar?: string };
+export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.34 */ avatar?: string };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string };
 
 export type MarketInit = {
   kind: 'synthetic' | 'historical';
@@ -136,7 +137,7 @@ export type MatchStart = {
 export type LiveMatch = { matchId: string; format: MatchFormat; preset: MatchLengthPreset; humans: string[]; phase: 'prep' | 'live' | 'settled'; spectators: number; startedAt: number };
 
 export type ServerMsg =
-  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.33 */ avatar?: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
+  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.34 */ avatar?: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
   | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number; live?: LiveMatch[] }
   /** 0.3.10 spectating: the watched match ended (or the watcher stopped). Final standings by equity, best first. */
   | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
@@ -145,7 +146,8 @@ export type ServerMsg =
   | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical'; mode?: QueueMode }
   /** 0.3.18 Casual: your Autopilot changed, or it has new thoughts (append `thoughts`, keep the last THOUGHT_LIMIT). */
   | { t: 'autopilot'; model: AutopilotInfo | null; thoughts: Thought[]; error?: string }
-  | { t: 'matchCancelled'; reason: string; requeued: boolean }
+  /** `matchId` (0.3.32): the NULL team called off this running match; it does not count for anyone. */
+  | { t: 'matchCancelled'; reason: string; requeued: boolean; matchId?: string }
   | MatchStart
   | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number }
   | { t: 'phase'; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; readyIds: string[] }
@@ -163,6 +165,13 @@ export type ServerMsg =
   | { t: 'partyInvite'; partyId: string; from: string }
   /** 0.3.32: which cosmetics the server recorded, granted or blocked for you (after welcome and on every change). */
   | { t: 'cosmetics'; cosmetics: CosmeticsRecord }
+  /** 0.3.32 admin panel: changes for this player's profile. Apply each id once, then answer remoteAck. */
+  | { t: 'remote'; ops: QueuedOp[] }
+  /** 0.3.32: parts of the game switched off by the NULL team (see SWITCHES). */
+  | { t: 'switches'; off: string[] }
+  /** 0.3.32: the Seasonal Bank or callsign was changed on the server. */
+  | { t: 'bank'; bank: SeasonBank }
+  | { t: 'name'; name: string }
   | { t: 'error'; code: string; message: string }
   /** 0.3.14: a message from the NULL team (developer panel): to one player or everyone. Delivered on next login if offline. */
   | { t: 'announce'; id: string; text: string; from: string; at: string; broadcast: boolean };
@@ -190,8 +199,11 @@ export type ClientMsg =
   | { t: 'partyAccept'; partyId: string }
   | { t: 'partyDecline'; partyId: string }
   | { t: 'partyLeave' }
-  /** 0.3.33: save your avatar, and report items whose task you completed. The server keeps only items you own. */
-  | { t: 'avatar'; avatar?: string; earned?: string[] };
+  /** 0.3.34: save your avatar, and report items whose task you completed. The server keeps only items you own. */
+  | { t: 'avatar'; avatar?: string; earned?: string[] }
+  /** 0.3.32: this player's profile, for the admin panel (sent after connecting and when it changes), and applied changes. */
+  | { t: 'profile'; profile: GameSnapshot }
+  | { t: 'remoteAck'; ids: string[] };
 
 // ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
 export function toBase64(bytes: Uint8Array): string {

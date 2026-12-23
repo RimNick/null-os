@@ -16,7 +16,7 @@ export const START_BARS = 800;
 const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 
 export type Sender = (msg: ServerMsg) => void;
-export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.33 */ avatar?: string; /** 0.3.11: fixed seat (parties). */ seatId?: string };
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
 type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
@@ -415,6 +415,31 @@ export class Room {
     if (!s?.send || typeof symbol !== 'string' || !this.match.market.hasAsset(symbol)) return;
     const b = encodeBars(this.match.market, 0, [symbol]);
     s.send({ t: 'history', symbol, barsFrom: b.barsFrom, bars: b.bars });
+  }
+
+  /** 0.3.32 admin panel: end the match now. It settles normally on the current standings. */
+  endNow() { this.finish(); }
+
+  /** 0.3.32 admin panel: call the match off. Nobody gets a result, LP or money. */
+  callOff(reason: string) {
+    if (this.finished) return;
+    this.finished = true;
+    this.stop();
+    for (const id of [...this.spectators.keys()]) this.unspectate(id, reason);
+    this.toHumans({ t: 'matchCancelled', reason, requeued: false, matchId: this.id });
+    this.log('called off by the NULL team');
+  }
+
+  /** 0.3.32 admin panel: standings with who is who. */
+  overview() {
+    return {
+      id: this.id, format: this.format, preset: this.preset, mode: this.mode, market: this.match.market.kind, phase: this.match.phase,
+      startedAt: new Date(this.startedAt).toISOString(), liveElapsedMs: Math.round(this.match.liveElapsedMs), liveMs: this.match.config.matchSeconds * 1000, spectators: this.spectators.size,
+      seats: this.match.competitors.map((c) => {
+        const h = this.seats.get(c.id);
+        return { name: c.name, team: c.teamId, playerId: h && !h.left ? h.playerId : null, human: !!h, left: !!h?.left, connected: !!h?.send, equity: Math.round(c.account.equity() * 100) / 100, trades: c.account.trades.length, autopilot: this.match.autopilotOf(c.id)?.model.label ?? null };
+      }).sort((a, b) => b.equity - a.equity),
+    };
   }
 
   private finish() {

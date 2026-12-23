@@ -31,7 +31,12 @@ for titles, numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular 
 - Restrained glow only on primary states (active nav, Find Match, final-minute timer).
 - Lobby is spacious: key art, centred banners, a single primary action.
 - Trading screen: chart is the largest region; sidebars are dense but quiet.
-- Avoid: SaaS dashboards, heavy neon, slot machines, chips, dice or other literal casino props, avatars/mascots, military terms.
+- Avoid: SaaS dashboards, heavy neon, slot machines, chips, dice or other literal casino props, mascots, military terms.
+
+## Avatars (0.3.34, owner asked for them)
+- Pixel portraits on a 40×40 grid in the website's style: dark outline, light from the left, muted greens by default. Draw new parts with `src/core/avatar/pen.ts`, never with image files.
+- Beside a name at 20 to 34 px; 80 px and up on profiles, with hard pixel edges. Emblems stay on banners.
+- A locked part looks dimmed, with a lock and its task in words. Never sell parts or hand them out at random.
 
 ## Excitement (0.3.31)
 

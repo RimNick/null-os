@@ -1,4 +1,4 @@
-/** Ready-made looks (0.3.33): the website's rivals, other simulated opponents, and a random look that hangs together. */
+/** Ready-made looks (0.3.34): the website's rivals, other simulated opponents, and a random look that hangs together. */
 import { COLOR_SLOTS, decodeAvatar, DEFAULT_AVATAR, DYES, encodeAvatar, PART_SLOTS, PARTS, SKINS, type Avatar, type PartSlot } from './avatar';
 
 const look = (a: Partial<Avatar>): Avatar => ({ ...DEFAULT_AVATAR, ...a });

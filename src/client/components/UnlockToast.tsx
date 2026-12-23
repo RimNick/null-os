@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { cosmetic } from '../../core/cosmetics/catalog';
 
-/** 0.3.33: names the avatar items a player just unlocked. Menus only, never over a match. */
+/** 0.3.34: names the avatar items a player just unlocked. Menus only, never over a match. */
 export function UnlockToast({ keys, onOpen, onClose }: { keys: string[]; onOpen: () => void; onClose: () => void }) {
   useEffect(() => { const t = setTimeout(onClose, 12_000); return () => clearTimeout(t); }, [keys, onClose]);
   const names = keys.slice(0, 3).map((k) => cosmetic(k)?.name).filter(Boolean).join(', ');

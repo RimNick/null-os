@@ -9,8 +9,8 @@ export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
-export function TopNav({ active, profile, onNav, clanTag, badges, developer }: { active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
-  const item = (t: NavTarget, label: string) => (
+export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [] }: { /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
+  const item = (t: NavTarget, label: string) => off.includes(t) ? null : (
     <button key={t} className={`nav-item ${active === t ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`} onClick={() => onNav(t)} title={PLANNED[t] ? 'Planned for a later phase' : undefined}>
       {label}
       {PLANNED[t] && <span className="nav-soon">Planned</span>}
@@ -43,6 +43,17 @@ export function TopNav({ active, profile, onNav, clanTag, badges, developer }: {
         </div>
       </button>
     </header>
+  );
+}
+
+/** 0.3.32: an area switched off from the admin panel. */
+export function SwitchedOff({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="unavailable" data-testid="switched-off">
+      <h1>Back soon</h1>
+      <p className="dim">The NULL team has switched this part of the game off for now. Nothing you earned here is lost.</p>
+      <button className="btn" onClick={onBack}>Back to Play</button>
+    </div>
   );
 }
 

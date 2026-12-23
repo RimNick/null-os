@@ -19,7 +19,7 @@ import { startServer } from '../server/index';
 const fresh = (): Profile => structuredClone(DEFAULT_PROFILE);
 const blockedAll = { earned: [], granted: [], blocked: ['avatar.hat:crown'] };
 
-describe('avatar catalogue (0.3.33)', () => {
+describe('avatar catalogue (0.3.34)', () => {
   it('has unique keys, safe ids, a name and a task for every locked item, and one free fallback per kind', () => {
     const keys = AVATAR_ITEMS.map((i) => i.key);
     expect(new Set(keys).size).toBe(keys.length);
@@ -69,7 +69,7 @@ describe('avatar catalogue (0.3.33)', () => {
   });
 });
 
-describe('avatar unlocks (0.3.33)', () => {
+describe('avatar unlocks (0.3.34)', () => {
   it('records finished tasks once and keeps them after a season reset', () => {
     const p = fresh();
     p.lifetime.matches = 500; p.lifetime.wins = 200;
@@ -105,7 +105,7 @@ describe('avatar unlocks (0.3.33)', () => {
   });
 });
 
-describe('avatars online (0.3.33)', () => {
+describe('avatars online (0.3.34)', () => {
   let srv: Awaited<ReturnType<typeof startServer>>;
   beforeAll(async () => { srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: mkdtempSync(join(tmpdir(), 'null-avatar-')), QUEUE_WAIT_SECONDS: '0.3', ACCEPT_SECONDS: '3', TIME_SCALE: '8', SEASON_ID: 's0', ACCOUNTS: 'optional' }, () => {}); });
   afterAll(async () => { await srv?.close(); });

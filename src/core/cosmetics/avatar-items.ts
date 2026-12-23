@@ -3,7 +3,7 @@ import { SERVER_METRICS, unlockMet, unlockText, type Metrics, type Unlock } from
 import type { CosmeticItem } from './types';
 
 /**
- * Every avatar part, skin and colour as a cosmetic (0.3.33). Keys: "avatar.<slot>:<id>", with "avatar.skin" and
+ * Every avatar part, skin and colour as a cosmetic (0.3.34). Keys: "avatar.<slot>:<id>", with "avatar.skin" and
  * "avatar.dye" for colours. The artwork and the unlock live together in src/core/avatar.
  */
 type Row = { key: string; kind: string; id: string; name: string; u: Unlock };

@@ -128,7 +128,7 @@ export function Confetti({ fire, colors }: { fire: number; colors: string[] }) {
   return <canvas ref={ref} className="confetti" aria-hidden />;
 }
 
-type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.33); team rows have none. */ avatar?: string };
+type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string };
 
 /** Live leaderboard: rows slide to their new place and show a rank-change badge. */
 export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; reducedMotion?: boolean; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {
