@@ -9,7 +9,7 @@ import { AVATAR_ITEMS, AVATAR_UNLOCKS, cleanAvatar, itemsIn, serverOnly, unlocke
 import { createRng } from '../src/core/rng';
 import { matchConfigFor } from '../src/core/config';
 import { LocalMatch } from '../src/core/match/match';
-import { collectUnlocks, metricsOf, myAvatar, progressOf } from '../src/client/state/avatar';
+import { collectUnlocks, metricsOf, myAvatar, nextGoals, progressOf } from '../src/client/state/avatar';
 import { owns, wearOnlyOwned } from '../src/client/state/cosmetics';
 import { applyOp, type LocalState } from '../src/client/state/remote';
 import { DEFAULT_PROFILE, type Profile } from '../src/client/state/profile';
@@ -128,6 +128,17 @@ describe('avatar unlocks (0.3.34)', () => {
     const p: Profile = { ...fresh(), avatar: encodeAvatar({ ...DEFAULT_AVATAR, hair: 'none' }) };
     const m = new LocalMatch({ seed: 'av', format: 'solo', mode: 'ranked', config: matchConfigFor('quick'), playerName: 'Me', playerAvatar: myAvatar(p), marketSource: { kind: 'synthetic' } });
     expect(m.player.avatar).toBe(p.avatar);
+  });
+});
+
+describe('closest unlocks (0.3.41)', () => {
+  it('lists each open task once, closest first, and never one that is already met', () => {
+    const p = { ...DEFAULT_PROFILE, lifetime: { ...DEFAULT_PROFILE.lifetime, matches: 49, wins: 1 } };
+    const goals = nextGoals(collectUnlocks(p).profile);
+    expect(goals[0].u).toEqual(['matches', 50]);
+    expect(new Set(goals.map((g) => g.u.join(':'))).size).toBe(goals.length);
+    expect(goals.every((g, i) => i === 0 || goals[i - 1].share >= g.share)).toBe(true);
+    expect(goals.every((g) => !g.at || g.at.have < g.at.need)).toBe(true);
   });
 });
 

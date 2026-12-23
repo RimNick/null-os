@@ -9,7 +9,8 @@ import type { Profile } from '../state/profile';
 import { FinishCanvas, useLanded } from './Finish';
 import { sceneOf } from './scenes';
 
-const Still = memo(function Still({ kind, id, code }: { kind: FinishKind; id: string; code: string }) {
+/** One frame of an animation, for tiles. */
+export const Still = memo(function Still({ kind, id, code }: { kind: FinishKind; id: string; code: string }) {
   return <FinishCanvas kind={kind} id={id} code={code} framing="preview" at={sceneOf(kind, id).still} />;
 });
 
@@ -29,8 +30,8 @@ function Theatre({ kind, id, code, onClose }: { kind: FinishKind; id: string; co
 }
 
 /** Choose the animations that play on your avatar when you win and when you lose (0.3.38). */
-export function FinishPicker({ profile, setProfile, still = false, onBack }: { profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion: pictures only. */ still?: boolean; onBack?: () => void }) {
-  const [kind, setKind] = useState<FinishKind>('win');
+export function FinishPicker({ profile, setProfile, still = false, onBack, initial = 'win' }: { profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion: pictures only. */ still?: boolean; onBack?: () => void; initial?: FinishKind }) {
+  const [kind, setKind] = useState<FinishKind>(initial);
   const worn = myFinish(profile), code = myAvatar(profile);
   const [seen, setSeen] = useState<Record<FinishKind, string>>(worn);
   const [full, setFull] = useState(false);
