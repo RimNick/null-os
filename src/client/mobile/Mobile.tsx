@@ -33,12 +33,15 @@ import { AUDIO_FILES } from '../audio/engine';
 import { emitAudio } from '../audio/hooks';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { hasLeft, onlineLeave } from '../match/leave';
+import { boardOrder, onTheLine } from '../match/board';
+import { BountyShow, BountyStar, OutCard, useKnockouts } from '../match/Standing';
+import type { QueueMode } from '../../core/net/protocol';
 import './mobile.css';
 
 /** 0.4.3: online play on the phone. Built by App from the shared online client. */
 export type MobileOnline = {
-  enabled: boolean; status: string; callsign: string | null; mode: 'ranked' | 'casual';
-  setEnabled: (on: boolean) => void; setMode: (m: 'ranked' | 'casual') => void; onSignIn: () => void;
+  enabled: boolean; status: string; callsign: string | null; mode: QueueMode;
+  setEnabled: (on: boolean) => void; setMode: (m: QueueMode) => void; onSignIn: () => void;
 };
 
 export type MobileTab = 'play' | 'learn' | 'season' | 'profile' | 'more';
@@ -209,6 +212,7 @@ export function MobilePlay(props: {
             ? <div className="seg mp-mode">
                 <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')}><b>Ranked</b><span>LP and Seasonal Bank</span></button>
                 <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')}><b>Casual</b><span>Bank counts · no LP</span></button>
+                <button className={on.mode === 'standing' ? 'on' : ''} onClick={() => on.setMode('standing')} data-testid="m-standing"><b>Last Standing</b><span>Last place goes out</span></button>
               </div>
             : <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>)}
         </>}
@@ -229,7 +233,7 @@ export function MobilePlay(props: {
           ))}
         </div>
         <div className="mp-go">
-          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
+          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? on.mode === 'standing' ? 'Find Last Trader Standing' : `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
           <button className="m-ghost" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
         </div>
       </div>
@@ -258,7 +262,7 @@ export const FRACTIONS: Array<{ label: string; f: number; all?: boolean }> = [
   { label: '10%', f: 0.1 }, { label: '25%', f: 0.25 }, { label: '50%', f: 0.5 }, { label: 'All', f: 1, all: true },
 ];
 
-export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike; onSettled: () => void; onPersist: () => void }) {
+export function MobileMatch({ match, onSettled, onPersist, bold = false }: { match: MatchLike; /** Full effects. */ bold?: boolean; onSettled: () => void; onPersist: () => void }) {
   const [, setV] = useState(0);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
@@ -300,7 +304,13 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
   const start = match.config.startingCapital;
   const equity = acct.equity();
   const profit = equity - start;
-  const standings = [...match.competitors].map((c) => ({ c, eq: c.account.equity() })).sort((a, b) => Number(hasLeft(a.c)) - Number(hasLeft(b.c)) || b.eq - a.eq);
+  const standings = boardOrder(match).map((c) => ({ c, eq: c.account.equity() }));
+  // 0.3.41 Last Trader Standing and the bounty.
+  useKnockouts(match, (title, sub) => say(`${title}. ${sub}.`));
+  const out = match.isOut(match.player.id), bounty = match.bounty;
+  const line = match.phase === 'settled' ? null : onTheLine(match), nextOut = match.nextOutMs;
+  const danger = !out && line?.id === match.player.id && match.phase === 'live';
+  const nameOf = (id: string | null) => (id === match.player.id ? 'you' : match.competitors.find((c) => c.id === id)?.name ?? '');
   const [leaving, setLeaving] = useState(false);
   const leave = 'lastStanding' in match ? onlineLeave(match as unknown as RemoteMatch) : null;
   const place = standings.findIndex((x) => x.c.isPlayer) + 1;
@@ -315,7 +325,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
   const pos = acct.position(symbol);
   const posValue = pos ? acct.valueOf(pos) : 0;
   const posPnl = pos ? posValue - pos.costBasis : 0;
-  const live = match.phase === 'live';
+  const live = match.phase === 'live' && !out;
   const timeLeft = match.phase === 'prep' ? match.prepRemainingMs : match.liveRemainingMs;
   const headlines = m.headlines().slice(-30).reverse();
 
@@ -367,7 +377,10 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
         <div><span>Money</span><b>{usd(equity, 0)}</b></div>
         <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(profit / start)}</b></div>
         <div><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
-        <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>
+        {line && nextOut !== null
+          ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? 'trade now' : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
+          : <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>}
+        {bounty && bounty.level > 0 && match.phase === 'live' && <div className="bty" data-testid="bounty"><span>{bounty.challenger ? `${nameOf(bounty.challenger)} in ${Math.ceil(bounty.holdMs / 1000)}s` : `Bounty on ${nameOf(bounty.holder)}`}</span><b><BountyStar level={bounty.level} size={16} />{usd(bounty.amount, 0)}</b></div>}
         {match.phase === 'prep' && <button className="mm-ready" onClick={() => match.skipPrep()}>Ready</button>}
         {leave && match.phase !== 'settled' && <button className="mm-leave" onClick={() => setLeaving(true)} data-testid="m-leave">Leave</button>}
       </header>
@@ -419,6 +432,8 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
               ? <button className="sell" disabled={!live || buyDollars < 1} onClick={() => trade('down', frac.all ? 'all' : buyDollars)} data-testid="m-down"><b>Down</b><span>{usd(buyDollars, 0)}</span></button>
               : <button className="sell" disabled={!live || !pos} onClick={() => trade('sell', frac.all ? 'all' : sellDollars)} data-testid="m-sell"><b>{pos && (pos.short || pos.boost) ? 'Close' : 'Sell'}</b><span>{pos ? usd(sellDollars, 0) : '–'}</span></button>}
           </div>
+          <div className="mm-low">
+          <BountyShow match={match} bold={bold} />
           <div className="mm-tabs">
             {(['coins', 'board', 'news'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'coins' ? `Mine${acct.openPositions().length ? ` ${acct.openPositions().length}` : ''}` : t === 'board' ? 'Board' : 'News'}</button>)}
           </div>
@@ -432,13 +447,14 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
             {tab === 'coins' && acct.openPositions().length > 1 && <button className="mm-all" disabled={!live} onClick={() => quick(closeEverything(match))} data-testid="m-all">Sell everything</button>}
             {tab === 'board' && (
               <ol className="mm-board">{standings.map((x, i) => (
-                <li key={x.c.id} className={x.c.isPlayer ? 'me' : ''}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{hasLeft(x.c) ? <em>left</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
+                <li key={x.c.id} className={`${x.c.isPlayer ? 'me' : ''} ${match.isOut(x.c.id) ? 'out' : line?.id === x.c.id && match.phase === 'live' ? 'last' : ''}`}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{bounty?.holder === x.c.id && <BountyStar level={bounty.level} size={14} />}{hasLeft(x.c) ? <em>left</em> : match.isOut(x.c.id) ? <em>out</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
               ))}</ol>
             )}
             {tab === 'news' && (headlines.length === 0 ? <p className="m-empty">No headlines yet.</p> : (
               <ul className="mm-news">{headlines.map((h) => <li key={h.id}><b>{h.title}</b><span>{h.body}</span></li>)}</ul>
             ))}
           </section>
+          </div>
         </aside>
       </div>
 
@@ -453,6 +469,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
           </div>
         </div>
       )}
+      <OutCard match={match} bold={bold} onResults={() => ('skipToEnd' in match ? match.skipToEnd() : match.leave())} />
       {toast && <div className={`m-toast ${toast.kind}`}>{toast.text}</div>}
     </div>
   );

@@ -42,7 +42,7 @@ export function TallyReveal({ result, onDone }: { result: MatchResult; onDone: (
   const winner = tally.groups.find((g) => g.place === 1);
   const winnerName = winner?.name ?? winner?.lines[0].name;
   const left = n - settled;
-  const line = phase === 'start' ? 'Everyone starts level' : phase === 'add' ? 'Adding the winning trades' : phase === 'won' ? `${winner?.me && !winner.name ? 'You take' : `${winnerName} takes`} first place` : left === 1 ? 'One left' : left === 2 ? 'The final two' : 'Taking off the losing trades';
+  const line = phase === 'start' ? 'Everyone starts level' : phase === 'add' ? result.competitors.some((c) => c.bounty) ? 'Adding winning trades and bounties' : 'Adding the winning trades' : phase === 'won' ? `${winner?.me && !winner.name ? 'You take' : `${winnerName} takes`} first place` : left === 1 ? 'One left' : left === 2 ? 'The final two' : 'Taking off the losing trades';
   const people = tally.groups.reduce((a, g) => a + g.lines.length, 0);
   let seat = 0;
   return (

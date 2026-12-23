@@ -34,6 +34,8 @@ import { AutopilotCard, AutopilotPanel, hasAutopilot } from './Autopilot';
 import type { StrategySpec } from '../../core/workshop/strategy';
 import { BossGoal } from './BossGoal';
 import { hasLeft, onlineLeave } from './leave';
+import { boardOrder, onTheLine } from './board';
+import { BountyShow, BountyStar, BountyStat, KnockoutStat, OutCard, useKnockouts } from './Standing';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import '../screens/bosses.css';
 
@@ -76,6 +78,8 @@ export function MatchScreen(props: {
   const [chartMenu, setChartMenu] = useState(false);
   const personal = match.mode === 'personal';
   const boss = match.mode === 'boss' ? match.setup.boss : undefined;
+  /** 0.3.41 Last Trader Standing: you were knocked out and only watch now. */
+  const out = match.isOut(match.player.id);
   // Personal Trading can pause (there are no opponents to wait for). Ranked matches never pause.
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
@@ -251,7 +255,7 @@ export function MatchScreen(props: {
   // Trading opens: say so once.
   const phaseWas = useRef(match.phase);
   useEffect(() => {
-    if (phaseWas.current === 'prep' && match.phase === 'live') pushMoment({ kind: 'open', title: 'Trading is open', sub: personal ? 'Take your time' : 'Best return when the clock runs out wins', tone: 'up', icon: '▶' });
+    if (phaseWas.current === 'prep' && match.phase === 'live') pushMoment({ kind: 'open', title: 'Trading is open', sub: personal ? 'Take your time' : match.config.knockout ? 'Last place is knocked out every minute' : 'Best return when the clock runs out wins', tone: 'up', icon: '▶' });
     phaseWas.current = match.phase;
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -335,19 +339,21 @@ export function MatchScreen(props: {
 
   // Live standings (placement by current return). Re-ranked at most every 0.75 s so the slide animation stays readable.
   const standings = useMemo(() => {
-    const rows = match.competitors.map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })).sort((a, b) => Number(hasLeft(a.c)) - Number(hasLeft(b.c)) || b.r - a.r || a.c.id.localeCompare(b.c.id)); // players who left finish last
+    const rows = boardOrder(match).map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })); // the knocked out and players who left finish last
+    const last = match.phase === 'live' ? onTheLine(match)?.id : undefined;
+    const extra = (id: string) => ({ badge: match.bounty?.holder === id && match.bounty.level ? <BountyStar level={match.bounty.level} size={18} /> : undefined, state: match.isOut(id) ? 'out' as const : last === id ? 'last' as const : undefined });
     const teams = Array.from({ length: match.mode === 'personal' ? 1 : match.mode === 'boss' ? new Set(match.competitors.map((c) => c.teamId)).size : fmt.teams }, (_, t) => {
       const mem = rows.filter((x) => x.c.teamId === t);
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
     }).sort((a, b) => b.r - a.r || a.t - b.t);
     const lbRows = fmt.teamSize === 1
-      ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : x.c.isBot ? 'Bot' : undefined }))
+      ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : match.isOut(x.c.id) ? 'Out' : x.c.isBot ? 'Bot' : undefined, ...extra(x.c.id) }))
       : teams.flatMap((t) => [
           { id: `team-${t.t}`, name: t.name, r: t.r, isPlayer: t.t === 0 },
-          ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true })) : []),
+          ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true, ...extra(x.c.id) })) : []),
         ]);
     return { rows, teams, lbRows, place: rows.findIndex((x) => x.c.isPlayer) + 1, teamPlace: teams.findIndex((x) => x.t === 0) + 1 };
-  }, [Math.floor(match.liveElapsedMs / 750), match.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [Math.floor(match.liveElapsedMs / 750), match.phase, match.outs.length, match.bounty?.level, match.bounty?.holder]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Filter on static asset fields first so stats are only computed for rows that can be shown,
   // and recompute only when the market tick changes (not on every 250 ms timer render).
@@ -362,13 +368,14 @@ export function MatchScreen(props: {
       if (pushMoment({ kind: 'high', title: 'New high!', sub: `${usd(eq)} · ${upDown(eq / acct.startingCapital - 1)}`, tone: 'gold', icon: '▲' }, 9000)) { pk.announced = eq; emitAudio('moment.high'); }
     }
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+  useKnockouts(match, (title, sub) => pushMoment({ kind: 'knock', title, sub, tone: match.isOut(match.player.id) ? 'info' : 'up', icon: '✕' }));
   const lastPlace = useRef<number | null>(null);
   const ledOnce = useRef(false);
   useEffect(() => {
     if (personal || match.phase !== 'live' || match.liveElapsedMs < 4000) { lastPlace.current = standings.place; return; }
     const prev = lastPlace.current;
     lastPlace.current = standings.place;
-    if (prev === null || prev === standings.place) return;
+    if (prev === null || prev === standings.place || out) return;
     if (standings.place === 1 && boldRef.current && !ledOnce.current && match.liveElapsedMs > match.config.matchSeconds * 250) { ledOnce.current = true; emitAudio('moment.lead'); setHit((h) => h ?? { id: Date.now(), look: 'lead', title: '1st place', sub: 'You have taken the lead' }); }
     else if (standings.place === 1) { emitAudio('moment.lead'); pushMoment({ kind: 'rank', title: "You're in the lead!", sub: `1st of ${match.competitors.length}`, tone: 'gold', icon: '♛' }, 5000); }
     else if (standings.place < prev) { emitAudio('moment.rank_up'); pushMoment({ kind: 'rank', title: `Up to ${ordinal(standings.place)}`, sub: `Passed ${prev - standings.place === 1 ? 'one player' : `${prev - standings.place} players`}`, tone: 'up', icon: '↑' }, 6000); }
@@ -376,7 +383,7 @@ export function MatchScreen(props: {
   }, [standings]); // eslint-disable-line react-hooks/exhaustive-deps
   // Close finish: the gap to the player just above or below is tiny in the final minute.
   const closeRace = useMemo(() => {
-    if (personal || !match.inFinalPhase) return null;
+    if (personal || out || !match.inFinalPhase) return null;
     const rows = standings.rows;
     const i = rows.findIndex((x) => x.c.isPlayer);
     const above = rows[i - 1], below = rows[i + 1];
@@ -388,7 +395,7 @@ export function MatchScreen(props: {
     return null;
   }, [standings, match.inFinalPhase]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The last 30 seconds of a match with opponents: the gap that matters most is always on screen. */
-  const tense = !personal && match.phase === 'live' && match.liveRemainingMs <= 30_000;
+  const tense = !personal && !out && match.phase === 'live' && match.liveRemainingMs <= 30_000;
   const chase = useMemo(() => {
     if (!tense || match.competitors.length < 2) return null;
     const i = standings.rows.findIndex((x) => x.c.isPlayer);
@@ -509,10 +516,12 @@ export function MatchScreen(props: {
         ? { label: 'End session', confirmTitle: 'End this session?', confirmText: <p>Your open orders are cancelled and your coins are sold at today's prices. The session is saved to your journal as it stands.</p>, confirmLabel: 'End session', onConfirm: leaveNow }
         : match.mode === 'boss'
           ? { label: 'Give up', confirmTitle: `Give up against ${bossName}?`, confirmText: <p>Your coins are sold at current prices and this fight counts as a loss. No trophy. Boss Battles never change your rank.</p>, confirmLabel: 'Give up', onConfirm: leaveNow }
+          : match.mode === 'casual' || match.mode === 'standing'
+            ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: out ? <p>You are already out, so your place and your money stay as they are. You go straight to your results.</p> : <p>Your coins are sold at current prices and you {match.mode === 'standing' ? 'are knocked out now' : 'finish last'}. Your profit or loss still goes to your Seasonal Bank. Your LP and rank do not change.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
           : match.mode === 'custom'
             ? { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: <p>Your coins are sold at current prices and you finish last. Custom lobbies never change your LP or rank.</p>, confirmLabel: 'Leave match', onConfirm: leaveNow }
             : { label: 'Forfeit match', confirmTitle: 'Forfeit this ranked match?', confirmText: <><p>Your coins are sold at current prices and the match counts as a <b>defeat in last place</b>: you lose LP as if you finished last.</p><p className="faint">Want a break instead? Quit to desktop keeps the match: you can resume it next time you open NULL.</p></>, confirmLabel: 'Forfeit', onConfirm: leaveNow };
-  const resumable = local && (match.mode === 'ranked' || match.mode === 'personal') && !match.setup.universe;
+  const resumable = local && (match.mode === 'ranked' || match.mode === 'casual' || match.mode === 'standing' || match.mode === 'personal') && !match.setup.universe;
   const quitNote = !local
     ? (watching ? 'NULL will close.' : 'NULL will close. Your seat is kept until the match ends: open NULL again to rejoin.')
     : resumable ? 'NULL will close. This match is saved: next time you open NULL you can resume it where you left off.' : `NULL will close. This ${match.mode === 'boss' ? 'boss fight' : 'match'} can't be resumed and will be lost.`;
@@ -552,6 +561,8 @@ export function MatchScreen(props: {
             : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
+          {!watching && <KnockoutStat match={match} />}
+          <BountyStat match={match} />
           {chase && <div className={`m-stat big chase ${chase.lead ? 'lead' : ''}`} data-testid="chase"><span className="caps">{chase.label}</span><span className="mono"><RollNum value={chase.gap} format={(v) => pct(v, 2)} disabled={props.reducedMotion} /></span></div>}
           {streak >= 2 && <div className="streak earn-text" key={streak} data-testid="streak" title="Winning trades in a row. Just for show: it never changes your profit.">
             <b className="mono">×{streak}</b><span><em>Win streak</em><i aria-hidden>{[1, 2, 3, 4, 5].map((n) => <u key={n} className={n <= streak ? 'on' : ''} />)}</i></span></div>}
@@ -575,6 +586,7 @@ export function MatchScreen(props: {
       </header>
 
       <aside className="m-left">
+        <BountyShow match={match} bold={!!props.bold && !props.reducedMotion} />
         <section className="panel discover" data-tour="markets">
           <div className="panel-h"><h3>Coins</h3><span className="faint">{m.assets.length} to choose from</span></div>
           <div className="disc-controls">
@@ -656,8 +668,9 @@ export function MatchScreen(props: {
       <aside className="m-right">
         {watching
           ? <div className="panel spectate-panel" data-testid="spectate-panel"><span className="caps faint">Watching</span><b>{match.player.name}</b><p className="dim">You are watching this match live. Orders are off. The positions and fills shown are {match.player.name}&apos;s. Click anyone on the leaderboard to follow them instead.</p></div>
+          : out ? <div className="panel spectate-panel"><span className="caps faint">You are out</span><b>{ordinal(standings.place)} place</b><p className="dim">Your trades are closed and your money is locked in. The rest play on until one is left.</p></div>
           : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} onSent={() => { sentAt.current = performance.now(); }} reducedMotion={props.reducedMotion} advanced={advanced} setAdvanced={setAdvanced} />}
-        {ap && <AutopilotCard match={ap} onOpen={() => setBottomTab('autopilot')} />}
+        {ap && !out && <AutopilotCard match={ap} onOpen={() => setBottomTab('autopilot')} />}
         {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
       </aside>
 
@@ -738,6 +751,7 @@ export function MatchScreen(props: {
 
       <Confetti fire={confetti.n} colors={confetti.colors} />
       {hit && <BigHit key={hit.id} hit={hit} onDone={() => setHit(null)} />}
+      {!watching && <OutCard match={match} bold={!!props.bold && !props.reducedMotion} onResults={() => leave.onConfirm()} />}
       <MomentLayer moments={moments} reducedMotion={props.reducedMotion} />
       {paused && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}

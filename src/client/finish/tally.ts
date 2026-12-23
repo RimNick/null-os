@@ -5,7 +5,7 @@ import type { MatchResult } from '../../core/match/match';
  * took away, and in which order the totals are settled. Every figure comes from the settled result; the picture on
  * screen only moves between them. No DOM here, so it can be tested.
  */
-export type TallyLine = { id: string; name: string; me: boolean; start: number; /** Added by winning trades. */ won: number; /** Taken by losing trades. */ lost: number; final: number };
+export type TallyLine = { id: string; name: string; me: boolean; start: number; /** Added by winning trades and bounties. */ won: number; /** Taken by losing trades. */ lost: number; final: number };
 /** One place in the standings: a player, or a whole team. */
 export type TallyGroup = { key: string; place: number; name: string | null; me: boolean; lines: TallyLine[]; start: number; final: number };
 export type Tally = { groups: TallyGroup[]; /** Money at the foot and the top of the picture. */ low: number; high: number; /** Groups in the order they settle: last place first. */ order: string[] };
@@ -14,7 +14,7 @@ export function tallyOf(r: MatchResult): Tally {
   const line = (c: MatchResult['competitors'][number]): TallyLine => {
     const start = c.metrics.startingCapital, final = c.metrics.finalEquity;
     // What the winners added; the rest of the way to the final total is what was lost, so the sums always meet.
-    const won = Math.max(0, c.metrics.grossProfit, final - start);
+    const won = Math.max(0, c.metrics.grossProfit + (c.bounty ?? 0), final - start);
     return { id: c.id, name: c.name, me: c.isPlayer, start, won, lost: Math.max(0, start + won - final), final };
   };
   const sum = (ls: TallyLine[], k: 'start' | 'final') => ls.reduce((a, l) => a + l[k], 0);

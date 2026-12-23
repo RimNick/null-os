@@ -36,7 +36,7 @@ export function MobileOnlineQueue() {
   const f = s.found;
   const left = f ? Math.max(0, Math.ceil((f.at + f.deadlineMs - now) / 1000)) : undefined;
   const fmt = f?.format ?? (s.searching?.key.split(':').find((k) => k in FORMATS) as MatchFormat | undefined) ?? 'solo';
-  const sub = f ? `${f.mode === 'casual' ? 'Casual' : 'Ranked'} · ${FORMATS[f.format].label} · ${f.seats.filter((x) => x.human).length} real player${f.seats.filter((x) => x.human).length === 1 ? '' : 's'}`
+  const sub = f ? `${f.mode === 'standing' ? 'Last Trader Standing' : `${f.mode === 'casual' ? 'Casual' : 'Ranked'} · ${FORMATS[f.format].label}`} · ${f.seats.filter((x) => x.human).length} real player${f.seats.filter((x) => x.human).length === 1 ? '' : 's'}`
     : `${FORMATS[fmt].label} · online · ${s.searching?.humans ?? 1} searching`;
   return <MobileQueue stage={f ? 'found' : 'searching'} format={fmt} secondsLeft={left} subtitle={sub} accepted={!!f?.accepted} onAccept={() => online.accept()} onCancel={() => (f ? online.decline() : online.unqueue())} />;
 }
