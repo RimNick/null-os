@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Avatar, avatarOf } from '../components/Avatar';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Backdrop } from '../components/Backdrop';
+import { avatarFigureUrl, avatarOf } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel } from '../../core/scoring/ranks';
-import { BannerArt, Emblem } from '../components/art';
+import { BannerArt } from '../components/art';
 import { signedUsd } from '../format';
-import { seasonBank, type BannerId, type EmblemId, type Profile } from '../state/profile';
+import { seasonBank, type BannerId, type Profile } from '../state/profile';
 
 /**
  * One player card on the loading screen. Fed by plain data so the online layer can pass real players.
@@ -13,14 +14,13 @@ import { seasonBank, type BannerId, type EmblemId, type Profile } from '../state
  */
 export type LoadingPlayer = {
   id: string; name: string; isYou: boolean; simulated: boolean;
-  emblem: EmblemId; banner: BannerId;
+  banner: BannerId;
   rank?: string; lp?: number; seasonBank?: number; clanTag?: string; avatar: string;
   /** 0..1 when the online layer reports real loading progress; omitted = local cosmetic progress. */
   progress?: number;
 };
 export type LoadingGroup = { name: string; players: LoadingPlayer[]; mine: boolean };
 
-const SIM_EMBLEMS: EmblemId[] = ['monolith', 'orbit', 'ledger', 'candle-crown', 'apex'];
 const SIM_BANNERS: BannerId[] = ['obsidian', 'meridian', 'verdant', 'ember', 'aurora'];
 
 /** Build loading-screen groups for a local match. */
@@ -31,54 +31,49 @@ export function loadingGroupsFor(match: MatchView, profile: Profile, clanTag?: s
     name: match.mode === 'personal' ? 'Personal Trading' : fmt.teamSize === 1 ? '' : match.teamName(t),
     mine: t === 0,
     players: match.competitors.filter((c) => c.teamId === t).map((c, i): LoadingPlayer => c.isPlayer
-      ? { id: c.id, name: c.name, isYou: true, simulated: false, emblem: profile.emblem, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag, avatar: avatarOf(c) }
-      : { id: c.id, name: c.name, isYou: false, simulated: true, emblem: SIM_EMBLEMS[(t + i) % SIM_EMBLEMS.length], banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length], avatar: avatarOf(c) }),
+      ? { id: c.id, name: c.name, isYou: true, simulated: false, banner: profile.banner, rank: rankLabel(profile.rank), lp: profile.rank.lp, seasonBank: seasonBank(profile), clanTag, avatar: avatarOf(c) }
+      : { id: c.id, name: c.name, isYou: false, simulated: true, banner: SIM_BANNERS[(t * 3 + i) % SIM_BANNERS.length], avatar: avatarOf(c) }),
   }));
 }
 
 /**
- * Two rows of player cards: one side across the top, the other underneath. Two-team formats (5v5, and 1v1 when
- * it exists) put one team per row; four-team formats put two teams per row; Solo splits eight players into two
- * rows of four with you first. Fewer cards per row means bigger cards, so small lobbies never look empty.
+ * The players, standing side by side across the whole window. Solo is one line-up of eight; two teams face each other
+ * above and below a "VS"; four teams stand two and two. Cards share the width, so a small lobby gets bigger cards.
  */
 export function LoadingView({ groups, title, subtitle, reducedMotion }: { groups: LoadingGroup[]; title: string; subtitle: string; reducedMotion: boolean }) {
   const rows = useMemo<LoadingGroup[][]>(() => {
-    if (groups.length === 1 && groups[0].players.length > 4) {
-      const g = groups[0];
-      const half = Math.ceil(g.players.length / 2);
+    const solo = groups.every((g) => g.players.length === 1);
+    if (groups.length === 1 && groups[0].players.length > 8) {
+      const g = groups[0], half = Math.ceil(g.players.length / 2);
       return [[{ ...g, players: g.players.slice(0, half) }], [{ ...g, name: '', players: g.players.slice(half) }]];
     }
-    if (groups.length === 1) return [groups];
+    if (groups.length === 1 || (solo && groups.length <= 8)) return [groups];
     if (groups.length === 2) return [[groups[0]], [groups[1]]];
-    if (groups.every((g) => g.players.length === 1)) {
-      // Solo: eight one-player groups -> two rows of four.
-      const half = Math.ceil(groups.length / 2);
-      return [groups.slice(0, half), groups.slice(half)];
-    }
     const half = Math.ceil(groups.length / 2);
     return [groups.slice(0, half), groups.slice(half)];
   }, [groups]);
   const perRow = Math.max(...rows.map((r) => r.reduce((n, g) => n + g.players.length, 0)));
-  const size = perRow <= 1 ? 'xl' : perRow <= 3 ? 'lg' : perRow <= 5 ? 'md' : 'sm';
   const vs = groups.length === 2;
   let k = 0;
   return (
-    <div className={`loading-screen ls2 ${reducedMotion ? 'still' : ''}`} data-testid="loading">
-      <div className="ls2-bg" aria-hidden />
-      <div className="ls2-head"><div className="caps faint">{subtitle}</div><h2>{title}</h2></div>
-      {rows.map((row, ri) => (
-        <div key={ri} className="ls2-wrap">
-          {ri === 1 && vs && <div className="ls2-vs mono" aria-hidden>VS</div>}
-          <div className={`ls2-row size-${size}`}>
-            {row.map((g, gi) => (
-              <div key={gi} className={`ls2-group ${g.mine ? 'mine' : ''}`}>
-                {g.name && <div className="ls2-team caps">{g.name}</div>}
-                <div className="ls2-cards">{g.players.map((p) => <LoadingCard key={p.id} p={p} i={k++} still={reducedMotion} />)}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className={`loading-screen lu ${rows.length > 1 ? 'two' : 'one'} ${reducedMotion ? 'still' : ''}`} style={{ ['--per' as string]: perRow }} data-testid="loading">
+      <Backdrop target="play" />
+      <header className="lu-head"><h2>{title}</h2><p>{subtitle}</p></header>
+      <div className="lu-rows">
+        {rows.map((row, ri) => (
+          <Fragment key={ri}>
+            {ri === 1 && vs && <div className="lu-vs" aria-hidden><span>VS</span></div>}
+            <div className="lu-row">
+              {row.map((g, gi) => (
+                <section key={gi} className={`lu-group ${g.mine ? 'mine' : ''}`} style={{ flexGrow: g.players.length }}>
+                  {g.name && <h3>{g.name}</h3>}
+                  <div className="lu-cards">{g.players.map((p) => <LoadingCard key={p.id} p={p} i={k++} still={reducedMotion} />)}</div>
+                </section>
+              ))}
+            </div>
+          </Fragment>
+        ))}
+      </div>
     </div>
   );
 }
@@ -102,20 +97,18 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
   const prog = p.progress ?? local;
   const bank = p.seasonBank;
   return (
-    <div className={`ls2-card ${p.isYou ? 'you' : ''} ${prog >= 1 ? 'ready' : ''}`} style={{ ['--i' as string]: i }} data-testid="loading-card">
-      <div className="ls2-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
-      <div className="ls2-emblem"><Emblem id={p.emblem} tier={p.isYou ? 'NULL' : 'Silver'} size={56} /></div>
-      <div className="ls2-info">
-        <div className="ls2-name"><Avatar code={p.avatar} size={28} />{p.clanTag && <span className="mono ls2-clan">[{p.clanTag}]</span>}<span className="ls2-nm">{p.name}</span>{p.isYou && <span className="tag up">You</span>}</div>
+    <div className={`lu-card ${p.isYou ? 'you' : ''} ${prog >= 0.995 ? 'ready' : ''}`} style={{ ['--i' as string]: i }} data-testid="loading-card">
+      <div className="lu-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
+      <div className="lu-face"><img src={avatarFigureUrl(p.avatar)} alt="" draggable={false} /></div>
+      {p.isYou && <span className="lu-you">You</span>}
+      <div className="lu-info">
+        <b className="lu-name">{p.clanTag && <span>[{p.clanTag}] </span>}{p.name}</b>
         {p.simulated
-          ? <div className="ls2-meta"><span className="tag bot">Simulated</span></div>
-          : <>
-              <div className="ls2-meta"><b>{p.rank ?? 'Unranked'}</b>{p.lp !== undefined && <span className="mono faint"> · {p.lp} LP</span>}</div>
-              {bank !== undefined && <div className="ls2-bank" title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with"><span className="caps faint">Season bank</span> <b className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`}>{signedUsd(bank)}</b></div>}
-            </>}
-        <div className="ls2-load"><i style={{ width: `${Math.round(prog * 100)}%` }} /></div>
-        <div className="ls2-pct mono faint">{prog >= 0.995 ? 'Ready' : `${Math.floor(prog * 100)}%`}</div>
+          ? <span className="lu-meta">Simulated player</span>
+          : <span className="lu-meta">{p.rank ?? 'Unranked'}{p.lp !== undefined && ` · ${p.lp} LP`}</span>}
+        {bank !== undefined && <span className="lu-bank" title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank <b className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`}>{signedUsd(bank)}</b></span>}
       </div>
+      <div className="lu-load"><i style={{ transform: `scaleX(${prog})` }} /><span className="mono">{prog >= 0.995 ? 'Ready' : `${Math.floor(prog * 100)}%`}</span></div>
     </div>
   );
 }
@@ -126,7 +119,7 @@ export function LoadingScreen({ match, profile, clanTag, reducedMotion }: { matc
   const hist = match.market.kind === 'historical';
   const title = match.mode === 'personal' ? 'Personal Trading' : match.mode === 'standing' ? 'Last Trader Standing' : `${match.mode === 'casual' ? 'Casual' : match.mode === 'bots' ? 'Against bots' : match.mode === 'custom' ? 'Custom lobby' : 'Ranked Arena'} · ${FORMATS[match.setup.format].label}`;
   const subtitle = hist
-    ? `Historical session · ${match.market.provenance.kind === 'historical' ? match.market.provenance.providerName : ''} · ${match.market.assets.length} coins · date revealed after the match`
-    : `Practice market (simulated) · ${match.market.assets.length} coins · seed ${match.setup.seed}`;
+    ? `Historical session · ${match.market.provenance.kind === 'historical' ? match.market.provenance.providerName : ''} · ${match.market.assets.length} coins · date hidden until the end`
+    : `Practice market · ${match.market.assets.length} simulated coins · everyone starts with $${match.player.account.startingCapital.toLocaleString('en-US')}`;
   return <LoadingView groups={groups} title={title} subtitle={subtitle} reducedMotion={reducedMotion} />;
 }

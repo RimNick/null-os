@@ -100,7 +100,7 @@ export function BigNews({ headline, move, viewing, held, onSymbol, onClose }: { 
 export function LiveStories({ stories, viewing, moveSince, onSymbol }: { stories: Headline[]; viewing: string; moveSince: (h: Headline, symbol: string) => number | null; onSymbol: (s: string) => void }) {
   return (
     <div className="live-stories" data-testid="live-stories">
-      <span className="ls-label">{stories.length ? 'Happening now' : 'No big news right now'}</span>
+      <span className="ls-label">Happening now</span>
       {stories.map((h) => { const c = coinOf(h); return c && (
         <button key={h.id} className={`ls-chip ${c === viewing ? 'on' : ''}`} onClick={() => onSymbol(c)} title={plainTitle(h)}>
           <b>{h.symbols.length === 1 ? c : 'Whole market'}</b>{fmtMove(moveSince(h, c))}

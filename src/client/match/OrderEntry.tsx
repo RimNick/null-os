@@ -1,3 +1,4 @@
+import { Coin } from '../components/Coin';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MatchView } from '../net/view';
 import type { OrderType, Side } from '../../core/trading/types';
@@ -99,7 +100,11 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
   const share = opening ? (maxBuyUsd > 0 ? Number(amount) / maxBuyUsd : 0) : pos ? quantity / pos.quantity : 0;
 
   const overCash = opening && Number(amount) > maxBuyUsd + 0.005;
+  // "Max" stays the maximum while prices move, so a trade never gets refused for being a few cents over.
+  const maxed = useRef(false);
+  useEffect(() => { if (maxed.current && opening) setAmount(String(Math.max(0, Math.floor(maxBuyUsd * 100) / 100))); }, [maxBuyUsd, opening]);
   const setPortion = (f: number) => {
+    maxed.current = f >= 1;
     if (opening) setAmount(String(Math.max(0, Math.floor(maxBuyUsd * f * 100) / 100)));
     else if (pos) setAmount(String(+(f >= 1 ? pos.quantity : pos.quantity * f).toPrecision(f >= 1 ? 10 : 6)));
   };
@@ -107,6 +112,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
   const submit = () => {
     if (busy || quantity <= 0 || overCash) return;
     setBusy(true);
+    maxed.current = false;
     const all = !opening && pos && quantity >= pos.quantity * 0.99999;
     const req = {
       clientOrderId: intent.current, symbol, side: effSide, type: effType,
@@ -136,7 +142,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
         emitAudio('trade.entry');
         // Keep the remembered amount spendable for the next buy.
         const mx = margin ? Math.min(acct.cash, boost > 1 ? acct.boostRoom() : Infinity) : acct.maxBuyQuantity(symbol) * match.market.quote(symbol).ask;
-        if (Number(amount) > mx) setAmount(String(Math.max(0, Math.floor(mx * 100) / 100)));
+        if (Number(amount) > mx) { maxed.current = true; setAmount(String(Math.max(0, Math.floor(mx * 100) / 100))); }
         const now = acct.position(symbol);
         const held = now?.quantity ?? 0, out = short ? 'buy' as const : 'sell' as const, way = short ? -1 : 1;
         const bid = now ? acct.closePrice(now) : 0;
@@ -194,7 +200,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
         ? `At most ${Math.round(match.rules.boostShare * 100)}% of your money can be in boosted trades at once. You can put in about ${usd(maxBuyUsd)} more (press Max).`
         : `That's more cash than you have. The most you can put in is about ${usd(maxBuyUsd)} (press Max).`;
       const each = usd(openEst.stake * boost / 100, openEst.stake * boost >= 1000 ? 0 : 2);
-      return <>Every 1% {symbol} {short ? 'falls' : 'rises'} makes you about <b>{each}</b>. Every 1% it {short ? 'rises' : 'falls'} costs you the same. Fee about {usd(openEst.fee)}.
+      return <><span className="tp-each">Every 1% {symbol} {short ? 'falls' : 'rises'} makes you about <b>{each}</b>. Every 1% it {short ? 'rises' : 'falls'} costs you the same. </span>Fee about {usd(openEst.fee)}.
         <span className="tp-wipe"><Term k="wiped">Wiped out</Term> at <b className="mono">{fmtPrice(openEst.wipePrice)}</b> ({signedPct(openEst.wipePrice / q.mid - 1, boost >= 5 ? 1 : 0)}). You can lose {usd(openEst.total)} at most.</span></>;
     }
     if (opening) {
@@ -214,11 +220,14 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
     : opening ? `Buy ${Number(amount) > 0 ? usd(Number(amount), Number(amount) >= 100 ? 0 : 2) + ' of ' : ''}${symbol}` : pos?.base !== undefined ? `Close ${share > 0.9999 ? 'all ' : ''}${symbol}` : `Sell ${share > 0.9999 ? 'all ' : ''}${symbol}`
     : effType === 'limit' ? `Place limit ${opening ? 'buy' : 'close'}` : `Set ${trailing ? 'trailing stop' : effType === 'stop_loss' ? 'stop-loss' : 'take profit'}`);
   const fresh = canShort && !pos;
+  /** What the "If it moves" table is worked out from: the money going into a trade that opens now. */
+  const payout = opening && effType === 'market' && !overCash && Number(amount) > 0 ? Number(amount) : 0;
 
   return (
     <section className="panel order-entry trade-panel" aria-label="Trade" data-tour="trade">
       <div className="tp-head">
-        <div><div className="tp-sym">{symbol} <span className="faint">{asset?.name}</span></div>
+        <Coin symbol={symbol} size={40} />
+        <div className="tp-what"><div className="tp-sym">{symbol} <span className="faint">{asset?.name}</span></div>
           <RollNum key={symbol} value={q.mid} format={fmtPrice} disabled={reducedMotion} className="tp-px mono" /></div>
         <div className="tp-hold faint">{pos ? positionTag(pos) ? <><b>{positionTag(pos)}</b> with <b className="mono">{usd(pos.costBasis, 0)}</b></> : <>You own <b className="mono">{fmtQty(pos.quantity)}</b></> : <>You own none</>}<br /><Term k="cash">Cash</Term> <b className="mono">{usd(acct.cash)}</b></div>
       </div>
@@ -265,7 +274,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
           <span className="tp-label">How much? <span className="faint">{opening ? 'in dollars' : `in ${symbol}`}</span></span>
           <div className="tp-amount">
             {opening && <span className="tp-cur">$</span>}
-            <input ref={amountRef} className="mono" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+            <input ref={amountRef} className="mono" inputMode="decimal" value={amount} onChange={(e) => { maxed.current = false; setAmount(e.target.value); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && live && quantity > 0 && !overCash) { e.preventDefault(); submit(); } }} data-testid="order-amount" />
           </div>
         </label>
@@ -295,6 +304,16 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
           {q.estimated && <div className="faint tp-est" data-testid="estimated-note"><Term k="estimated">Prices are historical; spread, liquidity and slippage are estimated</Term>.{q.stale ? ' No recent trades: this is the last real price.' : ''}</div>}
         </div>
 
+        {payout > 0 && !advanced && (
+          <div className="tp-pay" data-testid="payout">
+            <span className="tp-label">If {symbol} moves <span className="faint">before fees</span></span>
+            <div className="tp-pay-row">{[-0.05, -0.02, 0.02, 0.05].map((mv) => {
+              const won = Math.max(-1, mv * boost * (short ? -1 : 1)) * payout;
+              return <div key={mv} className={won > 0 ? 'win' : 'lose'}><span>{mv > 0 ? '+' : '−'}{Math.abs(mv * 100)}%</span><b className="mono">{won > 0 ? '+' : '−'}{usd(Math.abs(won), Math.abs(won) >= 100 ? 0 : 2)}</b></div>;
+            })}</div>
+          </div>
+        )}
+
         {advanced && (
           <div className="oe-est mono tp-details">
             <div><span className="faint">Coins</span><span>{quantity > 0 ? fmtQty(est?.fillableQty ?? quantity) : '—'}</span></div>
@@ -312,7 +331,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
         </button>
 
         <button className="tp-adv-toggle" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced} data-testid="advanced-toggle">
-          {advanced ? '▾ Hide advanced options' : '▸ Advanced options'} <span className="faint">limit price, stops, take profit, details</span>
+          <b>{advanced ? 'Hide advanced options' : 'Advanced options'}</b><span className="faint">limits, stops, targets</span>
         </button>
       </div>
     </section>

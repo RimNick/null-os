@@ -1,0 +1,14 @@
+/* Coin badges and empty lists: shared by the desktop and the phone. */
+.cn-badge { --cs: 28px; flex: none; position: relative; display: inline-grid; place-items: center; width: var(--cs); height: var(--cs); border-radius: 50%; background: linear-gradient(145deg, color-mix(in srgb, var(--cn) 70%, white), var(--cn) 38%, color-mix(in srgb, var(--cn) 45%, black)); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.cn-badge::before { content: ''; position: absolute; inset: 9%; border-radius: inherit; background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--cn) 62%, #0b120d), color-mix(in srgb, var(--cn) 26%, #0b120d) 75%); }
+.cn-badge i { position: relative; font: 600 calc(var(--cs) * 0.5) / 1 var(--font-display); color: color-mix(in srgb, var(--cn) 35%, white); letter-spacing: 0; }
+.cn-stock { border-radius: 24%; }
+.cn-forex, .cn-forex::before { border-radius: 0; clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
+.cn-forex i { font-size: calc(var(--cs) * 0.38); }
+.cn-metal, .cn-metal::before { border-radius: 0; clip-path: polygon(22% 0, 78% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }
+
+.nil { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 100%; padding: 20px 24px; box-sizing: border-box; }
+.nil-mark { flex: none; display: grid; place-items: center; width: 56px; height: 56px; color: var(--null-green); background: color-mix(in srgb, var(--null-green) 8%, transparent); clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
+.nil-text { max-width: 460px; }
+.nil-text b { display: block; font: 600 17px / 22px var(--font-display); }
+.nil-text p { margin: 3px 0 0; font-size: 14px; line-height: 20px; color: var(--text-dim); }
