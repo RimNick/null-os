@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### A reason to grow your Seasonal Bank
+## Unreleased: a reason to grow your Seasonal Bank
 
 - **Milestones:** the Seasonal Bank now unlocks 12 rewards on the way from $1,000 to $500,000: chests, banners and titles that nothing else gives. Each is paid once a season and stays yours even if the bank drops again. The bank is a score, so rewards never spend it.
 - **Global leaderboard:** the most earned this season, across everyone on the server. It shows the top 100, your own place, who is just ahead and the exact amount you need to pass them. Real players only, never bots.
@@ -13,6 +11,21 @@
 - Online play needs the updated match server. All amounts are proposed numbers (`src/core/season/season.ts`).
 - Fix: an animated banner could be drawn far too large after its size was set once.
 - Tests: milestones paid once, places and gaps, season-end prizes, the Autopilot's half, and a real online match reaching the leaderboard.
+
+## 0.3.44 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
+
+- **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
+- **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.
+- **Rewards wheel after every real match.** The slices are as large as the real chances. Each win makes the Legendary slice half a point larger, from 2% up to 20%, until it hits. Then it starts again.
+- Ranked, Casual and Last Trader Standing give a full spin, win or lose. Matches against bots, with Autopilot or under four minutes count for a third of a spin.
+- **Daily chest:** better through the week, with a Legendary at the end of every fourth week. One missed day costs nothing. Each one after that takes you back a step, never out of the week you are in.
+- **Shards:** an item you already have becomes shards, and shards make the exact item you want.
+- **Other players see your banner**, moving ones too, in the party and on the loading screen.
+- Signed in, chests are rolled and kept on the server. Offline, this device keeps its own.
+- Chests are only ever earned. They cannot be bought or traded, and never change how you trade.
+- The server needs this version before online chests work. Until then the Loot tab uses the device's own chests.
+
+## Unreleased
 
 ### Emotes and live rivalry
 
@@ -27,19 +40,6 @@
 - Calm effects and reduced motion show the same reactions without the movement.
 - The admin panel can switch online emotes off. Online emotes need the updated match server; with an older one the button stays hidden.
 - Tests: the limit, identical results with and without emotes, leaving, an online room, and every rule of the call-outs.
-
-## 0.3.43 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
-
-- **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
-- **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.
-- **Rewards wheel after every real match.** The slices are as large as the real chances. Each win makes the Legendary slice half a point larger, from 2% up to 20%, until it hits. Then it starts again.
-- Ranked, Casual and Last Trader Standing give a full spin, win or lose. Matches against bots, with Autopilot or under four minutes count for a third of a spin.
-- **Daily chest:** better through the week, with a Legendary at the end of every fourth week. One missed day costs nothing. Each one after that takes you back a step, never out of the week you are in.
-- **Shards:** an item you already have becomes shards, and shards make the exact item you want.
-- **Other players see your banner**, moving ones too, in the party and on the loading screen.
-- Signed in, chests are rolled and kept on the server. Offline, this device keeps its own.
-- Chests are only ever earned. They cannot be bought or traded, and never change how you trade.
-- The server needs this version before online chests work. Until then the Loot tab uses the device's own chests.
 
 ## 0.3.42 (2026-12-23): The Play screen, remade
 

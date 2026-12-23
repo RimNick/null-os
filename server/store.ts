@@ -45,9 +45,9 @@ export type PlayerRecord = {
   avatar?: string;
   /** 0.3.38: chosen win and loss animations, always limited to owned items. */
   finish?: FinishPair;
-  /** 0.3.43: chosen banner. A chest banner only while they own it. */
+  /** 0.3.44: chosen banner. A chest banner only while they own it. */
   banner?: string;
-  /** 0.3.43: chests, shards, wheel and daily chest, and how many matches against bots their game reported today. */
+  /** 0.3.44: chests, shards, wheel and daily chest, and how many matches against bots their game reported today. */
   loot?: LootBook;
   lootReports?: { day: number; count: number; at: number };
   /** Chests given as a reward, newest first. */
@@ -325,7 +325,7 @@ export class PlayerStore {
     return true;
   }
 
-  // ---------------------------------------------------------------- 0.3.43 chests
+  // ---------------------------------------------------------------- 0.3.44 chests
   lootOf(id: string): LootBook { return cleanBook(this.byId.get(id)?.loot); }
   setLoot(id: string, book: LootBook) {
     const p = this.byId.get(id);

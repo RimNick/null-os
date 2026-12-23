@@ -30,7 +30,7 @@ export const METRICS = {
   bear: () => 'Beat The Bear', bull: () => 'Beat The Bull', whale: () => 'Beat The Whale', phantom: () => 'Beat The Phantom',
   mirage: () => 'Beat The Mirage', hydra: () => 'Beat The Hydra', swan: () => 'Beat The Black Swan', kevin: () => 'Beat Kevin',
   online: (n: number) => `Play ${n} online ${n === 1 ? 'match' : 'matches'}`,
-  /** 0.3.43: from a chest, never from a task. */
+  /** 0.3.44: from a chest, never from a task. */
   chest: (_n: number) => 'Found in chests',
   onlineWins: (n: number) => `Win ${n} online ${n === 1 ? 'match' : 'matches'}`,
 } as const;

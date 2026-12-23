@@ -153,7 +153,7 @@ export class Hub {
     if (msg.banner !== undefined && this.store.setBanner(playerId, msg.banner)) this.avatarChanged(playerId);
   }
 
-  // ---------------------------------------------------------------- 0.3.43 chests, wheel, daily chest
+  // ---------------------------------------------------------------- 0.3.44 chests, wheel, daily chest
   /** Call after changing a player's chests from outside, for example with store.giveChests. */
   lootChanged(playerId: string) { this.sendLoot(playerId); }
   private sendLoot(playerId: string, extra: Omit<Extract<ServerMsg, { t: 'loot' }>, 't' | 'book' | 'now'> = {}) { this.sendTo(playerId, { t: 'loot', book: this.store.lootOf(playerId), now: Date.now(), ...extra }); }

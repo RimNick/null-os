@@ -73,7 +73,7 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch | RemoteMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; season?: SeasonStep; coach?: CoachData | null; events?: MarketEventRecap[]; challenges?: string[]; /** 0.3.43: what the rewards wheel gave. */ loot?: MatchLoot | null };
+  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; season?: SeasonStep; coach?: CoachData | null; events?: MarketEventRecap[]; challenges?: string[]; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null };
 
 type MarketEventRecap = { title: string; body: string };
 /** 0.3.7: recaps of the Market Events that ran this match (already-public headlines). */
@@ -456,7 +456,7 @@ export function App() {
     const result = m.settle();
     try { saveModelMemories(m.learnedMemories()); } catch { /* storage full or unavailable: the models just don't remember this match */ }
     const done = trackChallenges(m.mode, result, isBlitz(m.config));
-    // 0.3.43: the rewards wheel. Signed in, the server decides, so the answer can come a moment after the results.
+    // 0.3.44: the rewards wheel. Signed in, the server decides, so the answer can come a moment after the results.
     void matchPlayed({ mode: m.mode, victory: result.victory, trades: result.player.metrics.completedTrades, seconds: playedSeconds(m, m.player.id), autopilot: !!result.autopilot?.length, forfeited: result.forfeited })
       .then((loot) => { if (loot) setScreen((s) => (s.name === 'results' && s.result === result ? { ...s, loot } : s)); }).catch(() => undefined);
     if (m.mode === 'boss') {

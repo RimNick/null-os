@@ -1,6 +1,6 @@
 import { add, air, back, body, bounce, burst, clamp, flame, floor, glow, in3, mix, motes, out3, portrait, pulse, rays, rgba, ring, rnd, seg, shock, slashes, TAU, wash, type Scene, type Stage } from './engine';
 
-/** Win and loss animations that only come from chests (0.3.43). Drawn with the same kit as the others. */
+/** Win and loss animations that only come from chests (0.3.44). Drawn with the same kit as the others. */
 const GREEN = '#baff86', GOLD = '#edca77', PALE = '#fff3cf', BONE = '#cfd8d2';
 const idle = (s: Stage, from: number) => Math.sin((s.t - from) * 1.5) * s.S * 0.012 * seg(s.t, from, from + 1);
 const poly = (c: CanvasRenderingContext2D, pts: Array<[number, number]>) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };

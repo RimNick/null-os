@@ -62,7 +62,7 @@ export class RemoteMatch {
   result: MatchResult | null = null;
   /** What the match did for the Seasonal Bank milestones and the global leaderboard (absent from older servers). */
   season: SeasonStep | undefined;
-  /** 0.3.43: what the rewards wheel gave for this match. */
+  /** 0.3.44: what the rewards wheel gave for this match. */
   loot: SpinOutcome | null = null;
   bank: SeasonBank | null = null;
   profit: number | null = null;
