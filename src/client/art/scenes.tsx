@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Fill, FULL, H, Line, X0, X1, clouds, forest, many, r1, ridge, seeded, stars, swell } from './scenery';
+import { Fill, FULL, H, X0, X1, clouds, forest, many, r1, ridge, seeded, stars, swell } from './scenery';
 import './scenes.css';
 
 /**
