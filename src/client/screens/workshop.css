@@ -32,7 +32,7 @@
 @media (max-width: 1500px) { .workshop .ws-edit .bot-kinds { gap: 8px; } .workshop .ws-edit .bot-kinds button { padding: 10px; } .workshop .ws-edit .bot-kinds span { display: none; } .workshop .ws-edit .bot-kinds b { font-size: 15px; line-height: 20px; } }
 @media (max-width: 1200px) { .bot-coins, .bot-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* The workbench (0.3.52): the bot stands under the lamp as a machine built from its own rules (art/BotFigure.tsx). */
+/* The workbench (0.3.53): the bot stands under the lamp as a machine built from its own rules (art/BotFigure.tsx). */
 .bot-fig { display: block; overflow: visible; }
 .bot-fig .bot-line { stroke-dasharray: 1; animation: bot-line 4.5s linear infinite; } .bot-fig .bot-eyes { transform-origin: 120px 60px; animation: bot-blink 5s infinite; } .bot-fig .bot-top { animation: bot-idle 3.2s ease-in-out infinite; }
 .bot-fig .bot-flame { transform-origin: 120px 262px; animation: bot-flame 0.24s ease-in-out infinite alternate; }

@@ -1,4 +1,4 @@
-/* Clans: the war room (0.3.52). Both sides face each other across the hall; the clan's own progress is the dock below. */
+/* Clans: the war room (0.3.53). Both sides face each other across the hall; the clan's own progress is the dock below. */
 .app:has(.wr) .scene.quiet::after { background: radial-gradient(60% 80% at 50% 45%, rgba(5, 9, 7, 0.62), transparent), linear-gradient(180deg, rgba(5, 9, 7, 0.5), transparent 30%, transparent 60%, rgba(5, 9, 7, 0.7)); }
 .clan-app > .page:has(.wr) { max-width: 1760px; padding-block: 0 16px; } .wr { flex: 1 !important; display: flex; flex-direction: column; min-height: 0; }
 .wr-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); gap: 20px; align-items: center; padding: 20px 0 14px; }

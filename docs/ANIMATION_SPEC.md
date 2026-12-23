@@ -77,7 +77,7 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Call-out** 3 s: slides over the rival strip on the leaderboard, at least 4 s apart. It waits for news, bounty cards, win takeovers and match banners, and is dropped if it is no longer true.
 - **Calm** and reduced motion: the same cards fade in and out.
 
-## Scenes, bosses and bots (0.3.52)
+## Scenes, bosses and bots (0.3.53)
 
 - **Scenes** move slowly and only at the sides: lamps, water, server lights, drifting cloud. Nothing moves behind words.
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.

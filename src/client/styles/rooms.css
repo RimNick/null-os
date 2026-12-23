@@ -1,4 +1,4 @@
-/* PC only (0.3.52): how the pages sit in front of their places (art/scenes.tsx), and the room an ultrawide window gives them. */
+/* PC only (0.3.53): how the pages sit in front of their places (art/scenes.tsx), and the room an ultrawide window gives them. */
 
 /* ---------- settings: a console in front of the server racks ---------- */
 .app-body > .page.settings-page { max-width: 1500px; }

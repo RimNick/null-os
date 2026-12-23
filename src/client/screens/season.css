@@ -1,4 +1,4 @@
-/* Season on the PC (0.3.52). The gate in scene `gate` is centred at 40% of the window, so the reward you are looking at hangs inside it. */
+/* Season on the PC (0.3.53). The gate in scene `gate` is centred at 40% of the window, so the reward you are looking at hangs inside it. */
 .app-body > .season-page:has(> .season-hero, > .sb) { max-width: 1760px; padding-top: 0; padding-bottom: 18px; } .app-body .season-page > .sb:has(> .season-hero) { flex: 1; display: flex; flex-direction: column; }
 .app:has(.season-page .season-hero) .scene.quiet::after { background: linear-gradient(180deg, rgba(5, 9, 7, 0.45), transparent 26%, transparent 58%, rgba(5, 9, 7, 0.72)); }
 .app-body .season-hero { position: relative; flex: none; height: calc(80vh - 240px); min-height: 400px; grid-template-columns: minmax(0, 1fr) min(78vh, 38vw) minmax(0, 1fr); gap: 0; }
