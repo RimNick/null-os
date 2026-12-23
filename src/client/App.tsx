@@ -587,7 +587,7 @@ export function App() {
           </div></div>
         )}
         {screen.name === 'nav' && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
-        {screen.name === 'nav' && mobileTab !== 'loot' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
+        {screen.name === 'nav' && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
         {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
         {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
@@ -637,7 +637,7 @@ export function App() {
       {playOnline && <TeamMessages />}
       <UpdateBanner />
       {screen.name === 'nav' && screen.target !== 'avatar' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar'); if (fin) setCollectionAt('finish'); }} onClose={closeToast} />}
-      {screen.name === 'nav' && screen.target !== 'loot' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
+      {screen.name === 'nav' && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}

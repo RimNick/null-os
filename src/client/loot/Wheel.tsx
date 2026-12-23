@@ -32,7 +32,7 @@ export function WheelStage({ spin, victory, still = false, onOpen, onDone }: { s
     return () => window.removeEventListener('keydown', k);
   }, [onDone]);
   const ref = useCanvas((c, w, h, t) => {
-    const R = Math.min(w, h) / 2.3, e = still ? 9 : (performance.now() - at.current) / 1000, k = phase === 'grow' ? inOut(seg(e, 0.7, 0.7 + GROW)) : 1;
+    const R = Math.min(w, h) / 2.4, e = still ? 9 : (performance.now() - at.current) / 1000, k = phase === 'grow' ? inOut(seg(e, 0.7, 0.7 + GROW)) : 1;
     const rot = phase === 'spin' ? end * ease(e / SPIN) : phase === 'won' ? end : Math.sin(t * 0.5) * 0.02;
     drawWheel(c, w / 2, h / 2 + R * 0.05, R, blend(before, after, k), { rot, t, hot: phase === 'grow' ? clamp(Math.sin(k * Math.PI)) * 0.98 + 0.01 : 0, won: phase === 'won' ? won : null, wonK: phase === 'won' ? clamp(e / 0.4) : 1 });
     if (phase === 'spin') {
@@ -45,11 +45,11 @@ export function WheelStage({ spin, victory, still = false, onOpen, onDone }: { s
   return (
     <div className={`loot-full wheel ${phase}`} style={{ '--r': RARITY[phase === 'won' ? spin.chest : 'legendary'].color } as CSSProperties} role="dialog" aria-modal="true" aria-label="Rewards wheel" data-testid="wheel">
       <header><h1>{phase === 'won' ? chestName(spin.chest) : 'Rewards wheel'}</h1>
-        <p>{phase === 'won' ? (spin.chest === 'legendary' ? 'The rarest slice. It starts again at its smallest size.' : 'It is yours. Open it now or keep it in Loot.') : grew ? 'You won, so the legendary slice grew.' : victory ? 'The legendary slice is as large as it gets.' : 'Win a match to make the legendary slice grow.'}</p></header>
+        <p>{phase === 'won' ? (spin.chest === 'legendary' ? 'The rarest slice. It starts again at its smallest size.' : 'It is yours. Open it now or keep it in Loot.') : grew ? 'You won, so the legendary slice grew.' : before.legendary >= WHEEL.max ? 'The legendary slice is as large as it gets.' : victory ? 'Wins in ranked, casual and Last Standing make the legendary slice grow.' : 'Win a match to make the legendary slice grow.'}</p></header>
       <div className="wheel-box"><canvas ref={ref} className="wheel-canvas" aria-hidden />{phase === 'won' && <div className="wheel-prize"><ChestArt tier={spin.chest} live={!still} /></div>}</div>
       <footer>
         <ul className="wheel-odds">{[...RARITY_ORDER].reverse().map((r) => (
-          <li key={r} className={`${phase === 'won' && r === spin.chest ? 'hit' : ''}`} style={{ '--c': RARITY[r].color } as CSSProperties}><i /><span>{RARITY[r].label}</span><b className="mono">{pc(after[r])}</b>{r === 'legendary' && grew && show !== null && <em className="mono">+{pc(after.legendary - before.legendary)}</em>}</li>))}</ul>
+          <li key={r} className={`${phase === 'won' && r === spin.chest ? 'landed' : ''}`} style={{ '--c': RARITY[r].color } as CSSProperties}><i /><span>{RARITY[r].label}</span><b className="mono">{pc(after[r])}</b>{r === 'legendary' && grew && show !== null && <em className="mono">+{pc(after.legendary - before.legendary)}</em>}</li>))}</ul>
         <div className="loot-act">
           {phase === 'won' ? <><button className="btn primary" autoFocus onClick={onOpen} data-testid="wheel-open">Open it now</button><button className="btn" onClick={onDone} data-testid="wheel-keep">Keep it for later</button></>
             : phase === 'spin' ? <button className="btn" onClick={() => go('won')} data-testid="wheel-skip">Skip</button>

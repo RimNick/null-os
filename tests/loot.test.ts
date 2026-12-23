@@ -129,7 +129,7 @@ describe('chests on the server (0.3.43)', () => {
   let srv: Awaited<ReturnType<typeof startServer>>;
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const until = async (ok: () => boolean) => { const t = Date.now(); while (!ok()) { if (Date.now() - t > 5000) throw new Error('timed out'); await wait(15); } };
-  beforeAll(async () => { srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: mkdtempSync(join(tmpdir(), 'null-loot-')), SEASON_ID: 's0', ACCOUNTS: 'optional' }, () => {}); });
+  beforeAll(async () => { srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: mkdtempSync(join(tmpdir(), 'null-loot-')), SEASON_ID: 's0', ACCOUNTS: 'optional', QUEUE_WAIT_SECONDS: '0.2', ACCEPT_SECONDS: '3', TIME_SCALE: '40' }, () => {}); });
   afterAll(async () => { await srv?.close(); });
   type Loot = Extract<ServerMsg, { t: 'loot' }>;
   async function join_(name: string) {
@@ -168,6 +168,20 @@ describe('chests on the server (0.3.43)', () => {
     expect(srv.hub.store.get(b.id)?.banner).toBeUndefined();
     b.net.disconnect();
   });
+  it('spins at the end of an online match, and sends the result to the player it belongs to', async () => {
+    const d = await join_('Dee'); let result: Extract<ServerMsg, { t: 'result' }> | null = null, live = false;
+    d.net.on('matchFound', (m) => d.net.send({ t: 'accept', matchId: m.matchId })); d.net.on('matchStart', () => { live = true; }); d.net.on('result', (m) => { result = m; });
+    d.net.send({ t: 'queue', format: 'solo', preset: 'quick' });
+    await until(() => live);
+    d.net.send({ t: 'ready' } as never);
+    const order = (side: 'buy' | 'sell', n: number) => d.net.send({ t: 'order', req: { clientOrderId: `d-${side}-${n}`, symbol: 'BTC', side, type: 'market', quantity: 0.01 } });
+    for (let n = 0; n < 40 && !result; n++) { order('buy', n); await wait(60); order('sell', n); await wait(60); }
+    await until(() => !!result);
+    // Two minutes is a short match, so it counts for a third, like the record the server kept.
+    expect(result!.loot).toEqual({ kind: 'part', thirds: 1 });
+    expect(srv.hub.store.lootOf(d.id).thirds).toBe(1);
+    d.net.disconnect();
+  }, 20_000);
   it('counts reported bot matches as thirds, not too fast and not without limit', async () => {
     const c = await join_('Cara'), report = () => c.ask({ t: 'lootMatch', trades: 4, seconds: 300 }), rec = () => srv.hub.store.get(c.id)!;
     expect((await report()).spin).toEqual({ kind: 'part', thirds: 1 });

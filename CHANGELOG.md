@@ -28,6 +28,19 @@
 - The admin panel can switch online emotes off. Online emotes need the updated match server; with an older one the button stays hidden.
 - Tests: the limit, identical results with and without emotes, leaving, an online room, and every rule of the call-outs.
 
+## 0.3.43 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
+
+- **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
+- **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.
+- **Rewards wheel after every real match.** The slices are as large as the real chances. Each win makes the Legendary slice half a point larger, from 2% up to 20%, until it hits. Then it starts again.
+- Ranked, Casual and Last Trader Standing give a full spin, win or lose. Matches against bots, with Autopilot or under four minutes count for a third of a spin.
+- **Daily chest:** better through the week, with a Legendary at the end of every fourth week. One missed day costs nothing. Each one after that takes you back a step, never out of the week you are in.
+- **Shards:** an item you already have becomes shards, and shards make the exact item you want.
+- **Other players see your banner**, moving ones too, in the party and on the loading screen.
+- Signed in, chests are rolled and kept on the server. Offline, this device keeps its own.
+- Chests are only ever earned. They cannot be bought or traded, and never change how you trade.
+- The server needs this version before online chests work. Until then the Loot tab uses the device's own chests.
+
 ## 0.3.42 (2026-12-23): The Play screen, remade
 
 - **Always five places.** You stand in the middle with four places beside you, in every format. Empty ones are hollow frames with a plus.

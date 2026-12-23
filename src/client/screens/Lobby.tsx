@@ -77,7 +77,7 @@ export function Lobby(props: {
   queueMode: LobbyMode;
   setQueueMode: (m: LobbyMode) => void;
   /** 0.3.42: the real party on the online server. Takes the places beside you instead of the demo friends. */
-  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; you: boolean }>; pending: string[] } | null;
+  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; banner?: string; you: boolean }>; pending: string[] } | null;
   /** Start a match against bots only, straight away. */
   onPlayBots?: () => void;
   /** Today's challenges, shown under the party. */
@@ -181,7 +181,7 @@ export function Lobby(props: {
     if (standing) return <div key={`s${i}`} className="play-place" style={place(at)}><EmptySlot uid={`s${i}`} label="Rival" note="Joins at the start" /></div>;
     if (props.online && mates[i]) {
       const m = mates[i];
-      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} banner="obsidian" featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
     }
     if (!props.online && party[i]) {
       const m = party[i];

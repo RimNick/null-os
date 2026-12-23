@@ -41,7 +41,7 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
   const item = prize && lootDef(prize.key), color = phase === 'open' && prize ? RARITY[prize.rarity].color : chestGlow(tier), code = myAvatar(profile);
   const ref = useCanvas((c, w, h, t) => {
     const e = still ? 9 : (performance.now() - at.current) / 1000, S = Math.min(w * 0.52, h * 0.44, 470), up = phase === 'open' ? out3(seg(e, 0, 0.75)) : 0, ch = phase === 'charge' ? inOut(clamp(e / CHARGE)) : phase === 'open' ? 1 : 0;
-    const light = prize ? tell(tier, prize.rarity, phase === 'charge' ? (e / CHARGE) ** 1.4 : 1) : chestGlow(tier), x = w / 2, y = mix(h * 0.5, h * 0.775, up), size = S * mix(1, 0.6, up);
+    const light = prize ? tell(tier, prize.rarity, phase === 'charge' ? (e / CHARGE) ** 1.4 : 1) : chestGlow(tier), x = w / 2, size = S * mix(1, 0.6, up), y = mix(h * 0.5, Math.min(h * 0.775, h - 96 - S * 0.26), up);
     const s: Stage = { c, w, h, t: phase === 'open' ? e : -1, x, y: y - size * 0.2, S: size * 0.62, face: faceOf(code) };
     if (phase === 'open' && !still) rays(c, x, y - size * 0.25, 16, t * 0.09, Math.max(w, h) * 0.62, light, 0.24 * seg(e, 0.1, 0.8));
     if (phase === 'open' && still) rays(c, x, y - size * 0.25, 16, 0.2, Math.max(w, h) * 0.62, light, 0.2);
@@ -61,7 +61,7 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
       {phase === 'open' && prize && item && (
         <div className="prize" key={`${prize.key}:${book.opened}`} data-testid="prize">
           <ItemArt itemKey={prize.key} code={code} still={still} big />
-          <div className="prize-txt"><small>{RARITY[prize.rarity].label} · {lootKind(item)}</small><h2>{item.name}</h2>
+          <div className="prize-txt"><small>{RARITY[prize.rarity].label} · {lootKind(item)}</small>{!prize.key.startsWith('title:') && <h2>{item.name}</h2>}
             {prize.shards ? <p>You already have this one, so it became <b>{prize.shards} shards</b>.</p> : <p>{item.about ?? 'New in your collection.'}</p>}</div>
         </div>
       )}

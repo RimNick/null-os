@@ -60,7 +60,15 @@ Rules to reuse on other screens:
 - Beside a name at 20 to 34 px; 80 px and up on profiles, with hard pixel edges. Since 0.3.41 the avatar is also the picture on the player banner, ringed in the rank colour: there are no player icons.
 - **The stage** (`components/Stage.tsx`, 0.3.41) is the one scene for everything a player wears: two lights in the banner's colour, the banner on its rank metal, and the avatar in front, cut out from its background. Collection and the avatar maker share it. Backgrounds, effects and frames show the square portrait instead, and banners, borders and titles show the real player card. Avatar sizes are whole multiples of 40 px.
 - Anything locked can be tried on. The stage then says in gold what it is and how to earn it, and nothing is saved.
-- A locked part looks dimmed, with a lock and its task in words. Never sell parts or hand them out at random.
+- A locked part looks dimmed, with a lock and its task in words. Never sell parts. Only chest items are random (AGENTS.md rule 1d), and their odds are always on show.
+
+## Loot (0.3.43)
+
+- **Five chests, one shape.** Common grey, uncommon blue, rare violet, epic orange, legendary black and gold, each with more metalwork than the last. The colours are the ones the scenarios use (`RARITY` in `core/loot/loot.ts`), and rarity is always written as well.
+- **The wheel tells the truth.** Slice angles are the odds and the stop position is the roll. Never slow down next to a better slice to tease.
+- **Opening:** the light climbs from the chest's colour to the prize's colour, then the lid opens. Any key or click skips it, and the prize is saved before it plays.
+- **Sounds** come from the existing set. No coins, no jackpot sounds.
+- Animated banners share one clock at 30 pictures a second, stop when off screen, and hold still with reduced motion.
 
 ## Excitement (0.3.31)
 
