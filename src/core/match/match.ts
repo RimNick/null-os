@@ -118,6 +118,11 @@ export type MatchResult = {
   forfeited?: true;
   /** 0.3.30: an online match left while it was still running: standings are as of that moment, not final. */
   midMatch?: true;
+  /**
+   * 0.3.30 Casual team modes: paper money given back to the Seasonal Bank because a teammate left this losing team
+   * short (LpConfig.shortHanded, the same share as the ranked LP relief). The match's own profit is unchanged.
+   */
+  bankRelief?: number;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
   boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
@@ -492,6 +497,9 @@ export class LocalMatch {
     const shortHanded = !isSolo && !left && myTeam.memberIds.some((id) => this.left.has(id));
     // 0.3.18: Casual never awards or takes LP.
     const lp: LpResult = this.mode === 'casual' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    const lost = this.setup.config.startingCapital - p.metrics.finalEquity;
+    const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
+      ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
     const bossDef = this.mode === 'boss' ? this.setup.boss : undefined;
@@ -510,6 +518,7 @@ export class LocalMatch {
       teams,
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
+      ...(bankRelief ? { bankRelief } : {}),
       forfeited: left ? true : undefined,
       victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],

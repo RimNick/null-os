@@ -45,4 +45,5 @@ can be resumed exactly (replay), or abandoned with **no LP change**.
 Leaving from the menu is final and differs from a disconnect. The player's coins are sold, they place last and are defeated.
 Ranked: LP as if they and their team finished last, with no positive modifiers. Casual: no LP change.
 In ranked team modes, players on a losing team that a teammate left lose 50% less LP (`LpConfig.shortHanded`).
+In Casual team modes the same share of their loss is kept off the Seasonal Bank.
 The match continues for the others. If nobody else is left, ending the match settles it normally.

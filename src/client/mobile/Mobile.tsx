@@ -451,6 +451,7 @@ export function MobileResults(props: { result: MatchResult; rankBefore: Rank; ra
           <div><span>Trades</span><b>{me.metrics.completedTrades}</b></div>
         </div>
         <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>
+        {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
       <div className="mr-right">

@@ -62,8 +62,26 @@ describe('leaving an online match', () => {
       expect(get('mate').teamPlacement).toBe(2);
       expect(get('mate').lp.total).toBeLessThan(0);
       expect(get('mate').lp.modifiers.some((m) => m.key === 'shorthanded')).toBe(true);
+      expect(settled[0].every((s) => s.result.bankRelief === undefined)).toBe(true); // ranked: LP only
       for (const id of ['x', 'y']) expect(get(id).lp.modifiers.some((m) => m.key === 'shorthanded')).toBe(false);
     }
+  });
+
+  it('casual team: half of the loss stays off the Seasonal Bank for the teammate who stayed, and only for them', () => {
+    const { room, settled } = setup([['a', 'player'], ['mate', 'c0-1'], ['x', 'c1-0'], ['y', 'c1-1']], { format: 'twos', mode: 'casual' });
+    buy(room, 'a'); buy(room, 'mate'); buy(room, 'x', 0.001);
+    const r = room.leave('a')!;
+    expect(r.result.bankRelief).toBeUndefined();
+    expect(r.profit).toBeCloseTo(r.result.player.metrics.finalEquity - 10_000, 6);
+    for (let i = 0; i < 25; i++) { room.order('mate', { clientOrderId: `s${i}`, symbol: 'BTC', side: i % 2 ? 'buy' : 'sell', type: 'market', quantity: 0.05 }); room.loop(1000); }
+    playOut(room);
+    const mate = settled[0].find((s) => s.playerId === 'mate')!;
+    const loss = mate.result.player.metrics.finalEquity - 10_000;
+    expect(mate.result.player.teamPlacement).toBe(2);
+    expect(loss).toBeLessThan(0);
+    expect(mate.profit).toBeCloseTo(loss / 2, 1);
+    expect(mate.result.player.lp.total).toBe(0);
+    for (const id of ['x', 'y']) { const s = settled[0].find((q) => q.playerId === id)!; expect(s.result.bankRelief).toBeUndefined(); expect(s.profit).toBeCloseTo(s.result.player.metrics.finalEquity - 10_000, 6); }
   });
 
   it('1v1: when the opponent has left, ending the match early is a win, not a forfeit', () => {

@@ -35,7 +35,8 @@ export type LpConfig = {
   netLossMaxTotal: number;
   /**
    * 0.3.30: a losing team that a teammate left short-handed. The players who stayed lose this share less LP
-   * (0.5 = half the loss). Team formats only, any match length. The player who left never gets it.
+   * (0.5 = half the loss). Team formats only, any match length.
+   * Casual has no LP, so there the same share comes off the Seasonal Bank loss (MatchResult.bankRelief). The player who left never gets it.
    */
   shortHanded: { lossReduction: number };
 };

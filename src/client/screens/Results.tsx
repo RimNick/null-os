@@ -139,7 +139,7 @@ export function Results(props: {
         )}
         <div className="rh-rank">
           {custom ? <p className="faint rh-note">Custom lobby: your rank and Seasonal Bank are unchanged.</p>
-            : casual ? <p className="faint rh-note">Casual: your profit counts towards your Seasonal Bank. Your rank and LP are unchanged.</p>
+            : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : 'Casual: your profit counts towards your Seasonal Bank.'} Your rank and LP are unchanged.</p>
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
             : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}

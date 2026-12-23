@@ -427,7 +427,7 @@ export class Room {
     for (const c of m.competitors) curves[c.id] = [...c.equityCurve, c.account.equity()];
     const results = [...this.seats.values()].filter((s) => !s.left).map((s) => {
       const result = m.resultFor(s.seatId);
-      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital, curves };
+      return { playerId: s.playerId, result, profit: result.player.metrics.finalEquity - m.config.startingCapital + (result.bankRelief ?? 0), curves };
     });
     for (const id of [...this.spectators.keys()]) this.unspectate(id, 'The match is over.');
     this.log(`settled: ${results.map((r) => `${this.byPlayer.get(r.playerId)?.name} #${r.result.player.placement} ${r.profit.toFixed(2)}`).join(', ')}`);
