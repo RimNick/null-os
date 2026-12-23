@@ -5,6 +5,7 @@
 import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';
 import type { Metrics, Unlock } from '../../core/avatar/unlocks';
 import { AVATAR_ITEMS, onlyOwned, serverOnly, unlockedBy } from '../../core/cosmetics/avatar-items';
+import { finishesFor } from '../../core/cosmetics/finish-items';
 import { RANK_TIERS } from '../../core/scoring/ranks';
 import { load, save } from '../storage';
 import { loadAcademy } from './academy';
@@ -29,7 +30,7 @@ export function metricsOf(p: Profile): Metrics {
 /** Add newly completed unlocks to the profile. `fresh` lists the new item keys; the same profile comes back when there are none. */
 export function collectUnlocks(p: Profile): { profile: Profile; fresh: string[] } {
   const had = new Set(p.earnedItems ?? []);
-  const fresh = unlockedBy(metricsOf(p)).filter((k) => !had.has(k) && !serverOnly(k));
+  const fresh = [...unlockedBy(metricsOf(p)), ...finishesFor(p.achievements)].filter((k) => !had.has(k) && !serverOnly(k));
   return fresh.length ? { profile: { ...p, earnedItems: [...had, ...fresh] }, fresh } : { profile: p, fresh };
 }
 

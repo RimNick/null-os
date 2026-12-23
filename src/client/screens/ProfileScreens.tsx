@@ -5,6 +5,7 @@ import { Avatar } from '../components/Avatar';
 import { AVATAR_ITEMS } from '../../core/cosmetics/avatar-items';
 import { myAvatar, ownedCount } from '../state/avatar';
 import { badgesOf, owns } from '../state/cosmetics';
+import { FinishPicker } from '../finish/FinishPicker';
 import { Badge } from './Season';
 import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
 import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, seasonBank, type Profile } from '../state/profile';
@@ -122,7 +123,7 @@ export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: P
   );
 }
 
-export function CollectionScreen({ profile, setProfile, onAvatar }: { profile: Profile; setProfile: (p: Profile) => void; onAvatar: () => void }) {
+export function CollectionScreen({ profile, setProfile, onAvatar, still }: { profile: Profile; setProfile: (p: Profile) => void; onAvatar: () => void; /** Reduced motion. */ still?: boolean }) {
   const [name, setName] = useState(profile.name);
   // 0.3.16: when signed in online, the player name is the account's callsign (one name everywhere).
   const net = useOnline();
@@ -154,6 +155,7 @@ export function CollectionScreen({ profile, setProfile, onAvatar }: { profile: P
           <Avatar code={myAvatar(profile)} size={96} />
           <div><div className="caps faint">Avatar</div><p className="dim">{ownedCount(profile)} of {AVATAR_ITEMS.length} parts and colours unlocked. Shown on your profile and every leaderboard.</p><button className="btn primary" onClick={onAvatar} data-testid="open-avatar">Open avatar maker</button></div>
         </div>
+        <FinishPicker profile={profile} setProfile={setProfile} still={still} />
         <div className="panel pad">
           <div className="caps faint">Player name</div>
           <form className="name-row" onSubmit={(e) => { e.preventDefault(); void saveName(); }}>

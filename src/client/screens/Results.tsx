@@ -8,11 +8,12 @@ import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import { ACHIEVEMENTS, type EmblemId } from '../state/profile';
 import { Emblem } from '../components/art';
 import { Avatar, avatarOf } from '../components/Avatar';
-import { Particles } from '../components/Particles';
 import { emitAudio } from '../audio/hooks';
 import { ordinal, pct, signedPct, signedUsd, simTime, upDown, usd, price as fmtPrice } from '../format';
 import { CoachPanel, type CoachData } from '../academy/CoachPanel';
-import { EquityStory, HighlightCards, RaceChart, RankBar, RevealSequence, SlidingTabs, useCountUp } from './ResultsFx';
+import { EquityStory, HighlightCards, RaceChart, RankBar, SlidingTabs, useCountUp } from './ResultsFx';
+import { RevealSequence } from '../finish/Reveal';
+import { DEFAULT_FINISH, type FinishPair } from '../../core/cosmetics/finish-items';
 import type { ReviewData } from '../match/review';
 import { Term } from '../components/Term';
 import { CandleChart, type ChartStyle } from '../match/Chart';
@@ -56,6 +57,8 @@ const EVENT_LABEL: Record<string, string> = {
 export function Results(props: {
   result: MatchResult;
   emblem: EmblemId;
+  /** 0.3.36: the player's win and loss animations. */
+  finish?: FinishPair;
   rankBefore: Rank;
   rankAfter: Rank;
   promoted: boolean;
@@ -90,7 +93,7 @@ export function Results(props: {
   const boss = r.mode === 'boss' ? r.boss ?? null : null;
   /** Personal Trading and Boss Battles: you alone (Kevin aside), no LP. */
   const solo = personal || !!boss;
-  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion || solo || custom ? 'details' : 'sequence');
+  const [stage, setStage] = useState<'sequence' | 'details'>(props.reducedMotion || personal ? 'details' : 'sequence');
   const [tab, setTab] = useState<Tab>('overview');
   const reveal = useReveal(r);
 
@@ -104,9 +107,8 @@ export function Results(props: {
   const emblem = (size: number) => <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={size} />;
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} emblem={emblem(130)} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome} bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted}
-        onDone={() => setStage('details')}
-        background={(known) => <Particles key={String(known)} color={!known ? '186,255,134' : r.victory ? '237,202,119' : '189,115,123'} count={known && r.victory ? 110 : 50} rise={known && r.victory ? 0.7 : 0.18} disabled={props.reducedMotion} />} />
+      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
+        bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
     );
   }
 

@@ -42,3 +42,12 @@ Pending for animators: final logo flicker timing, emblem 3D/metal shaders, spark
 | Promotion | Badge turns and changes metal, name lands | up to 4 s |
 
 All of it needs Effects: Full and no reduced motion, and every full-screen step can be skipped with a click or key.
+
+## The grand reveal (0.3.36)
+
+Order: final tally, winner's moment (only when someone else came first), your Victory or Defeat, then a new rank. A click, tap or key moves on. Desktop, phone, ranked, casual, custom and boss matches use the same sequence. Personal Trading has none.
+
+- **Tally:** 0.5 s level, 2.2 s adding winning trades, then places settle from last to first, slower towards the top. At most about 13 s with ten places.
+- **Animations:** `src/client/finish/wins.ts` and `losses.ts`. Each one has `hit` (when the title and sound land) and `still` (the second used for its thumbnail). They never cover the avatar's face for long, and the title stays readable over them.
+- **Rules:** no coins, reels or other casino pictures, and no new sounds. A loss animation may be funny but never mocks the player.
+- **Calm:** no tally or animation, a still avatar with the result. **Reduced motion:** straight to the match review.

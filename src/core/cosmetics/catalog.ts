@@ -1,5 +1,6 @@
 import { RANK_TIERS } from '../scoring/ranks';
 import { AVATAR_ITEMS } from './avatar-items';
+import { FINISH_ITEMS } from './finish-items';
 import { ACHIEVEMENTS, BANNERS, EMBLEMS } from './items';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TITLES, unlocked } from './progression';
 import type { CosmeticItem } from './types';
@@ -27,6 +28,7 @@ export const COSMETICS: CosmeticItem[] = [
   ...RANK_TIERS.map((t): CosmeticItem => ({ key: `border:${t}`, kind: 'border', name: `${t} border`, how: `Reach ${t}.`, free: t === RANK_TIERS[0], fallback: t === RANK_TIERS[0] })),
   ...Object.entries(BADGES).map(([id, b]): CosmeticItem => ({ key: `badge:${id}`, kind: 'badge', name: b.name, how: id.endsWith('_finish') ? 'Play in the season until it ends.' : `Season Track level ${id.replace(/^.*lvl/, '')}.` })),
   ...AVATAR_ITEMS,
+  ...FINISH_ITEMS,
 ];
 
 const byKey = new Map(COSMETICS.map((c) => [c.key, c]));

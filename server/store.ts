@@ -1,3 +1,4 @@
+import { cleanFinish, type FinishPair } from '../src/core/cosmetics/finish-items';
 import { createHash, randomBytes } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -35,6 +36,8 @@ export type PlayerRecord = {
   cosmetics?: CosmeticsRecord;
   /** 0.3.34: avatar code, always limited to owned items. */
   avatar?: string;
+  /** 0.3.36: chosen win and loss animations, always limited to owned items. */
+  finish?: FinishPair;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
   /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
@@ -214,6 +217,17 @@ export class PlayerStore {
     const next = p && cleanAvatar(code, (key) => ownsItem(key, p.cosmetics));
     if (!p || !next || next === p.avatar) return false;
     p.avatar = next;
+    this.save();
+    return true;
+  }
+
+  /** 0.3.36: keep a player's win and loss animations, with anything they do not own swapped out. Returns whether it changed. */
+  setFinish(id: string, raw: unknown): boolean {
+    const p = this.byId.get(id);
+    if (!p || !raw || typeof raw !== 'object') return false;
+    const next = cleanFinish(raw, (key) => ownsItem(key, p.cosmetics));
+    if (p.finish?.win === next.win && p.finish.loss === next.loss) return false;
+    p.finish = next;
     this.save();
     return true;
   }

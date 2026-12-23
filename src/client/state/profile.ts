@@ -1,4 +1,5 @@
 import { load, save } from '../storage';
+import type { FinishPair } from '../../core/cosmetics/finish-items';
 import { applyLp, rankIndex, STARTING_RANK, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { FORMATS, type MatchResult } from '../../core/match/match';
 import { EMPTY_STATS, keepRewards, levelFor, matchXp, type AccentId, type PatternId, type ProgressStats, type SeasonRecap } from './progression';
@@ -44,6 +45,8 @@ export type Profile = {
   /** 0.3.34: avatar code, and avatar items earned on this device (kept for good, also after a season reset). */
   avatar?: string;
   earnedItems?: string[];
+  /** 0.3.36: chosen win and loss animations. */
+  finish?: FinishPair;
   /** Selected title id (see TITLES). */
   title?: string;
   /** Banner pattern and accent overrides. */

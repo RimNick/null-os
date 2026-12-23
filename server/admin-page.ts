@@ -136,7 +136,7 @@ history:(p)=>'<div class="card"><div class="head" style="margin:0"><h2>Online ma
 const opbtn=(l,o)=>'<button class="btn s" data-do="op" data-op="'+esc(JSON.stringify(o))+'">'+l+'</button>';
 
 // ---- items
-const kindName=(k)=>{const s=({'avatar.bg':'avatar background','avatar.dye':'avatar colour'})[k]||k.replace(/^avatar\./,'avatar ');return s[0].toUpperCase()+s.slice(1)};
+const kindName=(k)=>{const s=({'win':'win animation','loss':'loss animation','avatar.bg':'avatar background','avatar.dye':'avatar colour'})[k]||k.replace(/^avatar\./,'avatar ');return s[0].toUpperCase()+s.slice(1)};
 function itemPicker(state){const kinds=[...new Set(CAT.items.map((i)=>i.kind))];
 return '<div class="card"><div class="row" style="margin-top:0"><input id="ifind" class="g" aria-label="Search items" placeholder="Search '+CAT.items.length+' items"><select id="ikind" aria-label="Kind">'+opt('','All kinds')+kinds.map((k)=>opt(k,kindName(k))).join('')+'</select>'+(state?'<select id="istate" aria-label="Owned">'+opt('','Owned or not')+opt('locked','Not owned')+opt('own','Owned')+opt('blocked','Taken away')+'</select>':'')+'<button class="btn" data-do="pickall">Select shown</button><button class="btn" data-do="picknone">Clear</button></div>'+
 '<div class="row"><button class="btn p" data-do="items" data-c="grant" data-all="1">Unlock everything</button><button class="btn" data-do="items" data-c="reset" data-all="1">Reset everything to what they earned</button><button class="btn r" data-do="items" data-c="block" data-all="1">Take everything away</button></div>'+

@@ -36,7 +36,7 @@ export const STAT_FIELDS = {
 export type StatField = keyof typeof STAT_FIELDS;
 
 /** Kinds a player wears one of. */
-export const WORN_KINDS = ['title', 'emblem', 'banner', 'pattern', 'accent', 'border'];
+export const WORN_KINDS = ['title', 'emblem', 'banner', 'pattern', 'accent', 'border', 'win', 'loss'];
 
 const int = (v: unknown, min: number, max: number, what: string) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;

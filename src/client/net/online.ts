@@ -3,6 +3,7 @@
  * React (useOnline), and creates the RemoteMatch the moment the server starts a
  * match so no tick is missed. All UI reads go through the snapshot below.
  */
+import type { FinishPair } from '../../core/cosmetics/finish-items';
 import { useSyncExternalStore } from 'react';
 import { NetClient, localTokens, normaliseServerUrl, type NetStatus } from './connection';
 import { RemoteMatch } from './RemoteMatch';
@@ -73,6 +74,8 @@ export type OnlineSnapshot = {
   cosmetics: CosmeticsRecord | null;
   /** 0.3.34: the avatar saved with the account, as of the last connection. */
   avatar: string | null;
+  /** 0.3.36: the win and loss animations saved with the account. */
+  finish: FinishPair | null;
   /** 0.3.32 admin panel: changes to apply to this profile, parts of the game switched off, and a match called off. */
   remote: QueuedOp[];
   off: string[];
@@ -87,7 +90,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, avatar: null, remote: [], off: [], calledOff: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, avatar: null, finish: null, remote: [], off: [], calledOff: null };
     try { const u = normaliseServerUrl(prefs.server); if (u) { this.snap.account = loadSession(httpBase(u)); if (this.snap.account && trustedServer(u)) this.snap.cosmetics = loadCosmetics(httpBase(u)); } } catch { /* invalid address */ }
     setCosmetics(this.snap.cosmetics);
   }
@@ -123,7 +126,7 @@ class OnlineService {
     this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
       net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
-      net.on('welcome', (m) => { this.set({ off: [], bank: m.bank, avatar: trustedServer(url) ? m.avatar ?? null : null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
+      net.on('welcome', (m) => { this.set({ off: [], bank: m.bank, avatar: trustedServer(url) ? m.avatar ?? null : null, finish: trustedServer(url) ? m.finish ?? null : null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('cosmetics', (m) => { if (!trustedServer(url)) return; saveCosmetics(httpBase(url), m.cosmetics); this.set({ cosmetics: m.cosmetics }); }),
@@ -205,7 +208,7 @@ class OnlineService {
   }
 
   /** 0.3.34: show this avatar online, and record the items earned on this device. */
-  sendAvatar(avatar: string | undefined, earned: string[]) { this.net?.send({ t: 'avatar', avatar, earned }); }
+  sendAvatar(avatar: string | undefined, earned: string[], finish?: FinishPair) { this.net?.send({ t: 'avatar', avatar, earned, finish }); }
   /** 0.3.32: report this profile to the admin panel (official server or this PC only), and confirm applied changes. */
   sendProfile(profile: GameSnapshot) { if (this.connected && trustedServer(this.snap.url)) this.net?.send({ t: 'profile', profile }); }
   ackRemote(ids: string[]) { this.net?.send({ t: 'remoteAck', ids }); this.set({ remote: this.snap.remote.filter((q) => !ids.includes(q.id)) }); }

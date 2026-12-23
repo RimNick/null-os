@@ -1,3 +1,4 @@
+import { isFinishKey } from '../src/core/cosmetics/finish-items';
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat } from '../src/core/match/match';
@@ -118,6 +119,7 @@ export class Hub {
     // 0.3.34: take off anything on the avatar that is no longer owned.
     const worn = this.store.get(playerId)?.avatar;
     if (worn && this.store.setAvatar(playerId, worn)) this.avatarChanged(playerId);
+    this.store.setFinish(playerId, this.store.get(playerId)?.finish);
     this.sendTo(playerId, { t: 'cosmetics', cosmetics: this.store.cosmeticsOf(playerId) });
     this.lobbyDirty = true;
   }
@@ -131,9 +133,10 @@ export class Hub {
 
   /** 0.3.34: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
   private saveAvatar(playerId: string, msg: Extract<ClientMsg, { t: 'avatar' }>) {
-    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && k.startsWith('avatar.') && !serverOnly(k)) : [];
+    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && (isFinishKey(k) || (k.startsWith('avatar.') && !serverOnly(k)))) : [];
     if (earned.length && this.store.markEarned(playerId, earned)) this.cosmeticsChanged(playerId);
     if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
+    if (msg.finish !== undefined) this.store.setFinish(playerId, msg.finish);
   }
 
   // ---------------------------------------------------------------- 0.3.32 admin panel
@@ -497,7 +500,7 @@ export class Hub {
     c.rank = typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined;
     this.online.set(player.id, c);
     const markets = this.cfg.rankedMarket === 'historical' && this.historical?.available ? ['historical'] : ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
-    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, avatar: player.avatar, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
+    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, avatar: player.avatar, finish: player.finish, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
     const roomId = this.inRoom.get(player.id);
     const room = roomId ? this.rooms.get(roomId) : undefined;
     if (room && !room.finished) room.attach(player.id, (m) => this.sendTo(player!.id, m));
@@ -639,7 +642,7 @@ export class Hub {
   async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
-      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, seatId: plan?.get(pid) };
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, finish: rec.finish, seatId: plan?.get(pid) };
     });
     // Two humans with the same name get a suffix inside the match.
     const seen = new Map<string, number>();

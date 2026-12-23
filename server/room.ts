@@ -1,3 +1,4 @@
+import type { FinishPair } from '../src/core/cosmetics/finish-items';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
 import { STRATEGIES } from '../src/core/match/bots';
 import { historicalMatchConfigFor, matchConfigFor, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
@@ -16,7 +17,7 @@ export const START_BARS = 800;
 const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
 
 export type Sender = (msg: ServerMsg) => void;
-export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.11: fixed seat (parties). */ seatId?: string };
+export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.36 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
 type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
@@ -116,7 +117,7 @@ export class Room {
     opts.humans.forEach((h) => {
       const want = h.seatId ?? free.shift();
       const c = this.match.competitors.find((x) => x.id === want)!;
-      c.name = h.name; c.avatar = h.avatar; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
+      c.name = h.name; c.avatar = h.avatar; c.finish = h.finish; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
       const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0, sentThoughts: 0, sentModel: null, pilotTimes: [] };
       this.seats.set(c.id, seat);
       this.byPlayer.set(h.playerId, seat);

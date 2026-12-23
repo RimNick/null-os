@@ -56,7 +56,7 @@ try {
   await step('h06b-position-card', async () => { await page.waitForSelector('[data-testid=position-card]', { timeout: 5000 }); await page.click('[data-testid=advanced-toggle]'); await wait(500); });
   await step('h07-advanced', async () => { await clickText('.m-modes button', 'Advanced'); await page.type('[data-testid=asset-search]', 'DOGE'); await wait(1500); });
   await step('h08-outcome', async () => { await page.waitForSelector('[data-testid=outcome]', { timeout: 180000 }); await wait(1500); });
-  await step('h09-results-revealed', async () => { await page.click('[data-testid=outcome]'); await page.waitForSelector('[data-testid=revealed-date]', { timeout: 10000 }); await wait(500); });
+  await step('h09-results-revealed', async () => { for (let i = 0; i < 6 && await page.$('[data-testid=outcome]'); i++) { await page.click('[data-testid=outcome]').catch(() => {}); await wait(400); } await page.waitForSelector('[data-testid=revealed-date]', { timeout: 10000 }); await wait(500); });
   const revealed = await text('[data-testid=revealed-date]');
   await step('h10-recap', async () => { await clickText('.results-tabs button', 'Trades on the chart'); await wait(600); });
   await step('h10b-highlights', async () => { await clickText('.results-tabs button', 'Highlights'); await wait(300); });

@@ -63,21 +63,7 @@
 @keyframes tick-hit { 0% { transform: scale(1.28); } 100% { transform: scale(1); } }
 .fx-full .match.tense.critical .countdown-big { font-size: 260px; font-weight: 700; color: var(--down); }
 
-/* ---------- results: last place to first ---------- */
-.outcome.unknown { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--atmos) 45%, transparent), var(--bg) 60%); }
-.race-reveal { width: 620px; } .race-reveal > .caps { margin-bottom: 14px; font-size: 14px; color: var(--text-dim); }
-.race-rows { display: grid; gap: 8px; }
-.race-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); text-align: left; font-size: 19px; opacity: 0.45; transition: opacity 0.3s; }
-.race-row > i { height: 10px; width: 42%; border-radius: 5px; background: color-mix(in srgb, var(--text) 10%, transparent); }
-.race-row.next { opacity: 1; border-color: var(--line-strong); }
-.race-row.in { opacity: 1; background: var(--surface-2); animation: race-in 0.38s var(--spring); }
-@keyframes race-in { from { transform: scale(1.09); } }
-.race-place { color: var(--text-faint); } .race-row b { font-weight: 600; }
-.race-row em { font-style: normal; font-size: 13px; font-weight: 700; margin-left: 10px; padding: 2px 8px; border-radius: 5px; color: var(--bg); background: var(--null-green); }
-.race-row.me { border-color: var(--null-green); background: color-mix(in srgb, var(--null-green) 14%, var(--surface)); box-shadow: 0 0 34px color-mix(in srgb, var(--null-green) 28%, transparent); }
-.race-row.in.first { border-color: var(--gold); box-shadow: 0 0 40px color-mix(in srgb, var(--gold) 30%, transparent); } .race-row.in.first .race-place { color: var(--gold); }
-.fx-full .race-row.next.first { animation: next-first 0.52s ease-in-out infinite alternate; }
-@keyframes next-first { to { border-color: var(--gold); box-shadow: 0 0 30px color-mix(in srgb, var(--gold) 26%, transparent); } }
+/* ---------- results ---------- */
 .fx-full .outcome.victory .rv-card.in { animation: rv-slam 0.5s var(--spring); }
 @keyframes rv-slam { from { transform: scale(1.18); opacity: 0; } }
 

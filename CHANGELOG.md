@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.36 (2026-12-23): the grand reveal
+
+- **Final tally:** after a match every player's avatar stands on a column that starts level. Their winning trades are added, then their losing trades come off one place at a time, from last to first, until every count stands on its final total. Teams settle together. The numbers are the settled results; nothing is rounded up or invented.
+- **The winner's moment:** if you did not come first, the winner's avatar plays the winner's own win animation.
+- **Your win and loss animations:** Victory and Defeat now play on your own avatar. There are 14 win and 12 loss animations. Four of each are free, the rest come with achievements you can earn by playing. Nothing is sold or random.
+- **Choosing them:** in Collection on the PC, and from your profile on the phone. Try any of them on your avatar, also full screen, and see what a locked one needs. Achievements you already have count straight away.
+- **Online:** the server saves your choice with your account and shows it to the other players. The admin panel can give or take away every animation.
+- The reveal also plays after custom games and Boss Battles, and on the phone. Click, tap or press any key to skip. Effects: Calm shows your result on a still avatar, and reduced motion skips the reveal, as before.
+- Other players' animations need the updated match server.
+- Tests: the catalogue, unlocks, blocked items, the tally in every format, and two online players.
+
 ## 0.3.34 (2026-12-23): your own avatar
 
 - **Avatar maker:** build a pixel portrait in the style of the website, on the PC and the phone. Open it from your profile, or from Collection on the PC. 438 parts and colours: skins, heads, eyes, brows, mouths, beards, marks, hair, hats, eyewear, masks, outfits, neckwear, backgrounds, effects and frames, with separate colours for each part that has them.

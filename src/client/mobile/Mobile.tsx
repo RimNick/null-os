@@ -13,6 +13,10 @@ import { classifyTrade } from '../../core/scoring/tiers';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import type { Profile } from '../state/profile';
 import { Avatar, avatarOf } from '../components/Avatar';
+import { RevealSequence } from '../finish/Reveal';
+import { Emblem } from '../components/art';
+import type { FinishPair } from '../../core/cosmetics/finish-items';
+import type { EmblemId } from '../../core/cosmetics/items';
 import { myAvatar } from '../state/avatar';
 import { seasonBank } from '../state/profile';
 import type { Settings } from '../state/settings';
@@ -438,10 +442,14 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; onDone: () => void }) {
+export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
+  // 0.3.36: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
+  const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
+  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
+    rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
   return (
     <div className="mr">
       <div className="mr-left">
@@ -536,7 +544,7 @@ export function MobileSeason({ profile, challenges, onClaim }: { profile: Profil
 }
 
 // ---------------------------------------------------------------- profile
-export function MobileProfile({ profile, onAvatar }: { profile: Profile; onAvatar: () => void }) {
+export function MobileProfile({ profile, onAvatar, onFinish }: { profile: Profile; onAvatar: () => void; onFinish: () => void }) {
   const l = profile.lifetime;
   const winRate = l.matches ? l.wins / l.matches : 0;
   const tradeRate = l.trades ? l.profitableTrades / l.trades : 0;
@@ -549,6 +557,7 @@ export function MobileProfile({ profile, onAvatar }: { profile: Profile; onAvata
         <span>{rankLabel(profile.rank)} · {profile.rank.lp} LP</span>
         <span className="dim">Best {rankLabel(profile.highestRank)}</span>
         <button className="m-ghost" onClick={onAvatar} data-testid="m-avatar">Edit avatar</button>
+        <button className="m-ghost" onClick={onFinish} data-testid="m-finish">Win and loss animations</button>
       </div>
       </div>
       <div className="m-col">

@@ -15,6 +15,7 @@ import type { AccountState } from '../trading/account';
 import type { OrderRequest } from '../trading/types';
 import type { MatchFormat, MatchResult } from '../match/match';
 import type { MatchLengthPreset } from '../config';
+import type { FinishPair } from '../cosmetics/finish-items';
 import type { CosmeticsRecord } from '../cosmetics/types';
 import type { GameSnapshot, QueuedOp } from '../remote/remote';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
@@ -137,7 +138,7 @@ export type MatchStart = {
 export type LiveMatch = { matchId: string; format: MatchFormat; preset: MatchLengthPreset; humans: string[]; phase: 'prep' | 'live' | 'settled'; spectators: number; startedAt: number };
 
 export type ServerMsg =
-  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.34 */ avatar?: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
+  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.34 */ avatar?: string; /** 0.3.36: chosen win and loss animations. */ finish?: FinishPair; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
   | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number; live?: LiveMatch[] }
   /** 0.3.10 spectating: the watched match ended (or the watcher stopped). Final standings by equity, best first. */
   | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
@@ -200,7 +201,7 @@ export type ClientMsg =
   | { t: 'partyDecline'; partyId: string }
   | { t: 'partyLeave' }
   /** 0.3.34: save your avatar, and report items whose task you completed. The server keeps only items you own. */
-  | { t: 'avatar'; avatar?: string; earned?: string[] }
+  | { t: 'avatar'; avatar?: string; earned?: string[]; /** 0.3.36: chosen win and loss animations. */ finish?: FinishPair }
   /** 0.3.32: this player's profile, for the admin panel (sent after connecting and when it changes), and applied changes. */
   | { t: 'profile'; profile: GameSnapshot }
   | { t: 'remoteAck'; ids: string[] };

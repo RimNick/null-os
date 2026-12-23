@@ -1,5 +1,6 @@
 import { cleanAvatar } from '../../core/cosmetics/avatar-items';
 import { cosmetic } from '../../core/cosmetics/catalog';
+import { cleanFinish, finishDef, type FinishKind, type FinishPair } from '../../core/cosmetics/finish-items';
 import { ownsItem } from '../../core/cosmetics/ownership';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
 import { rankIndex, RANK_TIERS } from '../../core/scoring/ranks';
@@ -31,10 +32,15 @@ export function earnedHere(p: Profile, key: string): boolean {
     case 'title': return (p.kept ?? []).includes(key) || (TITLES.find((t) => t.id === id)?.earned(titleCtx(p)) ?? false);
     case 'border': return RANK_TIERS.indexOf(id as (typeof RANK_TIERS)[number]) <= RANK_TIERS.indexOf(p.highestRank.tier) && rankIndex(p.highestRank) >= 0;
     case 'badge': return (p.badges ?? []).includes(id);
+    case 'win': case 'loss': { const f = finishDef(kind, id); return !!f && (isUnlocked(p, f.unlock) || (p.earnedItems ?? []).includes(key)); }
     default: return kind.startsWith('avatar.') && (p.earnedItems ?? []).includes(key);
   }
 }
 export const owns = (p: Profile, key: string, c: CosmeticsRecord | null = server) => ownsItem(key, c, earnedHere(p, key));
+
+/** The win and loss animations that play for this player: their choice, or the starting one for anything not owned. */
+export const myFinish = (p: Profile, c: CosmeticsRecord | null = server): FinishPair => cleanFinish(p.finish, (key) => owns(p, key, c));
+export const withFinish = (p: Profile, kind: FinishKind, id: string): Profile => ({ ...p, finish: { ...myFinish(p), [kind]: id } });
 
 /** Badges to show: earned ones plus any the NULL team gave, minus blocked ones. */
 export function badgesOf(p: Profile, all: string[], c: CosmeticsRecord | null = server): string[] {
@@ -52,5 +58,6 @@ export function wearOnlyOwned(p: Profile, c: CosmeticsRecord | null = server): P
   if (p.border !== 'auto' && !owns(p, `border:${p.border}`, c)) next.border = 'auto';
   const avatar = p.avatar && cleanAvatar(p.avatar, (key) => owns(p, key, c));
   if (avatar && avatar !== p.avatar) next.avatar = avatar;
+  if (p.finish) { const f = myFinish(p, c); if (f.win !== p.finish.win || f.loss !== p.finish.loss) next.finish = f; }
   return Object.keys(next).length ? { ...p, ...next } : p;
 }
