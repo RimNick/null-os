@@ -11,7 +11,7 @@ export type AudioEvent =
   | 'match.prep.start' | 'match.live.start' | 'match.final_minute' | 'match.countdown' | 'match.end'
   | 'order.submitted' | 'order.filled' | 'order.rejected' | 'order.cancelled'
   | 'trade.entry' | 'trade.exit.crimson' | 'trade.exit.silver' | 'trade.exit.emerald' | 'trade.exit.amethyst' | 'trade.exit.gold'
-  | 'wire.headline'
+  | 'wire.headline' | 'wire.big'
   | 'results.victory' | 'results.defeat' | 'results.lp.modifier' | 'results.lp.total' | 'results.promotion'
   | 'moment.streak' | 'moment.high' | 'moment.stop' | 'moment.target' | 'moment.rank_up' | 'moment.lead' | 'moment.rank_down' | 'moment.close'
   // 0.3.33 client cues (League-style set)

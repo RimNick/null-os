@@ -269,3 +269,12 @@ html.mobile #root { position: static; transform: none !important; width: auto; h
 .mr-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
 .mr-go .rematch { align-items: stretch; }
 .mr-go .m-find, .mr-go .m-ghost { margin-top: 0; }
+
+/* 0.3.39 news: big stories sit on top of the chart and lead the coin list */
+.mm-flash { top: 38px; bottom: auto; cursor: pointer; }
+.mm-flash.major { border-color: #edca77; background: #231f10; }
+.mm-flash.major span { color: #edca77; }
+.mm-flash b { display: block; font-size: 15px; } .mm-flash small { color: var(--mm); font-size: 11.5px; }
+.coin.newsy { border-color: #edca77 !important; }
+.coin em { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #edca77; }
+.mm-news li.big { border-left: 2px solid #edca77; padding-left: 8px; } .mm-news li:not(.big) b { font-weight: 400; color: var(--mm); }

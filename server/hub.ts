@@ -553,7 +553,7 @@ export class Hub {
     // 0.3.18: Casual is a separate queue. 0.3.39 (owner's choice): it plays the practice market, where explosions, crashes and rumours happen.
     const closed = this.closedReason(mode, msg.format, msg.preset);
     if (closed) return this.send(c, { t: 'queue', state: 'idle', reason: closed });
-    const market = mode !== 'ranked' ? 'synthetic' : rankedMarketFor(this.cfg.rankedMarket, msg.market, hasHistory);
+    const market = queueMarketFor(mode, this.cfg.rankedMarket, msg.market, hasHistory);
     if (market === 'historical' && !hasHistory) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
     const party = this.parties.get(this.partyOf.get(p.id) ?? '');
     const group = party ? party.members.filter((m) => this.online.has(m)) : [p.id];
@@ -787,4 +787,9 @@ export function groupsOf(entries: Array<{ playerId: string; party?: string }>): 
   const m = new Map<string, string[]>();
   for (const e of entries) { const k = e.party ?? e.playerId; m.set(k, [...(m.get(k) ?? []), e.playerId]); }
   return [...m.values()];
+}
+
+/** 0.3.39 (owner's choice): Casual always plays the practice market, where big moves and rumours happen. Ranked follows the server's rule. */
+export function queueMarketFor(mode: QueueMode, policy: 'historical' | 'player', requested: unknown, hasHistory: boolean): 'historical' | 'synthetic' {
+  return mode === 'casual' ? 'synthetic' : rankedMarketFor(policy, requested, hasHistory);
 }
