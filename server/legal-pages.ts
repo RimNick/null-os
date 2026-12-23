@@ -7,7 +7,7 @@ const shell = (title: string, body: string) => `<!doctype html><html lang="en"><
 h1{font-size:34px;letter-spacing:.04em;margin:0 0 6px}h2{font-size:19px;margin:32px 0 8px;color:#BAFF86}a{color:#BAFF86}.dim{color:#8FA394}ul{padding-left:20px}</style></head>
 <body><main><p><a href="/">← NULL</a></p>${body}</main></body></html>`;
 
-export const PRIVACY_PAGE = shell('Privacy policy', `<h1>Privacy policy</h1><p class="dim">Last updated 18 December 2026</p>
+export const PRIVACY_PAGE = shell('Privacy policy', `<h1>Privacy policy</h1><p class="dim">Last updated 24 December 2026</p>
 <p>NULL is a trading game played with virtual money. This page explains what the NULL server stores about you and why.</p>
 <h2>What we store</h2><ul>
 <li><b>Account:</b> your email address, callsign and a salted hash of your password (never the password itself).</li>
@@ -20,12 +20,13 @@ export const PRIVACY_PAGE = shell('Privacy policy', `<h1>Privacy policy</h1><p c
 <h2>Who can see what</h2><p>Other players see your callsign, rank, clan and match results. Your email address is never shown to other players.</p>
 <h2>Deleting your data</h2><p>You can delete your account at any time from the Account page on this website. That removes your account and sign-in links. Match results that other players' records depend on may remain without your name.</p>
 <h2>Children</h2><p>NULL is not meant for children under 13. The Monthly Clan Championship is for players 18 and over only.</p>
+<h2>Contact</h2><p>Questions about your data: email playnull@gmail.com.</p>
 <h2>Changes</h2><p>If this policy changes, the date at the top changes too.</p>`);
 
-export const TERMS_PAGE = shell('Terms of use', `<h1>Terms of use</h1><p class="dim">Last updated 18 December 2026</p>
+export const TERMS_PAGE = shell('Terms of use', `<h1>Terms of use</h1><p class="dim">Last updated 24 December 2026</p>
 <h2>The game</h2><p>NULL is a game. All trading in it uses virtual money with no cash value. Nothing in NULL is financial advice, and NULL is not an exchange, broker, casino or investment service. Virtual money, ranks and items cannot be bought, sold or exchanged for real money.</p>
 <h2>Your account</h2><p>Keep your sign-in details private. One person per account. We may suspend or remove accounts that cheat, abuse other players, or attack the service.</p>
 <h2>Supporter subscription</h2><p>Supporter is an optional monthly subscription that unlocks hosting and entering Clan Cups. It gives no gameplay advantage. You can cancel at any time from Manage subscription; it stays active until the end of the paid period.</p>
 <h2>Monthly Clan Championship</h2><p>The Championship's cash prize is funded by the NULL team or a sponsor, never from entry money. There is always a free way to enter. Entrants must be 18 or older and accept the Championship terms shown when entering.</p>
 <h2>The service</h2><p>NULL is provided as is, and may change or be unavailable at times. Results and records may be corrected if a bug or cheating affected them.</p>
-<h2>Contact</h2><p>Questions about these terms or your data: use the contact options on the NULL website.</p>`);
+<h2>Contact</h2><p>Questions about these terms or your data: email playnull@gmail.com.</p>`);
