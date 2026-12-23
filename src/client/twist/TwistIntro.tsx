@@ -16,7 +16,8 @@ const SAME_RARITY = 5;
 /** The names in the roll, ending on the result. The same for everyone in a match (seeded by its id). */
 export function rollOf(result: TwistDef, seed: string): TwistDef[] {
   const r = createRng(`roll:${seed}`), out: TwistDef[] = [result];
-  const peers = TWISTS.filter((t) => t.rarity === result.rarity);
+  // A mythic has no equals to roll past: its last names are legendary and epic, so it looks settled until it is not.
+  const peers = TWISTS.filter((t) => (result.rarity === 'mythic' ? t.rarity === 'legendary' || t.rarity === 'epic' : t.rarity === result.rarity));
   while (out.length <= ROLL_STEPS) {
     const pool = (out.length < SAME_RARITY ? peers : TWISTS).filter((t) => t !== out[0] && (peers.length < 3 || t !== out[1]));
     out.unshift(r.pick(pool.length ? pool : TWISTS));

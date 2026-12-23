@@ -202,7 +202,7 @@ export class LocalMatch {
     if (setup.marketFactory) this.market = setup.marketFactory(cfg);
     else {
       const universe = setup.universe ?? buildUniverse();
-      this.market = new SimulatedMarketSession(setup.seed, universe, cfg.market, cfg.execution, setup.boss?.scenario ?? (this.twist ? twistScript(this.twist, setup.seed, universe) : undefined));
+      this.market = new SimulatedMarketSession(setup.seed, universe, cfg.market, cfg.execution, setup.boss?.scenario ?? (this.twist ? twistScript(this.twist, setup.seed, universe, cfg.matchSeconds) : undefined));
     }
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
     this.bounties = cfg.bounty ? new BountyTracker(cfg, this.market.sessionTicks) : null;
