@@ -24,7 +24,7 @@ const play = (format: MatchFormat) => {
   return m.settle();
 };
 
-describe('win and loss animations (0.3.36)', () => {
+describe('win and loss animations (0.3.38)', () => {
   it('has a drawing and a real achievement for every item, with free ones and one fallback of each kind', () => {
     expect(new Set(FINISHES.map(finishKey)).size).toBe(FINISHES.length);
     for (const f of FINISHES) {
@@ -65,7 +65,7 @@ describe('win and loss animations (0.3.36)', () => {
   });
 });
 
-describe('the final tally (0.3.36)', () => {
+describe('the final tally (0.3.38)', () => {
   it.each(Object.keys(FORMATS) as MatchFormat[])('%s: every count ends on the settled total, last place first', (format) => {
     const r = play(format), t = tallyOf(r), { settle, end } = beats(t.order);
     const lines = t.groups.flatMap((g) => g.lines);
@@ -87,7 +87,7 @@ describe('the final tally (0.3.36)', () => {
   });
 });
 
-describe('animations online (0.3.36)', () => {
+describe('animations online (0.3.38)', () => {
   let srv: Awaited<ReturnType<typeof startServer>>;
   beforeAll(async () => { srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: mkdtempSync(join(tmpdir(), 'null-finish-')), QUEUE_WAIT_SECONDS: '0.3', ACCEPT_SECONDS: '3', TIME_SCALE: '8', SEASON_ID: 's0', ACCOUNTS: 'optional' }, () => {}); });
   afterAll(async () => { await srv?.close(); });

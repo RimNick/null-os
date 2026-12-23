@@ -519,7 +519,7 @@ export function App() {
     );
   }
 
-  if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} onDone={startupDone} />;
+  if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} calm={!bold} onDone={startupDone} />;
 
   return (
     <div className={`app ${reduced ? 'reduced-motion' : ''} ${bold ? 'fx-full' : ''}`}>

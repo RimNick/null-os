@@ -74,7 +74,7 @@ export type OnlineSnapshot = {
   cosmetics: CosmeticsRecord | null;
   /** 0.3.34: the avatar saved with the account, as of the last connection. */
   avatar: string | null;
-  /** 0.3.36: the win and loss animations saved with the account. */
+  /** 0.3.38: the win and loss animations saved with the account. */
   finish: FinishPair | null;
   /** 0.3.32 admin panel: changes to apply to this profile, parts of the game switched off, and a match called off. */
   remote: QueuedOp[];

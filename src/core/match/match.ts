@@ -42,7 +42,7 @@ export type Competitor = {
   exposureCurve: number[];
   /** 0.3.34: avatar code when the player has one (display only). */
   avatar?: string;
-  /** 0.3.36: win and loss animations (display only). */
+  /** 0.3.38: win and loss animations (display only). */
   finish?: FinishPair;
 };
 
@@ -94,7 +94,7 @@ export type MatchMode = 'ranked' | 'casual' | 'personal' | 'custom' | 'boss';
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
 
 export type CompetitorResult = {
-  id: string; name: string; isPlayer: boolean; isBot: boolean; teamId: number; strategy?: string; /** 0.3.34 */ avatar?: string; /** 0.3.36 */ finish?: FinishPair;
+  id: string; name: string; isPlayer: boolean; isBot: boolean; teamId: number; strategy?: string; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair;
   metrics: PerformanceMetrics; placement: number; trades: CompletedTrade[];
 };
 export type TeamResult = { teamId: number; name: string; memberIds: string[]; score: number; placement: number };

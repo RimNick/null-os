@@ -1,7 +1,7 @@
 import type { MatchResult } from '../../core/match/match';
 
 /**
- * The final tally (0.3.36), as numbers: who starts where, what their winning trades added, what their losing trades
+ * The final tally (0.3.38), as numbers: who starts where, what their winning trades added, what their losing trades
  * took away, and in which order the totals are settled. Every figure comes from the settled result; the picture on
  * screen only moves between them. No DOM here, so it can be tested.
  */

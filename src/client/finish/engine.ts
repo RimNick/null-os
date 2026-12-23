@@ -1,7 +1,7 @@
 import { decodeAvatar, DEFAULT_AVATAR, renderAvatar } from '../../core/avatar/avatar';
 
 /**
- * Drawing kit for the win and loss animations (0.3.36). Every scene is a pure function of time: the same second always
+ * Drawing kit for the win and loss animations (0.3.38). Every scene is a pure function of time: the same second always
  * gives the same picture, so a scene can be paused, shown as a still thumbnail, or tested frame by frame. Sizes are in
  * units of the avatar's side `S`, so one scene fits a full screen and a small preview.
  */

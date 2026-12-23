@@ -2,7 +2,7 @@ import { ACHIEVEMENTS } from './items';
 import type { CosmeticItem } from './types';
 
 /**
- * Win and loss animations (0.3.36). Keys: "win:<id>" and "loss:<id>". Each one is free or comes with an achievement;
+ * Win and loss animations (0.3.38). Keys: "win:<id>" and "loss:<id>". Each one is free or comes with an achievement;
  * nothing is sold or random (AGENTS.md hard rule 1). They play on the player's own avatar when the result is shown.
  * The drawing lives in src/client/finish; this list is shared with the server and the admin panel.
  */

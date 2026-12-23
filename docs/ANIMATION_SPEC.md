@@ -5,9 +5,10 @@ particles are not rendered, and cinematic sequences are replaced by static state
 
 | Moment | Implementation | Duration | Skip |
 |---|---|---|---|
-| Startup, first launch | Each slash flickers on its own irregular keyframe track (steps), then 18px blurred glow, then wordmark rises | ~3.6 s | Click / any key |
-| Startup, returning | Same, compressed | ~1.3 s | Click / any key |
-| Startup, reduced motion | Static logo and wordmark | 0.7 s | Click / any key |
+| Startup, first launch (0.3.37) | Pure black for 0.7 s (window and page too); the two slashes flicker like a failing light, each on its own rhythm, and catch; they move into place and NULL and OS slide out from behind them; one shine passes over the word | 4.5 s | Click / any key |
+| Startup, returning | The same timeline joined at 0.6 s and left at 3.7 s, so the flicker is not sped up | 3.1 s | Click / any key |
+| Startup, Effects: Calm | The light comes up once, no flicker or shine | 3.1 s | Click / any key |
+| Startup, reduced motion | Static NULL//OS | 0.8 s | Click / any key |
 | Lobby | Particles (rising slowly), banners slide in on party change and re-centre via flex | 0.45 s | n/a |
 | Queue | Spinner, accept countdown ring, loading bar | 1.7 s / 10 s / 2.2 s | Cancel / Decline |
 | Market Wire | New items slide/fade in at top; if the reader has scrolled, position is preserved and a "N new stories" pill appears | 0.5 s | n/a |
@@ -38,7 +39,7 @@ Pending for animators: final logo flicker timing, emblem 3D/metal shaders, spark
 | First time in the lead (after a quarter of the match) | "1st place" takeover | 1.5 s |
 | Win streak from 2 | ×N badge, border glow in the ladder colour | until a loss |
 | Last 30 seconds | Gold clock that ticks, edge beat once a second, gap to the next place; red for the last 10 | 30 s |
-| Results | Standings turn over last to first, slower for the top three; then the outcome | about 5 s for 8 players |
+| Results | Replaced in 0.3.38 by the grand reveal below | |
 | Promotion | Badge turns and changes metal, name lands | up to 4 s |
 
 All of it needs Effects: Full and no reduced motion, and every full-screen step can be skipped with a click or key.
@@ -47,7 +48,7 @@ All of it needs Effects: Full and no reduced motion, and every full-screen step 
 
 Sections fade or rise in within 0.45 s. Clan banners drop in (0.55 s), progress bars fill (up to 1.05 s), the war bar settles (1.2 s) and the boss line draws itself (0.9 s), once each on opening. Cards lift 2 to 3px on hover. None of these loop. Reduced motion makes all of them instant.
 
-## The grand reveal (0.3.36)
+## The grand reveal (0.3.38)
 
 Order: final tally, winner's moment (only when someone else came first), your Victory or Defeat, then a new rank. A click, tap or key moves on. Desktop, phone, ranked, casual, custom and boss matches use the same sequence. Personal Trading has none.
 

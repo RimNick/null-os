@@ -446,7 +446,7 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
-  // 0.3.36: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
+  // 0.3.38: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
   const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
   if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
     rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;

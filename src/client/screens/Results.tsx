@@ -57,7 +57,7 @@ const EVENT_LABEL: Record<string, string> = {
 export function Results(props: {
   result: MatchResult;
   emblem: EmblemId;
-  /** 0.3.36: the player's win and loss animations. */
+  /** 0.3.38: the player's win and loss animations. */
   finish?: FinishPair;
   rankBefore: Rank;
   rankAfter: Rank;

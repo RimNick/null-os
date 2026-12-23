@@ -36,7 +36,7 @@ export type PlayerRecord = {
   cosmetics?: CosmeticsRecord;
   /** 0.3.34: avatar code, always limited to owned items. */
   avatar?: string;
-  /** 0.3.36: chosen win and loss animations, always limited to owned items. */
+  /** 0.3.38: chosen win and loss animations, always limited to owned items. */
   finish?: FinishPair;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
@@ -221,7 +221,7 @@ export class PlayerStore {
     return true;
   }
 
-  /** 0.3.36: keep a player's win and loss animations, with anything they do not own swapped out. Returns whether it changed. */
+  /** 0.3.38: keep a player's win and loss animations, with anything they do not own swapped out. Returns whether it changed. */
   setFinish(id: string, raw: unknown): boolean {
     const p = this.byId.get(id);
     if (!p || !raw || typeof raw !== 'object') return false;

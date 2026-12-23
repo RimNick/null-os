@@ -351,6 +351,6 @@ button.me-pillar { transition: background-color 0.15s; } button.me-pillar:hover 
 @media (max-width: 1320px) { .topnav .nav-ic span:not(.nav-badge) { display: none; } .topnav-main .nav-item { padding: 0 9px; letter-spacing: 0.02em; } }
 @media (max-height: 860px) { .clan-banner { min-height: 500px; } .clan-banner-in { padding-top: 24px; } .clan-banner .crest { width: 100px; height: 116px; } .clan-mid { gap: 24px; } .clan-face { padding: 18px 0 16px; } }
 
-/* ---------- win and loss animations (0.3.36) ---------- */
+/* ---------- win and loss animations (0.3.38) ---------- */
 .me-hub.wide { grid-template-columns: minmax(0, 1fr); }
 .me-hub .fp { border: 0; background: none; padding: 0; } .me-hub .fp > .panel-h { padding: 0 0 4px; border: 0; } .me-hub .fp-body { padding: 14px 0 0; gap: 32px; }

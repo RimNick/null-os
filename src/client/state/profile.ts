@@ -45,7 +45,7 @@ export type Profile = {
   /** 0.3.34: avatar code, and avatar items earned on this device (kept for good, also after a season reset). */
   avatar?: string;
   earnedItems?: string[];
-  /** 0.3.36: chosen win and loss animations. */
+  /** 0.3.38: chosen win and loss animations. */
   finish?: FinishPair;
   /** Selected title id (see TITLES). */
   title?: string;

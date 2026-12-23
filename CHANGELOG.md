@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.36 (2026-12-23): the grand reveal
+## 0.3.38 (2026-12-23): the grand reveal
 
 - **Final tally:** after a match every player's avatar stands on a column that starts level. Their winning trades are added, then their losing trades come off one place at a time, from last to first, until every count stands on its final total. Teams settle together. The numbers are the settled results; nothing is rounded up or invented.
 - **The winner's moment:** if you did not come first, the winner's avatar plays the winner's own win animation.
@@ -10,6 +10,12 @@
 - The reveal also plays after custom games and Boss Battles, and on the phone. Click, tap or press any key to skip. Effects: Calm shows your result on a still avatar, and reduced motion skips the reveal, as before.
 - Other players' animations need the updated match server.
 - Tests: the catalogue, unlocks, blocked items, the tally in every format, and two online players.
+
+## 0.3.37 (2026-12-23): the program flickers to life
+
+- **New startup:** the screen is pure black, then the NULL slashes flicker like a failing light, catch, and the rest of NULL//OS slides out from behind them, with the startup sounds from 0.3.33 timed to it. 4.5 seconds the first time, 3.1 after that, and any click or key skips it.
+- **Black from the first moment:** the program window opens black and stays black while the game loads. The window frame is dark, and a window you left maximized no longer appears before the game is ready to draw.
+- The room never brightens more than three times in a second. Effects: Calm brings the light up once without flickering, and reduced motion shows the finished name.
 
 ## 0.3.35 (2026-12-23): every tab, rebuilt
 

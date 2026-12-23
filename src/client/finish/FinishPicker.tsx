@@ -28,7 +28,7 @@ function Theatre({ kind, id, code, onClose }: { kind: FinishKind; id: string; co
   );
 }
 
-/** Choose the animations that play on your avatar when you win and when you lose (0.3.36). */
+/** Choose the animations that play on your avatar when you win and when you lose (0.3.38). */
 export function FinishPicker({ profile, setProfile, still = false, onBack }: { profile: Profile; setProfile: (p: Profile) => void; /** Reduced motion: pictures only. */ still?: boolean; onBack?: () => void }) {
   const [kind, setKind] = useState<FinishKind>('win');
   const worn = myFinish(profile), code = myAvatar(profile);
