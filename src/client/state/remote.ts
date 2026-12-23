@@ -1,5 +1,5 @@
 import type { GameSnapshot, QueuedOp, RemoteOp, StatField } from '../../core/remote/remote';
-import { DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';
+import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';
 import { DEFAULT_FINISH } from '../../core/cosmetics/finish-items';
 import { STAT_FIELDS } from '../../core/remote/remote';
 import { BOSSES } from '../../core/boss/bosses';
@@ -38,11 +38,13 @@ export function applyOp(s: LocalState, o: RemoteOp, lessonIds: string[], now = n
       if (kind === 'win' || kind === 'loss') return { ...s, profile: withFinish(p, kind, id) };
       return { ...s, profile: { ...p, [kind]: id } as Profile };
     }
+    case 'avatar': return { ...s, profile: { ...p, avatar: encodeAvatar({ ...(decodeAvatar(p.avatar) ?? DEFAULT_AVATAR), ...o.look }) } };
     case 'motto': return { ...s, profile: { ...p, motto: o.text } };
     case 'stat': {
-      const [group, field] = o.field.split('.') as ['season' | 'lifetime' | 'stats', string];
+      const [group, field, part] = o.field.split('.') as ['season' | 'lifetime' | 'stats', string, string?];
       const base = group === 'stats' ? { ...EMPTY_STATS, ...(p.stats ?? {}) } : p[group];
-      return { ...s, profile: { ...p, [group]: { ...base, [field]: o.value } } as Profile };
+      const value = part ? { ...(base as unknown as Record<string, Record<string, number> | undefined>)[field], [part]: o.value } : o.value;
+      return { ...s, profile: { ...p, [group]: { ...base, [field]: value } } as Profile };
     }
     case 'challenges': {
       const c = current(s.challenges, now);
@@ -63,6 +65,7 @@ export function applyOp(s: LocalState, o: RemoteOp, lessonIds: string[], now = n
     case 'autopilot-memory': return { ...s, forgetAutopilot: true };
     case 'reset': return { ...s, profile: o.what === 'season' ? { ...p, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } : { ...DEFAULT_PROFILE, name: p.name, avatar: encodeAvatar(DEFAULT_AVATAR), finish: { ...DEFAULT_FINISH }, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } };
   }
+  return s; // a change from a newer server: leave everything as it is
 }
 
 // Applied change ids, so a change the server sends twice (a lost confirmation) is applied once.
@@ -74,7 +77,8 @@ export function rememberOps(ids: string[]) { save(KEY, { ids: [...applied(), ...
 /** What the admin panel sees of this profile. No journal notes, strategies or settings: only counts. */
 export function snapshotOf(s: LocalState, extra: { version: string; strategies: number; personalSessions: number }): GameSnapshot {
   const p = s.profile, st = { ...EMPTY_STATS, ...(p.stats ?? {}) };
-  const stat = (f: StatField) => { const [g, k] = f.split('.'); return Number(((g === 'stats' ? st : p[g as 'season' | 'lifetime']) as unknown as Record<string, unknown>)[k] ?? 0); };
+  const groups = { ...p, stats: st } as unknown as Record<string, unknown>;
+  const stat = (f: StatField) => Number(f.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], groups) ?? 0);
   return {
     ...extra, rank: p.rank, highestRank: p.highestRank, xp: p.season.xp ?? 0, achievements: Object.keys(p.achievements),
     wearing: { title: p.title ?? 'trader', banner: p.banner, pattern: p.pattern ?? 'default', accent: p.accent ?? 'default', border: p.border, ...myFinish(p) }, motto: p.motto ?? '', badges: p.badges ?? [],

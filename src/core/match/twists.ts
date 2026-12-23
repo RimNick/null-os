@@ -71,7 +71,7 @@ const market = (patch: Partial<MatchConfig['market']>) => (c: MatchConfig): Matc
 const MARKET = { kind: 'market' } as const;
 const many = <T,>(n: number, x: T) => Array<T>(n).fill(x);
 /** Single-coin moves are scaled by how strongly the coin follows the market. This undoes it, so a scripted move is as big as written. */
-const exact = (a: Asset, move: number) => (a.sector === 'Major' ? move : (1 + move) ** (1 / a.beta) - 1);
+export const exact = (a: Asset, move: number) => (a.sector === 'Major' ? move : (1 + move) ** (1 / a.beta) - 1);
 const only = (a: Asset) => ({ kind: 'symbol', symbol: a.symbol }) as const;
 /** `n` different coins from these liquidity tiers (or from every coin, in a lobby that has too few). */
 function draw(r: Rng, assets: Asset[], tiers: number[], n: number): Asset[] {
@@ -414,12 +414,16 @@ const BY_ID = new Map(TWISTS.map((t) => [t.id, t]));
 export const twistById = (id: string | null | undefined): TwistDef | undefined => BY_ID.get(id as TwistId);
 
 /** The scenario a match seed draws: first the rarity, then an equal chance for each scenario of that rarity. */
-export function drawTwist(seed: string): TwistDef {
-  const r = createRng(`casual-scenario:${seed}`);
-  const order = Object.keys(RARITIES) as TwistRarity[];
+export function drawTwist(seed: string): TwistDef;
+/** `off`: scenarios the NULL team switched off. A rarity with none left is skipped; null when all are off. */
+export function drawTwist(seed: string, off: readonly TwistId[] | undefined): TwistDef | null;
+export function drawTwist(seed: string, off: readonly TwistId[] = []): TwistDef | null {
+  const r = createRng(`casual-scenario:${seed}`), on = TWISTS.filter((t) => !off.includes(t.id));
+  if (!on.length) return null;
+  const order = (Object.keys(RARITIES) as TwistRarity[]).filter((k) => on.some((t) => t.rarity === k));
   let x = r.next() * order.reduce((s, k) => s + RARITIES[k].weight, 0);
-  const rarity = order.find((k) => (x -= RARITIES[k].weight) < 0) ?? 'common';
-  return r.pick(TWISTS.filter((t) => t.rarity === rarity));
+  const rarity = order.find((k) => (x -= RARITIES[k].weight) < 0) ?? order[0];
+  return r.pick(on.filter((t) => t.rarity === rarity));
 }
 
 /** The market script for one match, from its own random stream. */

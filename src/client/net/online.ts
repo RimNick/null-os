@@ -222,7 +222,8 @@ class OnlineService {
     let r: Response;
     try { r = await fetch(`${base}/api/season`, { headers: sess ? { authorization: `Bearer ${sess.token}` } : {} }); }
     catch { throw new Error('Could not reach the NULL server. Check your connection.'); }
-    const j = await r.json().catch(() => null) as SeasonBoard | null;
+    const j = await r.json().catch(() => null) as (SeasonBoard & { error?: string }) | null;
+    if (r.status === 503 && j?.error) throw new Error(j.error);
     if (!r.ok || !Array.isArray(j?.top)) throw new Error('This server is an older version without a global leaderboard.');
     return j;
   }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.54 (2026-12-24): The admin panel covers every current feature
+
+- **Chests and milestones** (new tab on each player): give or take chests and shards, set the rewards wheel and the daily chest, let them collect again today, give a Seasonal Bank milestone or let them earn it again, and see every chest they were given and why. Chests and shards can also go to everyone.
+- **Match rules** (new page) for online Casual, Last Trader Standing and Winner Takes All: price swings, big moves, news, fees, the bounty, when traders are knocked out, which scenarios can be drawn (or one for every match), which stakes are on offer and how often the same two players may meet for a pot. New matches only. Ranked never changes.
+- **Inside a running match:** publish a headline, move one coin or the whole market, stop a player's Autopilot, or start trading early. Practice market only, never in ranked, and never on real price history.
+- **Start a match** now also offers Winner Takes All with a stake, and Casual with the scenario you pick.
+- **Season** (new page): the global leaderboard with the prizes as they stand now. Hide a player from it (they also win no season prize).
+- **New switches:** chests and wheel, leaderboard, rematches, seeing other players' trades, scenarios, the bounty, shorting and boosted trades.
+- **Players:** put on avatar pieces, set a whole look from a code, turn off someone's emotes, and four more statistics (1v1 wins and Gold, Amethyst and Emerald trades).
+- The overview shows the server's version and the PC update on offer.
+- Changes that an older game does not know wait on the server until that player has updated.
+- Fixed: the panel could miss some items of a player who owned more than 400. The rewards wheel no longer raises an error when a match starts while the Loot tab is open.
+- Not in the panel on purpose: the chances of chests and the wheel (the game shows them, so they must stay true), the season's end date (part of the game) and real-money trading.
+
 ## 0.3.52 (2026-12-24): Winner Takes All
 
 - **A new, much riskier match type.** Eight traders each put in the same stake from their Seasonal Bank ($1,000, $5,000 or $25,000) and trade with it. First place keeps their own money and takes everyone else's, profits included. Everyone else loses their stake, never more. It is all paper money, as everywhere in NULL.

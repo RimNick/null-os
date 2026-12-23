@@ -1,3 +1,4 @@
+import { avatarPiece, decodeAvatar, DEFAULT_AVATAR, type Avatar } from '../avatar/avatar';
 import { BOSSES } from '../boss/bosses';
 import { cosmetic } from '../cosmetics/catalog';
 import { ACHIEVEMENTS } from '../cosmetics/items';
@@ -17,6 +18,8 @@ export type RemoteOp =
   | { op: 'xp'; xp: number }
   | { op: 'achievement'; id: string; on: boolean }
   | { op: 'equip'; key: string }
+  /** 0.3.54: put these pieces on their avatar; the rest of the look stays. */
+  | { op: 'avatar'; look: Partial<Avatar> }
   | { op: 'motto'; text: string }
   | { op: 'stat'; field: StatField; value: number }
   | { op: 'challenges'; period: 'daily' | 'weekly' | 'both'; done: boolean }
@@ -32,11 +35,24 @@ export const STAT_FIELDS = {
   'lifetime.trades': 'Lifetime trades', 'lifetime.profitableTrades': 'Profitable trades', 'stats.curStreak': 'Current win streak', 'stats.bestStreak': 'Best win streak',
   'stats.longWins': 'Long-hold wins', 'stats.quickWins': 'Quick wins', 'stats.blitzWins': 'Blitz wins', 'stats.blitzMatches': 'Blitz matches', 'stats.historicalMatches': 'Real-history matches',
   'stats.comebacks': 'Comebacks', 'stats.teamWins': 'Team wins',
+  // 0.3.54: these decide avatar unlocks.
+  'stats.formatWins.duel': '1v1 wins', 'lifetime.tierCounts.gold': 'Gold trades', 'lifetime.tierCounts.amethyst': 'Amethyst trades', 'lifetime.tierCounts.emerald': 'Emerald trades',
 } as const;
 export type StatField = keyof typeof STAT_FIELDS;
 
 /** Kinds a player wears one of. */
 export const WORN_KINDS = ['title', 'banner', 'pattern', 'accent', 'border', 'win', 'loss'];
+
+/**
+ * The first version whose game knows a change. An older game must never be sent it: the server keeps it until the player
+ * has updated. A game says its version shortly after it connects.
+ */
+export const opNeeds = (o: RemoteOp): string => (o.op === 'avatar' || (o.op === 'stat' && o.field.split('.').length > 2) ? '0.3.54' : '0.3.32');
+export function versionAtLeast(have: string | undefined, need: string): boolean {
+  const n = (v: string) => v.split('.').map((x) => parseInt(x, 10) || 0), a = n(have ?? ''), b = n(need);
+  for (let i = 0; i < b.length; i++) if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) > b[i];
+  return true;
+}
 
 const int = (v: unknown, min: number, max: number, what: string) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
@@ -64,6 +80,16 @@ export function checkOp(raw: unknown): RemoteOp {
       const c = typeof r.key === 'string' ? cosmetic(r.key) : undefined;
       if (!c || !WORN_KINDS.includes(c.kind)) throw new Error('That item cannot be put on from here.');
       return { op: 'equip', key: c.key };
+    }
+    case 'avatar': {
+      if (typeof r.code === 'string') {
+        const look = r.code === 'default' ? DEFAULT_AVATAR : decodeAvatar(r.code.trim());
+        if (!look) throw new Error('That is not an avatar code.');
+        return { op: 'avatar', look };
+      }
+      const look = Object.entries((r.look && typeof r.look === 'object' ? r.look : {}) as Record<string, unknown>);
+      if (!look.length || look.some(([slot, id]) => !avatarPiece(slot, id))) throw new Error('Unknown avatar piece.');
+      return { op: 'avatar', look: Object.fromEntries(look) as Partial<Avatar> };
     }
     case 'motto': return { op: 'motto', text: String(r.text ?? '').trim().slice(0, 40) };
     case 'stat':
@@ -100,6 +126,7 @@ export function describeOp(o: RemoteOp): string {
     case 'xp': return `season XP set to ${o.xp}`;
     case 'achievement': return `${o.on ? 'gave' : 'removed'} ${o.id === 'all' ? 'all achievements' : `achievement ${ACHIEVEMENTS.find((a) => a.id === o.id)?.name}`}`;
     case 'equip': return `now wearing ${cosmetic(o.key)?.name} (${o.key})`;
+    case 'avatar': return Object.keys(o.look).length > 3 ? 'avatar set to a full look' : `avatar now has ${Object.entries(o.look).map(([k, v]) => `${k} ${v}`).join(', ')}`;
     case 'motto': return o.text ? `motto set to "${o.text}"` : 'motto cleared';
     case 'stat': return `${STAT_FIELDS[o.field]} set to ${o.value}`;
     case 'challenges': return `${o.period === 'both' ? 'daily and weekly' : o.period} challenges ${o.done ? 'completed' : 'reset'}`;
@@ -143,7 +170,7 @@ export function cleanSnapshot(raw: unknown): GameSnapshot {
     version: str(r.version, 20), rank: rank(r.rank), highestRank: rank(r.highestRank), xp: num(r.xp),
     achievements: list(r.achievements, 200).filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) as string[],
     wearing: Object.fromEntries(WORN_KINDS.map((k) => [k, str(wearing[k], 40)])), motto: str(r.motto, 40),
-    badges: list(r.badges, 50).map((b) => str(b, 40)), owned: list(r.owned, 400).filter((k): k is string => typeof k === 'string' && !!cosmetic(k)),
+    badges: list(r.badges, 50).map((b) => str(b, 40)), owned: list(r.owned, 1000).filter((k): k is string => typeof k === 'string' && !!cosmetic(k)),
     stats: Object.fromEntries((Object.keys(STAT_FIELDS) as StatField[]).map((f) => [f, num(stats[f])])),
     challenges: list(r.challenges, 12).map((c) => { const x = obj(c); return { text: str(x.text, 90), period: str(x.period, 10), have: num(x.have), need: num(x.need), claimed: x.claimed === true }; }),
     lessons: num(r.lessons), drills: num(r.drills),
@@ -165,6 +192,11 @@ export const SWITCHES = [
   { id: 'spectating', name: 'Watching live matches', where: 'server' }, { id: 'cups', name: 'Clan Cup entry and hosting', where: 'server' },
   { id: 'emotes', name: 'Emotes in online matches', where: 'server' },
   { id: 'friends', name: 'Adding friends', where: 'server' }, { id: 'signups', name: 'New accounts', where: 'server' },
+  // 0.3.54
+  { id: 'loot', name: 'Chests, rewards wheel and daily chest', where: 'server' }, { id: 'leaderboard', name: 'Global leaderboard', where: 'server' },
+  { id: 'rematch', name: 'Rematches', where: 'server' }, { id: 'rivaltrades', name: 'Seeing other players\' trades', where: 'server' },
+  { id: 'scenarios', name: 'Casual scenarios', where: 'server' }, { id: 'bounties', name: 'Bounty on the leader', where: 'server' },
+  { id: 'shorts', name: 'Betting on a fall (shorting)', where: 'server' }, { id: 'boosts', name: 'Boosted trades', where: 'server' },
   { id: 'bosses', name: 'Boss Battles', where: 'game' }, { id: 'personal', name: 'Personal Trading', where: 'game' },
   { id: 'academy', name: 'Academy', where: 'game' }, { id: 'season', name: 'Season Track and challenges', where: 'game' },
   { id: 'workshop', name: 'Workshop', where: 'game' }, { id: 'clans', name: 'Clans', where: 'game' }, { id: 'custom', name: 'Custom lobbies', where: 'game' },

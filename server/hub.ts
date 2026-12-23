@@ -5,6 +5,7 @@ import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { isFixedMode, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { canStake, isStake, potOf } from '../src/core/match/pot';
+import type { TwistId } from '../src/core/match/twists';
 import { createRng } from '../src/core/rng';
 import { rankLabel } from '../src/core/scoring/ranks';
 import { PROTOCOL_VERSION, QUEUE_LABEL, QUEUE_MODES, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
@@ -17,7 +18,7 @@ import { CupStore } from './cups';
 import { serverOnly } from '../src/core/cosmetics/avatar-items';
 import { AuditLog } from './admin';
 import { LiveSettings } from './live';
-import { cleanSnapshot, type RemoteOp } from '../src/core/remote/remote';
+import { cleanSnapshot, opNeeds, versionAtLeast, type RemoteOp } from '../src/core/remote/remote';
 import { OAuthService } from './oauth';
 import { Room, seatPlan, type HumanEntry, type SeatResult } from './room';
 import type { HistoricalSource } from './markets';
@@ -26,7 +27,7 @@ import type { HistoricalSource } from './markets';
 const roll = () => randomInt(2 ** 47) / 2 ** 47;
 export const SERVER_VERSION = '0.1.0';
 
-type Conn = { ws: WebSocket; player: PlayerRecord | null; rank?: string; bucket: number; bucketAt: number; alive: boolean };
+type Conn = { ws: WebSocket; player: PlayerRecord | null; rank?: string; /** What this very game says it is; unknown until its first report. */ version?: string; bucket: number; bucketAt: number; alive: boolean };
 type QueueEntry = { playerId: string; joinedAt: number; party?: string };
 type Party = { id: string; leader: string; members: string[]; invited: Map<string, number> };
 export const PARTY_RULES = { maxSize: 5, inviteSeconds: 120 };
@@ -161,6 +162,7 @@ export class Hub {
 
   /** A finished online match: spin the wheel (or add a third of a spin) and keep the chest before anybody sees it. */
   private spin(room: Room, r: SeatResult, left: boolean): SpinOutcome | undefined {
+    if (this.live.isOff('loot')) return undefined;
     const pl = r.result.player;
     const got = countMatch(this.store.lootOf(r.playerId), { mode: room.mode, victory: r.result.victory, trades: pl.metrics.completedTrades, seconds: playedSeconds(room.match, pl.id), autopilot: !!r.result.autopilot?.length, forfeited: left }, roll);
     if (!got) return undefined;
@@ -170,6 +172,7 @@ export class Hub {
   }
 
   private loot(playerId: string, msg: Extract<ClientMsg, { t: 'lootOpen' | 'lootMake' | 'lootDaily' | 'lootMatch' }>) {
+    if (this.live.isOff('loot')) return this.sendLoot(playerId, msg.t === 'lootMatch' ? { spin: null } : { error: 'Chests are switched off right now. Yours are kept.' });
     const book = this.store.lootOf(playerId), has = (key: string) => this.store.hasItem(playerId, key);
     if (msg.t === 'lootOpen') {
       const got = openChest(book, msg.chest, has, roll);
@@ -210,7 +213,9 @@ export class Hub {
     return this.online.has(playerId);
   }
   private sendRemote(playerId: string) {
-    const ops = this.store.get(playerId)?.remote;
+    // A change that this player's game is too old for waits until they have updated.
+    const version = this.online.get(playerId)?.version;
+    const ops = this.store.get(playerId)?.remote?.filter((q) => opNeeds(q.change) === '0.3.32' || versionAtLeast(version, opNeeds(q.change)));
     if (ops?.length) this.sendTo(playerId, { t: 'remote', ops });
   }
   /** Pay the Seasonal Bank milestones a player has just reached, and show them the new items and chests. */
@@ -231,15 +236,17 @@ export class Hub {
   settingsChanged() {
     for (const [pid] of this.online) this.sendTo(pid, { t: 'switches', off: this.live.data.off });
     for (const q of this.queues.values()) for (const e of [...q.entries]) {
-      const why = this.closedReason(q.mode ?? 'ranked', q.format, q.preset);
+      const why = this.closedReason(q.mode ?? 'ranked', q.format, q.preset, q.stake);
       if (why) this.unqueue(e.playerId, why);
     }
     if (this.live.isOff('parties')) for (const id of [...this.parties.keys()]) this.disbandParty(id);
+    if (this.live.isOff('rematch')) for (const id of [...this.rematches.keys()]) this.closeRematch(id, 'Rematches are switched off right now.');
     if (this.live.isOff('spectating')) for (const pid of [...this.watching.keys()]) this.stopWatching(pid);
   }
-  private closedReason(mode: QueueMode, format: string, preset: string): string | null {
+  private closedReason(mode: QueueMode, format: string, preset: string, stake?: number): string | null {
     if (this.live.data.maintenance !== null) return this.live.data.maintenance;
     if (this.live.isOff(mode)) return `${QUEUE_LABEL[mode]} online matches are switched off right now.`;
+    if (stake && this.live.data.pot.stakesOff.includes(stake)) return `The $${stake.toLocaleString('en-US')} stake is switched off right now.`;
     if (this.live.data.formatsOff.includes(format)) return `${FORMATS[format as MatchFormat]?.label ?? 'That format'} is switched off right now.`;
     if (!isFixedMode(mode) && !this.cfg.presets.includes(preset)) return 'This server does not offer that match length.';
     return null;
@@ -273,7 +280,7 @@ export class Hub {
     return true;
   }
   /** Put chosen online players straight into a match together. Throws with the reason when it cannot. */
-  async startFor(players: string[], o: { format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; mode: QueueMode }) {
+  async startFor(players: string[], o: { format: MatchFormat; preset: MatchLengthPreset; market: 'synthetic' | 'historical'; mode: QueueMode; stake?: number; twist?: TwistId | null }) {
     if (players.length > this.seatsFor(o.format)) throw new Error(`${FORMATS[o.format].label} has ${this.seatsFor(o.format)} seats.`);
     if (o.market === 'historical' && !this.historical?.available) throw new Error('This server has no real-history packs yet. Use the practice market.');
     const busy = () => { for (const pid of players) {
@@ -281,6 +288,7 @@ export class Hub {
       if (!this.online.has(pid)) throw new Error(`${name} is not online.`);
       if (this.inRoom.has(pid)) throw new Error(`${name} is already in a match.`);
       if ([...this.pending.values()].some((p) => p.players.includes(pid))) throw new Error(`${name} is about to start a match.`);
+      if (o.stake && !canStake(this.store.bank(this.store.get(pid)!).net, o.stake)) throw new Error(`${name} does not have $${o.stake.toLocaleString('en-US')} in the Seasonal Bank.`);
     } };
     busy();
     for (const pid of players) { this.leaveQueue(pid); this.sendTo(pid, { t: 'queue', state: 'idle' }); this.stopWatching(pid, false); }
@@ -513,7 +521,7 @@ export class Hub {
       case 'order': { if (!room) return this.send(c, { t: 'orderAck', clientOrderId: '', ok: false, error: 'You are not in a match.' }); const r = room.order(p.id, msg.req); return this.send(c, { t: 'orderAck', clientOrderId: r.clientOrderId, ok: r.ok, error: r.error }); }
       case 'cancel': { const ok = room?.cancel(p.id, msg.orderId) ?? false; return this.send(c, { t: 'cancelAck', orderId: String(msg.orderId).slice(0, 80), ok }); }
       case 'history': return room?.history(p.id, msg.symbol);
-      case 'emote': room?.emote(p.id, msg.emote); return;
+      case 'emote': if (!p.flags?.muted) room?.emote(p.id, msg.emote); return;
       case 'spectate': if (this.live.isOff('spectating')) return this.send(c, { t: 'error', code: 'spectate', message: 'Watching matches is switched off right now.' }); return this.spectate(c, typeof msg.matchId === 'string' ? msg.matchId.slice(0, 40) : undefined, typeof msg.seatId === 'string' ? msg.seatId.slice(0, 20) : undefined);
       case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
       case 'partyInvite': if (this.live.isOff('parties')) return this.send(c, { t: 'error', code: 'party', message: 'Parties are switched off right now.' }); return this.partyInvite(c, msg.name);
@@ -530,6 +538,7 @@ export class Hub {
         if (rank !== c.rank) { c.rank = rank; this.lobbyDirty = true; }
         p.rank = rank;
         this.store.save();
+        if (c.version !== p.game.version) { c.version = p.game.version; if (p.remote?.some((q) => opNeeds(q.change) !== '0.3.32')) this.sendRemote(p.id); }
         return;
       }
       case 'remoteAck': if (Array.isArray(msg.ids)) this.store.dropOps(p.id, msg.ids.slice(0, 500).map(String)); return;
@@ -622,7 +631,7 @@ export class Hub {
     const hasHistory = !!this.historical?.available;
     // 0.3.13: ranked runs on real history whenever the server has it (RANKED_MARKET=player restores the old choice).
     // 0.3.18: Casual is a separate queue. 0.3.39 (owner's choice): it plays the practice market, where explosions, crashes and rumours happen.
-    const closed = this.closedReason(mode, msg.format, msg.preset);
+    const closed = this.closedReason(mode, msg.format, msg.preset, mode === 'winner' ? msg.stake : undefined);
     if (closed) return this.send(c, { t: 'queue', state: 'idle', reason: closed });
     const market = queueMarketFor(mode, this.cfg.rankedMarket, msg.market, hasHistory);
     if (market === 'historical' && !hasHistory) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
@@ -683,7 +692,7 @@ export class Hub {
   /** For a pot: from the longest waiting on, everyone who may still meet all the others picked. The rest wait for the next match. */
   private mayMeet(entries: QueueEntry[]) {
     const ok: QueueEntry[] = [];
-    for (const e of entries) if (ok.every((o) => this.store.mayMeetForPot(o.playerId, e.playerId))) ok.push(e);
+    for (const e of entries) if (ok.every((o) => this.store.mayMeetForPot(o.playerId, e.playerId, undefined, this.live.data.pot.sameRivalPerDay))) ok.push(e);
     return ok;
   }
 
@@ -736,7 +745,7 @@ export class Hub {
     }
   }
 
-  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode; stake?: number }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
+  async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode; stake?: number; /** Casual: this scenario, or none, instead of a drawn one. */ twist?: TwistId | null }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
       return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, finish: rec.finish, seatId: plan?.get(pid) };
@@ -745,11 +754,13 @@ export class Hub {
     const seen = new Map<string, number>();
     for (const h of humans) { const k = h.name.toLowerCase(); const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); if (n > 1) h.name = `${h.name} #${n}`; }
     const historical = q.market === 'historical' && this.historical ? await this.historical.pick(() => this.rng.next()) : undefined;
+    const tuning = this.live.tuningFor(q.mode ?? 'ranked');
     const room = new Room({
       id, format: q.format, preset: q.preset, mode: q.mode ?? 'ranked', stake: q.stake, humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
       // The seed is secret (it generates every price): players only ever see the match id.
       seed: `online-${id}-${randomBytes(12).toString('hex')}`, rosterSeed,
-      emotesOn: () => !this.live.isOff('emotes'),
+      emotesOn: () => !this.live.isOff('emotes'), tradesOn: () => !this.live.isOff('rivaltrades'),
+      tuning: q.twist === undefined ? tuning : { ...tuning, twist: q.twist },
       onSettled: (r, results) => this.settled(r, results),
       log: this.log,
     });
@@ -762,9 +773,12 @@ export class Hub {
     return room;
   }
 
+  /** Where a player stands, or nowhere while the leaderboard is off. */
+  private standingOf(playerId: string) { return this.live.isOff('leaderboard') ? { place: null, players: 0, ahead: null } : this.store.standingOf(playerId); }
+
   /** Bank a player's result and send it (or hold it until they reconnect). Frees them for the next match. */
   private payOut(room: Room, r: SeatResult, left = false, rematch?: { matchId: string; others: number }) {
-    const pm = r.result.player, placeBefore = this.store.standingOf(r.playerId).place;
+    const pm = r.result.player, placeBefore = this.standingOf(r.playerId).place;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
     const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode !== 'ranked' ? { mode: room.mode } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
     const reached = this.payMilestones(r.playerId);
@@ -773,7 +787,7 @@ export class Hub {
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode === 'ranked' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
     const loot = this.spin(room, r, left);
-    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, season: { reached, next: this.store.nextMilestone(r.playerId), placeBefore, ...this.store.standingOf(r.playerId) }, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
+    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, season: { reached, next: this.store.nextMilestone(r.playerId), placeBefore, ...this.standingOf(r.playerId) }, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
     this.inRoom.delete(r.playerId);
     if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
     else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
@@ -782,7 +796,7 @@ export class Hub {
   private settled(room: Room, results: SeatResult[]) {
     const here = results.filter((r) => this.online.has(r.playerId));
     // No rematch for a pot: you choose to put your stake in again, and the limit on meeting the same rival stands.
-    const again = here.length > 0 && room.mode !== 'winner';
+    const again = here.length > 0 && room.mode !== 'winner' && !this.live.isOff('rematch');
     if (again) this.offerRematch(room, here);
     for (const r of results) this.payOut(room, r, false, again && here.includes(r) ? { matchId: room.id, others: here.length - 1 } : undefined);
     for (const [pid, rid] of this.watching) if (rid === room.id) this.watching.delete(pid);

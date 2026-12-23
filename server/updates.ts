@@ -20,6 +20,11 @@ function keyOk(k: unknown, expected = process.env.UPDATE_KEY_SHA256 || UPDATE_RU
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** The PC update players are offered now, for the admin panel. Null when none was published. */
+export function latestUpdate(dataDir: string): { version: string; at: string } | null {
+  try { const j = JSON.parse(readFileSync(join(dataDir, 'updates', 'latest.json'), 'utf8')); return { version: String(j.version), at: String(j.at) }; } catch { return null; }
+}
+
 /** Returns true when the request was an /updates request (handled). */
 export function handleUpdates(dataDir: string, req: IncomingMessage, res: ServerResponse): boolean {
   const url = new URL(req.url ?? '/', 'http://x');
