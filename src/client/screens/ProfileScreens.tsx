@@ -9,13 +9,13 @@ import { badgesOf, owns } from '../state/cosmetics';
 import { FinishPicker } from '../finish/FinishPicker';
 import { Badge } from './Season';
 import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
-import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, seasonBank, seasonLevel, seasonXp, type MatchSummary, type Profile } from '../state/profile';
+import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type MatchSummary, type Profile } from '../state/profile';
 import { Spark } from '../components/Spark';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { rankLabel, RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
 import { myBanner, PlayerBanner } from '../components/Banner';
-import { AchievementIcon, BannerArt, Emblem } from '../components/art';
+import { AchievementIcon, BannerArt, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 
@@ -76,7 +76,7 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
         </header>
         <div className="me-pillars">
           <section className="me-pillar rank">
-            <div className="me-pillar-ic"><Emblem id="twin-slash" tier={profile.rank.tier} size={96} /></div>
+            <div className="me-pillar-ic"><RankMark tier={profile.rank.tier} size={96} /></div>
             <span>Rank</span><h2>{rankLabel(profile.rank)}</h2>
             <div className="ss-bar"><i style={{ width: `${profile.rank.division === null ? 100 : Math.min(100, profile.rank.lp)}%` }} /></div>
             <p>{profile.rank.division !== null ? `${profile.rank.lp} of 100 LP` : `${profile.rank.lp} LP`}, best {rankLabel(profile.highestRank)}</p>
@@ -225,8 +225,8 @@ export function CollectionScreen({ profile, setProfile, onAvatar, still, initial
   const tiers = RANK_TIERS.map((t) => ({ id: t }));
   return (
     <>
-      <SubNav label="Collection" active={tab} onPick={setTab} tabs={[{ id: 'avatar', label: 'Avatar' }, { id: 'finish', label: 'Win and loss' }, { id: 'banner', label: 'Banner' }, { id: 'emblem', label: 'Emblem and border' }, { id: 'titles', label: 'Titles' }, { id: 'featured', label: 'Featured' }, { id: 'name', label: 'Name and motto' }]}>
-        {(tab === 'banner' || tab === 'emblem' || tab === 'titles') && <label className="subnav-check"><input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />Unlocked only</label>}
+      <SubNav label="Collection" active={tab} onPick={setTab} tabs={[{ id: 'avatar', label: 'Avatar' }, { id: 'finish', label: 'Win and loss' }, { id: 'banner', label: 'Banner' }, { id: 'border', label: 'Border' }, { id: 'titles', label: 'Titles' }, { id: 'featured', label: 'Featured' }, { id: 'name', label: 'Name and motto' }]}>
+        {(tab === 'banner' || tab === 'border' || tab === 'titles') && <label className="subnav-check"><input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />Unlocked only</label>}
       </SubNav>
       <div className="page me-page">
         <div className={`me-hub ${tab === 'finish' ? 'wide' : ''}`}>
@@ -247,12 +247,10 @@ export function CollectionScreen({ profile, setProfile, onAvatar, still, initial
               <Picker title="Accent colour" note={count(ACCENTS.map((b) => `accent:${b.id}`))} small>{order('accent', ACCENTS).map((b) => (
                 <Tile key={b.id} name={b.name} on={(profile.accent ?? 'default') === b.id} lock={has(`accent:${b.id}`) ? null : trackLevel('accent', b.id)} onPick={() => setProfile({ ...profile, accent: b.id })}><span className="swatch" style={{ background: b.id === 'default' ? 'linear-gradient(135deg, #1a2b20, #090e0b)' : b.color }} /></Tile>))}</Picker>
             </>}
-            {tab === 'emblem' && <>
-              <Picker title="Emblem" note={count(EMBLEMS.map((b) => `emblem:${b.id}`))}>{order('emblem', EMBLEMS).map((b) => (
-                <Tile key={b.id} name={b.name} on={profile.emblem === b.id} lock={has(`emblem:${b.id}`) ? null : needs(b.unlock)} onPick={() => setProfile({ ...profile, emblem: b.id })}><Emblem id={b.id} tier={effectiveBorder(profile)} size={88} /></Tile>))}</Picker>
+            {tab === 'border' && <>
               <Picker title="Rank border" note="Any rank you have reached">
-                <Tile name="Follow my rank" on={profile.border === 'auto'} lock={null} onPick={() => setProfile({ ...profile, border: 'auto' })}><Emblem id="twin-slash" tier={profile.rank.tier} size={72} /></Tile>
-                {order('border', tiers).map(({ id: t }) => <Tile key={t} name={t} on={profile.border === t} lock={has(`border:${t}`) ? null : `Reach ${t}`} onPick={() => setProfile({ ...profile, border: t })}><Emblem id="twin-slash" tier={t} size={72} /></Tile>)}
+                <Tile name="Follow my rank" on={profile.border === 'auto'} lock={null} onPick={() => setProfile({ ...profile, border: 'auto' })}><RankMark tier={profile.rank.tier} size={72} /></Tile>
+                {order('border', tiers).map(({ id: t }) => <Tile key={t} name={t} on={profile.border === t} lock={has(`border:${t}`) ? null : `Reach ${t}`} onPick={() => setProfile({ ...profile, border: t })}><RankMark tier={t} size={72} /></Tile>)}
               </Picker>
             </>}
             {tab === 'titles' && <section className="col-pick"><header><h2>Titles</h2><span>{count(TITLES.map((t) => `title:${t.id}`))}</span></header>
@@ -276,7 +274,7 @@ export function CollectionScreen({ profile, setProfile, onAvatar, still, initial
   );
 }
 
-type CollectionTab = 'avatar' | 'finish' | 'banner' | 'emblem' | 'titles' | 'featured' | 'name';
+type CollectionTab = 'avatar' | 'finish' | 'banner' | 'border' | 'titles' | 'featured' | 'name';
 const trackLevel = (kind: string, id: string) => { const r = SEASON_TRACK.find((x) => x.kind === kind && x.id === id); return r ? `Season track level ${r.level}` : 'Season track'; };
 
 function Picker({ title, note, small, children }: { title: string; note: string; small?: boolean; children: ReactNode }) {

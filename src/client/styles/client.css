@@ -121,8 +121,6 @@
 .clan-person b { font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .clan-person div span { font-size: 13px; line-height: 17px; color: var(--text-dim); }
 .clan-person > .mono { font-size: 13px; }
 .clan-person.sim b { color: var(--text-dim); font-weight: 550; }
-.clan-blank { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: var(--text-faint); background: color-mix(in srgb, var(--text) 6%, transparent); }
-.clan-blank.big { width: 92px; height: 92px; }
 .clan-side-list p { margin: 14px 0 0; font-size: 13px; line-height: 19px; color: var(--text-faint); }
 
 .clan-cards { display: grid; grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr)); gap: 12px; }

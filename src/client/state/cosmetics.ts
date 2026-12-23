@@ -5,7 +5,7 @@ import { ownsItem } from '../../core/cosmetics/ownership';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
 import { rankIndex, RANK_TIERS } from '../../core/scoring/ranks';
 import { drillAccuracy, loadAcademy } from './academy';
-import { BANNERS, EMBLEMS, isUnlocked, seasonBank, seasonLevel, type Profile } from './profile';
+import { BANNERS, isUnlocked, seasonBank, seasonLevel, type Profile } from './profile';
 import { EMPTY_STATS, TITLES, unlocked, type TitleCtx } from './progression';
 
 /**
@@ -25,7 +25,6 @@ export function titleCtx(profile: Profile): TitleCtx {
 export function earnedHere(p: Profile, key: string): boolean {
   const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1);
   switch (kind) {
-    case 'emblem': { const e = EMBLEMS.find((x) => x.id === id); return !!e && isUnlocked(p, e.unlock); }
     case 'banner': { const b = BANNERS.find((x) => x.id === id); return !!b && isUnlocked(p, b.unlock); }
     case 'pattern': return (unlocked(seasonLevel(p), p.kept).patterns as Set<string>).has(id);
     case 'accent': return (unlocked(seasonLevel(p), p.kept).accents as Set<string>).has(id);
@@ -50,7 +49,6 @@ export function badgesOf(p: Profile, all: string[], c: CosmeticsRecord | null = 
 /** Take off anything the player is wearing but no longer owns. Returns the same object when nothing changes. */
 export function wearOnlyOwned(p: Profile, c: CosmeticsRecord | null = server): Profile {
   const next: Partial<Profile> = {};
-  if (!owns(p, `emblem:${p.emblem}`, c)) next.emblem = 'twin-slash';
   if (!owns(p, `banner:${p.banner}`, c)) next.banner = 'obsidian';
   if (p.pattern && !owns(p, `pattern:${p.pattern}`, c)) next.pattern = 'default';
   if (p.accent && !owns(p, `accent:${p.accent}`, c)) next.accent = 'default';

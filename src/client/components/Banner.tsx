@@ -1,15 +1,18 @@
-import { ACHIEVEMENTS, type BannerId, type EmblemId, type Profile } from '../state/profile';
+import { ACHIEVEMENTS, type BannerId, type Profile } from '../state/profile';
 import { ACCENTS, titleName } from '../state/progression';
 import { owns } from '../state/cosmetics';
 import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
-import { AchievementIcon, BannerArt, Emblem, MetalGradient } from './art';
+import { myAvatar } from '../state/avatar';
+import { Avatar } from './Avatar';
+import { AchievementIcon, BannerArt, MetalGradient } from './art';
 
 export type BannerProps = {
   uid: string;
   name: string;
   rank: Rank;
   border: RankTier;
-  emblem: EmblemId;
+  /** Avatar code (0.3.41). */
+  avatar: string;
   banner: BannerId;
   featured: string[];
   tag?: string;
@@ -38,7 +41,7 @@ export function PlayerBanner(p: BannerProps) {
         </svg>
         <div className="pbanner-content">
           {p.isLeader && <span className="tag leader">Party leader</span>}
-          <div className="pbanner-emblem"><Emblem id={p.emblem} tier={p.border} size={92} /></div>
+          <div className="pbanner-face" style={{ borderColor: `var(--rank-${p.border.toLowerCase()})` }}><Avatar code={p.avatar} size={96} /></div>
           <div className="pbanner-name">{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
           {p.title && <div className="pbanner-title">{p.title}</div>}
           <div className="pbanner-rank" style={{ color: `var(--rank-${p.rank.tier.toLowerCase()}, var(--silver))` }}>{rankLabel(p.rank)}</div>
@@ -80,8 +83,8 @@ export function EmptySlot({ onInvite }: { onInvite: () => void }) {
 }
 
 /** Banner props for the local player's own profile (title, pattern and accent included). */
-export function myBanner(profile: Profile): Pick<BannerProps, 'name' | 'rank' | 'emblem' | 'banner' | 'featured' | 'title' | 'pattern' | 'accent'> {
+export function myBanner(profile: Profile): Pick<BannerProps, 'name' | 'rank' | 'avatar' | 'banner' | 'featured' | 'title' | 'pattern' | 'accent'> {
   const pattern = profile.pattern && owns(profile, `pattern:${profile.pattern}`) ? profile.pattern : undefined;
   const accent = profile.accent && owns(profile, `accent:${profile.accent}`) ? ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color : undefined;
-  return { name: profile.name, rank: profile.rank, emblem: profile.emblem, banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern, accent };
+  return { name: profile.name, rank: profile.rank, avatar: myAvatar(profile), banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern, accent };
 }

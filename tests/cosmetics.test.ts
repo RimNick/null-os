@@ -12,17 +12,17 @@ describe('cosmetics (0.3.32)', () => {
   it('the catalog has unique keys that match their kind, and one fallback for each worn kind', () => {
     expect(new Set(COSMETICS.map((c) => c.key)).size).toBe(COSMETICS.length);
     for (const c of COSMETICS) expect(c.key.startsWith(`${c.kind}:`)).toBe(true);
-    for (const k of ['emblem', 'banner', 'pattern', 'accent', 'title', 'border']) expect(COSMETICS.filter((c) => c.kind === k && c.fallback)).toHaveLength(1);
+    for (const k of ['banner', 'pattern', 'accent', 'title', 'border']) expect(COSMETICS.filter((c) => c.kind === k && c.fallback)).toHaveLength(1);
     for (const c of COSMETICS) if (c.fallback) expect(c.free).toBe(true);
   });
 
   it('grants one item, a whole kind or everything', () => {
-    const one = changeItems(null, 'grant', ['emblem:apex']);
-    expect(ownsItem('emblem:apex', one)).toBe(true);
-    expect(ownsItem('emblem:orbit', one)).toBe(false);
+    const one = changeItems(null, 'grant', ['banner:ember']);
+    expect(ownsItem('banner:ember', one)).toBe(true);
+    expect(ownsItem('banner:aurora', one)).toBe(false);
     const kind = changeItems(one, 'grant', ['title:*']);
     expect(ownsItem('title:duelist', kind)).toBe(true);
-    expect(ownsItem('banner:ember', kind)).toBe(false);
+    expect(ownsItem('banner:aurora', kind)).toBe(false);
     const all = changeItems(kind, 'grant', 'all');
     for (const c of COSMETICS) expect(ownsItem(c.key, all)).toBe(true);
   });
@@ -37,14 +37,14 @@ describe('cosmetics (0.3.32)', () => {
 
   it('reset goes back to what was earned, and keeps the rest of a wider grant', () => {
     const all = changeItems({ earned: ['title:duelist'], granted: [], blocked: [] }, 'grant', 'all');
-    const r = changeItems(all, 'reset', ['emblem:apex']);
-    expect(ownsItem('emblem:apex', r)).toBe(false);
-    expect(ownsItem('emblem:orbit', r)).toBe(true);
-    expect(ownsItem('banner:ember', r)).toBe(true);
+    const r = changeItems(all, 'reset', ['banner:ember']);
+    expect(ownsItem('banner:ember', r)).toBe(false);
+    expect(ownsItem('banner:aurora', r)).toBe(true);
+    expect(ownsItem('title:unbeaten', r)).toBe(true);
     const clean = changeItems(all, 'reset', 'all');
     expect(ownsItem('title:duelist', clean)).toBe(true);
     expect(ownsItem('banner:ember', clean)).toBe(false);
-    expect(() => changeItems(null, 'grant', ['emblem:nope'])).toThrow(/Unknown item/);
+    expect(() => changeItems(null, 'grant', ['banner:nope'])).toThrow(/Unknown item/);
     expect(() => changeItems(null, 'grant', ['nope:*'])).toThrow(/Unknown item/);
   });
 
@@ -60,13 +60,13 @@ describe('cosmetics (0.3.32)', () => {
   });
 
   it('the profile takes off what it no longer owns and shows badges the team gave', () => {
-    const p = { ...DEFAULT_PROFILE, emblem: 'apex' as const, achievements: { gold_trade: 'x' }, accent: 'sunset' as const, border: 'Gold' as const };
-    const c = changeItems(changeItems(null, 'block', ['emblem:apex']), 'grant', ['border:Gold', 'badge:s0_lvl30']);
+    const p = { ...DEFAULT_PROFILE, banner: 'ember' as const, achievements: { victory: 'x' }, accent: 'sunset' as const, border: 'Gold' as const };
+    const c = changeItems(changeItems(null, 'block', ['banner:ember']), 'grant', ['border:Gold', 'badge:s0_lvl30']);
     const w = wearOnlyOwned(p, c);
-    expect(w).toMatchObject({ emblem: 'twin-slash', accent: 'default', border: 'Gold' });
+    expect(w).toMatchObject({ banner: 'obsidian', accent: 'default', border: 'Gold' });
     expect(wearOnlyOwned(w, c)).toBe(w);
-    expect(owns(p, 'emblem:apex', null)).toBe(true);
+    expect(owns(p, 'banner:ember', null)).toBe(true);
     expect(badgesOf(p, ['s0_lvl10', 's0_lvl30'], c)).toEqual(['s0_lvl30']);
-    expect(cosmetic('emblem:apex')!.how).toContain('Golden Execution');
+    expect(cosmetic('banner:ember')!.how).toContain('Victor');
   });
 });

@@ -23,6 +23,7 @@ export function metricsOf(p: Profile): Metrics {
     streak: st.bestStreak, comebacks: st.comebacks, blitzWins: st.blitzWins, duelWins: st.formatWins.duel ?? 0, teamWins: st.teamWins, historical: st.historicalMatches, longWins: st.longWins, quickWins: st.quickWins,
     bank: seasonBank(p), level: seasonLevel(p), rank: RANK_TIERS.indexOf(p.highestRank.tier), achievements: Object.keys(p.achievements).length,
     lessons: Object.keys(a.lessons).length, drills: a.drills.played, bosses: beaten.length,
+    inGreen: +!!p.achievements.first_profit, keeper: +!!p.achievements.capital_keeper, safetyNet: +!!p.achievements.protected, golden: +!!p.achievements.gold_trade,
     ...Object.fromEntries(beaten.map((id) => [id, 1])),
   };
 }

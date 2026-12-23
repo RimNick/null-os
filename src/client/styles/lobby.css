@@ -76,7 +76,7 @@
   .lobby-top { padding-top: 16px; }
   .lobby-title h1 { font-size: 28px; }
   .lobby-stage .pbanner-content { padding-top: 14%; gap: 5px; }
-  .lobby-stage .pbanner-emblem { transform: scale(0.7); margin: -14px 0 -10px; }
+  .lobby-stage .pbanner-face { width: 42%; margin-bottom: 0; }
   .lobby-stage .pbanner-bank { margin-top: 2px; }
 }
 @media (max-width: 1050px) {

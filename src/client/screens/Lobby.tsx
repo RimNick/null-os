@@ -9,22 +9,22 @@ import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config'
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
 import { NullMark } from '../components/Logo';
-import { CURRENT_SEASON, seasonBank, type BannerId, type EmblemId, type Profile } from '../state/profile';
+import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
 import { rankLabel } from '../../core/scoring/ranks';
 import { ordinal, signedUsd } from '../format';
 import { emitAudio } from '../audio/hooks';
 import { CustomLobbyModal, type CustomSetup } from './CustomLobby';
 
-export type PartyMember = { id: string; name: string; emblem: EmblemId; banner: BannerId; rank: Rank; featured: string[]; ready: boolean };
+export type PartyMember = { id: string; name: string; banner: BannerId; rank: Rank; featured: string[]; ready: boolean };
 
 /** Local demo friends. Online presence is NOT connected in this build; these are simulated. */
 export const DEMO_FRIENDS: PartyMember[] = [
-  { id: 'f1', name: 'Darth Trader', emblem: 'apex', banner: 'ember', rank: { tier: 'Gold', division: 1, lp: 40 }, featured: ['victory', 'gold_trade', 'top_lobby'], ready: false },
-  { id: 'f2', name: 'Kevin', emblem: 'ledger', banner: 'meridian', rank: { tier: 'Bronze', division: 3, lp: 12 }, featured: ['first_match'], ready: false },
-  { id: 'f3', name: 'Buy Hard', emblem: 'candle-crown', banner: 'verdant', rank: { tier: 'Platinum', division: 0, lp: 77 }, featured: ['capital_keeper', 'protected', 'victory'], ready: false },
-  { id: 'f4', name: 'Better Call SOL', emblem: 'orbit', banner: 'aurora', rank: { tier: 'Silver', division: 2, lp: 55 }, featured: ['amethyst_trade', 'first_profit'], ready: false },
-  { id: 'f5', name: 'Game of Loans', emblem: 'monolith', banner: 'obsidian', rank: { tier: 'Diamond', division: 0, lp: 18 }, featured: ['top_lobby', 'gold_trade', 'victory'], ready: false },
-  { id: 'f6', name: 'Buylo Ren', emblem: 'twin-slash', banner: 'ember', rank: { tier: 'Iron', division: 2, lp: 63 }, featured: [], ready: false },
+  { id: 'f1', name: 'Darth Trader', banner: 'ember', rank: { tier: 'Gold', division: 1, lp: 40 }, featured: ['victory', 'gold_trade', 'top_lobby'], ready: false },
+  { id: 'f2', name: 'Kevin', banner: 'meridian', rank: { tier: 'Bronze', division: 3, lp: 12 }, featured: ['first_match'], ready: false },
+  { id: 'f3', name: 'Buy Hard', banner: 'verdant', rank: { tier: 'Platinum', division: 0, lp: 77 }, featured: ['capital_keeper', 'protected', 'victory'], ready: false },
+  { id: 'f4', name: 'Better Call SOL', banner: 'aurora', rank: { tier: 'Silver', division: 2, lp: 55 }, featured: ['amethyst_trade', 'first_profit'], ready: false },
+  { id: 'f5', name: 'Game of Loans', banner: 'obsidian', rank: { tier: 'Diamond', division: 0, lp: 18 }, featured: ['top_lobby', 'gold_trade', 'victory'], ready: false },
+  { id: 'f6', name: 'Buylo Ren', banner: 'ember', rank: { tier: 'Iron', division: 2, lp: 63 }, featured: [], ready: false },
 ];
 
 type ChatMsg = { from: string; text: string; system?: boolean };
@@ -176,7 +176,7 @@ export function Lobby(props: {
             <PlayerBanner uid="me" seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} isLeader={size > 1} ready={size > 1 ? selfReady || checking : undefined} />
             {slots.map((m, i) =>
               m ? (
-                <PlayerBanner key={m.id} uid={m.id} seasonBank={online.get(m.name)} name={m.name} rank={m.rank} border={m.rank.tier} emblem={m.emblem} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />
+                <PlayerBanner key={m.id} uid={m.id} seasonBank={online.get(m.name)} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={m.ready} onRemove={checking ? undefined : () => remove(m.id)} />
               ) : (
                 <EmptySlot key={`e${i}`} onInvite={() => setInviting(true)} />
               ),

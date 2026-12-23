@@ -5,9 +5,9 @@ import { FORMATS, type MatchResult } from '../../core/match/match';
 import { EMPTY_STATS, keepRewards, levelFor, matchXp, type AccentId, type PatternId, type ProgressStats, type SeasonRecap } from './progression';
 import { rankLabel } from '../../core/scoring/ranks';
 
-export { ACHIEVEMENTS, BANNERS, EMBLEMS } from '../../core/cosmetics/items';
-export type { AchievementDef, BannerId, EmblemId } from '../../core/cosmetics/items';
-import type { BannerId, EmblemId } from '../../core/cosmetics/items';
+export { ACHIEVEMENTS, BANNERS } from '../../core/cosmetics/items';
+export type { AchievementDef, BannerId } from '../../core/cosmetics/items';
+import type { BannerId } from '../../core/cosmetics/items';
 
 /** The current season. Changing `id` resets every player's season record (including the Seasonal Bank) on next load. */
 export const CURRENT_SEASON = { id: 's0', name: 'Season 0', note: 'Provisional', endsAt: '2027-03-01T00:00:00Z' } as const;
@@ -25,7 +25,6 @@ export type MatchSummary = {
 export type Profile = {
   version: 1;
   name: string;
-  emblem: EmblemId;
   banner: BannerId;
   /** 'auto' follows current rank; otherwise any earned rank tier (highest achieved or below). */
   border: 'auto' | RankTier;
@@ -67,7 +66,6 @@ export type Profile = {
 export const DEFAULT_PROFILE: Profile = {
   version: 1,
   name: 'New Trader',
-  emblem: 'twin-slash',
   banner: 'obsidian',
   border: 'auto',
   featured: [],
@@ -81,7 +79,8 @@ export const DEFAULT_PROFILE: Profile = {
 
 const KEY = 'null.profile.v1';
 export const loadProfile = (): Profile => {
-  const p = load<Profile>(KEY, DEFAULT_PROFILE);
+  // 0.3.41: older profiles still name the player icon they wore; icons are gone.
+  const { emblem: _icon, ...p } = load<Profile & { emblem?: string }>(KEY, DEFAULT_PROFILE);
   // New season: recap the old one, keep its track rewards, then start a fresh season record (rank and lifetime stats carry over).
   if ((p.season.id ?? 's0') !== CURRENT_SEASON.id) return rolloverSeason(p, new Date().toISOString());
   return p;
