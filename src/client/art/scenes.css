@@ -7,4 +7,4 @@
 @keyframes sc-turn { to { transform: rotate(360deg); } } @keyframes sc-flag { 50% { transform: skewY(5deg) scaleX(0.93); } } @keyframes sc-cloth { 50% { transform: skewX(0.7deg); } } @keyframes sc-fire { 50% { transform: scaleY(0.86) skewX(4deg); } } @keyframes sc-aurora { to { transform: translateX(80px); } } @keyframes sc-led { 50% { opacity: 0.2; } } @keyframes sc-beam { to { transform: rotate(6deg); } }
 .reduced-motion .scene *, .app:not(.fx-full) .scene * { animation: none !important; } @media (prefers-reduced-motion: reduce) { .scene, .scene * { animation: none !important; } }
 .scene.quiet[data-scene='study']::after { background: linear-gradient(180deg, rgba(5, 9, 7, 0.5), rgba(5, 9, 7, 0.34)); }
-html.mobile .scene[data-scene='stadium'] g:has(> .sc-beam) > :not(.sc-beam) { display: none; } /* on a phone the lamps read as menu dots */
+.scene[data-scene='stadium'] g:has(> .sc-beam) > :not(.sc-beam) { display: none; } /* the beams stay; three bulbs in a row read as menu dots */
