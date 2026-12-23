@@ -1,5 +1,16 @@
 # Changelog
 
+## Website V47 (2026-12-24): matches the videos on X
+
+- **New front page:** "This is a video game", a burning chart from a real match, and one main button: message @PLAYNULLOS on X to join the beta. The contact email is on the page too.
+- **New sections** with real stills from the game: three big moments, eight of the 27 Casual scenarios, all eight bosses, and "Cash prizes: monthly cups are coming". No amount or date is given.
+- **Play money is stated** beside every result, along with the fact that those matches were against bots on a simulated market.
+- **The waitlist is gone.** Its form could not save sign-ups on the official server.
+- **Updated for 0.3.54:** Winner Takes All, Last Trader Standing, scenarios, accounts, the roadmap and the questions. The match screen shown is now a real one.
+- **Same lettering as the game** (Chakra Petch) for headings and buttons. On a phone the beta button stays at the top.
+- **Link previews:** sharing the address on X, Discord and similar shows a picture and a description.
+- Server: serves the website's pictures from `/site/`, and gives link-preview services the page instead of JSON. Privacy and terms pages name the contact email.
+
 ## 0.3.54 (2026-12-24): The admin panel covers every current feature
 
 - **Chests and milestones** (new tab on each player): give or take chests and shards, set the rewards wheel and the daily chest, let them collect again today, give a Seasonal Bank milestone or let them earn it again, and see every chest they were given and why. Chests and shards can also go to everyone.
