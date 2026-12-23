@@ -6,6 +6,8 @@ import type { SeasonBank } from '../src/core/net/protocol';
 import type { GameSnapshot, QueuedOp, RemoteOp } from '../src/core/remote/remote';
 import { cosmetic } from '../src/core/cosmetics/catalog';
 import { cleanAvatar, withoutIcons, unlockedBy } from '../src/core/cosmetics/avatar-items';
+import { emptyBook, RARITY_ORDER, type LootBook } from '../src/core/loot/loot';
+import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, prizesFor, seasonName, type BoardRow, type ChestGift, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
 import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
 /**
@@ -19,7 +21,15 @@ export type PlayerRecord = {
   name: string;
   createdAt: string;
   lastSeen: string;
-  season: { id: string; bank: number; matches: number };
+  /**
+   * `pilot` is the part of the bank earned in matches the Autopilot traded in (0 when absent), and `reached` the
+   * milestones already paid out this season.
+   */
+  season: { id: string; bank: number; matches: number; pilot?: number; reached?: number[] };
+  /** Final places of finished seasons, newest first. */
+  pastSeasons?: SeasonResult[];
+  /** Chests, shards and the rewards wheel (src/core/loot/loot.ts). */
+  loot?: LootBook;
   /** Lifetime online matches (all seasons). */
   matches: number;
   /** Last rank label the client reported (display only; LP is applied client-side in this prototype). */
@@ -51,6 +61,7 @@ function dropIcons(p: PlayerRecord) {
   if (p.remote) p.remote = p.remote.filter((q) => !(q.change.op === 'equip' && q.change.key.startsWith('emblem:')));
 }
 export const REMOTE_MAX = 200;
+export type SeasonResult = { seasonId: string; place: number | null; of: number; net: number; bank: number };
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
@@ -60,6 +71,8 @@ export const HISTORY_MAX = 20;
 
 type FileShape = { version: 1; players: PlayerRecord[] };
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+/** Money that counts on the leaderboard. */
+const boardNet = (p: PlayerRecord) => round2(p.season.bank - (BOARD.autopilotCounts ? 0 : p.season.pilot ?? 0));
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
 export class PlayerStore {
@@ -75,6 +88,7 @@ export class PlayerStore {
       const data = JSON.parse(readFileSync(this.file, 'utf8')) as FileShape;
       for (const p of data.players) { dropIcons(p); this.byId.set(p.id, p); if (p.tokenHash) this.byToken.set(p.tokenHash, p); }
     }
+    this.closeSeasons();
   }
 
   get size() { return this.byId.size; }
@@ -128,11 +142,12 @@ export class PlayerStore {
   }
 
   /** Apply one match's profit (final equity minus starting capital; can be negative). */
-  addProfit(id: string, profit: number, rec?: Omit<MatchRecord, 'at' | 'profit'>): SeasonBank | null {
+  addProfit(id: string, profit: number, rec?: Omit<MatchRecord, 'at' | 'profit'>, autopilot = false): SeasonBank | null {
     const p = this.byId.get(id);
     if (!p || !Number.isFinite(profit)) return null;
     this.rollSeason(p);
     p.season.bank = round2(p.season.bank + profit);
+    if (autopilot) p.season.pilot = round2((p.season.pilot ?? 0) + profit);
     if (!rec?.left) p.season.matches++; // a match you left does not count towards free Championship entry
     p.matches++;
     if (rec) p.history = [{ at: new Date().toISOString(), profit: round2(profit), ...rec }, ...(p.history ?? [])].slice(0, HISTORY_MAX);
@@ -187,10 +202,88 @@ export class PlayerStore {
     for (const p of this.byId.values()) {
       this.rollSeason(p);
       if (p.season.bank) p.adjustments = [{ at, delta: -p.season.bank, reason }, ...(p.adjustments ?? [])].slice(0, 100);
-      p.season = { id: this.seasonId, bank: 0, matches: 0 };
+      // Milestones already paid stay paid, so a reset cannot be used to collect them twice.
+      p.season = { id: this.seasonId, bank: 0, matches: 0, ...(p.season.reached ? { reached: p.season.reached } : {}) };
     }
     this.save();
     return copy;
+  }
+
+  // ---------------------------------------------------------------- season: milestones, leaderboard, prizes
+  /** Put chests in a player's book. */
+  giveChests(id: string, gift: ChestGift) {
+    const p = this.byId.get(id);
+    if (!p) return;
+    const book = p.loot ?? emptyBook();
+    p.loot = { ...book, chests: Object.fromEntries(RARITY_ORDER.map((k) => [k, book.chests[k] + (gift[k] ?? 0)])) as LootBook['chests'] };
+    this.save();
+  }
+
+  /** Pay every milestone the bank has reached and that was not paid yet this season. Returns the new ones. */
+  payMilestones(id: string): number[] {
+    const p = this.byId.get(id);
+    if (!p) return [];
+    this.rollSeason(p);
+    const paid = p.season.reached ?? [], due = MILESTONES.filter((m) => p.season.bank >= m.at && !paid.includes(m.at));
+    if (!due.length) return [];
+    // Marked as paid in the same write as the rewards: a crash can neither lose nor repeat one.
+    p.season.reached = [...paid, ...due.map((m) => m.at)];
+    for (const m of due) { if (m.chests) this.giveChests(id, m.chests); if (m.items) this.markEarned(id, m.items); }
+    this.save();
+    return due.map((m) => m.at);
+  }
+
+  /** Everyone ranked this season, best first. Bots have no record here, so they can never appear. */
+  standings(seasonId = this.seasonId): Standing[] {
+    return [...this.byId.values()].filter((p) => p.season.id === seasonId && p.season.matches >= BOARD.minMatches && !isBanned(p))
+      .map((p) => ({ id: p.id, name: p.name, net: boardNet(p), matches: p.season.matches })).sort(byEarnings);
+  }
+  private boardRow = (s: Standing, i: number, you?: string): BoardRow => ({ place: i + 1, name: s.name, net: s.net, matches: s.matches, avatar: this.byId.get(s.id)?.avatar, ...(s.id === you ? { you: true as const } : {}) });
+
+  /** Where a player stands and who is next above them. */
+  standingOf(id: string, all = this.standings()): { place: number | null; players: number; ahead: Rival | null } {
+    const i = all.findIndex((s) => s.id === id);
+    const up = i > 0 ? all[i - 1] : null;
+    return { place: i < 0 ? null : i + 1, players: all.length, ahead: up && { place: i, name: up.name, avatar: this.byId.get(up.id)?.avatar, gap: gapTo(up.net, all[i].net) } };
+  }
+
+  board(id: string | null, endsAt: string | null): SeasonBoard {
+    const all = this.standings(), p = id ? this.byId.get(id) : undefined;
+    if (p) this.rollSeason(p);
+    const at = p ? all.findIndex((s) => s.id === p.id) : -1, from = Math.max(0, at - 2);
+    const { place, ahead } = p ? this.standingOf(p.id, all) : { place: null, ahead: null };
+    return {
+      season: { id: this.seasonId, name: seasonName(this.seasonId), endsAt }, players: all.length,
+      top: all.slice(0, BOARD.top).map((s, i) => this.boardRow(s, i, p?.id)),
+      you: p ? { place, net: boardNet(p), bank: p.season.bank, matches: p.season.matches, reached: p.season.reached ?? [], ahead, around: at < 0 ? [] : all.slice(from, at + 3).map((s, i) => this.boardRow(s, from + i, p.id)) } : null,
+    };
+  }
+
+  /**
+   * The season id changed since the last start: rank the finished season, pay its prizes, keep everyone's final place,
+   * and start fresh. Runs once, before anyone can connect, and is written to disk straight away.
+   */
+  private closeSeasons() {
+    const old = new Set([...this.byId.values()].map((p) => p.season.id).filter((s) => s !== this.seasonId));
+    if (!old.size) return;
+    copyFileSync(this.file, join(dirname(this.file), `players-end-of-${[...old].join('-').replace(/[^\w-]/g, '')}-${Date.now()}.json`));
+    for (const sid of old) {
+      const all = this.standings(sid), place = new Map(all.map((s, i) => [s.id, i + 1]));
+      // Places for prizes are counted among players who can win one, so nobody blocks a prize without qualifying.
+      const winners = new Map(all.filter(canWinPrize).map((s, i) => [s.id, i + 1]));
+      for (const p of this.byId.values()) {
+        if (p.season.id !== sid) continue;
+        if (p.season.matches > 0) {
+          const at = place.get(p.id) ?? null, items = winners.has(p.id) ? prizesFor(sid, winners.get(p.id)!) : [];
+          p.pastSeasons = [{ seasonId: sid, place: at, of: all.length, net: boardNet(p), bank: p.season.bank }, ...(p.pastSeasons ?? [])].slice(0, 20);
+          if (items.length) this.markEarned(p.id, items);
+          if (at) this.addInbox(p.id, { id: `season_${sid}`, from: 'NULL team', at: new Date().toISOString(), broadcast: false, delivered: false,
+            text: `${seasonName(sid)} is over. You finished number ${at} of ${all.length} on the global leaderboard.${items.length ? ' Your prizes are in your Collection.' : ''}` });
+        }
+        this.rollSeason(p);
+      }
+    }
+    this.flush();
   }
 
   // ---------------------------------------------------------------- 0.3.32 cosmetics

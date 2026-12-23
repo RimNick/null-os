@@ -9,8 +9,8 @@ export { ACHIEVEMENTS, BANNERS } from '../../core/cosmetics/items';
 export type { AchievementDef, BannerId } from '../../core/cosmetics/items';
 import type { BannerId } from '../../core/cosmetics/items';
 
-/** The current season. Changing `id` resets every player's season record (including the Seasonal Bank) on next load. */
-export const CURRENT_SEASON = { id: 's0', name: 'Season 0', note: 'Provisional', endsAt: '2027-03-01T00:00:00Z' } as const;
+import { CURRENT_SEASON } from '../../core/season/season';
+export { CURRENT_SEASON } from '../../core/season/season';
 
 export type MatchSummary = {
   /** Net dollars won or lost in the match (absent before 0.3.4). */

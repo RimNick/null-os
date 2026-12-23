@@ -1,4 +1,5 @@
 import { LOOT_TITLES } from './loot-items';
+import { SEASON_TITLES } from '../season/items';
 
 /**
  * Progression (0.3.6): Season Track, titles, banner patterns and accents, season badges and season recaps.
@@ -102,7 +103,7 @@ export const TITLES: TitleDef[] = [
   { id: 's0_veteran', name: 'Market Veteran', how: 'Season Track level 16.', earned: (c) => c.level >= 16 || c.badges.includes('s0_veteran') },
   { id: 's0_elite', name: 'Season 0 Elite', how: 'Season Track level 28.', earned: (c) => c.level >= 28 || c.badges.includes('s0_elite') },
 ];
-export const titleName = (id: string | undefined) => (TITLES.find((t) => t.id === id) ?? LOOT_TITLES.find((t) => t.id === id))?.name;
+export const titleName = (id: string | undefined) => (TITLES.find((t) => t.id === id) ?? LOOT_TITLES.find((t) => t.id === id) ?? SEASON_TITLES.find((t) => t.id === id))?.name;
 
 // ---------- Badges (permanent) ----------
 export const BADGES: Record<string, { name: string; tone: 'gold' | 'amethyst' | 'silver' | 'green' }> = {

@@ -1,6 +1,7 @@
 import type { BannerId } from '../state/profile';
 import type { BaseBannerId } from '../../core/cosmetics/items';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
+import { seasonBanner, type SeasonBannerId } from '../../core/season/items';
 import { LootBannerArt } from '../loot/LootBannerArt';
 import type { RankTier } from '../../core/scoring/ranks';
 
@@ -53,7 +54,7 @@ export const BANNER_STYLE: Record<BaseBannerId, { top: string; bottom: string; a
 
 /** A banner's background. Chest banners are full pictures of their own, so pattern and accent do not apply to them. */
 export function BannerArt({ id, uid, pattern, accent, still }: { id: BannerId; uid: string; pattern?: string; accent?: string; /** Never move, even when the banner is an animated one. */ still?: boolean }) {
-  if (lootBanner(id)) return <LootBannerArt id={id as LootBannerId} still={still} />;
+  if (lootBanner(id) || seasonBanner(id)) return <LootBannerArt id={id as LootBannerId | SeasonBannerId} still={still} />;
   const s = BANNER_STYLE[id as BaseBannerId] ?? BANNER_STYLE.obsidian;
   const gid = `bn-${uid}`;
   const pat = !pattern || pattern === 'default' ? s.pattern : pattern;

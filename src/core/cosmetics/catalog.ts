@@ -2,6 +2,7 @@ import { RANK_TIERS } from '../scoring/ranks';
 import { AVATAR_ITEMS } from './avatar-items';
 import { FINISH_ITEMS } from './finish-items';
 import { LOOT_ITEMS } from './loot-items';
+import { SEASON_ITEMS } from '../season/items';
 import { ACHIEVEMENTS, BANNERS } from './items';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TITLES, unlocked } from './progression';
 import type { CosmeticItem } from './types';
@@ -30,6 +31,7 @@ export const COSMETICS: CosmeticItem[] = [
   ...AVATAR_ITEMS,
   ...FINISH_ITEMS,
   ...LOOT_ITEMS,
+  ...SEASON_ITEMS,
 ];
 
 const byKey = new Map(COSMETICS.map((c) => [c.key, c]));
