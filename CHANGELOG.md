@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.43 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
+
+- **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
+- **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.
+- **Rewards wheel after every real match.** The slices are as large as the real chances. Each win makes the Legendary slice half a point larger, from 2% up to 20%, until it hits. Then it starts again.
+- Ranked, Casual and Last Trader Standing give a full spin, win or lose. Matches against bots, with Autopilot or under four minutes count for a third of a spin.
+- **Daily chest:** better through the week, with a Legendary at the end of every fourth week. One missed day costs nothing. Each one after that takes you back a step, never out of the week you are in.
+- **Shards:** an item you already have becomes shards, and shards make the exact item you want.
+- **Other players see your banner**, moving ones too, in the party and on the loading screen.
+- Signed in, chests are rolled and kept on the server. Offline, this device keeps its own.
+- Chests are only ever earned. They cannot be bought or traded, and never change how you trade.
+- The server needs this version before online chests work. Until then the Loot tab uses the device's own chests.
+
+## 0.3.42 (2026-12-23): The Play screen, remade
+
+- **Always five places.** You stand in the middle with four places beside you, in every format. Empty ones are hollow frames with a plus.
+- **Inviting makes room.** If the format has no room for another player, inviting one moves you to the closest that does: Solo or 1v1 to a two-player team, then Trio, then 5v5. The card says so before you click. In Last Trader Standing, where nobody has a team, the four places are your rivals.
+- **You are on your card.** Avatars stand in front of the banner at full size, with the rank metal as the frame. Your own card also shows your LP, season bank, last five matches and featured achievements, and opens the avatar maker with **Customise**. Profile and Collection use the same card.
+- **A picture for every mode.** Ranked, Casual, Last Trader Standing and Bots are large tiles that say what is at stake. The arena behind the party takes the colour of the one you pick.
+- **One console** along the bottom holds format, Find Match and match length, with the season level and today's challenges under it. The floating stats and the empty space between them are gone.
+- **Online, your real party stands beside you**, including invited players who have not answered yet. Before, the cards only ever showed demo friends, and online play ignored them. When a friend joins, the leader's format grows to fit. Only the leader can start the search, and the button now says so.
+- Fits from 1280 x 720 to ultrawide. Phones keep their own Play screen.
+- Not connected yet: party chat between players. Online it now says so.
+- Tests: which format a party moves to, and where each player stands.
+
 ## 0.3.41 (2026-12-23): Avatars instead of player icons, and a new Collection
 
 ### Collection and avatar maker, rebuilt

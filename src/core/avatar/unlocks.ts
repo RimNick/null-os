@@ -1,6 +1,6 @@
 /**
  * How avatar items are unlocked (0.3.34): free, or by reaching a count in something you already do in the game.
- * Nothing here can be bought and nothing is random (AGENTS.md hard rule 1).
+ * Nothing here can be bought and nothing is random (AGENTS.md hard rule 1). Chest items live in cosmetics/loot-items.ts.
  */
 export const METRICS = {
   matches: (n: number) => `Play ${n} ${n === 1 ? 'match' : 'matches'}`,

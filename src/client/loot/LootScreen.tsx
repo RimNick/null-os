@@ -22,7 +22,7 @@ type Props = { profile: Profile; setProfile: (p: Profile) => void; /** Reduced m
 
 /** The Loot tab (0.3.43): your chests, the daily chest and the wheel; everything a chest can hold; and every chance. */
 export function LootScreen({ profile, setProfile, still = false, calm = still, onPlay }: Props) {
-  useOnline(); // redraw when the server records a new item
+  const net = useOnline(); // also redraws when the server records a new item
   const state = useLoot(), [tab, setTab] = useState<LootTab>('chests');
   const [opening, setOpening] = useState<{ tier: Rarity; where: Where } | null>(null);
   const waiting = RARITY_ORDER.reduce((n, r) => n + state.book.chests[r], 0);
@@ -32,7 +32,7 @@ export function LootScreen({ profile, setProfile, still = false, calm = still, o
         <span className="loot-shards" title="Items you already have turn into shards. Shards make any chest item you choose."><i /><b className="mono">{state.book.shards.toLocaleString('en-US')}</b> shards</span>
       </SubNav>
       <div className="page loot-page" key={tab}>
-        {state.away && <p className="loot-note" role="status">You are not connected, so this is what you earned offline on this device. The chests on your account are safe and come back when you connect.</p>}
+        {state.away && <p className="loot-note" role="status">{net.status === 'online' ? 'This server does not have chests yet, so these are kept on this device.' : 'You are not connected, so this is what you earned offline on this device. The chests on your account are safe and come back when you connect.'}</p>}
         {tab === 'chests' && <Chests state={state} still={still} onOpen={(tier, where) => setOpening({ tier, where })} onPlay={onPlay} />}
         {tab === 'inside' && <Inside state={state} profile={profile} setProfile={setProfile} still={still} />}
         {tab === 'odds' && <OddsPage state={state} />}
@@ -55,7 +55,7 @@ function Chests({ state, still, onOpen, onPlay }: { state: LootState; still: boo
           <i className="loot-ring" aria-hidden /><i className="loot-beam" aria-hidden />
           <ChestArt key={sel} tier={sel} live={!still} />
           <div className="loot-name"><h1>{chestName(sel)}</h1>
-            <p>{have ? `You have ${have}` : 'You have none yet'} · {bestOf(sel)}</p>
+            <p>{have ? `You have ${have}` : 'You have none right now'} · {bestOf(sel)}</p>
             {have ? <button className="btn primary" onClick={() => onOpen(sel, state.where)} data-testid="loot-open">Open</button> : <button className="btn primary" onClick={onPlay}>Play a match</button>}</div>
         </div>
         <div className="loot-shelf" role="group" aria-label="Your chests">{RARITY_ORDER.map((r) => (
