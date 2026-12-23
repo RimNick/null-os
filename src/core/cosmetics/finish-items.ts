@@ -3,11 +3,11 @@ import type { CosmeticItem } from './types';
 
 /**
  * Win and loss animations (0.3.38). Keys: "win:<id>" and "loss:<id>". Each one is free or comes with an achievement;
- * nothing is sold or random (AGENTS.md hard rule 1). They play on the player's own avatar when the result is shown.
+ * a few come from chests; nothing is sold (AGENTS.md hard rule 1). They play on the player's own avatar when the result is shown.
  * The drawing lives in src/client/finish; this list is shared with the server and the admin panel.
  */
 export type FinishKind = 'win' | 'loss';
-export type FinishDef = { id: string; kind: FinishKind; name: string; about: string; /** Achievement that unlocks it; null = free. */ unlock: string | null };
+export type FinishDef = { id: string; kind: FinishKind; name: string; about: string; /** Achievement that unlocks it, or 'chest'; null = free. */ unlock: string | null };
 
 const w = (id: string, name: string, about: string, unlock: string | null = null): FinishDef => ({ id, kind: 'win', name, about, unlock });
 const l = (id: string, name: string, about: string, unlock: string | null = null): FinishDef => ({ id, kind: 'loss', name, about, unlock });
@@ -27,6 +27,9 @@ export const FINISHES: FinishDef[] = [
   w('phoenix', 'From the Ashes', 'Embers gather, wings open.', 'comeback'),
   w('monument', 'Monument', 'A hundred blocks, one for every trade.', 'hundred_trades'),
   w('vault', 'The Vault', 'The door turns and the light gets out.', 'bank_5k'),
+  // 0.3.43: from chests only.
+  w('portal', 'Through the Gate', 'The gate opens. You are what comes out.', 'chest'),
+  w('meteor', 'Impact', 'You arrive from very high up.', 'chest'),
   l('rain', 'Rainy Day', 'A cloud of your own.'),
   l('drop', 'Long Way Down', 'Red candles, then the floor.'),
   l('lights', 'Lights Out', 'The bulb had one job.'),
@@ -38,6 +41,8 @@ export const FINISHES: FinishDef[] = [
   l('shatter', 'Shattered', 'One crack is all it takes.', 'duel_win'),
   l('rug', 'Rug Pull', 'It was a nice rug.', 'victory'),
   l('shredder', 'Shredder', 'Filed under losses.', 'hundred_trades'),
+  l('anvil', 'Heavy Bags', 'You were holding them. Now they are holding you.', 'chest'),
+  l('abducted', 'Abducted', 'Taken for further study.', 'chest'),
   l('hole', 'Event Horizon', 'Nothing gets out, not even profit.', 'gold_trade'),
 ];
 
@@ -51,7 +56,7 @@ export const finishDef = (kind: FinishKind, id: string | undefined): FinishDef |
 export const finishKey = (f: FinishDef) => `${f.kind}:${f.id}`;
 export const isFinishKey = (key: string) => byKey.has(key);
 
-const how = (id: string | null) => { const a = ACHIEVEMENTS.find((x) => x.id === id); return a ? `${a.name}: ${a.description}` : 'Everyone has it.'; };
+const how = (id: string | null) => { if (id === 'chest') return 'Found in chests.'; const a = ACHIEVEMENTS.find((x) => x.id === id); return a ? `${a.name}: ${a.description}` : 'Everyone has it.'; };
 export const finishHow = (f: FinishDef) => how(f.unlock);
 export const FINISH_ITEMS: CosmeticItem[] = FINISHES.map((f) => ({ key: finishKey(f), kind: f.kind, name: f.name, how: how(f.unlock), ...(f.unlock ? {} : { free: true }), ...(DEFAULT_FINISH[f.kind] === f.id ? { fallback: true } : {}) }));
 

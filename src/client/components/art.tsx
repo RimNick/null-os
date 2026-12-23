@@ -1,4 +1,7 @@
 import type { BannerId } from '../state/profile';
+import type { BaseBannerId } from '../../core/cosmetics/items';
+import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
+import { LootBannerArt } from '../loot/LootBannerArt';
 import type { RankTier } from '../../core/scoring/ranks';
 
 /**
@@ -40,7 +43,7 @@ export function RankMark({ tier = 'NULL', size = 64 }: { tier?: RankTier; size?:
   );
 }
 
-export const BANNER_STYLE: Record<BannerId, { top: string; bottom: string; accent: string; pattern: 'lines' | 'grid' | 'rays' | 'waves' | 'none' }> = {
+export const BANNER_STYLE: Record<BaseBannerId, { top: string; bottom: string; accent: string; pattern: 'lines' | 'grid' | 'rays' | 'waves' | 'none' }> = {
   obsidian: { top: '#101914', bottom: '#060907', accent: 'rgba(186,255,134,0.07)', pattern: 'lines' },
   verdant: { top: '#1d3a1c', bottom: '#0a120b', accent: 'rgba(186,255,134,0.14)', pattern: 'rays' },
   meridian: { top: '#17231f', bottom: '#080c0a', accent: 'rgba(181,190,185,0.12)', pattern: 'grid' },
@@ -48,8 +51,10 @@ export const BANNER_STYLE: Record<BannerId, { top: string; bottom: string; accen
   aurora: { top: '#251a3a', bottom: '#0a0812', accent: 'rgba(189,138,255,0.16)', pattern: 'waves' },
 };
 
-export function BannerArt({ id, uid, pattern, accent }: { id: BannerId; uid: string; pattern?: string; accent?: string }) {
-  const s = BANNER_STYLE[id];
+/** A banner's background. Chest banners are full pictures of their own, so pattern and accent do not apply to them. */
+export function BannerArt({ id, uid, pattern, accent, still }: { id: BannerId; uid: string; pattern?: string; accent?: string; /** Never move, even when the banner is an animated one. */ still?: boolean }) {
+  if (lootBanner(id)) return <LootBannerArt id={id as LootBannerId} still={still} />;
+  const s = BANNER_STYLE[id as BaseBannerId] ?? BANNER_STYLE.obsidian;
   const gid = `bn-${uid}`;
   const pat = !pattern || pattern === 'default' ? s.pattern : pattern;
   const col = accent ? `color-mix(in srgb, ${accent} 22%, transparent)` : s.accent;

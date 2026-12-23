@@ -1,7 +1,9 @@
+import { LOOT_TITLES } from './loot-items';
+
 /**
  * Progression (0.3.6): Season Track, titles, banner patterns and accents, season badges and season recaps.
  *
- * Everything here is EARNED BY PLAYING. There is no premium track, nothing to buy, no currency and no random rewards
+ * Everything here is EARNED BY PLAYING. There is no premium track, nothing to buy, and no currency
  * (AGENTS.md hard rule 1). The Season Track is a free level ladder: season XP comes from ranked matches (and a little
  * from Personal Trading), every level unlocks a cosmetic, and it resets with the season. Values are PROPOSED.
  */
@@ -100,7 +102,7 @@ export const TITLES: TitleDef[] = [
   { id: 's0_veteran', name: 'Market Veteran', how: 'Season Track level 16.', earned: (c) => c.level >= 16 || c.badges.includes('s0_veteran') },
   { id: 's0_elite', name: 'Season 0 Elite', how: 'Season Track level 28.', earned: (c) => c.level >= 28 || c.badges.includes('s0_elite') },
 ];
-export const titleName = (id: string | undefined) => TITLES.find((t) => t.id === id)?.name;
+export const titleName = (id: string | undefined) => (TITLES.find((t) => t.id === id) ?? LOOT_TITLES.find((t) => t.id === id))?.name;
 
 // ---------- Badges (permanent) ----------
 export const BADGES: Record<string, { name: string; tone: 'gold' | 'amethyst' | 'silver' | 'green' }> = {

@@ -6,6 +6,7 @@ import { Pen, ramp, SIZE, skinRamp, type Ramp } from './pen';
 import { BEARDS, BROWS, EYES, FACES, MARKS, MOUTHS, type Part } from './parts-face';
 import { GLASSES, HAIR, HATS, MASKS } from './parts-wear';
 import { AURAS, BACKGROUNDS, FRAMES, NECKS, OUTFITS } from './parts-body';
+import { LOOT_PARTS } from './parts-loot';
 import type { Unlock } from './unlocks';
 
 export type Swatch = { id: string; name: string; color: string; u?: Unlock };
@@ -48,7 +49,7 @@ export const COLOR_SLOTS = ['eyesC', 'hairC', 'hairD', 'markC', 'hatC', 'hatD', 
 export type ColorSlot = (typeof COLOR_SLOTS)[number];
 export type Avatar = Record<PartSlot, string> & Record<ColorSlot, string> & { skin: string };
 
-export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: HAIR, eyes: EYES, brows: BROWS, mouth: MOUTHS, beard: BEARDS, mark: MARKS, hat: HATS, glasses: GLASSES, mask: MASKS, outfit: OUTFITS, neck: NECKS, aura: AURAS, bg: BACKGROUNDS, frame: FRAMES };
+export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: HAIR, eyes: EYES, brows: BROWS, mouth: MOUTHS, beard: BEARDS, mark: MARKS, hat: [...HATS, ...LOOT_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame] };
 
 export const DEFAULT_AVATAR: Avatar = {
   skin: 'terminal', face: 'classic', hair: 'crop', eyes: 'classic', brows: 'none', mouth: 'flat', beard: 'none', mark: 'none', hat: 'none', glasses: 'none', mask: 'none', outfit: 'tee', neck: 'none', aura: 'none', bg: 'deep', frame: 'none',
