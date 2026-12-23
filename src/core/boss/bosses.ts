@@ -202,8 +202,8 @@ export const BOSSES: BossDef[] = [
 
 export const bossById = (id: string): BossDef | undefined => BOSSES.find((b) => b.id === id);
 
-/** Boss Battles use the normal match lengths (Standard or Blitz) on the practice market, with the boss's own news level and no random Market Events. */
+/** Boss Battles use the normal match lengths (Standard or Blitz) on the practice market, with the boss's own news level and no random Market Events or big moves. */
 export function bossMatchConfig(boss: BossDef, preset: MatchLengthPreset): MatchConfig {
   const base = matchConfigFor(preset);
-  return { ...base, market: { ...base.market, expectedEvents: boss.newsItems, majorEvents: 0 } };
+  return { ...base, market: { ...base.market, expectedEvents: boss.newsItems, majorEvents: 0, bigMoves: 0 } };
 }

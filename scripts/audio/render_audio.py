@@ -98,7 +98,7 @@ FAINT = {'ui.hover', 'ui.tab', 'ui.toggle.on', 'ui.toggle.off'}  # very frequent
 QUIET = {'ui.navigate', 'ui.panel.close', 'social.message', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
          'wire.headline', 'startup.flicker'}
 BIG = {'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
-       'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark'}
+       'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark', 'wire.big'}
 def kweight(x):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
     hp = 1 - 1 / (1 + (f / 60) ** 4); shelf = 1 + (10 ** (4 / 20) - 1) / (1 + (1500 / np.maximum(f, 1)) ** 2)
@@ -242,7 +242,8 @@ def sfx():
     write('trade.exit.emerald', run([69, 74], 0.07, 0.5))
     write('trade.exit.amethyst', mix(thump(0.15, 170, 60, 0.4), run([69, 74, 78, 81], 0.06, 0.6, rv=0.15)))
     write('trade.exit.gold', mix(thump(0.25, 150, 50, 0.6), run([60, 64, 67, 72, 76, 79], 0.07, 0.8, rv=0.2), after(np.zeros(1), 0.42, chord([60, 67], 1.0, 0.6, 0.25))))
-    # Market Wire: ONE neutral cue for every headline
+    # Market Wire: neutral cues only, the same for good and bad news. Big stories get a low hit and three equal knocks.
+    write('wire.big', mix(thump(0.3, 150, 55, 0.8), run([67, 67, 67], 0.13, 0.35, 1.2, 1.0)))
     write('wire.headline', run([76, 76], 0.1, 0.2, 1.5, 0.8))
     # Results
     write('results.victory', reverb(mix(run([60, 64, 67, 72, 76, 79, 84], 0.07, 0.9), after(np.zeros(1), 0.5, chord([48, 60, 64, 67], 1.6, 0.5, 0.35))), 1.6, 0.25))

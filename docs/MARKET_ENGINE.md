@@ -17,6 +17,7 @@
   slowly varying volatility regime (vol clustering). This preserves cross-asset relationships (BTC/ETH correlation > 0.3 is tested).
 - Events (~9 per session, P): crash, rally, false breakout, liquidity crisis, recovery (only after a real decline), economic announcement,
   exchange development, volume surge, and no-effect "noise" stories. Effects are private drift/vol/spread/depth/volume multipliers.
+- Big moves (0.3.39, P): seven stories per match from `market/moves.ts` (numbers in `BIG_MOVES`). Measured over 120 Standard matches: about 1.1 explosions a match, median peak about +120%; coin crashes about 1.5 a match, median −46%; fake-outs about 1.9, whole-market swings about 1.5 and one false rumour.
 - Future-data protection: ticks are generated one at a time. **Future prices do not exist in memory**, so nothing can leak them.
   Event classification is only exposed after settlement (`reviewAnnotations()`).
 - Identical conditions: the price path depends only on the seed, never on player or bot activity (tested).

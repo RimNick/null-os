@@ -364,3 +364,42 @@ button.me-pillar { transition: background-color 0.15s; } button.me-pillar:hover 
 /* ---------- win and loss animations (0.3.38) ---------- */
 .me-hub.wide { grid-template-columns: minmax(0, 1fr); }
 .me-hub .fp { border: 0; background: none; padding: 0; } .me-hub .fp > .panel-h { padding: 0 0 4px; border: 0; } .me-hub .fp-body { padding: 14px 0 0; gap: 32px; }
+
+/* ---------- news in the match (0.3.39) ----------
+   Gold marks "this is big", never good or bad. Big news lands on the chart; small stories stay in the feed. */
+.live-stories { flex: none; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.ls-label { font-size: 12.5px; color: var(--text-faint); white-space: nowrap; margin-right: 4px; }
+.ls-chip { display: inline-flex; align-items: baseline; gap: 6px; height: 28px; padding: 0 12px; line-height: 26px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 10%, transparent); color: var(--text); font-size: 13px; white-space: nowrap; animation: fade-in 0.3s; }
+.ls-chip:hover, .ls-chip.on { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+.ls-chip b { color: var(--gold); }
+.big-news-at { position: relative; z-index: 12; height: 0; }
+.big-news { position: absolute; top: 10px; left: 16px; right: 94px; display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; column-gap: 20px; align-items: center; padding: 8px 10px 9px 18px; border-radius: var(--radius-lg); border: 1px solid var(--gold); border-left-width: 6px; background: color-mix(in srgb, var(--gold) 11%, var(--bg)); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); cursor: pointer; animation: big-news-in 0.42s var(--spring); }
+.big-news.recap { border-color: var(--silver); background: color-mix(in srgb, var(--silver) 9%, var(--bg)); }
+@keyframes big-news-in { from { opacity: 0; transform: translateY(-26px) scale(0.97); } }
+.bn-kicker { grid-column: 1; font-family: var(--font-display); font-weight: 600; font-size: 12.5px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.recap .bn-kicker { color: var(--silver); }
+.bn-kicker em { font-style: normal; margin-left: 12px; padding: 1px 8px; border-radius: 4px; background: var(--gold); color: var(--bg); letter-spacing: 0.02em; text-transform: none; }
+.bn-title { grid-column: 1; font-size: 19px; line-height: 24px; }
+.bn-body { grid-column: 1; font-size: 13px; line-height: 17px; color: var(--text-dim); }
+.bn-end { grid-column: 2; grid-row: 1 / 4; display: flex; align-items: center; gap: 14px; }
+.bn-end .wire-move { font-size: 17px; color: var(--text); }
+.big-news .nf-x { grid-column: 3; grid-row: 1 / 4; }
+.reduced-motion .big-news, .reduced-motion .ls-chip { animation: none; }
+.in-news { border-bottom: 1px solid var(--line-strong); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.in-news-h { display: block; padding: 8px 16px 4px; font-size: 12.5px; font-weight: 600; color: var(--gold); }
+.asset-row.newsy .asset-id b { color: var(--gold); }
+.asset-row.newsy:not(.on) { border-left-color: var(--gold); }
+.wire-filter { margin-left: auto; margin-right: 10px; }
+.wire-item.big { margin: 8px 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-left: 4px solid var(--gold); border-radius: var(--radius); }
+.wire-item.big.recap { border-color: color-mix(in srgb, var(--silver) 35%, transparent); border-left-color: var(--silver); }
+.wire-item.big .wire-title { font-size: 15.5px; font-weight: 650; }
+.wire-item.big .wire-meta span:last-child { color: var(--gold); font-weight: 700; }
+.wire-item.big.recap .wire-meta span:last-child { color: var(--silver); }
+.wire-item.big .wire-asset { font-size: 12px; padding: 2px 8px; }
+.wire-item.big .wire-body { margin: 2px 0 8px; }
+/* The narrow Advanced column stacks the picture above the text: keep the text inside its card. */
+.wire-item.big .wire-text { min-width: 0; max-width: 100%; }
+.wire-item.big .wire-body, .wire-item.big .wire-title { white-space: normal; overflow-wrap: anywhere; }
+.m-right .wire-item.big .wire-thumb { display: none; }
+.wire-item.small { padding: 7px 16px; }
+.wire-item.small .wire-title { color: var(--text-dim); }
