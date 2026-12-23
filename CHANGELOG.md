@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.48 (2026-12-24): The lobby on ultrawide screens
+
+- **Smaller on ultrawide.** The lobby was being enlarged on windows wider than 2400px. It no longer is: player cards are about 30% smaller there, and the mode tiles and bottom bar sit closer together in the middle.
+- Cards, mode tiles and Find Match are a little smaller at every other size too.
+- Your title, form and achievements still fit on the smaller card.
+- An ultrawide window now shows more of the city instead of a larger one.
+- Headsets and other wide avatar parts no longer stick out past the edge of the player card.
+
 ## 0.3.47 (2026-12-24): A smaller lobby and a city at night
 
 - **New lobby background:** a trading district at night across the water. Its lights take the colour of the mode you pick.
