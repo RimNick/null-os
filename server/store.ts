@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import type { SeasonBank } from '../src/core/net/protocol';
 import type { GameSnapshot, QueuedOp, RemoteOp } from '../src/core/remote/remote';
 import { cosmetic } from '../src/core/cosmetics/catalog';
-import { cleanAvatar, unlockedBy } from '../src/core/cosmetics/avatar-items';
+import { cleanAvatar, withoutIcons, unlockedBy } from '../src/core/cosmetics/avatar-items';
 import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
 /**
@@ -44,6 +44,12 @@ export type PlayerRecord = {
   game?: GameSnapshot & { at: string };
   remote?: QueuedOp[];
 };
+/** 0.3.41: player icons are gone. Records from earlier versions get the avatar background that replaced each one. */
+function dropIcons(p: PlayerRecord) {
+  const c = p.cosmetics;
+  if (c) p.cosmetics = { ...c, earned: withoutIcons(c.earned), granted: withoutIcons(c.granted), blocked: withoutIcons(c.blocked) };
+  if (p.remote) p.remote = p.remote.filter((q) => !(q.change.op === 'equip' && q.change.key.startsWith('emblem:')));
+}
 export const REMOTE_MAX = 200;
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
@@ -67,7 +73,7 @@ export class PlayerStore {
     this.file = join(dir, 'players.json');
     if (existsSync(this.file)) {
       const data = JSON.parse(readFileSync(this.file, 'utf8')) as FileShape;
-      for (const p of data.players) { this.byId.set(p.id, p); if (p.tokenHash) this.byToken.set(p.tokenHash, p); }
+      for (const p of data.players) { dropIcons(p); this.byId.set(p.id, p); if (p.tokenHash) this.byToken.set(p.tokenHash, p); }
     }
   }
 

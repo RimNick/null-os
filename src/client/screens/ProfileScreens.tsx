@@ -1,21 +1,17 @@
-import { emitAudio } from '../audio/hooks';
-import { useState, type ReactNode } from 'react';
-import { online, useOnline } from '../net/online';
-import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TITLES, TRACK_LEVELS, XP_PER_LEVEL, titleName, xpIntoLevel } from '../state/progression';
+import { useState } from 'react';
+import { BADGES, TRACK_LEVELS, XP_PER_LEVEL, titleName, xpIntoLevel } from '../state/progression';
 import { Avatar } from '../components/Avatar';
-import { AVATAR_ITEMS } from '../../core/cosmetics/avatar-items';
-import { myAvatar, ownedCount } from '../state/avatar';
-import { badgesOf, owns } from '../state/cosmetics';
-import { FinishPicker } from '../finish/FinishPicker';
+import { myAvatar } from '../state/avatar';
+import { badgesOf } from '../state/cosmetics';
 import { Badge } from './Season';
 import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
-import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, seasonBank, seasonLevel, seasonXp, type MatchSummary, type Profile } from '../state/profile';
+import { ACHIEVEMENTS, CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type MatchSummary, type Profile } from '../state/profile';
 import { Spark } from '../components/Spark';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
-import { rankLabel, RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
+import { rankLabel, type RankTier } from '../../core/scoring/ranks';
 import { myBanner, PlayerBanner } from '../components/Banner';
-import { AchievementIcon, BannerArt, Emblem } from '../components/art';
+import { AchievementIcon, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 
@@ -76,7 +72,7 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
         </header>
         <div className="me-pillars">
           <section className="me-pillar rank">
-            <div className="me-pillar-ic"><Emblem id="twin-slash" tier={profile.rank.tier} size={96} /></div>
+            <div className="me-pillar-ic"><RankMark tier={profile.rank.tier} size={96} /></div>
             <span>Rank</span><h2>{rankLabel(profile.rank)}</h2>
             <div className="ss-bar"><i style={{ width: `${profile.rank.division === null ? 100 : Math.min(100, profile.rank.lp)}%` }} /></div>
             <p>{profile.rank.division !== null ? `${profile.rank.lp} of 100 LP` : `${profile.rank.lp} LP`}, best {rankLabel(profile.highestRank)}</p>
@@ -192,101 +188,5 @@ function Achievements({ profile }: { profile: Profile }) {
         <article key={a.id} className={got(a.id) ? 'got' : ''}><span><AchievementIcon icon={a.icon} size={34} /></span><div><b>{a.name}</b><p>{a.description}</p><small>{got(a.id) ? `Earned ${new Date(got(a.id)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Not earned yet'}</small></div></article>
       ))}</div>
     </>
-  );
-}
-
-export function CollectionScreen({ profile, setProfile, onAvatar, still, initial }: { profile: Profile; setProfile: (p: Profile) => void; onAvatar: () => void; /** Reduced motion. */ still?: boolean; initial?: CollectionTab }) {
-  const [name, setName] = useState(profile.name);
-  // 0.3.16: when signed in online, the player name is the account's callsign (one name everywhere).
-  const net = useOnline();
-  const [nameMsg, setNameMsg] = useState<string | null>(null);
-  const saveName = async () => {
-    setNameMsg(null);
-    if (net.account) {
-      try { const cs = await online.renameAccount(name.trim()); setProfile({ ...profile, name: cs }); setName(cs); setNameMsg('Saved. This is your name online too.'); }
-      catch (x) { setNameMsg((x as Error).message); }
-      return;
-    }
-    const n = name.trim().slice(0, 24); if (n) setProfile({ ...profile, name: n });
-  };
-  const [motto, setMotto] = useState(profile.motto ?? '');
-  const accentColor = ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color;
-  const toggleFeatured = (id: string) => {
-    const f = profile.featured.includes(id) ? profile.featured.filter((x) => x !== id) : profile.featured.length < 3 ? [...profile.featured, id] : profile.featured;
-    setProfile({ ...profile, featured: f });
-  };
-  const [tab, setTab] = useState<CollectionTab>(initial ?? 'avatar');
-  const [mineOnly, setMineOnly] = useState(false);
-  const has = (key: string) => owns(profile, key);
-  const count = (keys: string[]) => `${keys.filter(has).length} of ${keys.length} unlocked`;
-  /** Unlocked items first, so what you can use is never hidden among locked ones. */
-  const order = <T extends { id: string }>(kind: string, list: readonly T[]) => [...list].sort((a, b) => Number(has(`${kind}:${b.id}`)) - Number(has(`${kind}:${a.id}`))).filter((x) => !mineOnly || has(`${kind}:${x.id}`));
-  const needs = (unlock: string | null) => `Earn ${ACHIEVEMENTS.find((a) => a.id === unlock)?.name ?? 'an achievement'}`;
-  const tiers = RANK_TIERS.map((t) => ({ id: t }));
-  return (
-    <>
-      <SubNav label="Collection" active={tab} onPick={setTab} tabs={[{ id: 'avatar', label: 'Avatar' }, { id: 'finish', label: 'Win and loss' }, { id: 'banner', label: 'Banner' }, { id: 'emblem', label: 'Emblem and border' }, { id: 'titles', label: 'Titles' }, { id: 'featured', label: 'Featured' }, { id: 'name', label: 'Name and motto' }]}>
-        {(tab === 'banner' || tab === 'emblem' || tab === 'titles') && <label className="subnav-check"><input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />Unlocked only</label>}
-      </SubNav>
-      <div className="page me-page">
-        <div className={`me-hub ${tab === 'finish' ? 'wide' : ''}`}>
-          <aside className="me-banner" hidden={tab === 'finish'}><PlayerBanner uid="preview" seasonBank={seasonBank(profile)} {...myBanner(profile)} border={effectiveBorder(profile)} /></aside>
-          <div className="col-main" key={tab}>
-            {tab === 'avatar' && <div className="col-avatar">
-              <Avatar code={myAvatar(profile)} size={260} />
-              <div><h1>Your avatar</h1><p>Shown on your profile and every leaderboard.</p>
-                <div className="col-prog"><div className="ss-bar"><i style={{ width: `${(ownedCount(profile) / AVATAR_ITEMS.length) * 100}%` }} /></div><span>{ownedCount(profile)} of {AVATAR_ITEMS.length} parts and colours unlocked</span></div>
-                <button className="btn primary big" onClick={onAvatar} data-testid="open-avatar">Open avatar maker</button></div>
-            </div>}
-            {tab === 'finish' && <FinishPicker profile={profile} setProfile={setProfile} still={still} />}
-            {tab === 'banner' && <>
-              <Picker title="Background" note={count(BANNERS.map((b) => `banner:${b.id}`))}>{order('banner', BANNERS).map((b) => (
-                <Tile key={b.id} name={b.name} on={profile.banner === b.id} lock={has(`banner:${b.id}`) ? null : needs(b.unlock)} onPick={() => setProfile({ ...profile, banner: b.id })}><BannerArt id={b.id} uid={`pick-${b.id}`} /></Tile>))}</Picker>
-              <Picker title="Pattern" note={count(PATTERNS.map((b) => `pattern:${b.id}`))}>{order('pattern', PATTERNS).map((b) => (
-                <Tile key={b.id} name={b.name} on={(profile.pattern ?? 'default') === b.id} lock={has(`pattern:${b.id}`) ? null : trackLevel('pattern', b.id)} onPick={() => setProfile({ ...profile, pattern: b.id })}><BannerArt id={profile.banner} uid={`pp-${b.id}`} pattern={b.id} accent={accentColor ?? '#baff86'} /></Tile>))}</Picker>
-              <Picker title="Accent colour" note={count(ACCENTS.map((b) => `accent:${b.id}`))} small>{order('accent', ACCENTS).map((b) => (
-                <Tile key={b.id} name={b.name} on={(profile.accent ?? 'default') === b.id} lock={has(`accent:${b.id}`) ? null : trackLevel('accent', b.id)} onPick={() => setProfile({ ...profile, accent: b.id })}><span className="swatch" style={{ background: b.id === 'default' ? 'linear-gradient(135deg, #1a2b20, #090e0b)' : b.color }} /></Tile>))}</Picker>
-            </>}
-            {tab === 'emblem' && <>
-              <Picker title="Emblem" note={count(EMBLEMS.map((b) => `emblem:${b.id}`))}>{order('emblem', EMBLEMS).map((b) => (
-                <Tile key={b.id} name={b.name} on={profile.emblem === b.id} lock={has(`emblem:${b.id}`) ? null : needs(b.unlock)} onPick={() => setProfile({ ...profile, emblem: b.id })}><Emblem id={b.id} tier={effectiveBorder(profile)} size={88} /></Tile>))}</Picker>
-              <Picker title="Rank border" note="Any rank you have reached">
-                <Tile name="Follow my rank" on={profile.border === 'auto'} lock={null} onPick={() => setProfile({ ...profile, border: 'auto' })}><Emblem id="twin-slash" tier={profile.rank.tier} size={72} /></Tile>
-                {order('border', tiers).map(({ id: t }) => <Tile key={t} name={t} on={profile.border === t} lock={has(`border:${t}`) ? null : `Reach ${t}`} onPick={() => setProfile({ ...profile, border: t })}><Emblem id="twin-slash" tier={t} size={72} /></Tile>)}
-              </Picker>
-            </>}
-            {tab === 'titles' && <section className="col-pick"><header><h2>Titles</h2><span>{count(TITLES.map((t) => `title:${t.id}`))}</span></header>
-              <div className="col-titles">{order('title', TITLES).map((t) => { const ok = has(`title:${t.id}`), on = (profile.title ?? 'trader') === t.id; return (
-                <button key={t.id} className={on ? 'on' : ''} disabled={!ok} aria-pressed={on} onClick={() => { if (!on) emitAudio('cosmetic.equip'); setProfile({ ...profile, title: t.id }); }}><b>{t.name}</b><span>{!ok && <Icon name="lock" size={14} />}{on ? 'Wearing it' : t.how}</span></button>); })}</div></section>}
-            {tab === 'featured' && <section className="col-pick"><header><h2>Featured achievements</h2><span>{profile.featured.length} of 3 on your banner</span></header>
-              {Object.keys(profile.achievements).length === 0 ? <div className="me-empty"><p>Earn achievements in matches, then show off up to three here.</p></div> : <div className="col-titles">{ACHIEVEMENTS.filter((a) => profile.achievements[a.id]).map((a) => { const on = profile.featured.includes(a.id); return (
-                <button key={a.id} className={`feat-b ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && profile.featured.length >= 3} onClick={() => toggleFeatured(a.id)}><AchievementIcon icon={a.icon} size={30} /><b>{a.name}</b><span>{a.description}</span></button>); })}</div>}</section>}
-            {tab === 'name' && <section className="col-pick col-name"><header><h2>Name and motto</h2></header>
-              <form onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
-                <label className="clan-field"><span>Player name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={net.account ? 16 : 24} aria-label="Player name" /></label><button className="btn" type="submit">Save</button></form>
-              {net.account && <p>Signed in online: this is your callsign everywhere (3 to 16 letters, numbers or _).</p>}
-              {nameMsg && <p className={/Saved/.test(nameMsg) ? '' : 'down'}>{nameMsg}</p>}
-              <form onSubmit={(e) => { e.preventDefault(); setProfile({ ...profile, motto: motto.trim().slice(0, 40) }); }}>
-                <label className="clan-field"><span>Motto <i>on your profile and card</i></span><input value={motto} onChange={(e) => setMotto(e.target.value)} maxLength={40} placeholder="Buy the dip, respect the stop" aria-label="Motto" /></label><button className="btn" type="submit" disabled={motto.trim() === (profile.motto ?? '')}>Save</button></form>
-            </section>}
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-type CollectionTab = 'avatar' | 'finish' | 'banner' | 'emblem' | 'titles' | 'featured' | 'name';
-const trackLevel = (kind: string, id: string) => { const r = SEASON_TRACK.find((x) => x.kind === kind && x.id === id); return r ? `Season track level ${r.level}` : 'Season track'; };
-
-function Picker({ title, note, small, children }: { title: string; note: string; small?: boolean; children: ReactNode }) {
-  return <section className={`col-pick ${small ? 'small' : ''}`}><header><h2>{title}</h2><span>{note}</span></header><div className="col-tiles">{children}</div></section>;
-}
-
-function Tile({ name, on, lock, onPick, children }: { name: string; on: boolean; lock: string | null; onPick: () => void; children: ReactNode }) {
-  return (
-    <button className={`col-tile ${on ? 'on' : ''}`} disabled={!!lock} aria-pressed={on} onClick={() => { if (!on) emitAudio('cosmetic.equip'); onPick(); }}>
-      <span className="col-art">{children}{lock && <i><Icon name="lock" size={18} /></i>}</span><b>{name}</b><span>{lock ?? (on ? 'Equipped' : 'Unlocked')}</span>
-    </button>
   );
 }

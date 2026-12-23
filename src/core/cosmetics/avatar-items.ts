@@ -20,6 +20,18 @@ export const AVATAR_ITEMS: CosmeticItem[] = rows.map((r) => ({ key: r.key, kind:
 
 export const AVATAR_UNLOCKS: ReadonlyMap<string, Unlock> = new Map(rows.map((r) => [r.key, r.u]));
 
+/** Player icons (removed in 0.3.41) and the avatar backgrounds that took their place. The two free icons need none. */
+const OLD_ICONS: Record<string, string> = { 'candle-crown': 'candlecrown', orbit: 'orbiter', ledger: 'ledger', apex: 'apex' };
+/** Item keys saved before 0.3.41, with each icon swapped for its background. */
+export function withoutIcons(keys: string[]): string[] {
+  if (!keys.some((k) => k.startsWith('emblem:'))) return keys;
+  return [...new Set(keys.flatMap((k) => {
+    if (!k.startsWith('emblem:')) return [k];
+    const id = k.slice(7);
+    return (id === '*' ? Object.values(OLD_ICONS) : OLD_ICONS[id] ? [OLD_ICONS[id]] : []).map((b) => `avatar.bg:${b}`);
+  }))];
+}
+
 /** Items whose task is met by these numbers. */
 export const unlockedBy = (m: Metrics) => rows.filter((r) => r.u && unlockMet(r.u, m)).map((r) => r.key);
 /** Tasks only the server can confirm (online play). A client claiming them is ignored. */

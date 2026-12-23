@@ -16,9 +16,8 @@ import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import type { Profile } from '../state/profile';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { RevealSequence } from '../finish/Reveal';
-import { Emblem } from '../components/art';
+import { RankMark } from '../components/art';
 import type { FinishPair } from '../../core/cosmetics/finish-items';
-import type { EmblemId } from '../../core/cosmetics/items';
 import { myAvatar } from '../state/avatar';
 import { seasonBank } from '../state/profile';
 import type { Settings } from '../state/settings';
@@ -189,7 +188,7 @@ export function MobilePlay(props: {
       <div className="m-col">
         <section className="mp-hero">
           <div className="mp-kicker">Ranked Arena · Season {String(p.season.id ?? '0').replace(/^s/i, '')}</div>
-          <h1>{p.name}</h1>
+          <div className="mp-who"><Avatar code={myAvatar(p)} size={48} /><h1>{p.name}</h1></div>
           <div className="mp-stats">
             <div><span>Rank</span><b>{rankLabel(p.rank)}</b></div>
             <div><span>Seasonal Bank</span><b className={bank >= 0 ? 'up' : 'down'}>{signedUsd(bank)}</b></div>
@@ -527,13 +526,13 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
+export function MobileResults(props: { result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
   // 0.3.38: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
   const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
-  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
+  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <RankMark tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
     rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
   return (
     <div className="mr">

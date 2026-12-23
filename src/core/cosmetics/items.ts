@@ -1,5 +1,4 @@
-/** Emblems, banners and the achievements that unlock them (moved from the client in 0.3.32 so the server can list them). */
-export type EmblemId = 'twin-slash' | 'monolith' | 'candle-crown' | 'orbit' | 'ledger' | 'apex';
+/** Banners and the achievements that unlock them (moved from the client in 0.3.32 so the server can list them). */
 export type BannerId = 'obsidian' | 'verdant' | 'ember' | 'aurora' | 'meridian';
 
 export type AchievementDef = { id: string; name: string; description: string; icon: 'trophy' | 'shield' | 'bolt' | 'candle' | 'crown' | 'eye' };
@@ -21,15 +20,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'comeback', name: 'Comeback', description: 'Win after being down more than 3%.', icon: 'shield' },
   { id: 'bank_5k', name: 'Vault', description: 'Reach a Seasonal Bank of +$5,000.', icon: 'crown' },
   { id: 'hundred_trades', name: 'Centurion', description: 'Close 100 trades.', icon: 'candle' },
-];
-
-export const EMBLEMS: Array<{ id: EmblemId; name: string; unlock: string | null }> = [
-  { id: 'twin-slash', name: 'Twin Slash', unlock: null },
-  { id: 'monolith', name: 'Monolith', unlock: null },
-  { id: 'candle-crown', name: 'Candle Crown', unlock: 'first_profit' },
-  { id: 'orbit', name: 'Orbit', unlock: 'capital_keeper' },
-  { id: 'ledger', name: 'Ledger', unlock: 'protected' },
-  { id: 'apex', name: 'Apex', unlock: 'gold_trade' },
 ];
 
 export const BANNERS: Array<{ id: BannerId; name: string; unlock: string | null }> = [

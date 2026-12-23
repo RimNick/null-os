@@ -36,9 +36,7 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
           {s.account && <div className="od-acct"><span className="faint">Signed in as</span><b>{s.account.callsign}</b></div>}
           {s.party && (
             <div className="od-party" data-testid="party-dock">
-              <div className="od-party-h"><span className="caps faint">Your party</span><button className="link-btn" onClick={() => online.partyLeave()}>Leave</button></div>
-              {s.party.members.map((m) => <span key={m.id} className={m.you ? 'you' : ''}><Avatar code={avatarOf(m)} size={20} />{m.name}{m.name === s.party!.leader ? ' · leader' : ''}</span>)}
-              {s.party.pending.map((n) => <span key={n} className="faint">{n} · invited</span>)}
+              <div className="od-party-h"><b>Your party, {s.party.members.length} of 5</b><button className="link-btn" onClick={() => online.partyLeave()}>Leave</button></div>
               <span className="faint">{s.party.leader === s.party.members.find((m) => m.you)?.name ? 'Pick a format and press Find match to queue together.' : `${s.party.leader} starts the search.`}</span>
             </div>
           )}

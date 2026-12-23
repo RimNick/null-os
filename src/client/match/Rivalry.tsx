@@ -56,7 +56,7 @@ export function useRivalry(match: MatchView, on: boolean): Rivalry {
 
 export function RivalCall({ call, play }: { call: Call; play: boolean }) {
   return (
-    <div className={`rv-call tone-${call.tone} ${play ? 'play' : ''}`} key={call.id} role="status" data-testid="rival-call" data-kind={call.kind}>
+    <div className={`rv-call tone-${call.tone} ${play ? 'emo-moves' : ''}`} key={call.id} role="status" data-testid="rival-call" data-kind={call.kind}>
       {call.who.avatar && <Avatar code={call.who.avatar} size={40} />}
       <span><b>{call.title}</b><small>{call.sub}</small></span>
     </div>

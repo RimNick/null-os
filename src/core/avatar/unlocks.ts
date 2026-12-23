@@ -22,6 +22,8 @@ export const METRICS = {
   level: (n: number) => `Reach Season Track level ${n}`,
   rank: (n: number) => `Reach ${['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Grandmaster', 'NULL'][n]} rank`,
   achievements: (n: number) => `Earn ${n} achievements`,
+  inGreen: () => 'Earn the In the Green achievement', keeper: () => 'Earn the Capital Keeper achievement',
+  safetyNet: () => 'Earn the Safety Net achievement', golden: () => 'Earn the Golden Execution achievement',
   lessons: (n: number) => `Finish ${n} Academy ${n === 1 ? 'lesson' : 'lessons'}`,
   drills: (n: number) => `Play ${n} chart drills`,
   bosses: (n: number) => `Beat ${n} different ${n === 1 ? 'boss' : 'bosses'}`,

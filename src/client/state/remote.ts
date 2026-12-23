@@ -77,7 +77,7 @@ export function snapshotOf(s: LocalState, extra: { version: string; strategies: 
   const stat = (f: StatField) => { const [g, k] = f.split('.'); return Number(((g === 'stats' ? st : p[g as 'season' | 'lifetime']) as unknown as Record<string, unknown>)[k] ?? 0); };
   return {
     ...extra, rank: p.rank, highestRank: p.highestRank, xp: p.season.xp ?? 0, achievements: Object.keys(p.achievements),
-    wearing: { title: p.title ?? 'trader', emblem: p.emblem, banner: p.banner, pattern: p.pattern ?? 'default', accent: p.accent ?? 'default', border: p.border, ...myFinish(p) }, motto: p.motto ?? '', badges: p.badges ?? [],
+    wearing: { title: p.title ?? 'trader', banner: p.banner, pattern: p.pattern ?? 'default', accent: p.accent ?? 'default', border: p.border, ...myFinish(p) }, motto: p.motto ?? '', badges: p.badges ?? [],
     owned: COSMETICS.filter((c) => !c.free && earnedHere(p, c.key)).map((c) => c.key),
     stats: Object.fromEntries((Object.keys(STAT_FIELDS) as StatField[]).map((f) => [f, stat(f)])),
     challenges: view(s.challenges, s.academy).map((v) => ({ text: v.text, period: v.period, have: v.have, need: v.need, claimed: v.claimed })),

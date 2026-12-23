@@ -38,7 +38,7 @@ const PROPS: Record<EmoteId, Prop[]> = {
 export const EmoteFace = memo(function EmoteFace({ code, emote, size, play }: { code: string; emote: EmoteId; size: number; play?: boolean }) {
   const face = useMemo(() => emoteFace(code, emote), [code, emote]);
   return (
-    <span className={`emo-face ${emote} ${play ? 'play' : ''}`} style={{ width: size, height: size, '--px': `${size / 40}px` } as CSSProperties}>
+    <span className={`emo-face ${emote} ${play ? 'emo-moves' : ''}`} style={{ width: size, height: size, '--px': `${size / 40}px` } as CSSProperties}>
       <span className="emo-pic"><Avatar code={face} size={size} /></span>
       {PROPS[emote].map((p, i) => <i key={i} className={`emo-prop ${p.move}`} style={{ left: `${p.x * 2.5}%`, top: `${p.y * 2.5}%`, width: `${p.w * 2.5}%`, animationDelay: `${p.d ?? 0}ms`, '--dx': p.dx ?? 0, '--dy': p.dy ?? 0 } as CSSProperties}><Px art={p.art} /></i>)}
     </span>
@@ -87,7 +87,7 @@ export function EmoteCard({ match, shown, size = 52, play }: { match: MatchView;
   if (!c || !def) return null;
   const me = c.id === match.player.id;
   return (
-    <div className={`emo-card tone-${def.tone} ${me ? 'me' : ''} ${play ? 'play' : ''}`} style={{ '--show': `${EMOTE_RULES.showMs}ms` } as CSSProperties} data-testid="emote" data-emote={def.id}>
+    <div className={`emo-card tone-${def.tone} ${me ? 'me' : ''} ${play ? 'emo-moves' : ''}`} style={{ '--show': `${EMOTE_RULES.showMs}ms` } as CSSProperties} data-testid="emote" data-emote={def.id}>
       <EmoteFace code={avatarOf(c)} emote={def.id} size={size} play={play} />
       <span className="emo-say"><small>{me ? 'You' : c.name}</small><b>{def.line}</b></span>
     </div>

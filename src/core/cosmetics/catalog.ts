@@ -1,7 +1,7 @@
 import { RANK_TIERS } from '../scoring/ranks';
 import { AVATAR_ITEMS } from './avatar-items';
 import { FINISH_ITEMS } from './finish-items';
-import { ACHIEVEMENTS, BANNERS, EMBLEMS } from './items';
+import { ACHIEVEMENTS, BANNERS } from './items';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TITLES, unlocked } from './progression';
 import type { CosmeticItem } from './types';
 
@@ -20,7 +20,6 @@ const achievementHow = (id: string | null) => {
 };
 
 export const COSMETICS: CosmeticItem[] = [
-  ...EMBLEMS.map((e): CosmeticItem => ({ key: `emblem:${e.id}`, kind: 'emblem', name: e.name, how: achievementHow(e.unlock), free: e.unlock === null, fallback: e.id === 'twin-slash' })),
   ...BANNERS.map((b): CosmeticItem => ({ key: `banner:${b.id}`, kind: 'banner', name: b.name, how: achievementHow(b.unlock), free: b.unlock === null, fallback: b.id === 'obsidian' })),
   ...PATTERNS.map((p): CosmeticItem => ({ key: `pattern:${p.id}`, kind: 'pattern', name: p.name, how: trackHow('pattern', p.id), free: startsWith.patterns.has(p.id), fallback: p.id === 'default' })),
   ...ACCENTS.map((a): CosmeticItem => ({ key: `accent:${a.id}`, kind: 'accent', name: a.name, how: trackHow('accent', a.id), free: startsWith.accents.has(a.id), fallback: a.id === 'default' })),
