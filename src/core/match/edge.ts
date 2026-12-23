@@ -36,6 +36,14 @@ export type EdgeConfig = {
   /** 0.3.40: share of equity per squeeze ride (default size), and the boost it wants where a match offers boosts. */
   squeezeSize?: number;
   squeezeBoost?: number;
+  /** 0.3.47: trailing stop (fraction from the best price) and time limit (market minutes) for squeeze rides; explosions pull back part-way up. */
+  squeezeTrail?: number;
+  squeezeHoldMinutes?: number;
+  /** 0.3.47: volume over the last 6 ticks, and over the 12 ticks before the climb, against normal, that a squeeze needs. */
+  squeezeHot?: number;
+  squeezePrior?: number;
+  /** 0.3.47: bets on a fall where the match allows them (see FallConfig). */
+  fall?: FallConfig;
   /** Skip coins whose half-spread is wider than this (basis points). */
   maxHalfSpreadBps: number;
   /** Market-shock threshold in multiples of normal noise for the window. */
@@ -87,6 +95,38 @@ export type EdgeConfig = {
   tide?: TideConfig;
 };
 
+/**
+ * 0.3.47 bets on a fall: a coin (or the whole market) dropping far beyond its normal noise in a few ticks, on heavy
+ * volume, tends to keep falling for a while. Only where the match allows shorts; never on real history by default.
+ */
+export type FallConfig = {
+  /** Ticks the drop is measured over, and how far beyond normal noise it must be (z-score, negative move). */
+  windowTicks: number;
+  minZ: number;
+  /** Volume over the window against the coin's normal volume. */
+  minVolume: number;
+  minTier: number;
+  maxTier: number;
+  maxSpreadBps: number;
+  size: number;
+  boost?: number;
+  /** Trailing stop above the lowest price, and the time limit in market minutes. */
+  trail: number;
+  holdMinutes: number;
+  /** Bets on a fall open at once, at most (default 2), so cash stays free for a rocket. */
+  maxHeld?: number;
+  /** And it must have fallen at least this much (fraction). */
+  minDrop: number;
+  /** Also bet on a fall in the big coins falling hardest when the crash shield trips, with these settings (defaults: the coin ones, 2 picks). */
+  market: boolean;
+  marketPicks?: number;
+  marketSize?: number;
+  marketTrail?: number;
+  marketHoldMinutes?: number;
+  /** A steady market-wide slide, the mirror of the market climb. */
+  slide?: { lookMinutes: number; minZ: number; maxHeld: number; picks: number; size: number; trail: number; holdMinutes: number };
+};
+
 export type TideConfig = {
   /** Market minutes the climb is measured over, and how far beyond normal noise it must be. */
   lookMinutes: number;
@@ -115,13 +155,13 @@ export type TrendConfig = {
   holdMinutes: number;
 };
 
-export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze' | 'trend' | 'tide';
-export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze', 'trend', 'tide'];
-export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes', trend: 'trend rides', tide: 'market climbs' };
+export type SignalKind = 'impulse' | 'rebound' | 'sector' | 'squeeze' | 'trend' | 'tide' | 'fall';
+export const SIGNAL_KINDS: SignalKind[] = ['impulse', 'rebound', 'sector', 'squeeze', 'trend', 'tide', 'fall'];
+export const SIGNAL_LABEL: Record<SignalKind, string> = { impulse: 'market surges', rebound: 'crash rebounds', sector: 'sector surges', squeeze: 'squeezes', trend: 'trend rides', tide: 'market climbs', fall: 'bets on a fall' };
 export type SignalRecord = { n: number; wins: number; sumR: number };
 /** What one model has learned for one player. n and sums decay a little each match so recent matches count more. */
 export type ModelMemory = { v: 1; matches: number; signals: Record<SignalKind, SignalRecord> };
-export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 }, trend: { n: 0, wins: 0, sumR: 0 }, tide: { n: 0, wins: 0, sumR: 0 } } });
+export const emptyMemory = (): ModelMemory => ({ v: 1, matches: 0, signals: { impulse: { n: 0, wins: 0, sumR: 0 }, rebound: { n: 0, wins: 0, sumR: 0 }, sector: { n: 0, wins: 0, sumR: 0 }, squeeze: { n: 0, wins: 0, sumR: 0 }, trend: { n: 0, wins: 0, sumR: 0 }, tide: { n: 0, wins: 0, sumR: 0 }, fall: { n: 0, wins: 0, sumR: 0 } } });
 
 /** Learning balance (proposals, AGENTS.md rule 9). */
 export const LEARN = {
@@ -193,6 +233,17 @@ export const EDGE = {
   /** Rebound: market fell at least this far from its recent high within reboundTicks, then won back reboundTurn of the drop. */
   reboundDrop: 0.035, reboundTicks: 60, reboundTurn: 0.2,
   /** Squeeze: coin up at least squeezeMove over squeezeTicks, with each third of the window rising, and volume at least squeezeVolume× normal. */
+  /** 0.3.47: a squeeze ride given more time keeps this share of its trailing distance. */
+  extendTrail: 0.3,
+  /** 0.3.47: a squeeze ride with no new high for stallMinutes that is more than stallGive below its best is sold. */
+  stallMinutes: 2,
+  stallGive: 0.05,
+  /** ...and is no more than stallAbove above where it was bought (a rocket resting is usually well above it). */
+  stallAbove: 0.1,
+  /** ...given only once it is up at least this much from where it was bought. */
+  extendGain: 0.2,
+  /** 0.3.47: share of the money that trades other than squeeze rides leave in cash, so a rocket can still be bought. */
+  rideReserve: 0.3,
   squeezeMove: 0.07, squeezeTicks: 24, squeezeVolume: 2.5, squeezeAgainst: 0.03,
 };
 
@@ -210,7 +261,7 @@ const MOOD_TEXT: Record<Mood, string> = { calm: 'calm', stormy: 'stormy (big swi
  */
 export const RIVAL = { lateFrom: 0.6, behindBy: 0.01, behindSize: 1.3, aheadBy: 0.02, aheadSize: 0.7 };
 
-type Held = { entryTick: number; peak: number; trail: number; kind: SignalKind; until: number };
+type Held = { entryTick: number; peak: number; trail: number; kind: SignalKind; until: number; short?: boolean; peakTick?: number; px0?: number };
 
 const ln = Math.log;
 
@@ -283,7 +334,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
   /** The biggest market move seen since the last progress line, so a waiting model can say how close it came. */
   let bestZ = 0;
   /** 0.3.40: coins this model bought boosted (any other boosted trade or short is the player's own). */
-  const boosted = new Set<string>();
+  const boosted = new Set<string>(); // also its own bets on a fall
   let gap = 6;
   let lastTrend = -1e9;
   let reboundArmed = -1e9;
@@ -335,10 +386,11 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       const sellAll = (s: string, why: string) => {
         const p = a.position(s);
         if (!p) { held.delete(s); return; }
-        for (const o of a.openOrders()) if (o.symbol === s && o.side === 'sell') a.cancel(o.id);
-        const bid = m.quote(s).bid, r = (p.quantity * bid) / p.costBasis - 1;
-        if (a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'market', quantity: p.quantity }).ok) say(ctx, `${name}: ${why} Sold ${s} (${fp(r)} on the trade before fees).`, 'sell');
-        held.delete(s);
+        const side = a.closeSide(p);
+        for (const o of a.openOrders()) if (o.symbol === s && o.side === side) a.cancel(o.id);
+        const r = a.pnlOf(p) / p.costBasis;
+        if (a.submit({ clientOrderId: ctx.nextId(), symbol: s, side, type: 'market', quantity: p.quantity }).ok) say(ctx, `${name}: ${why} ${p.short ? 'Closed my bet on a fall in' : 'Sold'} ${s} (${fp(r)} on the stake before fees).`, p.short ? 'buy' : 'sell');
+        held.delete(s); boosted.delete(s);
       };
 
       const buy = (s: string, share: number, kind: SignalKind, why: string, over?: { trail?: number; holdTicks?: number; boost?: number }): boolean => {
@@ -346,6 +398,8 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         const q = m.quote(s);
         const tr = trust(live(kind));
         let budget = Math.min(a.cash * 0.98, a.equity() * Math.min(0.95, share * tr.mult * moodSize * rivalSize));
+        // 0.3.47: keep some cash free for a rocket: other trades leave rideReserve of the money untouched.
+        if (cfg.squeeze && kind !== 'squeeze') budget = Math.min(budget, a.cash - a.equity() * EDGE.rideReserve);
         if (budget < 50) return false;
         // 0.3.40: a boosted buy where the match offers boosts (the largest on offer up to what the model wants).
         let boost = over?.boost && over.boost > 1 && a.rules.boosts.length ? Math.max(1, ...a.rules.boosts.filter((b) => b <= over.boost!)) : 1;
@@ -364,20 +418,64 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         const r: number[] = [];
         for (let i = 1; i < p.length; i++) r.push(ln(p[i] / p[i - 1]));
         const hourly = stdev(r) * Math.sqrt(60 * tpm);
-        const trail = over?.trail ?? Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
-        const hold = over?.holdTicks !== undefined ? over.holdTicks : Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
-        held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold });
+        const trail = over?.trail ?? (kind === 'squeeze' && cfg.squeezeTrail ? cfg.squeezeTrail : Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas)));
+        const hold = over?.holdTicks !== undefined ? over.holdTicks : Math.round((kind === 'squeeze' && cfg.squeezeHoldMinutes ? cfg.squeezeHoldMinutes : cfg.holdMinutes * (kind === 'squeeze' ? 0.6 : 1)) * tpm);
+        held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold, px0: q.bid, peakTick: t });
         kindOf.set(s, kind);
         const sizeNote = Math.abs(tr.mult - 1) >= 0.05 ? ` Bet sized at ${Math.round(tr.mult * 100)}% of normal from what ${SIGNAL_LABEL[kind]} have earned me so far.` : '';
         say(ctx, `${name}: ${why} Bought ${s}${boost > 1 ? ` at ${boost}x (a boosted trade: gains and losses count ${boost} times)` : ''} for about $${Math.round(boost > 1 ? pos.costBasis : qty * q.ask).toLocaleString('en-US')}, trailing stop ${fp(-trail, 1)} from its best price.${sizeNote}`, 'buy');
         return true;
       };
 
+      // 0.3.47: a bet on a fall, only where the match allows them. Protected by a stop above the price and a trailing
+      // stop above the lowest price reached, both checked every tick like a long.
+      const fc = cfg.fall && a.rules.short ? cfg.fall : undefined;
+      const short = (s: string, share: number, why: string, trail: number, holdTicks: number): boolean => {
+        if (!fc || a.position(s) || held.size >= cfg.maxPositions) return false;
+        // Keep room for rides: at most maxHeld bets on a fall open at once.
+        if ([...held.values()].filter((h) => h.short).length >= (fc.maxHeld ?? 2)) return false;
+        const tr = trust(live('fall'));
+        let budget = Math.min(a.cash * 0.95, a.equity() * Math.min(0.95, share * tr.mult * rivalSize));
+        if (cfg.squeeze) budget = Math.min(budget, a.cash - a.equity() * EDGE.rideReserve);
+        let boost = fc.boost && fc.boost > 1 && a.rules.boosts.length ? Math.max(1, ...a.rules.boosts.filter((b) => b <= fc.boost!)) : 1;
+        if (boost > 1 && Math.min(budget, a.boostRoom() * 0.98) < 50) boost = 1;
+        if (boost > 1) budget = Math.min(budget, a.boostRoom() * 0.98);
+        if (budget < 50) return false;
+        const qty = a.estimateOpen(s, true, boost, budget).fillableQty;
+        if (!(qty > 0) || !a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'market', quantity: qty, short: true, ...(boost > 1 ? { boost } : {}) }).ok) return false;
+        const pos = a.position(s);
+        if (!pos) return false;
+        boosted.add(s);
+        const ask = m.quote(s).ask;
+        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'buy', type: 'stop_loss', quantity: pos.quantity, triggerPrice: ask * (1 + Math.min(trail * 1.5, 0.6 / boost)) });
+        held.set(s, { entryTick: t, peak: ask, trail, kind: 'fall', until: t + holdTicks, short: true });
+        kindOf.set(s, 'fall');
+        say(ctx, `${name}: ${why} Bet on a fall in ${s}${boost > 1 ? ` at ${boost}x` : ''} with about $${Math.round(pos.costBasis).toLocaleString('en-US')}: it pays if ${s} keeps falling, and I close it if it bounces ${fp(trail, 1)} off its low.`, 'sell');
+        return true;
+      };
+
       // 1. Manage open trades: trailing stop and time limit.
       for (const [s, h] of [...held]) {
+        if (h.short) {
+          const ask = m.quote(s).ask;
+          if (ask < h.peak) h.peak = ask;
+          if (ask > h.peak * (1 + h.trail)) { sellAll(s, `${s} bounced ${fp(h.trail, 1)} off its low, so the fall is over.`); continue; }
+          if (t >= h.until) sellAll(s, `held my bet on a fall in ${s} for my ${Math.round((h.until - h.entryTick) / tpm)}-minute limit.`);
+          continue;
+        }
         const bid = m.quote(s).bid;
-        if (bid > h.peak) h.peak = bid;
+        if (bid > h.peak) { h.peak = bid; h.peakTick = t; }
+        // 0.3.47: a squeeze ride still making new highs when its time is up gets more time; the trailing stop still guards it.
+        const entryPx = h.px0 ?? 0;
+        if (t >= h.until && h.kind === 'squeeze' && entryPx > 0 && h.peak > entryPx * (1 + EDGE.extendGain) && bid >= h.peak * (1 - Math.max(0.05, h.trail * EDGE.extendTrail) * 0.8)) {
+          const more = Math.max(1, Math.round((h.until - h.entryTick) / 2));
+          h.until = t + more;
+          h.trail = Math.max(0.05, h.trail * EDGE.extendTrail);
+          say(ctx, `${name}: ${s} is still making new highs, so I am giving it ${Math.round(more / tpm)} more minutes, with a tighter trailing stop of ${fp(-h.trail, 1)} to keep most of the gain.`, 'idea');
+        }
         if (bid < h.peak * (1 - h.trail)) sellAll(s, `${s} gave back ${fp(-h.trail, 1)} from its best price, so the move is over.`);
+        // 0.3.47: a squeeze ride that has stopped making new highs for a while and slipped below its best is a pop that is over, not a rocket resting.
+        else if (h.kind === 'squeeze' && EDGE.stallMinutes > 0 && h.peakTick !== undefined && t - h.peakTick >= EDGE.stallMinutes * tpm && bid < h.peak * (1 - EDGE.stallGive) && bid < (h.px0 ?? Infinity) * (1 + EDGE.stallAbove)) sellAll(s, `${s} has made no new high for ${EDGE.stallMinutes} minutes and slipped ${fp(bid / h.peak - 1, 1)} from its best, so the pop is over.`);
         else if (t >= h.until) sellAll(s, `held ${s} for my ${Math.round((h.until - h.entryTick) / tpm)}-minute limit; these moves rarely last longer.`);
       }
 
@@ -413,12 +511,52 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         lastRival = mode;
       }
 
+      // 2b. 0.3.47 a coin collapsing: a drop far beyond its normal noise in a few ticks, on heavy volume, still at its low.
+      if (fc && held.size < cfg.maxPositions && t % 2 === 0) {
+        const W = fc.windowTicks;
+        for (const x of crypto) {
+          if (x.tier < fc.minTier || x.tier > fc.maxTier || a.position(x.symbol) || m.quote(x.symbol).halfSpreadBps > fc.maxSpreadBps) continue;
+          const key = `coin:${x.symbol}`;
+          let c = noise.get(key);
+          if (!c || t - c.t >= EDGE.noiseRefresh) noise.set(key, (c = { t, sig: noiseOf(indexSeries(m, [x.symbol], EDGE.noiseTicks)) }));
+          const ixs = indexSeries(m, [x.symbol], W);
+          if (ixs.length <= W || !(c.sig > 0)) continue;
+          const k = ixs.length - 1, d = ixs[k] - ixs[k - W], z = d / (c.sig * Math.sqrt(W));
+          if (z > -fc.minZ * (1 + trust(live('fall')).strict) || Math.expm1(d) > -fc.minDrop) continue;
+          if (ixs[k] > Math.min(...ixs.slice(k - W)) + 1e-9) continue;
+          const vols = m.candles(x.symbol, m.config.tickSeconds, 240).map((cd) => cd.volume);
+          if (vols.length < 60) continue;
+          const base = median(vols.slice(0, -W)), recent = vols.slice(-W).reduce((q, v) => q + v, 0) / W;
+          if (!(base > 0) || recent / base < fc.minVolume) continue;
+          if (short(x.symbol, fc.size, `${x.symbol} has dropped ${fp(Math.expm1(d))} in ${Math.round(W * m.config.tickSeconds)} seconds, ${Math.abs(z).toFixed(1)} times its normal move, on ${(recent / base).toFixed(1)}× its normal volume. Coins that break like that usually keep falling for a while.`, fc.trail, Math.round(fc.holdMinutes * tpm))) break;
+        }
+      }
+
+      // 2c. 0.3.47 the whole market sliding steadily for several minutes (the mirror of the market climb).
+      if (fc?.slide && held.size < cfg.maxPositions && t % 6 === 0 && t >= coolUntil) {
+        const sl = fc.slide, L = Math.round(sl.lookMinutes * tpm);
+        const lix = indexSeries(m, majors, L);
+        const sig = noise.get('market')?.sig ?? 0;
+        if (lix.length > L && sig > 0 && [...held.values()].filter((h) => h.short).length < sl.maxHeld) {
+          const k = lix.length - 1, z = (lix[k] - lix[k - L]) / (sig * Math.sqrt(L)), mid = lix[k - (L >> 1)];
+          if (z < -(sl.minZ + trust(live('fall')).strict) && mid < lix[k - L] && lix[k] < mid) {
+            let n2 = 0;
+            for (const s of rank(m, majors, L, 'down').slice(0, sl.picks)) if (short(s, sl.size, n2 ? `${s} is falling with it.` : `the whole market has fallen ${fp(Math.expm1(lix[k] - lix[k - L]))} over ${sl.lookMinutes} minutes, steadily, ${Math.abs(z).toFixed(1)} times its normal move.`, sl.trail, Math.round(sl.holdMinutes * tpm))) n2++;
+          }
+        }
+      }
+
       // 3. Crash shield.
       if (sh.z < -cfg.zDown) {
         if (t >= coolUntil) {
-          const out = a.openPositions().map((p) => p.symbol).filter((s) => held.has(s));
+          const out = a.openPositions().filter((p) => !p.short).map((p) => p.symbol).filter((s) => held.has(s));
           say(ctx, `${name}: the whole market just fell ${fp(Math.expm1(ix[n] - ix[n - sh.w]))} in ${sh.w * m.config.tickSeconds} seconds, about ${Math.abs(sh.z).toFixed(1)} times its normal move. Crash shield on: ${out.length ? 'going to cash' : 'staying in cash'} for ${cfg.coolMinutes} minutes.`, 'risk');
           for (const s of out) sellAll(s, 'crash shield.');
+          // 0.3.47: and bet on the fall carrying on in the big coins falling hardest.
+          if (fc?.market) {
+            let n2 = 0;
+            for (const s of rank(m, majors, sh.w, 'down').slice(0, fc.marketPicks ?? 2)) if (short(s, fc.marketSize ?? fc.size, n2 ? `${s} is falling with it.` : 'the whole market is crashing.', fc.marketTrail ?? fc.trail, Math.round((fc.marketHoldMinutes ?? fc.holdMinutes) * tpm))) n2++;
+          }
         }
         coolUntil = t + Math.round(cfg.coolMinutes * tpm);
         reboundArmed = t;
@@ -488,6 +626,9 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
           if (vols.length < 60) continue;
           const base = median(vols.slice(0, -W)), recent = vols.slice(-W).reduce((s, v) => s + v, 0) / W;
           if (!(base > 0) || recent / base < EDGE.squeezeVolume) continue;
+          // 0.3.47: a real breakout's volume keeps climbing into the latest ticks; a fake pop's volume has already levelled off.
+          if (cfg.squeezeHot && vols.slice(-6).reduce((s, v) => s + v, 0) / 6 / base < cfg.squeezeHot) continue;
+          if (cfg.squeezePrior && vols.slice(-W - 12, -W).reduce((s, v) => s + v, 0) / 12 / base < cfg.squeezePrior) continue;
           if (buy(x.symbol, cfg.squeezeSize ?? cfg.size, 'squeeze', `${x.symbol} has climbed ${fp(move)} over ${Math.round(W / tpm)} minutes, step after step, on ${(recent / base).toFixed(1)}× its normal volume. A steady climb like that is a squeeze, not a one-off spike.`, cfg.squeezeBoost ? { boost: cfg.squeezeBoost } : undefined)) break;
         }
       }
