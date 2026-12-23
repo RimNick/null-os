@@ -12,10 +12,21 @@
 - Not connected yet: party chat between players. Online it now says so.
 - Tests: which format a party moves to, and where each player stands.
 
-## 0.3.41 (2026-12-23): Avatars instead of player icons
+## 0.3.41 (2026-12-23): Avatars instead of player icons, and a new Collection
+
+### Collection and avatar maker, rebuilt
+
+- **Your avatar takes the stage:** it stands under the lights in front of your banner, and the lights take the banner's colour.
+- **New Loadout page:** everything you wear on one screen, with how much of each you have collected and the four unlocks you are closest to.
+- **Try on anything:** locked banners, borders, titles, patterns and colours can be previewed on your real player card, with how to earn them. Nothing locked is ever saved.
+- **Avatar maker:** larger parts, a list of categories with counts, unlocked parts first, and only the parts scroll while you stay in view. An unsaved look is kept while you visit other pages. Next unlocks shows two tasks side by side.
+- **Featured** shows your three medals and every achievement. **Name and motto** previews both as you type.
+- The phone's avatar maker uses the same stage.
+
+### Avatars
 
 - **Your avatar is your picture everywhere:** the player card on Play, the party, the loading screen, results, clans, the spectator panel and the phone all show it, for simulated players too. The card keeps your rank as text, in its metal frame and in the ring around the avatar.
-- **Player icons are gone**, and so is the page to pick one. Collection now has a Border page in its place.
+- **Player icons are gone**, and so is the page to pick one. Collection has a Border page in its place.
 - **Nobody loses a reward:** the four icons unlocked by achievements are now avatar backgrounds with the same tasks: Candle Crown (In the Green), Orbiter (Capital Keeper), Ledger (Safety Net) and Apex (Golden Execution). Whoever earned or was given one of those icons has the background. The two icons everyone had are simply gone.
 - Online, the match server needs this update to carry earned icons over.
 

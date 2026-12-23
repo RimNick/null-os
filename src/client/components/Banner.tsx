@@ -4,7 +4,7 @@ import { owns } from '../state/cosmetics';
 import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
-import { avatarFigureUrl } from './Avatar';
+import { avatarUrl } from './Avatar';
 import { AchievementIcon, BannerArt, MetalGradient, RankMark } from './art';
 import { Icon } from './Icon';
 
@@ -52,7 +52,7 @@ export function PlayerBanner(p: BannerProps) {
       <div className="pbanner-body">
         {/* Background artwork: whatever draws the banner goes in here and fills it. */}
         <div className="pbanner-art"><BannerArt id={p.banner} uid={p.uid} pattern={p.pattern} accent={p.accent} /></div>
-        <img className="pbanner-figure" src={avatarFigureUrl(p.avatar)} alt="" draggable={false} />
+        <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />
         <div className="pbanner-shade" />
         <svg className="pbanner-frame" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
           <defs><MetalGradient id={gid} tier={p.border} /></defs>
