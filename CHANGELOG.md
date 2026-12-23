@@ -8,6 +8,7 @@
 - **Choosing them:** in Collection, Win and loss on the PC, and from your profile on the phone. Try any of them on your avatar, also full screen, and see what a locked one needs. Achievements you already have count straight away.
 - **Online:** the server saves your choice with your account and shows it to the other players. The admin panel can give or take away every animation.
 - The reveal also plays after custom games and Boss Battles, and on the phone. Click, tap or press any key to skip. Effects: Calm shows your result on a still avatar, and reduced motion skips the reveal, as before.
+- Resetting your profile also resets your avatar and animations.
 - Other players' animations need the updated match server.
 - Tests: the catalogue, unlocks, blocked items, the tally in every format, and two online players.
 
