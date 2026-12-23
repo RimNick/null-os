@@ -72,7 +72,7 @@ export function OnlineModals() {
     const teams = FORMATS[s.found.format].teams;
     return (
       <div className="modal-back"><div className="modal panel queue found online-found" data-testid="online-match-found">
-        <div className="caps faint">Online · {s.found.mode === 'casual' ? 'Casual · ' : ''}{FORMATS[s.found.format].label} · {s.found.market === 'historical' ? 'Historical market' : 'Synthetic market'}</div>
+        <div className="caps faint">Online · {s.found.mode === 'standing' ? 'Last Trader Standing' : <>{s.found.mode === 'casual' ? 'Casual · ' : ''}{FORMATS[s.found.format].label}</>} · {s.found.market === 'historical' ? 'Historical market' : 'Synthetic market'}</div>
         <h2>Match found</h2>
         <div className="accept-ring mono" style={{ ['--p' as string]: Math.min(1, left / 10) }}>{left}</div>
         <div className="of-seats">

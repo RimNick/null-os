@@ -20,18 +20,60 @@ Queue availability will be introduced gradually by population (Phase 5); locally
 
 ## Capital and instruments
 - **$10,000 (P)** virtual starting capital per player. Personal trading balances never affect it.
-- Spot only: **no leverage, no short selling (P)**. Sells are limited to held quantity.
-- Order types: market, limit, stop-loss, take-profit (protective orders are sells against an existing position). Equal for all players and modes.
+- **Ranked and Boss Battles:** buy, and sell what you hold. No shorts and no boosts **(P)**; ranked needs its own balancing first.
+- **Every other mode (0.3.40, `TradeRules` in `src/core/config.ts`):**
+  - **Down** (a short): a bet that a coin falls. The stake is the most it can lose.
+  - **Boosts 2x, 5x, 10x (P):** multiply the result on the stake. Fees and price impact follow the boosted size.
+  - **Wipe-out:** when a short or boosted trade is worth nothing, it closes and the stake is gone. A price jump past that point costs nothing extra.
+  - **Boost cap (P):** at most 25% of a player's money can be staked in boosted trades at once.
+  - A trade is refused when opening and closing it at once would already cost over 30% of the stake **(P)** (mostly 10x on the thinnest coins).
+  - One direction and one boost per coin. Boosted trades and shorts open at the current price only.
+  - Trade tiers are judged on the price move behind a boosted trade, so a boost does not earn a better tier.
+- Order types: market, limit, stop-loss, take-profit and (0.3.40) trailing stop, all in every mode. Protective orders only close an open trade.
+- One-tap trades (0.3.40) in every mode: sell half, sell all, sell everything. Flip needs shorts.
 - Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.
+
+## Casual scenarios (0.3.40, owner asked for them; rarities and numbers are proposed)
+Every Casual match on the practice market draws one scenario, the same for everyone in it. Ranked never does. First the rarity is drawn, then one scenario within it.
+
+| Rarity | Share | Scenarios (▲ good news, ▼ bad news, ▲▼ either way) |
+|---|---|---|
+| Common | 55% | Double Trouble ▲▼, Rollercoaster ▲▼, Breaking News ▲▼, Happy Hour ▲ |
+| Uncommon | 28% | Moon Season ▲, Crash Course ▼, Fake News ▼, Bull Run ▲ |
+| Rare | 12% | Boost Party ▲, Falling Sky ▼, Whale Wars ▲▼ |
+| Epic | 4% | Meme Mania ▲, Black Swan ▼ |
+| Legendary | 1% | Supernova ▲, Moonshot ▲▼ |
+
+Players are told the rule, never the plan: which coin, when, and which way stay hidden. The opening is added in front of the preparation time.
 
 ## Settlement (deterministic, communicated in-game)
 At the final tick: (1) all resting orders are cancelled and reserves released; (2) every open position is valued by a liquidation at the
-final bid using the same impact model, with no depth cap; (3) final equity = cash. Players are never forced to close early.
+final bid (the ask for a short) using the same impact model, with no depth cap; (3) final equity = cash. Players are never forced to close early.
 
 ## Placement and outcome
 - Individual placement: net return descending; ties broken by lower max drawdown, then competitor id.
 - Team score: **mean net return of members (P, pending)**; team placement descending.
 - Victory: team formats = team placement 1. Solo = top half of 8 **(P, pending decision)**.
+
+## Matches against bots, and rematch
+- Bots: every other seat is a simulated opponent, on the player's own device and the practice market. No search or accept step; loading 1.5 s and preparation 10 s **(P, `BOT_MATCH`)**. No LP, rank or Seasonal Bank.
+- Rematch: same mode, format, rules, seats and bots, on a new market. Online the offer stands for 120 s, and the others get 15 s once somebody asks **(P, `REMATCH_RULES`)**.
+- Ranked online rematch needs two real players. Alone, the player goes back to the queue.
+
+## Last Trader Standing (0.3.40, asked for by the owner; numbers are proposed)
+- Solo, eight traders, the practice market at 24×, 30 s of preparation and at most 8:00 of trading **(P, preset `standing`)**. Casual's rules: Seasonal Bank, no LP, Autopilot allowed.
+- First knockout at 2:00, then every minute **(P, `KNOCKOUT_RULES`)**. Out goes the least money, except that anyone who sat the round out goes first. Taking part means at least 5% of your money in trades for 10 s of the round **(P)**.
+- A knocked-out trader's orders are cancelled, their coins sold and their place fixed. Victory is first place only.
+- Leaving while still in is a knockout and a forfeit. Leaving after being knocked out is neither.
+
+## The bounty on the leader (0.3.40, rules agreed with the owner)
+- Casual, Last Trader Standing and bot matches. Never Ranked, custom, Personal or bosses.
+- Sizes for a $10,000 start **(P, `BOUNTY_RULES`)**: Bronze $100, first held for 10 s. Silver $200, first for a quarter of the match or 3 winning trades in a row. Gold $300, first for half the match or a Mega win (5% of the starting money in one trade). Most Wanted $500, Gold and at least 15% of the starting money ahead of second.
+- First place counts only with a profit. A bounty only grows while the same player (or team) holds it. Rank, level and cosmetics never matter.
+- Claiming: overtake and hold first for 10 s. The bounty is paid once and starts again on the new leader. No claims in the last 30 s. A leader who is first at the end collects their own. Blitz uses 5 s and 15 s.
+- Against farming: nobody is paid twice for overtaking the same player, a teammate taking over is not paid, and trades that raised one bounty do not count towards that player's next.
+- The game pays; nothing is taken from the leader. Bounties are part of the final money.
+- Balance check: the same 150 seeded bot matches with and without bounties, per mode. The same trader won 87% (Standard), 92% (Blitz) and 91% (Last Trader Standing). Making Most Wanted $300 instead of $500 did not change that. Most Wanted appeared in 9%, 21% and 19% of matches.
 
 ## Information rules (approved)
 All competitors see identical market data; the client only receives data up to the current tick; news appears only at its timestamp;

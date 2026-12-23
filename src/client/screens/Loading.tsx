@@ -124,7 +124,7 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
 export function LoadingScreen({ match, profile, clanTag, reducedMotion }: { match: MatchView; profile: Profile; clanTag?: string; reducedMotion: boolean }) {
   const groups = useMemo(() => loadingGroupsFor(match, profile, clanTag), [match]); // eslint-disable-line react-hooks/exhaustive-deps
   const hist = match.market.kind === 'historical';
-  const title = match.mode === 'personal' ? 'Personal Trading' : `${match.mode === 'casual' ? 'Casual' : 'Ranked Arena'} · ${FORMATS[match.setup.format].label}`;
+  const title = match.mode === 'personal' ? 'Personal Trading' : match.mode === 'standing' ? 'Last Trader Standing' : `${match.mode === 'casual' ? 'Casual' : match.mode === 'bots' ? 'Against bots' : match.mode === 'custom' ? 'Custom lobby' : 'Ranked Arena'} · ${FORMATS[match.setup.format].label}`;
   const subtitle = hist
     ? `Historical session · ${match.market.provenance.kind === 'historical' ? match.market.provenance.providerName : ''} · ${match.market.assets.length} coins · date revealed after the match`
     : `Practice market (simulated) · ${match.market.assets.length} coins · seed ${match.setup.seed}`;

@@ -160,11 +160,13 @@ export function cleanSnapshot(raw: unknown): GameSnapshot {
  */
 export const SWITCHES = [
   { id: 'ranked', name: 'Online ranked matches', where: 'server' }, { id: 'casual', name: 'Online casual matches', where: 'server' },
+  { id: 'standing', name: 'Online Last Trader Standing', where: 'server' },
   { id: 'autopilot', name: 'Autopilot in online casual', where: 'server' }, { id: 'parties', name: 'Parties', where: 'server' },
   { id: 'spectating', name: 'Watching live matches', where: 'server' }, { id: 'cups', name: 'Clan Cup entry and hosting', where: 'server' },
   { id: 'friends', name: 'Adding friends', where: 'server' }, { id: 'signups', name: 'New accounts', where: 'server' },
   { id: 'bosses', name: 'Boss Battles', where: 'game' }, { id: 'personal', name: 'Personal Trading', where: 'game' },
   { id: 'academy', name: 'Academy', where: 'game' }, { id: 'season', name: 'Season Track and challenges', where: 'game' },
   { id: 'workshop', name: 'Workshop', where: 'game' }, { id: 'clans', name: 'Clans', where: 'game' }, { id: 'custom', name: 'Custom lobbies', where: 'game' },
+  { id: 'bots', name: 'Matches against bots', where: 'game' },
 ] as const;
 export type SwitchId = (typeof SWITCHES)[number]['id'];

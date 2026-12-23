@@ -1,3 +1,5 @@
+import type { StoryMix } from './market/moves';
+
 /**
  * Balancing defaults. Every value here is a PROPOSED playtesting default from
  * the product brief or a prototype assumption, not a permanently validated rule.
@@ -18,6 +20,26 @@ export type ExecutionConfig = {
   minOrderNotional: number;
 };
 
+/**
+ * 0.3.40 TRADE RULES: which ways of trading a match offers. Every player and bot in a match has the same rules
+ * (AGENTS.md rule 6). PROPOSED values.
+ */
+export type TradeRules = {
+  /** Betting on a fall. */
+  short: boolean;
+  /** Boosts on offer (empty = none). */
+  boosts: readonly number[];
+  /** Most of an account that may be staked in boosted trades at once, as a fraction of equity. */
+  boostShare: number;
+  /** A trade cannot open when buying and selling back at once would already cost more than this share of the stake. */
+  maxOpenCost: number;
+};
+/** Ranked and Boss Battles: buy and sell only, as before. */
+export const SPOT_RULES: TradeRules = { short: false, boosts: [], boostShare: 0, maxOpenCost: 1 };
+/** Everywhere else: Casual, custom lobbies, matches against bots and Personal Trading. */
+export const FULL_RULES: TradeRules = { short: true, boosts: [2, 5, 10], boostShare: 0.25, maxOpenCost: 0.3 };
+export const tradeRulesFor = (mode: string): TradeRules => (mode === 'ranked' || mode === 'boss' ? SPOT_RULES : FULL_RULES);
+
 export type MarketConfig = {
   /** Market seconds represented by a single tick. */
   tickSeconds: number;
@@ -33,6 +55,21 @@ export type MarketConfig = {
   majorEvents?: number;
   /** Big moves per live session: explosions, fake-outs, crashes and market waves (synthetic only; 0/undefined = none). See market/moves.ts. */
   bigMoves?: number;
+  /** Casual scenarios: this exact mix of stories instead of `bigMoves` random ones. */
+  stories?: StoryMix;
+};
+
+export type BountyConfig = {
+  /** Bronze, Silver, Gold and Most Wanted, as fractions of the starting money. */
+  worth: [number, number, number, number];
+  /** Keep first this long before the bounty pays; no claims in the last `closedSeconds`. */
+  holdSeconds: number; closedSeconds: number;
+  /** Silver: first for this share of the match, or this many winning trades in a row. */
+  silverShare: number; streak: number;
+  /** Gold: first for this share of the match, or a Mega win. */
+  goldShare: number;
+  /** Most Wanted: Gold, and ahead of second by this share of the starting money. */
+  farAhead: number;
 };
 
 export type MatchConfig = {
@@ -43,8 +80,10 @@ export type MatchConfig = {
   /** Market acceleration (market seconds per real second). */
   acceleration: number;
   finalPhaseSeconds: number;
-  allowLeverage: false;
-  allowShortSelling: false;
+  /** Last Trader Standing (0.3.40): when last place is knocked out. Absent = nobody is. */
+  knockout?: { firstSeconds: number; everySeconds: number; /** Each round, hold trades worth this share of your money for this long, or you go out first. */ tradeShare: number; tradeSeconds: number };
+  /** The bounty on the leader (0.3.40). Absent = none. See match/bounty.ts. Seconds are real time. */
+  bounty?: BountyConfig;
   market: MarketConfig;
   execution: ExecutionConfig;
 };
@@ -73,8 +112,6 @@ export const DEFAULT_MATCH: MatchConfig = {
   matchSeconds: 15 * 60,
   acceleration: 8,
   finalPhaseSeconds: 60,
-  allowLeverage: false,
-  allowShortSelling: false,
   market: DEFAULT_MARKET,
   execution: DEFAULT_EXECUTION,
 };
@@ -183,13 +220,31 @@ export const MATCH_LENGTH_PRESETS = {
   blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2, bigMoves: 7 },
   short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1, bigMoves: 6 },
   quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1, bigMoves: 6 },
+  // 0.3.40: Last Trader Standing always uses its own length: eight traders, first out at 2:00, then one a minute until 8:00.
+  standing: { label: 'Last Trader Standing 8:00 (24×)', short: 'Last Trader Standing', matchSeconds: 480, acceleration: 24, prepSeconds: 30, playerFacing: false, volatilityMult: 1.15, majorEvents: 1, bigMoves: 8 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
+/** 0.3.40: lengths a player can pick. Last Trader Standing has its own and is never offered elsewhere. */
+export type LengthChoice = Exclude<MatchLengthPreset, 'standing'>;
+export const LENGTH_CHOICES = (Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).filter((k): k is LengthChoice => k !== 'standing');
 export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;
 /** Market seconds a preset's live session replays. */
 export const presetMarketSeconds = (p: MatchLengthPreset) => presetDef(p).matchSeconds * presetDef(p).acceleration;
 /** Longest market span any preset needs: historical packs are prepared to cover it. */
 export const MAX_PRESET_MARKET_SECONDS = Math.max(...Object.values(MATCH_LENGTH_PRESETS).map((d) => d.matchSeconds * d.acceleration));
+
+/** 0.3.40: when Last Trader Standing knocks out last place. */
+export const KNOCKOUT_RULES = { firstSeconds: 120, everySeconds: 60, tradeShare: 0.05, tradeSeconds: 10 };
+/** 0.3.40: the bounty on the leader. Short matches move faster, so they get half the waiting times. */
+export const BOUNTY_RULES: BountyConfig = { worth: [0.01, 0.02, 0.03, 0.05], holdSeconds: 10, closedSeconds: 30, silverShare: 0.25, streak: 3, goldShare: 0.5, farAhead: 0.15 };
+export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds < 400 ? { ...BOUNTY_RULES, holdSeconds: BOUNTY_RULES.holdSeconds / 2, closedSeconds: BOUNTY_RULES.closedSeconds / 2 } : { ...BOUNTY_RULES });
+/** The rules a mode adds to a match config: the bounty in Casual, against bots and Last Trader Standing, and the knockouts. Ranked gets neither. */
+export function withModeRules(c: MatchConfig, mode: string): MatchConfig {
+  if (mode === 'standing') return { ...c, knockout: { ...KNOCKOUT_RULES }, bounty: bountyFor(c.matchSeconds) };
+  return mode === 'casual' || mode === 'bots' ? { ...c, bounty: bountyFor(c.matchSeconds) } : c;
+}
+/** Matches against bots only start at once: a short loading screen and a short look around, which Ready skips. Proposed values. */
+export const BOT_MATCH = { loadingMs: 1_500, prepSeconds: 10 };
 
 export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
   const p = presetDef(preset);
@@ -223,7 +278,7 @@ export function historicalMatchConfigFor(preset: MatchLengthPreset, data: Histor
 
 /**
  * Custom lobbies (0.3.6): unranked local matches with your own rules. Never affects LP, rank or the Seasonal Bank.
- * Spot only, as everywhere in NULL: leverage and short selling are not offered (AGENTS.md; product decision pending).
+ * Shorting and boosts are on (0.3.40, see tradeRulesFor).
  */
 export type CustomRules = {
   startingCapital: number;

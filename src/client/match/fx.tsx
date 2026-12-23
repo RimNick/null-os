@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { positionTag } from './tradeWords';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Avatar } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { price as fmtPrice, signedPct, signedUsd, usd } from '../format';
@@ -128,7 +129,7 @@ export function Confetti({ fire, colors }: { fire: number; colors: string[] }) {
   return <canvas ref={ref} className="confetti" aria-hidden />;
 }
 
-type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string };
+type Row = { id: string; name: string; r: number; isPlayer: boolean; tag?: string; sub?: boolean; /** Avatar code (0.3.34); team rows have none. */ avatar?: string; /** 0.3.40: the bounty star. */ badge?: ReactNode; /** 0.3.40 Last Trader Standing: knocked out, or next to go. */ state?: 'out' | 'last' };
 
 /** Live leaderboard: rows slide to their new place and show a rank-change badge. */
 export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; reducedMotion?: boolean; /** 0.3.10: watchers click a row to follow that seat. */ onPick?: (id: string) => void }) {
@@ -156,10 +157,10 @@ export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; redu
         if (!r.sub) place++;
         const dl = deltas.get(r.id);
         return (
-          <div key={r.id} className={`lb-row ${r.isPlayer ? 'me' : ''} ${r.sub ? 'sub' : ''} ${dl ? (dl.d > 0 ? 'rose' : 'fell') : ''} ${onPick && !r.id.startsWith('team-') ? 'pick' : ''}`} style={{ transform: `translateY(calc(${i} * var(--lb-h)))` }}
+          <div key={r.id} className={`lb-row ${r.isPlayer ? 'me' : ''} ${r.sub ? 'sub' : ''} ${r.state ?? ''} ${dl ? (dl.d > 0 ? 'rose' : 'fell') : ''} ${onPick && !r.id.startsWith('team-') ? 'pick' : ''}`} style={{ transform: `translateY(calc(${i} * var(--lb-h)))` }}
             onClick={onPick && !r.id.startsWith('team-') && !r.isPlayer ? () => onPick(r.id) : undefined} title={onPick && !r.id.startsWith('team-') && !r.isPlayer ? `Follow ${r.name}` : undefined}>
             <span className="mono faint lb-place">{r.sub ? '' : place}</span>
-            <span className="nm">{r.avatar && <Avatar code={r.avatar} size={r.sub ? 20 : 24} />}<span className="nm-t">{r.name}</span>{r.tag && <span className="tag bot">{r.tag}</span>}</span>
+            <span className="nm">{r.avatar && <Avatar code={r.avatar} size={r.sub ? 20 : 24} />}<span className="nm-t">{r.name}</span>{r.badge}{r.tag && <span className="tag bot">{r.tag}</span>}</span>
             {dl && <span className={`lb-delta ${dl.d > 0 ? 'up' : 'down'}`}>{dl.d > 0 ? '▲' : '▼'}{Math.abs(dl.d)}</span>}
             <span className={`mono ${r.r > 0 ? 'up' : r.r < 0 ? 'down' : ''}`}>{signedPct(r.r)}</span>
           </div>
@@ -172,12 +173,10 @@ export function Leaderboard({ rows, reducedMotion, onPick }: { rows: Row[]; redu
 /** P&L ticker + portfolio allocation strip above the chart. */
 export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView; onSymbol: (s: string) => void; reducedMotion?: boolean }) {
   const acct = match.player.account;
-  const m = match.market;
   const equity = acct.equity();
   const pos = acct.openPositions().map((p) => {
-    const q = m.quote(p.symbol);
-    const v = p.quantity * q.bid;
-    return { p, v, u: v - p.costBasis, px: q.bid };
+    const v = acct.valueOf(p);
+    return { p, v, u: v - p.costBasis, px: acct.closePrice(p) };
   }).sort((a, b) => b.v - a.v);
   const cashShare = equity > 0 ? acct.cash / equity : 1;
   const unreal = pos.reduce((s, x) => s + x.u, 0);
@@ -198,7 +197,7 @@ export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView
         {pos.length === 0 && <span className="faint">No open positions. Press B to buy the selected asset.</span>}
         {pos.map((x, i) => (
           <button key={x.p.symbol} className={`pt-chip c${i % 5}`} onClick={() => onSymbol(x.p.symbol)}>
-            <b>{x.p.symbol}</b>
+            <b>{x.p.symbol}{positionTag(x.p) ? ` ${positionTag(x.p)}` : ''}</b>
             <span className="mono faint">{fmtPrice(x.px)}</span>
             <RollNum value={x.u} format={(u) => `${signedUsd(u)} (${signedPct(u / x.p.costBasis)})`} disabled={reducedMotion} className={`mono ${x.u > 0 ? 'up' : x.u < 0 ? 'down' : ''}`} />
           </button>
@@ -209,7 +208,7 @@ export function PnlTicker({ match, onSymbol, reducedMotion }: { match: MatchView
 }
 
 export const SHORTCUTS: Array<[string, string]> = [
-  ['B', 'Switch to Buy'], ['S', 'Switch to Sell'], ['Enter', 'Submit the order'], ['X', 'Close position in the selected asset'],
+  ['B', 'Switch to Buy'], ['S', 'Switch to Sell (or Down, in Casual)'], ['Enter', 'Submit the order'], ['X', 'Close your trade in the selected coin'], ['H', 'Close half of it'], ['R', 'Flip it: from a rise to a fall, or back (Casual)'], ['Shift + X', 'Close every trade'],
   ['1 / 2 / 3', 'Chart timeframe 1m / 5m / 15m'], ['C', 'Candles / line chart'], ['F', 'Favourite the selected asset'], ['/', 'Search assets'],
   ['↑ / ↓', 'Previous / next asset in the list'], ['Q W E', 'Amount 25% / 50% / all (Max)'], ['Esc', 'Clear search / close this panel'], ['?', 'Show or hide shortcuts'],
 ];

@@ -8,7 +8,7 @@ const FOCUS = [
   { title: 'Three trades, no more', text: 'Pick your three best setups of the session and skip everything else. Fewer, better trades usually beat many.', lesson: 'Trading psychology' },
   { title: 'Trade the reaction, not the headline', text: 'When news hits, wait for the next two candles to show which way the market actually goes before acting.', lesson: 'News and volatility' },
 ];
-import { MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
+import { LENGTH_CHOICES, type LengthChoice, MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
 import { BossLine } from '../components/art';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
@@ -25,7 +25,7 @@ export function PersonalScreen(props: {
   historicalReady: boolean;
   onStart: (preset: MatchLengthPreset, historical: boolean) => void;
 }) {
-  const [preset, setPreset] = useState<MatchLengthPreset>('standard');
+  const [preset, setPreset] = useState<LengthChoice>('standard');
   // 0.3.19: real history is the default whenever a pack is ready (it may become ready after this screen opens).
   const [pick, setHist] = useState<boolean | null>(null);
   const hist = props.historicalReady && (pick ?? true);
@@ -34,7 +34,7 @@ export function PersonalScreen(props: {
   const best = j.length ? Math.max(...j.map((e) => e.netReturn)) : null;
   const avg = j.length ? j.reduce((a, e) => a + e.netReturn, 0) / j.length : null;
   const setNote = (id: string, note: string) => props.setJournal(j.map((e) => (e.id === id ? { ...e, note } : e)));
-  const LEN: Record<MatchLengthPreset, string> = { standard: '15 minutes', blitz: 'Blitz, 5 minutes', short: '5 minutes', quick: '2 minutes' };
+  const LEN: Record<LengthChoice, string> = { standard: '15 minutes', blitz: 'Blitz, 5 minutes', short: '5 minutes', quick: '2 minutes' };
   const hours = (k: MatchLengthPreset) => `${presetMarketSeconds(k) / 3600} hours`;
   const [tab, setTab] = useState<'new' | 'journal'>('new');
   const focus = FOCUS[j.length % FOCUS.length];
@@ -56,7 +56,7 @@ export function PersonalScreen(props: {
               </div>
               <h2>How long?</h2>
               <div className="solo-times" role="radiogroup" aria-label="Session length">
-                {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => (
+                {LENGTH_CHOICES.map((k) => (
                   <button key={k} role="radio" aria-checked={preset === k} className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}><b>{LEN[k]}</b><span>{hours(k)} of market at {MATCH_LENGTH_PRESETS[k].acceleration}×{k === 'blitz' ? ', livelier prices' : ''}</span></button>
                 ))}
               </div>

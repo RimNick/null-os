@@ -120,7 +120,7 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       case 'catalog': return ok({
         items: COSMETICS, worn: WORN_KINDS, achievements: ACHIEVEMENTS.map((x) => ({ id: x.id, name: x.name, description: x.description })), bosses: BOSSES.map((x) => ({ id: x.id, name: x.name })),
         stats: STAT_FIELDS, tiers: RANK_TIERS, divisions: DIVISIONS, switches: SWITCHES,
-        formats: Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label, seats: f.teams * f.teamSize })), presets: Object.entries(MATCH_LENGTH_PRESETS).map(([id, x]) => ({ id, label: x.label })),
+        formats: Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label, seats: f.teams * f.teamSize })), presets: Object.entries(MATCH_LENGTH_PRESETS).filter(([id]) => id !== 'standing').map(([id, x]) => ({ id, label: x.label })),
       });
       case 'live': return ok({
         matches: [...hub.rooms.values()].filter((r) => !r.finished).map((r) => r.overview()), queues: hub.adminQueues(), parties: hub.adminParties(),
@@ -306,9 +306,9 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       const names = ids.map((id) => player(id).name);
       if (typeof b.format !== 'string' || !Object.hasOwn(FORMATS, b.format)) throw new AccountError('Unknown format.');
       if (typeof b.preset !== 'string' || !Object.hasOwn(MATCH_LENGTH_PRESETS, b.preset)) throw new AccountError('Unknown match length.');
-      const room = await hub.startFor(ids as string[], { format: b.format as MatchFormat, preset: b.preset as MatchLengthPreset, market: b.market === 'synthetic' ? 'synthetic' : 'historical', mode: b.mode === 'ranked' ? 'ranked' : 'casual' })
+      const room = await hub.startFor(ids as string[], b.mode === 'standing' ? { format: 'solo', preset: 'standing', market: 'synthetic', mode: 'standing' } : { format: b.format as MatchFormat, preset: b.preset as MatchLengthPreset, market: b.market === 'synthetic' ? 'synthetic' : 'historical', mode: b.mode === 'ranked' ? 'ranked' : 'casual' })
         .catch((e: Error) => { throw new AccountError(e.message, 409); });
-      audit.add('match-start', room.id, `${room.mode} ${b.format} ${b.preset}: ${names.join(', ')}`);
+      audit.add('match-start', room.id, `${room.mode} ${room.format} ${room.preset}: ${names.join(', ')}`);
       return ok({ match: room.id });
     }
     case 'match/end': {

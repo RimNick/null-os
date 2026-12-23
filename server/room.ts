@@ -1,11 +1,11 @@
 import type { FinishPair } from '../src/core/cosmetics/finish-items';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchSetup, type Competitor, type MatchResult } from '../src/core/match/match';
 import { STRATEGIES } from '../src/core/match/bots';
-import { historicalMatchConfigFor, matchConfigFor, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
+import { historicalMatchConfigFor, matchConfigFor, withModeRules, type MatchConfig, type MatchLengthPreset } from '../src/core/config';
 import type { Headline, RevealedEvent } from '../src/core/market/types';
 import type { OrderRequest } from '../src/core/trading/types';
 import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
-import type { AccountDelta, AutopilotInfo, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
+import type { AccountDelta, AutopilotInfo, MatchExtras, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
 import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
 import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
 import type { AccountState } from '../src/core/trading/account';
@@ -14,7 +14,7 @@ import { historicalFactory } from './markets';
 
 /** How many tick bars a (re)joining client gets for every asset; older bars are fetched per symbol on demand. */
 export const START_BARS = 800;
-const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
+const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit', 'trailing_stop']);
 
 export type Sender = (msg: ServerMsg) => void;
 export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
@@ -32,6 +32,8 @@ export type RoomOptions = {
   preset: MatchLengthPreset;
   humans: HumanEntry[];
   seed: string;
+  /** Rematch: the first match's seed, so the same bots return. */
+  rosterSeed?: string;
   historical?: { packId: string; tape: HistoricalTape };
   loopMs: number;
   timeScale?: number;
@@ -95,6 +97,9 @@ export class Room {
   readonly startedAt = Date.now();
   finished = false;
 
+  /** What the bots were drawn from; a rematch passes it on. */
+  get rosterSeed() { return this.opts.rosterSeed ?? this.opts.seed; }
+
   constructor(private opts: RoomOptions) {
     this.id = opts.id;
     this.format = opts.format;
@@ -102,15 +107,15 @@ export class Room {
     this.mode = opts.mode ?? 'ranked';
     const mode = this.mode;
     const setup: MatchSetup = opts.historical
-      ? { seed: opts.seed, format: opts.format, config: opts.config ?? historicalMatchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
-      : { seed: opts.seed, format: opts.format, config: opts.config ?? matchConfigFor(opts.preset), playerName: opts.humans[0]?.name ?? 'Player', marketSource: { kind: 'synthetic' }, mode };
+      ? { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(historicalMatchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
+      : { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(matchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'synthetic' }, mode };
     this.match = new LocalMatch(setup);
     const order = humanSeatOrder(opts.format);
     const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
     const humanNames = new Set(opts.humans.map((h) => h.name.toLowerCase()));
     // Seat 0 is a bot unless a human takes it.
     const seat0 = this.match.competitors[0];
-    seat0.isPlayer = false; seat0.isBot = true; seat0.strategy = STRATEGIES[strategyKeys[Math.abs(hashStr(opts.seed)) % strategyKeys.length]];
+    seat0.isPlayer = false; seat0.isBot = true; seat0.strategy = STRATEGIES[strategyKeys[Math.abs(hashStr(this.rosterSeed)) % strategyKeys.length]];
     seat0.name = 'Atlas';
     const taken = new Set(opts.humans.map((h) => h.seatId).filter(Boolean));
     const free = order.filter((id) => !taken.has(id));
@@ -201,7 +206,7 @@ export class Room {
     const seat = this.byPlayer.get(playerId);
     if (!seat || this.finished) return null;
     if (this.match.competitors.every((c) => c.id === seat.seatId || this.match.left.has(c.id))) { this.finish(); return null; }
-    const result = this.match.leaveSeat(seat.seatId);
+    const result = { ...this.match.leaveSeat(seat.seatId), seed: this.id }; // the match goes on, so its seed stays secret
     seat.left = true;
     seat.send = null;
     this.byPlayer.delete(playerId);
@@ -222,10 +227,10 @@ export class Room {
     const bars = encodeBars(mk, mk.tickIndex - START_BARS + 1);
     const curveStart = Math.max(0, m.competitors[0].equityCurve.length - 2000);
     return {
-      t: 'matchStart', matchId: this.id, seed: m.setup.seed, format: this.format, preset: this.preset, config: m.config,
+      t: 'matchStart', matchId: this.id, seed: this.id /* never the real seed: it would let a client work out future prices */, format: this.format, preset: this.preset, config: { ...m.config, market: publicMarket(m.config.market) },
       seatId: seat.seatId, seats: this.seatList(seat.playerId),
       teamNames: Array.from({ length: FORMATS[this.format].teams }, (_, t) => m.teamName(t)),
-      market: { kind: mk.kind, provenance: mk.provenance, assets: mk.assets, historyTicks: mk.historyTicks, sessionTicks: mk.sessionTicks, totalTicks: mk.totalTicks, sessionOpenTime: mk.sessionOpenTime, marketConfig: mk.config },
+      market: { kind: mk.kind, provenance: mk.provenance, assets: mk.assets, historyTicks: mk.historyTicks, sessionTicks: mk.sessionTicks, totalTicks: mk.totalTicks, sessionOpenTime: mk.sessionOpenTime, marketConfig: publicMarket(mk.config) },
       barsFrom: bars.barsFrom, bars: bars.bars, tickIndex: mk.tickIndex, frame: encodeFrameB64(mk),
       headlines: mk.headlines(), events: mk.revealedEvents(),
       phase: m.phase, prepRemainingMs: m.prepRemainingMs, liveElapsedMs: m.liveElapsedMs,
@@ -233,8 +238,17 @@ export class Room {
       equityFrom: curveStart, equity: m.competitors.map((c) => c.equityCurve.slice(curveStart)),
       readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
       spectator: spectator || undefined,
-      ...(this.mode === 'casual' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
+      rules: m.rules,
+      ...(m.twist ? { twist: m.twist.id } : {}),
+      ...(this.extras() ? { extras: this.extras() } : {}),
+      ...(this.mode !== 'ranked' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
+  }
+
+  /** 0.3.40: knockouts and the bounty, for the clients of a match that has them. */
+  private extras(): MatchExtras | undefined {
+    const m = this.match;
+    return m.config.knockout || m.config.bounty ? { outs: m.outs, sittingOut: m.sittingOut, bounty: m.bounty } : undefined;
   }
 
   private toHumans(msg: ServerMsg) {
@@ -244,8 +258,8 @@ export class Room {
 
   /** The seat a watcher follows: the best-placed human (bots only if no human is left). */
   private watchSeat(): string {
-    const humans = this.match.competitors.filter((c) => this.seats.has(c.id) && !this.match.left.has(c.id));
-    const pool = humans.length ? humans : this.match.competitors;
+    const humans = this.match.competitors.filter((c) => this.seats.has(c.id) && !this.match.left.has(c.id) && !this.match.isOut(c.id));
+    const pool = humans.length ? humans : this.match.competitors.filter((c) => !this.match.isOut(c.id));
     return pool.reduce((a, b) => (b.account.equity() > a.account.equity() ? b : a)).id;
   }
 
@@ -285,7 +299,7 @@ export class Room {
       t: 'tick', tickIndex: m.market.tickIndex, frame: encodeFrameB64(m.market),
       headlines: this.pendingHeadlines.length ? this.pendingHeadlines : undefined, events: newEvents as RevealedEvent[] | undefined,
       equity: m.competitors.map((c) => c.equityCurve[c.equityCurve.length - 1]),
-      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs,
+      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs, extras: this.extras(),
     };
     this.pendingHeadlines = [];
     this.toHumans(msg);
@@ -300,7 +314,7 @@ export class Room {
 
   /** 0.3.18: send a seat's new Autopilot thoughts (and model changes) since the last sync. */
   private syncPilot(s: HumanSeat, error?: string) {
-    if (!s.send || this.mode !== 'casual') return;
+    if (!s.send || this.mode === 'ranked') return;
     const total = this.match.thoughtCountOf(s.seatId);
     const key = this.match.autopilotOf(s.seatId)?.model.key ?? null;
     if (total === s.sentThoughts && key === s.sentModel && !error) return;
@@ -317,7 +331,8 @@ export class Room {
   autopilot(playerId: string, raw: unknown): string | null {
     const s = this.byPlayer.get(playerId);
     if (!s) return 'You are not in this match.';
-    if (this.mode !== 'casual') return 'Autopilot is only available in Casual matches.';
+    if (this.mode === 'ranked') return 'Autopilot is not available in Ranked matches.';
+    if (this.match.isOut(s.seatId)) return 'You are out of this match.';
     if (this.match.phase === 'settled') return 'The match has ended.';
     const now = Date.now();
     s.pilotTimes = s.pilotTimes.filter((t) => now - t < 10_000);
@@ -394,6 +409,7 @@ export class Room {
     const shapeErr = checkOrderShape(req);
     if (shapeErr) return { ok: false, error: shapeErr, clientOrderId: cid };
     if (this.match.phase !== 'live') return { ok: false, error: this.match.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.', clientOrderId: cid };
+    if (this.match.isOut(s.seatId)) return { ok: false, error: 'You are out of this match.', clientOrderId: cid };
     const now = Date.now();
     s.orderTimes = s.orderTimes.filter((t) => now - t < 10_000);
     if (s.orderTimes.length >= 60) return { ok: false, error: 'Too many orders. Slow down for a few seconds.', clientOrderId: cid };
@@ -405,7 +421,7 @@ export class Room {
 
   cancel(playerId: string, orderId: unknown): boolean {
     const s = this.byPlayer.get(playerId);
-    if (!s || typeof orderId !== 'string' || this.match.phase !== 'live') return false;
+    if (!s || typeof orderId !== 'string' || this.match.phase !== 'live' || this.match.isOut(s.seatId)) return false;
     const ok = this.competitor(s.seatId).account.cancel(orderId);
     this.syncAccount(s);
     return ok;
@@ -469,11 +485,15 @@ export function checkOrderShape(req: unknown): string | null {
   if (r.side !== 'buy' && r.side !== 'sell') return 'Side must be buy or sell.';
   if (typeof r.type !== 'string' || !ORDER_TYPES.has(r.type)) return 'Unknown order type.';
   if (typeof r.quantity !== 'number' || !Number.isFinite(r.quantity) || r.quantity <= 0) return 'Quantity must be a positive number.';
-  for (const k of ['limitPrice', 'triggerPrice']) if (r[k] !== undefined && (typeof r[k] !== 'number' || !Number.isFinite(r[k] as number))) return 'Prices must be numbers.';
-  const allowed = new Set(['clientOrderId', 'symbol', 'side', 'type', 'quantity', 'limitPrice', 'triggerPrice']);
+  for (const k of ['limitPrice', 'triggerPrice', 'trailPct', 'boost']) if (r[k] !== undefined && (typeof r[k] !== 'number' || !Number.isFinite(r[k] as number))) return 'Prices must be numbers.';
+  if (r.short !== undefined && r.short !== true) return 'Malformed order.';
+  const allowed = new Set(['clientOrderId', 'symbol', 'side', 'type', 'quantity', 'limitPrice', 'triggerPrice', 'trailPct', 'short', 'boost']);
   for (const k of Object.keys(r)) if (!allowed.has(k)) return `Unexpected field ${k}.`;
   return null;
 }
+
+/** A scenario's exact mix of stories stays on the server. */
+function publicMarket({ stories: _s, ...rest }: MatchConfig['market']): MatchConfig['market'] { void _s; return rest; }
 
 function hashStr(s: string) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 

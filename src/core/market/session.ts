@@ -151,7 +151,7 @@ export class SimulatedMarketSession implements MarketSession {
     for (let i = 0; i < this.historyTicks; i++) this.step();
     for (const s of this.states) this.sessionOpenPrice.set(s.asset.symbol, Math.exp(s.logPrice));
     this.scheduleMajors();
-    this.stories = planStories(this.storyRng, config.bigMoves ?? 0, assets, this.historyTicks, this.sessionTicks);
+    this.stories = planStories(this.storyRng, config.bigMoves ?? 0, assets, this.historyTicks, this.sessionTicks, config.stories);
     this.scenario = scenario;
     if (scenario) this.scheduleScenario(scenario);
   }

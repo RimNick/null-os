@@ -30,6 +30,12 @@ export type EdgeConfig = {
   maxTier: number;
   /** Lowest tier for the squeeze rider (it hunts smaller coins). */
   squeezeMinTier: number;
+  /** 0.3.40: highest tier, and widest half-spread (bps), for the squeeze rider (defaults: max of maxTier and squeezeMinTier; 1.5 × maxHalfSpreadBps). */
+  squeezeMaxTier?: number;
+  squeezeMaxSpreadBps?: number;
+  /** 0.3.40: share of equity per squeeze ride (default size), and the boost it wants where a match offers boosts. */
+  squeezeSize?: number;
+  squeezeBoost?: number;
   /** Skip coins whose half-spread is wider than this (basis points). */
   maxHalfSpreadBps: number;
   /** Market-shock threshold in multiples of normal noise for the window. */
@@ -274,6 +280,10 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
   let coolUntil = -1;
   let lastScan = -1e9;
   let lastImpulse = -1e9;
+  /** The biggest market move seen since the last progress line, so a waiting model can say how close it came. */
+  let bestZ = 0;
+  /** 0.3.40: coins this model bought boosted (any other boosted trade or short is the player's own). */
+  const boosted = new Set<string>();
   let gap = 6;
   let lastTrend = -1e9;
   let reboundArmed = -1e9;
@@ -319,7 +329,8 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       const name = cfg.label;
 
       // Forget positions that closed elsewhere (stop order filled, player sold by hand).
-      for (const s of [...held.keys()]) if (!a.position(s)) held.delete(s);
+      // 0.3.40: or that the player turned into a short or a boosted trade, which is theirs to manage.
+      for (const s of [...held.keys()]) { const p = a.position(s); if (!p || (p.base !== undefined && !boosted.has(s))) { held.delete(s); boosted.delete(s); } }
 
       const sellAll = (s: string, why: string) => {
         const p = a.position(s);
@@ -330,29 +341,35 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         held.delete(s);
       };
 
-      const buy = (s: string, share: number, kind: SignalKind, why: string, over?: { trail?: number; holdTicks: number }): boolean => {
+      const buy = (s: string, share: number, kind: SignalKind, why: string, over?: { trail?: number; holdTicks?: number; boost?: number }): boolean => {
         if (a.position(s) || held.size >= cfg.maxPositions) return false;
         const q = m.quote(s);
         const tr = trust(live(kind));
-        const budget = Math.min(a.cash * 0.98, a.equity() * Math.min(0.95, share * tr.mult * moodSize * rivalSize));
+        let budget = Math.min(a.cash * 0.98, a.equity() * Math.min(0.95, share * tr.mult * moodSize * rivalSize));
         if (budget < 50) return false;
-        const qty = Math.min(budget / (q.ask * 1.01), a.maxBuyQuantity(s));
-        if (qty * q.ask < 50) return false;
-        if (!a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'buy', type: 'market', quantity: qty }).ok) return false;
+        // 0.3.40: a boosted buy where the match offers boosts (the largest on offer up to what the model wants).
+        let boost = over?.boost && over.boost > 1 && a.rules.boosts.length ? Math.max(1, ...a.rules.boosts.filter((b) => b <= over.boost!)) : 1;
+        if (boost > 1 && Math.min(budget, a.boostRoom() * 0.98) < 50) boost = 1;
+        if (boost > 1) budget = Math.min(budget, a.boostRoom() * 0.98);
+        const qty = boost > 1 ? a.estimateOpen(s, false, boost, budget).fillableQty : Math.min(budget / (q.ask * 1.01), a.maxBuyQuantity(s));
+        if (!(qty > 0) || (boost === 1 && qty * q.ask < 50)) return false;
+        if (!a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'buy', type: 'market', quantity: qty, ...(boost > 1 ? { boost } : {}) }).ok) return false;
         const pos = a.position(s);
         if (!pos) return false;
-        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - Math.max(cfg.hardStop, over?.trail ? Math.min(0.5, over.trail * 1.5) : 0)) });
+        if (boost > 1) boosted.add(s);
+        const stopAt = Math.max(cfg.hardStop, over?.trail ? Math.min(0.5, over.trail * 1.5) : 0);
+        a.submit({ clientOrderId: ctx.nextId(), symbol: s, side: 'sell', type: 'stop_loss', quantity: pos.quantity, triggerPrice: q.bid * (1 - (boost > 1 ? Math.min(stopAt, 0.6 / boost) : stopAt)) });
         // Trailing distance scales with how much this coin normally moves in an hour.
         const p = m.recentPrices(s, 721);
         const r: number[] = [];
         for (let i = 1; i < p.length; i++) r.push(ln(p[i] / p[i - 1]));
         const hourly = stdev(r) * Math.sqrt(60 * tpm);
         const trail = over?.trail ?? Math.min(cfg.trailMax, Math.max(cfg.trailMin, hourly * cfg.trailSigmas));
-        const hold = over ? over.holdTicks : Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
+        const hold = over?.holdTicks !== undefined ? over.holdTicks : Math.round(cfg.holdMinutes * tpm * (kind === 'squeeze' ? 0.6 : 1));
         held.set(s, { entryTick: t, peak: q.bid, trail, kind, until: t + hold });
         kindOf.set(s, kind);
         const sizeNote = Math.abs(tr.mult - 1) >= 0.05 ? ` Bet sized at ${Math.round(tr.mult * 100)}% of normal from what ${SIGNAL_LABEL[kind]} have earned me so far.` : '';
-        say(ctx, `${name}: ${why} Bought ${s} for about $${Math.round(qty * q.ask).toLocaleString('en-US')}, trailing stop ${fp(-trail, 1)} from its best price.${sizeNote}`, 'buy');
+        say(ctx, `${name}: ${why} Bought ${s}${boost > 1 ? ` at ${boost}x (a boosted trade: gains and losses count ${boost} times)` : ''} for about $${Math.round(boost > 1 ? pos.costBasis : qty * q.ask).toLocaleString('en-US')}, trailing stop ${fp(-trail, 1)} from its best price.${sizeNote}`, 'buy');
         return true;
       };
 
@@ -425,6 +442,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         return;
       }
 
+      if (sh.z > bestZ) bestZ = sh.z;
       // 5. Market impulse: ride the coins reacting hardest.
       if (sh.z > cfg.zUp + moodZ + trust(live('impulse')).strict && t - lastImpulse > gap && held.size < cfg.maxPositions) {
         const lag = cfg.pick === 'laggards';
@@ -457,8 +475,8 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
         const W = EDGE.squeezeTicks;
         const mkt = n >= W ? Math.expm1(ix[n] - ix[n - W]) : 0;
         for (const x of crypto) {
-          if (x.tier < cfg.squeezeMinTier || x.tier > Math.max(cfg.maxTier, cfg.squeezeMinTier) || a.position(x.symbol)) continue;
-          if (m.quote(x.symbol).halfSpreadBps > cfg.maxHalfSpreadBps * 1.5) continue;
+          if (x.tier < cfg.squeezeMinTier || x.tier > (cfg.squeezeMaxTier ?? Math.max(cfg.maxTier, cfg.squeezeMinTier)) || a.position(x.symbol)) continue;
+          if (m.quote(x.symbol).halfSpreadBps > (cfg.squeezeMaxSpreadBps ?? cfg.maxHalfSpreadBps * 1.5)) continue;
           const p = m.recentPrices(x.symbol, W + 1);
           if (p.length < W + 1) continue;
           const move = p[W] / p[0] - 1;
@@ -470,7 +488,7 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
           if (vols.length < 60) continue;
           const base = median(vols.slice(0, -W)), recent = vols.slice(-W).reduce((s, v) => s + v, 0) / W;
           if (!(base > 0) || recent / base < EDGE.squeezeVolume) continue;
-          if (buy(x.symbol, cfg.size, 'squeeze', `${x.symbol} has climbed ${fp(move)} over ${Math.round(W / tpm)} minutes, step after step, on ${(recent / base).toFixed(1)}× its normal volume. A steady climb like that is a squeeze, not a one-off spike.`)) break;
+          if (buy(x.symbol, cfg.squeezeSize ?? cfg.size, 'squeeze', `${x.symbol} has climbed ${fp(move)} over ${Math.round(W / tpm)} minutes, step after step, on ${(recent / base).toFixed(1)}× its normal volume. A steady climb like that is a squeeze, not a one-off spike.`, cfg.squeezeBoost ? { boost: cfg.squeezeBoost } : undefined)) break;
         }
       }
 
@@ -527,7 +545,11 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       if (t - lastScan >= 12 * 4) {
         lastScan = t;
         const open = [...held.entries()].map(([s, h]) => `${s} ${fp(m.quote(s).bid / h.peak - 1, 1)} from its best`);
-        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${cfg.zUp} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : 'No strong move yet. Waiting rather than paying fees on noise.'}`);
+        const mins = Math.max(1, Math.round((12 * 4) / tpm));
+        const close = bestZ > 0 ? ` Biggest surge in the last ${mins} market minutes: ${bestZ.toFixed(1)} of the ${cfg.zUp} I need (${Math.round((bestZ / cfg.zUp) * 100)}% of the way).` : '';
+        const watching = cfg.squeeze ? ' I am also watching smaller coins for a steady climb on building volume.' : '';
+        say(ctx, `${name}: market mood ${mood}; move right now is ${sh.z.toFixed(1)} times normal noise (I act above ${cfg.zUp} or below −${cfg.zDown}). ${open.length ? `Riding ${open.join(', ')}.` : `No strong move yet.${close}${watching} Waiting rather than paying fees on noise.`}`);
+        bestZ = 0;
       }
     },
   };

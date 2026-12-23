@@ -1,3 +1,6 @@
+import { twistById } from '../../core/match/twists';
+import { TwistBadge } from '../twist/TwistIntro';
+import { CLOSED_BY, positionTag } from '../match/tradeWords';
 import { Icon } from '../components/Icon';
 import { bossById } from '../../core/boss/bosses';
 import './bosses.css';
@@ -84,13 +87,18 @@ export function Results(props: {
   events?: Array<{ title: string; body: string }>;
   onLesson?: (title: string) => void;
   onDrills?: () => void;
+  /** The Rematch button (built by App). */
+  rematch?: ReactNode;
 }) {
   const r = props.result;
   const pl = r.player;
   const personal = r.mode === 'personal';
-  const custom = r.mode === 'custom';
+  const bots = r.mode === 'bots';
+  /** Unranked: custom lobbies and matches against bots only. */
+  const custom = r.mode === 'custom' || bots;
   /** 0.3.18 Casual: like ranked, with the Seasonal Bank, but no LP. */
-  const casual = r.mode === 'casual';
+  const standing = r.mode === 'standing';
+  const casual = r.mode === 'casual' || standing;
   const boss = r.mode === 'boss' ? r.boss ?? null : null;
   /** Personal Trading and Boss Battles: you alone (Kevin aside), no LP. */
   const solo = personal || !!boss;
@@ -126,7 +134,7 @@ export function Results(props: {
           <div className="rh-emblem">{emblem(76)}</div>
           <div>
             <h1>{personal ? (r.forfeited ? 'Session ended early' : 'Session complete') : r.forfeited && !boss ? 'Forfeited' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `Custom lobby · ${FORMATS[r.format].label} · unranked, no LP` : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
+            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
             {r.provenance.kind === 'historical' && (
               <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
             )}
@@ -142,17 +150,20 @@ export function Results(props: {
         <div className="rh-stats stagger">
           <HeroStat i={0} label={<Term k="placement" side="bottom">Place</Term>} value={ordinal(pl.placement)} sub={`of ${r.competitors.length}${pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)} of ${r.teams.length}` : ''}`} />
           <HeroStat i={1} label={<Term k="return" side="bottom">Profit</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
-          {custom || casual ? <HeroStat i={2} label="League Points" value={casual ? 'No LP' : 'Unranked'} sub={casual ? 'casual: Seasonal Bank only' : 'custom lobby: no LP'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />}
+          {custom || casual ? <HeroStat i={2} label="League Points" value={casual ? 'No LP' : 'Unranked'} sub={casual ? 'Seasonal Bank only' : bots ? 'against bots: no LP' : 'custom lobby: no LP'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />}
           {props.bankAfter !== undefined && !custom && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
         </div>
         )}
         <div className="rh-rank">
-          {custom ? <p className="faint rh-note">Custom lobby: your rank and Seasonal Bank are unchanged.</p>
-            : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : 'Casual: your profit counts towards your Seasonal Bank.'} Your rank and LP are unchanged.</p>
+          {custom ? <p className="faint rh-note">{bots ? 'Against bots' : 'Custom lobby'}: your rank and Seasonal Bank are unchanged.</p>
+            : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : `${pl.bounty ? `Your profit includes ${usd(pl.bounty, 0)} in bounties. It` : 'Your profit'} counts towards your Seasonal Bank.`} Your rank and LP are unchanged.</p>
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
             : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
-          <button className="btn primary rh-lobby" onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : boss ? 'Back to Boss Battles' : 'Return to lobby'}</button>
+          <div className="rh-go">
+          {props.rematch}
+          <button className={`btn ${props.rematch ? '' : 'primary'} rh-lobby`} onClick={props.onLobby} data-testid="return-lobby">{personal ? 'Back to Personal Trading' : boss ? 'Back to Boss Battles' : 'Return to lobby'}</button>
+          </div>
         </div>
         {boss && (
           <div className="res-boss" style={{ ['--bc' as string]: bossById(boss.id)?.color }} data-testid="res-boss">
@@ -206,13 +217,13 @@ export function Results(props: {
         {tab === 'trades' && (
           <div className="panel">
           <table className="grid trades-table">
-            <thead><tr><th>Tier</th><th>Coin</th><th>Bought</th><th>Sold</th><th>Sold at</th><th>Result</th><th><Term k="drawdown">Worst point</Term></th><th>Share of money</th><th>How it closed</th></tr></thead>
+            <thead><tr><th>Tier</th><th>Coin</th><th>Opened</th><th>Closed</th><th>Closed at</th><th>Result</th><th><Term k="drawdown">Worst point</Term></th><th>Share of money</th><th>How it closed</th></tr></thead>
             <tbody>
               {pl.trades.map((t, i) => (
                 <tr key={t.id} className="row-in" style={{ ['--i' as string]: i }}>
-                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
-                  <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({upDown(t.netReturn, 1)})</td>
-                  <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{CLOSED_BY[t.closedBy] ?? t.closedBy}</td>
+                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
+                  <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({positionTag(t) ? signedPct(t.netReturn, 1) : upDown(t.netReturn, 1)})</td>
+                  <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{CLOSED_BY[t.closedBy]}</td>
                 </tr>
               ))}
               {pl.trades.length === 0 && <tr><td colSpan={9} className="faint">No trades this match.</td></tr>}
@@ -226,7 +237,6 @@ export function Results(props: {
   );
 }
 
-const CLOSED_BY: Record<string, string> = { order: 'You sold', stop_loss: 'Stop-loss', take_profit: 'Take profit', settlement: 'Match end' };
 
 function HeroStat({ label, value, sub, cls = '', i, count, countFrom = 0, still }: { label: ReactNode; value: string; sub: string; cls?: string; i: number; count?: number; countFrom?: number; still?: boolean }) {
   const v = useCountUp(count ?? 0, { ms: 1200, from: countFrom, still: still || count === undefined });
@@ -354,7 +364,7 @@ function Recap({ entries, theme, chartStyle }: { entries: RecapEntry[]; theme?: 
       {entries.map((e) => (
         <section key={e.kind} className={`panel recap-card ${e.kind}`}>
           <div className="panel-h">
-            <h3>{recapTitle(e)} · {e.trade.symbol}</h3>
+            <h3>{recapTitle(e)} · {e.trade.symbol} {positionTag(e.trade)}</h3>
             <span><span className={`tier-chip tier-${e.trade.tier}`}>{e.trade.tier}</span> <b className={`mono ${e.trade.netPnl > 0 ? 'up' : e.trade.netPnl < 0 ? 'down' : ''}`}>{signedUsd(e.trade.netPnl)} ({signedPct(e.trade.netReturn)})</b></span>
           </div>
           <div className="recap-chart">
@@ -368,7 +378,7 @@ function Recap({ entries, theme, chartStyle }: { entries: RecapEntry[]; theme?: 
             <span><span className="faint">Worst point</span> {pct(e.trade.maxAdverse)}</span>
             <span><span className="faint">Best point</span> {pct(e.trade.maxFavourable)}</span>
             <span><span className="faint">Fees</span> {usd(e.trade.fees)}</span>
-            <span><span className="faint">Closed by</span> {e.trade.closedBy.replace('_', '-')}</span>
+            <span><span className="faint">Closed by</span> {CLOSED_BY[e.trade.closedBy]}</span>
           </div>
           <p className="faint recap-note">{lesson(e)}</p>
         </section>
@@ -382,6 +392,7 @@ const recapTitle = (e: RecapEntry) => (e.kind === 'best' ? (e.trade.netPnl > 0 ?
 /** Plain, factual reading of the trade (no advice, no predictions). */
 function lesson(e: RecapEntry) {
   const t = e.trade;
+  if (t.closedBy === 'wiped') return `The price moved far enough against this ${positionTag(t)} trade to use up everything put into it.`;
   if (e.kind === 'best') {
     if (t.maxFavourable > t.netReturn + 0.01) return `This trade was up ${pct(t.maxFavourable)} at its best and closed at ${pct(t.netReturn)}: part of the move was given back before the exit.`;
     if (t.usedProtectiveOrder) return 'Protected with a stop-loss or take-profit order while it was open.';

@@ -3,6 +3,8 @@
  * in a match the coin list sits under the left thumb, the chart in the middle and the trade panel under the right thumb. Every rule, price, bot and result comes from the same core
  * engine and the same App flows as the desktop build; only the presentation differs.
  */
+import { closeEverything, closeShare, flip, setTrail, trailOf, trailSteps, type Outcome } from '../match/actions';
+import { positionTag } from '../match/tradeWords';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LocalMatch, MatchFormat, MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
@@ -32,12 +34,17 @@ import { AUDIO_FILES } from '../audio/engine';
 import { emitAudio } from '../audio/hooks';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { hasLeft, onlineLeave } from '../match/leave';
+import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
+import { twistById } from '../../core/match/twists';
+import { boardOrder, onTheLine } from '../match/board';
+import { BountyShow, BountyStar, OutCard, useKnockouts } from '../match/Standing';
+import type { QueueMode } from '../../core/net/protocol';
 import './mobile.css';
 
 /** 0.4.3: online play on the phone. Built by App from the shared online client. */
 export type MobileOnline = {
-  enabled: boolean; status: string; callsign: string | null; mode: 'ranked' | 'casual';
-  setEnabled: (on: boolean) => void; setMode: (m: 'ranked' | 'casual') => void; onSignIn: () => void;
+  enabled: boolean; status: string; callsign: string | null; mode: QueueMode;
+  setEnabled: (on: boolean) => void; setMode: (m: QueueMode) => void; onSignIn: () => void;
 };
 
 export type MobileTab = 'play' | 'learn' | 'season' | 'profile' | 'more';
@@ -95,7 +102,9 @@ export function MobileShell(props: {
 const TIPS = [
   'Blitz markets move faster. Smaller positions keep you in the game.',
   'Market Wire headlines are neutral. Read them, don\'t chase them.',
-  'Spot only: you can never lose more than you put in.',
+  'You can never lose more than you put in.',
+  'In Casual, tap Down to bet that a coin falls.',
+  'A trailing stop follows the price up and sells when it turns.',
   'Ready skips preparation once you have a plan.',
   'Winning trades and losing trades both count. Cut the bad ones early.',
   'The Academy has short lessons on when to buy, sell and wait.',
@@ -167,7 +176,7 @@ const FORMAT_ORDER: MatchFormat[] = ['solo', 'duel', 'twos', 'duo', 'trio', 'fiv
 
 export function MobilePlay(props: {
   profile: Profile; format: MatchFormat; setFormat: (f: MatchFormat) => void; preset: MatchLengthPreset; setPreset: (p: MatchLengthPreset) => void;
-  onFind: () => void; onPersonal: () => void; online?: MobileOnline;
+  onFind: () => void; onPersonal: () => void; /** Instant match against bots only. */ onBots: () => void; online?: MobileOnline;
 }) {
   const on = props.online;
   const p = props.profile;
@@ -202,14 +211,16 @@ export function MobilePlay(props: {
             <button className={!on.enabled ? 'on' : ''} onClick={() => on.setEnabled(false)} data-testid="m-local"><b>Local</b><span>offline · simulated</span></button>
             <button className={on.enabled ? 'on' : ''} onClick={() => on.setEnabled(true)} data-testid="m-online"><b>Online</b><span>{on.enabled ? on.status : 'real players'}</span></button>
           </div>
-          {on.enabled && (on.callsign
-            ? <div className="seg mp-mode">
-                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')}><b>Ranked</b><span>LP and Seasonal Bank</span></button>
-                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')}><b>Casual</b><span>Bank counts · no LP</span></button>
-              </div>
-            : <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>)}
+          {on.enabled && !on.callsign
+            ? <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>
+            : <div className="seg mp-mode">
+                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')} data-testid="m-ranked"><b>Ranked</b><span>LP and Seasonal Bank</span></button>
+                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')} data-testid="m-casual"><b>Casual</b><span>Surprise scenario · no LP</span></button>
+                <button className={on.mode === 'standing' ? 'on' : ''} onClick={() => on.setMode('standing')} data-testid="m-standing"><b>Last Standing</b><span>Last place goes out</span></button>
+              </div>}
         </>}
-        <h2 className="m-h2">Format</h2>
+        {on?.mode === 'standing' && <p className="m-fine mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Take and hold first place to collect the bounty on the leader.</p>}
+        {on?.mode !== 'standing' && <><h2 className="m-h2">Format</h2>
         <div className="chips" role="radiogroup">
           {FORMAT_ORDER.map((f) => (
             <button key={f} role="radio" aria-checked={props.format === f} className={`chip ${props.format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)}>
@@ -225,9 +236,11 @@ export function MobilePlay(props: {
             </button>
           ))}
         </div>
+        </>}
         <div className="mp-go">
-          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
-          <button className="m-ghost" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
+          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? on.mode === 'standing' ? 'Find Last Trader Standing' : `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
+          <button className="m-ghost" onClick={props.onBots} data-testid="m-bots">Play bots <span>starts now · no LP</span></button>
+          <button className="m-ghost mp-wide" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
         </div>
       </div>
     </div>
@@ -255,13 +268,16 @@ export const FRACTIONS: Array<{ label: string; f: number; all?: boolean }> = [
   { label: '10%', f: 0.1 }, { label: '25%', f: 0.25 }, { label: '50%', f: 0.5 }, { label: 'All', f: 1, all: true },
 ];
 
-export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike; onSettled: () => void; onPersist: () => void }) {
+export function MobileMatch({ match, onSettled, onPersist, bold = false }: { match: MatchLike; /** Full effects. */ bold?: boolean; onSettled: () => void; onPersist: () => void }) {
   const [, setV] = useState(0);
+  const [intro, setIntro] = useState(() => !!match.twist && match.introRemainingMs > 0);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
   const [tab, setTab] = useState<'coins' | 'board' | 'news'>('coins');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [fracIdx, setFracIdx] = useState(1);
+  const [boostPick, setBoostPick] = useState(1);
+  const [trailOpen, setTrailOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'bad' | 'info' } | null>(null);
   const [flash, setFlash] = useState<Headline | null>(null);
   const done = useRef(false);
@@ -283,7 +299,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
     raf = requestAnimationFrame(loop);
     match.player.account.onTradeCompleted = (t: CompletedTrade) => {
       const tier = classifyTrade(t);
-      say(`${t.symbol} closed ${signedUsd(t.netPnl)} · ${tier[0].toUpperCase()}${tier.slice(1)} trade`, t.netPnl >= 0 ? 'ok' : 'bad');
+      say(t.closedBy === 'wiped' ? `${t.symbol} ${positionTag(t)} wiped out: ${signedUsd(t.netPnl)}` : `${t.symbol} closed ${signedUsd(t.netPnl)} · ${tier[0].toUpperCase()}${tier.slice(1)} trade`, t.netPnl >= 0 ? 'ok' : 'bad');
       emitAudio(`trade.exit.${tier}` as 'trade.exit.gold');
     };
     match.onHeadlines = (hs) => { const big = hs.filter(isBig); const h = big.find((x) => x.major === 'live') ?? big[0]; if (h) { emitAudio('wire.big'); setFlash(h); setTimeout(() => setFlash((cur) => (cur === h ? null : cur)), 9000); } };
@@ -295,7 +311,13 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
   const start = match.config.startingCapital;
   const equity = acct.equity();
   const profit = equity - start;
-  const standings = [...match.competitors].map((c) => ({ c, eq: c.account.equity() })).sort((a, b) => Number(hasLeft(a.c)) - Number(hasLeft(b.c)) || b.eq - a.eq);
+  const standings = boardOrder(match).map((c) => ({ c, eq: c.account.equity() }));
+  // 0.3.40 Last Trader Standing and the bounty.
+  useKnockouts(match, (title, sub) => say(`${title}. ${sub}.`));
+  const out = match.isOut(match.player.id), bounty = match.bounty;
+  const line = match.phase === 'settled' ? null : onTheLine(match), nextOut = match.nextOutMs;
+  const danger = !out && line?.id === match.player.id && match.phase === 'live';
+  const nameOf = (id: string | null) => (id === match.player.id ? 'you' : match.competitors.find((c) => c.id === id)?.name ?? '');
   const [leaving, setLeaving] = useState(false);
   const leave = 'lastStanding' in match ? onlineLeave(match as unknown as RemoteMatch) : null;
   const place = standings.findIndex((x) => x.c.isPlayer) + 1;
@@ -312,14 +334,35 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
   const candles = m.candles(symbol, tf, 160);
   const q = m.quote(symbol);
   const pos = acct.position(symbol);
-  const posValue = pos ? pos.quantity * q.bid : 0;
+  const posValue = pos ? acct.valueOf(pos) : 0;
   const posPnl = pos ? posValue - pos.costBasis : 0;
-  const live = match.phase === 'live';
+  const live = match.phase === 'live' && !out;
   const timeLeft = match.phase === 'prep' ? match.prepRemainingMs : match.liveRemainingMs;
   const headlines = m.headlines().slice(-30).reverse();
 
-  const trade = (side: 'buy' | 'sell', dollars: number | 'all') => {
+  // 0.3.40: 'buy' opens a rise (or adds to the open trade), 'sell' closes the open trade, 'down' opens a bet on a fall.
+  const canShort = match.rules.short;
+  const boost = pos ? pos.boost ?? 1 : match.rules.boosts.includes(boostPick) ? boostPick : 1;
+  const openMax = boost > 1 ? Math.min(acct.cash, acct.boostRoom()) : acct.cash;
+  const trail = pos ? trailOf(match, symbol) : null;
+  const quick = (r: Outcome) => { emitAudio(r.ok ? 'order.filled' : 'order.rejected'); say(r.text, r.ok ? 'ok' : 'bad'); };
+  const trade = (side: 'buy' | 'sell' | 'down', dollars: number | 'all') => {
     if (!live) { say(match.phase === 'prep' ? 'Trading opens when preparation ends.' : 'The match has ended.', 'bad'); return; }
+    if (side === 'sell' && pos) {
+      const r = closeShare(match, symbol, dollars === 'all' || !(posValue > 0) ? 1 : Math.min(1, dollars / posValue));
+      quick(r);
+      if (r.ok) setSheet(null);
+      return;
+    }
+    const short = side === 'down' || !!pos?.short;
+    if (short || boost > 1) {
+      const e = acct.estimateOpen(symbol, short, boost, Math.min(openMax, dollars === 'all' ? openMax : dollars));
+      if (!(e.fillableQty > 0)) { say(boost > 1 ? `At most ${pct(match.rules.boostShare, 0)} of your money can be boosted at once.` : 'Not enough cash.', 'bad'); return; }
+      const r = match.submitOrder({ clientOrderId: `m-${Date.now().toString(36)}-${Math.floor(performance.now())}`, symbol, side: short ? 'sell' : 'buy', type: 'market', quantity: e.fillableQty, ...(short ? { short: true as const } : {}), ...(boost > 1 ? { boost } : {}) });
+      quick(r.ok ? { ok: true, text: `${short ? 'Down' : 'Up'}${boost > 1 ? ` ${boost}x` : ''} on ${symbol}. Wiped out at ${fmtPrice(e.wipePrice)}` } : { ok: false, text: r.error });
+      if (r.ok) setSheet(null);
+      return;
+    }
     let quantity: number;
     if (side === 'buy') {
       const max = acct.maxBuyQuantity(symbol);
@@ -335,17 +378,22 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
   };
 
   const frac = FRACTIONS[fracIdx];
-  const buyDollars = frac.all ? acct.cash : acct.cash * frac.f;
+  const buyDollars = frac.all ? openMax : openMax * frac.f;
   const sellDollars = frac.all ? posValue : posValue * frac.f;
 
   return (
     <div className="mm">
+      {intro && match.twist && <TwistIntro match={match} twist={match.twist} calm={!bold} onDone={() => setIntro(false)} />}
       <header className="mm-top">
         <div className={`mm-clock ${match.phase}`}><span>{match.phase === 'prep' ? 'Prep' : match.phase === 'live' ? 'Time' : 'Done'}</span><b>{clock(timeLeft)}</b></div>
         <div><span>Money</span><b>{usd(equity, 0)}</b></div>
         <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(profit / start)}</b></div>
         <div><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
-        <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>
+        {line && nextOut !== null
+          ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? (acct.openPositions().length ? 'hold your trade' : 'trade now') : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
+          : <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>}
+        {bounty && bounty.level > 0 && match.phase === 'live' && <div className="bty" data-testid="bounty"><span>{bounty.challenger ? `${nameOf(bounty.challenger)} in ${Math.ceil(bounty.holdMs / 1000)}s` : `Bounty on ${nameOf(bounty.holder)}`}</span><b><BountyStar level={bounty.level} size={16} />{usd(bounty.amount, 0)}</b></div>}
+        {match.twist && <TwistBadge twist={match.twist} />}
         {match.phase === 'prep' && <button className="mm-ready" onClick={() => match.skipPrep()}>Ready</button>}
         {leave && match.phase !== 'settled' && <button className="mm-leave" onClick={() => setLeaving(true)} data-testid="m-leave">Leave</button>}
       </header>
@@ -371,39 +419,59 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
 
         <aside className="mm-side">
           <div className="mm-hold">{pos
-            ? <><span>You hold {symbol}</span><b>{usd(posValue)}</b><em className={posPnl >= 0 ? 'up' : 'down'}>{signedUsd(posPnl)} · {signedPct(posPnl / pos.costBasis)}</em></>
-            : <><span>You hold no {symbol}</span><b>{usd(acct.cash, 0)}</b><em className="dim">cash ready to trade</em></>}</div>
+            ? <><span>{positionTag(pos) || 'You hold'} {symbol}{acct.wipePrice(pos) !== null ? ` · wiped out at ${fmtPrice(acct.wipePrice(pos)!)}` : ''}</span><b>{usd(posValue)}</b><em className={posPnl >= 0 ? 'up' : 'down'}>{signedUsd(posPnl)} · {signedPct(posPnl / pos.costBasis)}</em></>
+            : <><span>You hold no {symbol}</span><b>{usd(acct.cash, 0)}</b><em className="dim">{out ? 'locked in' : 'cash ready to trade'}</em></>}</div>
           <div className="mm-frac" role="radiogroup" aria-label="Trade size">
             {FRACTIONS.map((f, i) => <button key={f.label} role="radio" aria-checked={i === fracIdx} className={i === fracIdx ? 'on' : ''} onClick={() => setFracIdx(i)}>{f.label}</button>)}
             <button onClick={() => setSheet({ side: pos ? 'sell' : 'buy' })} aria-label="Custom amount">…</button>
           </div>
+          {match.rules.boosts.length > 0 && !pos && (
+            <div className="mm-boost" role="radiogroup" aria-label="Boost"><span>Boost</span>
+              {[1, ...match.rules.boosts].map((b) => <button key={b} role="radio" aria-checked={b === boost} className={b === boost ? 'on' : ''} onClick={() => setBoostPick(b)} data-testid={`m-boost-${b}`}>{b === 1 ? 'Off' : `${b}x`}</button>)}
+            </div>
+          )}
+          {pos && match.trailing && (trailOpen
+            ? <div className="mm-boost" role="radiogroup" aria-label="Trailing stop"><span>Trail</span>
+                {[null, ...trailSteps(pos)].map((t) => <button key={String(t)} role="radio" aria-checked={(trail?.trailPct ?? null) === t} className={(trail?.trailPct ?? null) === t ? 'on' : ''} disabled={!live} onClick={() => { quick(setTrail(match, symbol, t)); setTrailOpen(false); }}>{t === null ? 'Off' : `${t * 100}%`}</button>)}
+              </div>
+            : <div className={`mm-quick ${canShort ? '' : 'two'}`}>
+                <button disabled={!live} onClick={() => quick(closeShare(match, symbol, 0.5))} data-testid="m-half">Half</button>
+                {canShort && <button disabled={!live} onClick={() => quick(flip(match, symbol))} data-testid="m-flip">Flip {pos.short ? '↑' : '↓'}</button>}
+                <button className={trail ? 'on' : ''} disabled={!live} onClick={() => setTrailOpen(true)} data-testid="m-trail">{trail ? `Trail ${+(trail.trailPct! * 100).toFixed(1)}%` : 'Trail'}</button>
+              </div>)}
           <div className="mm-trade">
-            <button className="buy" disabled={!live || buyDollars < 1} onClick={() => trade('buy', frac.all ? 'all' : buyDollars)} data-testid="m-buy"><b>Buy</b><span>{usd(buyDollars, 0)}</span></button>
-            <button className="sell" disabled={!live || !pos} onClick={() => trade('sell', frac.all ? 'all' : sellDollars)} data-testid="m-sell"><b>Sell</b><span>{pos ? usd(sellDollars, 0) : '–'}</span></button>
+            <button className="buy" disabled={!live || buyDollars < 1} onClick={() => trade('buy', frac.all ? 'all' : buyDollars)} data-testid="m-buy"><b>{pos && (pos.short || pos.boost) ? 'Add' : canShort && !pos ? 'Up' : 'Buy'}</b><span>{usd(buyDollars, 0)}</span></button>
+            {canShort && !pos
+              ? <button className="sell" disabled={!live || buyDollars < 1} onClick={() => trade('down', frac.all ? 'all' : buyDollars)} data-testid="m-down"><b>Down</b><span>{usd(buyDollars, 0)}</span></button>
+              : <button className="sell" disabled={!live || !pos} onClick={() => trade('sell', frac.all ? 'all' : sellDollars)} data-testid="m-sell"><b>{pos && (pos.short || pos.boost) ? 'Close' : 'Sell'}</b><span>{pos ? usd(sellDollars, 0) : '–'}</span></button>}
           </div>
+          <div className="mm-low">
+          <BountyShow match={match} bold={bold} />
           <div className="mm-tabs">
             {(['coins', 'board', 'news'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'coins' ? `Mine${acct.openPositions().length ? ` ${acct.openPositions().length}` : ''}` : t === 'board' ? 'Board' : 'News'}</button>)}
           </div>
           <section className="mm-panel">
             {tab === 'coins' && (acct.openPositions().length === 0
-              ? <p className="m-empty">No coins yet. Pick one on the left and tap Buy.</p>
-              : acct.openPositions().map((p) => { const qq = m.quote(p.symbol); const v = p.quantity * qq.bid; const pl = v - p.costBasis; return (
+              ? <p className="m-empty">No coins yet. Pick one on the left and tap {canShort ? 'Up or Down' : 'Buy'}.</p>
+              : acct.openPositions().map((p) => { const v = acct.valueOf(p); const pl = v - p.costBasis; return (
                 <button key={p.symbol} className={`mm-pos ${p.symbol === symbol ? 'on' : ''}`} onClick={() => setSymbol(p.symbol)}>
-                  <b>{p.symbol}</b><span>{usd(v, 0)}</span><span className={pl >= 0 ? 'up' : 'down'}>{signedPct(pl / p.costBasis)}</span>
+                  <b>{p.symbol}</b><span>{usd(v, 0)} {positionTag(p) && <i className={p.short ? 'down' : 'up'}>{positionTag(p)}</i>}</span><span className={pl >= 0 ? 'up' : 'down'}>{signedPct(pl / p.costBasis)}</span>
                 </button>); }))}
+            {tab === 'coins' && acct.openPositions().length > 1 && <button className="mm-all" disabled={!live} onClick={() => quick(closeEverything(match))} data-testid="m-all">Sell everything</button>}
             {tab === 'board' && (
               <ol className="mm-board">{standings.map((x, i) => (
-                <li key={x.c.id} className={x.c.isPlayer ? 'me' : ''}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{hasLeft(x.c) ? <em>left</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
+                <li key={x.c.id} className={`${x.c.isPlayer ? 'me' : ''} ${match.isOut(x.c.id) ? 'out' : line?.id === x.c.id && match.phase === 'live' ? 'last' : ''}`}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{bounty?.holder === x.c.id && <BountyStar level={bounty.level} size={14} />}{hasLeft(x.c) ? <em>left</em> : match.isOut(x.c.id) ? <em>out</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
               ))}</ol>
             )}
             {tab === 'news' && (headlines.length === 0 ? <p className="m-empty">No headlines yet.</p> : (
               <ul className="mm-news">{headlines.map((h) => <li key={h.id} className={isBig(h) ? 'big' : ''} onClick={() => { const c = coinOf(h); if (c) setSymbol(c); }}><b>{plainTitle(h)}</b>{isBig(h) && <span>{h.body}</span>}</li>)}</ul>
             ))}
           </section>
+          </div>
         </aside>
       </div>
 
-      {sheet && <AmountSheet side={sheet.side} symbol={symbol} max={sheet.side === 'buy' ? acct.cash : posValue} price={sheet.side === 'buy' ? q.ask : q.bid} canSell={!!pos} onSide={(s) => setSheet({ side: s })} onClose={() => setSheet(null)} onTrade={(d) => trade(sheet.side, d)} />}
+      {sheet && <AmountSheet side={sheet.side} symbol={symbol} max={sheet.side === 'buy' ? openMax : posValue} words={{ buy: pos && (pos.short || pos.boost) ? 'Add to' : canShort && !pos ? 'Up on' : 'Buy', sell: pos && (pos.short || pos.boost) ? 'Close' : 'Sell' }} onDown={canShort && !pos ? (d) => trade('down', d) : undefined} size={pos?.boost ?? (pos ? 1 : boost)} price={sheet.side === 'buy' ? q.ask : q.bid} canSell={!!pos} onSide={(s) => setSheet({ side: s })} onClose={() => setSheet(null)} onTrade={(d) => trade(sheet.side, d)} />}
       {leaving && leave && (
         <div className="m-sheet-back" onClick={() => setLeaving(false)}>
           <div className="m-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -414,12 +482,13 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
           </div>
         </div>
       )}
+      <OutCard match={match} bold={bold} onResults={() => ('skipToEnd' in match ? match.skipToEnd() : match.leave())} />
       {toast && <div className={`m-toast ${toast.kind}`}>{toast.text}</div>}
     </div>
   );
 }
 
-function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number; price: number; canSell: boolean; onSide: (s: 'buy' | 'sell') => void; onClose: () => void; onTrade: (d: number | 'all') => void }) {
+function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number; price: number; canSell: boolean; words: { buy: string; sell: string }; onDown?: (d: number | 'all') => void; size: number; onSide: (s: 'buy' | 'sell') => void; onClose: () => void; onTrade: (d: number | 'all') => void }) {
   const [amt, setAmt] = useState(() => Math.min(props.side === 'buy' ? 1000 : props.max, props.max));
   useEffect(() => { setAmt(Math.min(props.side === 'buy' ? 1000 : props.max, props.max)); }, [props.side]); // eslint-disable-line react-hooks/exhaustive-deps
   const steps = [0.1, 0.25, 0.5];
@@ -427,19 +496,20 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
   return (
     <div className="m-sheet-back" onClick={props.onClose}>
       <div className="m-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="m-sheet-side">
-          <button className={buy ? 'on buy' : ''} onClick={() => props.onSide('buy')}>Buy</button>
-          <button className={!buy ? 'on sell' : ''} disabled={!props.canSell} onClick={() => props.onSide('sell')}>Sell</button>
-        </div>
-        <h2>{buy ? 'Buy' : 'Sell'} {props.symbol}</h2>
+        {!(props.onDown && !props.canSell) && <div className="m-sheet-side">
+          <button className={buy ? 'on buy' : ''} onClick={() => props.onSide('buy')}>{props.words.buy.split(' ')[0]}</button>
+          <button className={!buy ? 'on sell' : ''} disabled={!props.canSell} onClick={() => props.onSide('sell')}>{props.words.sell}</button>
+        </div>}
+        <h2>{props.onDown && buy ? 'Trade' : buy ? props.words.buy : props.words.sell} {props.symbol}{buy && props.size > 1 ? ` · ${props.size}x` : ''}</h2>
         <div className="m-amt">{usd(amt, 0)}</div>
         <input type="range" min={0} max={Math.max(1, Math.floor(props.max))} step={10} value={Math.floor(amt)} onChange={(e) => setAmt(Number(e.target.value))} aria-label="Amount in dollars" />
         <div className="m-steps">
           {steps.map((s) => <button key={s} onClick={() => setAmt(props.max * s)}>{pct(s, 0)}</button>)}
           <button onClick={() => props.onTrade('all')}>{buy ? 'Max' : 'All'}</button>
         </div>
-        <p className="m-est">About {(amt / props.price).toPrecision(4)} {props.symbol} at {fmtPrice(props.price)}. Small fee and spread apply.</p>
-        <button className={`m-go ${buy ? 'buy' : 'sell'}`} disabled={amt <= 0} onClick={() => props.onTrade(amt)} data-testid="m-confirm">{buy ? 'Buy' : 'Sell'} {usd(amt, 0)}</button>
+        <p className="m-est">{buy && props.size > 1 ? `Moves like ${usd(amt * props.size, 0)} of` : `About ${(amt / props.price).toPrecision(4)}`} {props.symbol} at {fmtPrice(props.price)}. Small fee and spread apply.</p>
+        <button className={`m-go ${buy ? 'buy' : 'sell'}`} disabled={amt <= 0} onClick={() => props.onTrade(amt)} data-testid="m-confirm">{props.onDown && buy ? 'Up' : buy ? props.words.buy.split(' ')[0] : props.words.sell} {usd(amt, 0)}</button>
+        {props.onDown && buy && <button className="m-go sell" disabled={amt <= 0} onClick={() => props.onDown!(amt)} data-testid="m-confirm-down">Down {usd(amt, 0)}</button>}
       </div>
     </div>
   );
@@ -447,7 +517,7 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; onDone: () => void }) {
+export function MobileResults(props: { result: MatchResult; finish: FinishPair; emblem: EmblemId; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
@@ -462,10 +532,12 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
         <div className="mr-grid">
           <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedUsd(profit)}</b></div>
           <div><span>Return</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(me.metrics.netReturn)}</b></div>
-          {r.mode !== 'personal' && r.mode !== 'custom' && <div><span>LP</span><b className={me.lp.total >= 0 ? 'up' : 'down'}>{me.lp.total >= 0 ? '+' : ''}{me.lp.total}</b></div>}
+          {r.mode !== 'personal' && r.mode !== 'custom' && r.mode !== 'bots' && <div><span>LP</span><b className={me.lp.total >= 0 ? 'up' : 'down'}>{me.lp.total >= 0 ? '+' : ''}{me.lp.total}</b></div>}
           <div><span>Trades</span><b>{me.metrics.completedTrades}</b></div>
         </div>
+        {twistById(r.twist) && <div className="mr-twist"><TwistBadge twist={twistById(r.twist)!} /></div>}
         <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>
+        {me.bounty ? <p className="m-fine">Your profit includes {usd(me.bounty, 0)} in bounties.</p> : null}
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
@@ -474,7 +546,7 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
         <ol className="mm-board">{[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
           <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span><Avatar code={avatarOf(c)} size={24} />{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
         ))}</ol>
-        <button className="m-find" onClick={props.onDone} data-testid="m-done">Continue</button>
+        <div className="mr-go">{props.rematch}<button className={props.rematch ? 'm-ghost' : 'm-find'} onClick={props.onDone} data-testid="m-done">Continue</button></div>
       </div>
     </div>
   );

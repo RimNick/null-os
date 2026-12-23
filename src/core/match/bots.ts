@@ -50,12 +50,12 @@ export function applySkill(ctx: BotContext, banked: Set<string>, allowMistakes =
   if ((ctx.tick + p.offset) % 6 === 0 && p.skill >= BOT_SKILL.discipline) {
     const cut = BOT_SKILL.cutLossMax - (BOT_SKILL.cutLossMax - BOT_SKILL.cutLossMin) * p.skill;
     for (const pos of a.openPositions()) {
-      const value = pos.quantity * m.quote(pos.symbol).bid;
-      const r = value / pos.costBasis - 1;
+      // A boosted trade is judged on the price move behind it, not on the multiplied result.
+      const r = a.pnlOf(pos) / pos.costBasis / (pos.boost ?? 1);
       if (r < -cut) { say(ctx, `Risk check: ${pos.symbol} is ${fp(r)} from where I bought it, past my ${fp(-cut, 1)} limit. Cutting the loss now.`, 'risk'); sellAll(ctx, pos.symbol); banked.delete(pos.symbol); }
       else if (r > BOT_SKILL.bankGain && p.skill > 0.65 && !banked.has(pos.symbol)) {
         const q = pos.quantity / 2;
-        if (q * m.quote(pos.symbol).bid > 10 && a.submit({ clientOrderId: ctx.nextId(), symbol: pos.symbol, side: 'sell', type: 'market', quantity: q }).ok) {
+        if (q * m.quote(pos.symbol).bid > 10 && a.submit({ clientOrderId: ctx.nextId(), symbol: pos.symbol, side: a.closeSide(pos), type: 'market', quantity: q }).ok) {
           banked.add(pos.symbol);
           say(ctx, `Risk check: ${pos.symbol} is up ${fp(r)}. Sold half to lock in profit and letting the rest run.`, 'sell');
         }
@@ -95,16 +95,52 @@ export function buyWithProtection(ctx: BotContext, symbol: string, equityShare: 
   }
 }
 
+/**
+ * 0.3.40: bet on a fall, with a stop above and a target below. Only where the match offers it, so Ranked bots trade
+ * exactly as before. `boost` is what the bot would like: it takes the largest one on offer up to that, or none.
+ */
+export function shortWithProtection(ctx: BotContext, symbol: string, equityShare: number, stopPct: number | null, tpPct: number | null, boost = 1): boolean {
+  if (!ctx.account.rules.short) return false;
+  return openBoosted(ctx, symbol, true, equityShare, stopPct, tpPct, boost);
+}
+/** A buy that a bold bot may boost. Falls back to a plain buy where boosts are off or do not fit. */
+function buyBold(ctx: BotContext, symbol: string, equityShare: number, stopPct: number | null, tpPct: number | null, boost: number) {
+  if (boost > 1 && ctx.account.rules.boosts.length && openBoosted(ctx, symbol, false, equityShare, stopPct, tpPct, boost)) return;
+  buyWithProtection(ctx, symbol, equityShare, stopPct, tpPct);
+}
+function openBoosted(ctx: BotContext, symbol: string, short: boolean, equityShare: number, stopPct: number | null, tpPct: number | null, want: number): boolean {
+  const { account: a } = ctx;
+  const boost = Math.max(1, ...a.rules.boosts.filter((b) => b <= want));
+  let spend = Math.min(a.cash * 0.95, a.equity() * Math.min(0.95, equityShare * ctx.persona.size));
+  if (boost > 1) spend = Math.min(spend, a.boostRoom() * 0.98);
+  if (spend < 20) return false;
+  const quantity = a.estimateOpen(symbol, short, boost, spend).fillableQty;
+  if (!(quantity > 0) || !a.submit({ clientOrderId: ctx.nextId(), symbol, side: short ? 'sell' : 'buy', type: 'market', quantity, ...(short ? { short: true as const } : {}), ...(boost > 1 ? { boost } : {}) }).ok) return false;
+  const pos = a.position(symbol);
+  if (!pos) return true;
+  const px0 = a.closePrice(pos), side = a.closeSide(pos), away = short ? 1 : -1;
+  if (stopPct !== null) a.submit({ clientOrderId: ctx.nextId(), symbol, side, type: 'stop_loss', quantity: pos.quantity, triggerPrice: px0 * (1 + away * stopPct) });
+  if (tpPct !== null) a.submit({ clientOrderId: ctx.nextId(), symbol, side, type: 'take_profit', quantity: pos.quantity, triggerPrice: px0 * (1 - away * tpPct) });
+  say(ctx, `${short ? 'Bet on a fall in' : 'Bought'} ${symbol}${boost > 1 ? ` at ${boost}x` : ''} with about ${money(pos.costBasis)}.`, short ? 'sell' : 'buy');
+  return true;
+}
+/** How hard this bot likes to boost: careful, skilled bots stay low, loose ones reach for the top. */
+const boldness = (ctx: BotContext) => (ctx.persona.skill > 0.7 ? 2 : ctx.persona.skill > 0.45 ? 5 : 10);
+
 function sellAll(ctx: BotContext, symbol: string) {
   const p = ctx.account.position(symbol);
   if (!p) return;
   // The player's Autopilot (the only caller with think set) also clears its old stop and target on that coin,
   // so they cannot sell a later position by surprise. Opponent bots keep their original behaviour.
-  for (const o of ctx.think ? ctx.account.openOrders() : []) if (o.symbol === symbol && o.side === 'sell' && o.type !== 'market') ctx.account.cancel(o.id);
-  const bid = ctx.market.quote(symbol).bid, cost = p.costBasis, qty = p.quantity;
-  const r = ctx.account.submit({ clientOrderId: ctx.nextId(), symbol, side: 'sell', type: 'market', quantity: p.quantity });
-  if (r.ok) say(ctx, `Sold all ${symbol} at about ${px(bid)} (${fp((qty * bid) / cost - 1)} on the trade before fees).`, 'sell');
+  for (const o of ctx.think ? ctx.account.openOrders() : []) if (o.symbol === symbol && o.side === ctx.account.closeSide(p) && o.type !== 'market') ctx.account.cancel(o.id);
+  const at = ctx.account.closePrice(p), made = ctx.account.pnlOf(p) / p.costBasis;
+  const r = ctx.account.submit({ clientOrderId: ctx.nextId(), symbol, side: ctx.account.closeSide(p), type: 'market', quantity: p.quantity });
+  if (r.ok) say(ctx, `Sold all ${symbol} at about ${px(at)} (${fp(made)} on the trade before fees).`, 'sell');
 }
+
+/** 0.3.40 balance numbers for two bots on the livelier market (see meanReversion and speculative). PROPOSED. */
+const DIP = { maxHalfSpreadBps: 6, turnTicks: 6, turn: 0.003, target: 0.035 };
+const SPECULATE = { minTier: 3, maxHalfSpreadBps: 25, minMove: 0.03, boredom: 0.03 };
 
 const liquid = (m: MarketSession, maxTier: number) => m.assets.filter((a) => a.tier <= maxTier).map((a) => a.symbol);
 
@@ -119,6 +155,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
       const bar = 0.012 * ctx.persona.k;
       const pick = ranked.find((x) => x.r > bar && !a.position(x.s));
       if (pick) { say(ctx, `Momentum: ${pick.s} is ${fp(pick.r)} in the last ${mins(m, 60)} min, above my ${fp(bar, 1)} bar. Riding it.`, 'idea'); buyWithProtection(ctx, pick.s, 0.25, 0.025, 0.04); }
+      else if (a.rules.short && ranked.length && ranked[ranked.length - 1].r < -bar && !a.position(ranked[ranked.length - 1].s)) shortWithProtection(ctx, ranked[ranked.length - 1].s, 0.2, 0.025, 0.04, ctx.persona.skill < 0.5 ? 2 : 1);
       else { const top = ranked.find((x) => !a.position(x.s)); if (top) say(ctx, `Momentum: fastest riser is ${top.s} at ${fp(top.r)} over ${mins(m, 60)} min. I need ${fp(bar, 1)}. Waiting.`); }
     },
   },
@@ -140,9 +177,12 @@ export const STRATEGIES: Record<string, BotStrategy> = {
       const { market: m, account: a } = ctx;
       if (a.openPositions().length >= 4) { say(ctx, 'Dip buyer: holding 4 coins already, my limit.'); return; }
       const all = liquid(m, 3).map((s) => ({ s, r: ret(m, s, 60) }));
-      const dips = all.filter((x) => x.r < -0.02 * ctx.persona.k && !a.position(x.s));
+      // 0.3.40: on the livelier market (never Ranked) a dip can be the start of a crash, and thin coins cost more than a
+      // bounce is worth. So it wants cheap coins that have stopped falling.
+      const picky = a.rules.short;
+      const dips = all.filter((x) => x.r < -0.02 * ctx.persona.k && !a.position(x.s) && (!picky || (m.quote(x.s).halfSpreadBps <= DIP.maxHalfSpreadBps && ret(m, x.s, DIP.turnTicks) > DIP.turn)));
       dips.sort((x, y) => x.r - y.r);
-      if (dips[0]) { say(ctx, `Dip buyer: ${dips[0].s} fell ${fp(dips[0].r)} in ${mins(m, 60)} min. Betting on a small bounce, with a tight stop.`, 'idea'); buyWithProtection(ctx, dips[0].s, 0.2, 0.02, 0.015); }
+      if (dips[0]) { say(ctx, `Dip buyer: ${dips[0].s} fell ${fp(dips[0].r)} in ${mins(m, 60)} min. Betting on a small bounce, with a tight stop.`, 'idea'); buyWithProtection(ctx, dips[0].s, 0.2, 0.02, picky ? DIP.target : 0.015); }
       else if (ctx.think) { const w = [...all].sort((x, y) => x.r - y.r)[0]; if (w) say(ctx, `Dip buyer: biggest drop is ${w.s} at ${fp(w.r)}. Not deep enough (I want ${fp(-0.02 * ctx.persona.k, 1)}). Waiting.`); }
     },
   },
@@ -155,7 +195,14 @@ export const STRATEGIES: Record<string, BotStrategy> = {
       if (held.length && rng.next() < 0.45) {
         sellAll(ctx, rng.pick(held).symbol);
       } else {
-        buyWithProtection(ctx, rng.pick(m.assets).symbol, rng.range(0.1, 0.5), null, null);
+        const s = rng.pick(m.assets).symbol, size = rng.range(0.1, 0.5);
+        // 0.3.40: reckless means reckless. Half its bets are on a fall, and half of those bets are boosted hard.
+        if (!a.rules.short) buyWithProtection(ctx, s, size, null, null);
+        else if (!a.position(s)) {
+          const boost = rng.next() < 0.5 ? rng.pick([2, 5, 10]) : 1;
+          if (rng.next() < 0.5) shortWithProtection(ctx, s, boost > 1 ? size / 3 : size, null, null, boost);
+          else buyBold(ctx, s, boost > 1 ? size / 3 : size, null, null, boost);
+        }
       }
     },
   },
@@ -173,7 +220,8 @@ export const STRATEGIES: Record<string, BotStrategy> = {
         const pos = a.position(s);
         const gap = fast / slow - 1;
         if (!pos && fast > slow * (1 + 0.002 * ctx.persona.k) && a.openPositions().length < 3) { say(ctx, `Trend: ${s}'s short-term average is ${fp(gap)} above its long-term average. Uptrend confirmed, buying.`, 'idea'); buyWithProtection(ctx, s, 0.2, 0.015, 0.03); }
-        else if (pos && fast < slow) { say(ctx, `Trend: ${s}'s short-term average fell below the long-term one. The uptrend is over, getting out.`, 'idea'); sellAll(ctx, s); }
+        else if (pos?.short ? fast > slow : pos && fast < slow) { say(ctx, `Trend: ${s}'s short-term average fell below the long-term one. The uptrend is over, getting out.`, 'idea'); sellAll(ctx, s); }
+        else if (!pos && a.rules.short && gap < -0.002 * ctx.persona.k && a.openPositions().length < 3) shortWithProtection(ctx, s, 0.2, 0.015, 0.03);
         else if (!pos && (!best || gap > best.gap)) best = { s, gap };
       }
       if (best) say(ctx, `Trend: no clear uptrend yet. Closest is ${best.s}, short-term average ${fp(best.gap)} vs long-term (I need ${fp(0.002 * ctx.persona.k)}).`);
@@ -185,14 +233,14 @@ export const STRATEGIES: Record<string, BotStrategy> = {
       if ((ctx.tick + ctx.persona.offset) % 18 !== 0) return;
       const { market: m, account: a, rng, persona: per } = ctx;
       for (const p of a.openPositions()) {
-        const r = ret(m, p.symbol, 36);
-        if (r < -0.04 || rng.next() < 0.1) { say(ctx, r < -0.04 ? `Speculative: ${p.symbol} dropped ${fp(r)} in ${mins(m, 36)} min. Microcaps fall fast, leaving.` : `Speculative: taking ${p.symbol} off the table before the hype fades.`, 'idea'); sellAll(ctx, p.symbol); }
+        const r = ret(m, p.symbol, 36) * (p.short ? -1 : 1);
+        if (r < -0.04 || rng.next() < (a.rules.short ? SPECULATE.boredom : 0.1)) { say(ctx, r < -0.04 ? `Speculative: ${p.symbol} dropped ${fp(r)} in ${mins(m, 36)} min. Microcaps fall fast, leaving.` : `Speculative: taking ${p.symbol} off the table before the hype fades.`, 'idea'); sellAll(ctx, p.symbol); }
       }
       if (a.openPositions().length >= (per.skill > 0.6 ? 1 : 2)) { say(ctx, 'Speculative: already holding my one small-coin bet. Watching it.'); return; }
-      const cands = m.assets.filter((x) => x.tier >= 4 && !x.assetClass).map((x) => ({ s: x.symbol, r: ret(m, x.symbol, 24) })).sort((x, y) => y.r - x.r);
+      const cands = m.assets.filter((x) => x.tier >= (a.rules.short ? SPECULATE.minTier : 4) && !x.assetClass && (!a.rules.short || m.quote(x.symbol).halfSpreadBps <= SPECULATE.maxHalfSpreadBps)).map((x) => ({ s: x.symbol, r: ret(m, x.symbol, 24) })).sort((x, y) => y.r - x.r);
       const pick = cands.find((c) => !a.position(c.s));
       // 0.3.8: skilled speculators want a clearer move and bet smaller (microcap spreads are wide).
-      if (pick && pick.r > 0.01 * per.skill) { say(ctx, `Speculative: small coin ${pick.s} is ${fp(pick.r)} in ${mins(m, 24)} min. High risk, wide spreads, going for a 6% pop.`, 'idea'); buyWithProtection(ctx, pick.s, 0.35 * (1.2 - 0.6 * per.skill), null, 0.06); }
+      if (pick && pick.r > (a.rules.short ? SPECULATE.minMove : 0.01 * per.skill)) { say(ctx, `Speculative: small coin ${pick.s} is ${fp(pick.r)} in ${mins(m, 24)} min. High risk, wide spreads, going for a 6% pop.`, 'idea'); if (a.rules.boosts.length) buyBold(ctx, pick.s, 0.1, 0.06, 0.12, Math.min(5, boldness(ctx))); else buyWithProtection(ctx, pick.s, 0.35 * (1.2 - 0.6 * per.skill), null, 0.06); }
       else if (pick) say(ctx, `Speculative: best small coin is ${pick.s} at ${fp(pick.r)}. Not moving enough yet.`);
     },
   },
@@ -210,6 +258,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
         const last = p[p.length - 1];
         const prevHigh = Math.max(...p.slice(0, -6));
         if (last > prevHigh * (1 + 0.001 * ctx.persona.k)) { say(ctx, `Breakout: ${s} just broke above its ${mins(m, 360)}-minute high of ${px(prevHigh)}. Buying the breakout.`, 'idea'); buyWithProtection(ctx, s, 0.2, 0.012, 0.025); return; }
+        if (a.rules.short && last < Math.min(...p.slice(0, -6)) * (1 - 0.001 * ctx.persona.k)) { shortWithProtection(ctx, s, 0.2, 0.012, 0.025, ctx.persona.skill < 0.6 ? 2 : 1); return; }
         const gap = last / prevHigh - 1;
         if (!near || gap > near.gap) near = { s, gap };
       }
@@ -231,6 +280,8 @@ export const STRATEGIES: Record<string, BotStrategy> = {
         if (since.length < 2) continue;
         const r = since[since.length - 1] / since[0] - 1;
         const pos = a.position(s);
+        if (!pos && a.rules.short && r < -0.004 * p.k && a.openPositions().length < 3) { shortWithProtection(ctx, s, 0.2, 0.02, 0.05); continue; }
+        if (pos?.short) { if (r > 0.005 * p.k) sellAll(ctx, s); continue; }
         if (!pos && r > 0.004 * p.k && a.openPositions().length < 3) { say(ctx, `News: after a headline on ${s}, the price reacted ${fp(r)}. Following the reaction, not the words.`, 'idea'); buyWithProtection(ctx, s, 0.2, 0.02, 0.03); }
         else if (pos && r < -0.005 * p.k) { say(ctx, `News: ${s} reacted ${fp(r)} to its headline. Getting out.`, 'idea'); sellAll(ctx, s); }
         else say(ctx, `News: headline on ${s}, price moved ${fp(r)}. No clear reaction, staying put.`);
@@ -263,6 +314,7 @@ export const STRATEGIES: Record<string, BotStrategy> = {
       for (const s of ['BTC', 'ETH'].filter((x) => m.hasAsset(x))) {
         if (a.position(s) || a.openPositions().length >= 2) continue;
         if (m.quote(s).halfSpreadBps > 6) continue; // skip wide markets
+        if (ret(m, s, 6) < -0.0015 * ctx.persona.k && shortWithProtection(ctx, s, 0.15, 0.004, 0.006)) continue;
         if (ret(m, s, 6) > 0.0015 * ctx.persona.k) { say(ctx, `Scalper: ${s} ticked up ${fp(ret(m, s, 6), 2)} and the spread is tight. Quick in and out.`, 'idea'); buyWithProtection(ctx, s, 0.15, 0.004, 0.006); }
       }
     },

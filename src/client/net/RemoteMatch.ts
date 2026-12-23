@@ -7,21 +7,24 @@
  * revealed quote) and then replaced by the server's account state when it arrives.
  */
 import { FORMATS, type Competitor, type MatchFormat, type MatchPhase, type MatchResult, type MatchSetup } from '../../core/match/match';
-import type { MatchConfig } from '../../core/config';
+import { nextKnockoutMs, type Out } from '../../core/match/standing';
+import type { BountyView } from '../../core/match/bounty';
+import { SPOT_RULES, type MatchConfig, type TradeRules } from '../../core/config';
 import type { Headline } from '../../core/market/types';
 import { PaperAccount, type AccountState } from '../../core/trading/account';
 import type { ExecutionConfig } from '../../core/config';
 import type { MarketView } from '../../core/trading/account';
 import type { OrderRequest, SubmitResult } from '../../core/trading/types';
 import { MirrorMarketSession } from '../../core/net/mirror';
-import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type MatchStart, type QueueMode, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
+import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type MatchExtras, type MatchStart, type QueueMode, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
 import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/match/autopilot';
+import { twistById, type TwistDef } from '../../core/match/twists';
 import type { NetClient } from './connection';
 
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
 class SeatAccount extends PaperAccount {
   remoteEquity: number | null = null;
-  constructor(id: string, cap: number, m: MarketView, cfg: ExecutionConfig, private mine: boolean) { super(id, cap, m, cfg); }
+  constructor(id: string, cap: number, m: MarketView, cfg: ExecutionConfig, private mine: boolean, rules: TradeRules) { super(id, cap, m, cfg, rules); }
   override equity(): number { return this.mine || this.remoteEquity === null ? super.equity() : this.remoteEquity; }
 }
 
@@ -41,6 +44,15 @@ export class RemoteMatch {
   readonly player: RemoteCompetitor;
   readonly actions: never[] = [];
   readonly teamNames: string[];
+  /** 0.3.40: from the server. A server that sends none is older: no shorts, boosts or trailing stops. */
+  readonly rules: TradeRules;
+  readonly trailing: boolean;
+  /** 0.3.40 Casual: the server's scenario. Null when there is none, or when this version does not know it. */
+  readonly twist: TwistDef | null;
+  /** 0.3.40 Last Trader Standing and the bounty, as the server last sent them. */
+  outs: Out[] = [];
+  sittingOut: string[] = [];
+  bounty: BountyView | null = null;
   phase: MatchPhase;
   prepElapsedMs = 0;
   liveElapsedMs: number;
@@ -73,6 +85,9 @@ export class RemoteMatch {
     this.market.setHeadlines(start.headlines, start.events);
     this.market.onNeedHistory = (symbol) => { this.net.send({ t: 'history', symbol }); };
     const cfg = start.config;
+    this.rules = start.rules ?? SPOT_RULES;
+    this.trailing = !!start.rules;
+    this.twist = twistById(start.twist) ?? null;
     this.competitors = start.seats.map((s) => this.makeCompetitor(s, cfg, s.id === start.seatId));
     this.player = this.competitors.find((c) => c.id === start.seatId)!;
     this.phase = start.phase;
@@ -90,7 +105,7 @@ export class RemoteMatch {
       net.on('spectateEnd', (m) => { if (m.matchId === this.matchId && this.spectating) { this.spectateEnd = m; this.phase = 'settled'; this.onTick?.(); } }),
       net.on('autopilot', (m) => this.onAutopilot(m)),
       net.on('orderAck', (m) => { if (!m.ok && m.error) this.onNotice?.(`Server rejected the order: ${m.error}`, 'error'); }),
-      net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) { c.connected = m.connected; c.left = m.left; } if (c && c !== this.player && m.left) this.onNotice?.(`${c.name} left the match and finishes last.${this.lastStanding ? ' Nobody is left against you: play on, or end the match from the menu.' : ''}`, 'info'); else if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
+      net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) { c.connected = m.connected; c.left = m.left; } if (c && m.left && this.isOut(c.id)) return; if (c && c !== this.player && m.left) this.onNotice?.(`${c.name} left the match and finishes last.${this.lastStanding ? ' Nobody is left against you: play on, or end the match from the menu.' : ''}`, 'info'); else if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
     );
     const offStatus = net.onStatus((s) => {
       if (s === 'reconnecting') this.onNotice?.('Connection lost. Reconnecting… the match keeps running on the server.', 'error');
@@ -99,7 +114,7 @@ export class RemoteMatch {
   }
 
   private makeCompetitor(s: Seat, cfg: MatchConfig, mine: boolean): RemoteCompetitor {
-    const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine);
+    const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine, this.rules);
     return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, avatar: s.avatar, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
   }
 
@@ -127,11 +142,16 @@ export class RemoteMatch {
     this.prepRemaining = s.prepRemainingMs;
     this.readyIds = new Set(s.readyIds);
     this.importAccount(s.account, first);
-    if (this.mode === 'casual') {
+    this.applyExtras(s.extras);
+    if (this.mode !== 'ranked') {
       this.autopilot = s.autopilot ? { model: s.autopilot } : null;
       this.thoughts.splice(0, this.thoughts.length, ...(s.thoughts ?? []));
     }
   }
+
+  private applyExtras(e?: MatchExtras) { if (e) { this.outs = e.outs; this.sittingOut = e.sittingOut; this.bounty = e.bounty; } }
+  isOut(id: string) { return this.outs.some((o) => o.id === id); }
+  get nextOutMs(): number | null { return this.phase === 'settled' ? null : nextKnockoutMs(this.config, this.liveElapsedMs, this.competitors.filter((c) => !this.isOut(c.id)).length); }
 
   private onAutopilot(m: Extract<ServerMsg, { t: 'autopilot' }>) {
     this.autopilot = m.model ? { model: m.model } : null;
@@ -142,7 +162,7 @@ export class RemoteMatch {
   }
 
   /** Casual only, and never while watching. The server runs the model; nothing trades on this computer. */
-  get autopilotAllowed() { return this.mode === 'casual' && !this.spectating; }
+  get autopilotAllowed() { return this.mode !== 'ranked' && !this.spectating && !this.isOut(this.player.id); }
   setAutopilot(choice: AutopilotChoice | null): boolean {
     if (!this.autopilotAllowed || this.phase === 'settled') return false;
     if (!this.net.online) { this.onNotice?.('Not connected to the match server. Reconnecting…', 'error'); return false; }
@@ -169,6 +189,7 @@ export class RemoteMatch {
       const mineEq = c.account.equity();
       c.exposureCurve.push(c === this.player && mineEq > 0 ? c.account.positionValue() / mineEq : 0);
     });
+    this.applyExtras(m.extras);
     this.phase = m.phase;
     this.serverLiveMs = this.liveElapsedMs = Math.max(this.liveElapsedMs, m.liveElapsedMs);
     this.prepRemaining = m.prepRemainingMs;
@@ -199,6 +220,8 @@ export class RemoteMatch {
   get config(): MatchConfig { return this.setup.config; }
   get format(): MatchFormat { return this.setup.format; }
   get prepRemainingMs() { return Math.max(0, this.prepRemaining); }
+  /** The server counts the opening as part of the time before trading, so every player sees the roll land together. */
+  get introRemainingMs() { return this.phase === 'prep' && this.twist ? Math.max(0, this.prepRemaining - this.config.prepSeconds * 1000) : 0; }
   get liveRemainingMs() { return Math.max(0, this.config.matchSeconds * 1000 - this.liveElapsedMs); }
   get inFinalPhase() { return this.phase === 'live' && this.liveRemainingMs <= this.config.finalPhaseSeconds * 1000; }
   teamName(teamId: number) { return this.teamNames[teamId] ?? `Team ${teamId + 1}`; }
@@ -225,6 +248,7 @@ export class RemoteMatch {
   submitOrder(req: OrderRequest): SubmitResult {
     if (this.spectating) return { ok: false, error: 'You are watching this match. Orders are off.' };
     if (this.phase !== 'live') return { ok: false, error: this.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.' };
+    if (this.isOut(this.player.id)) return { ok: false, error: 'You are out of this match.' };
     if (!this.net.online) return { ok: false, error: 'Not connected to the match server. Reconnecting…' };
     const a = this.player.account;
     const predicted = a.submit(req);

@@ -120,7 +120,7 @@ describe('Autopilot (0.3.16)', () => {
   it('online server: Casual rooms run each player\'s Autopilot and stream its thinking; ranked rooms refuse (0.3.18)', () => {
     const humans = [{ playerId: 'a', name: 'A', seasonBank: 0 }, { playerId: 'b', name: 'B', seasonBank: 0 }];
     const ranked = new Room({ id: 'r', format: 'solo', preset: 'quick', humans, seed: 'room-ap', loopMs: 50, onSettled: () => {} });
-    expect(ranked.autopilot('a', 'balanced')).toMatch(/only available in Casual/);
+    expect(ranked.autopilot('a', 'balanced')).toMatch(/not available in Ranked/);
     let settled: Array<{ playerId: string; result: import('../src/core/match/match').MatchResult }> = [];
     const room = new Room({ id: 'c', format: 'solo', preset: 'quick', mode: 'casual', humans, seed: 'room-ap', loopMs: 50, onSettled: (_r, res) => { settled = res; } });
     const msgs = new Map<string, ServerMsg[]>([['a', []], ['b', []]]);
@@ -230,4 +230,14 @@ describe('Autopilot on real market history (0.3.21)', () => {
     expect(m.signals.trend).toEqual({ n: 0, wins: 0, sumR: 0 });
     expect(m.signals.tide).toEqual({ n: 0, wins: 0, sumR: 0 });
   });
+  it('0.3.40: Aggressive rides a smaller coin climbing on building volume, boosted 2x where boosts are on', () => {
+    const m = new LocalMatch({ seed: 'ap-boom-0', format: 'solo', mode: 'casual', config: matchConfigFor('quick'), playerName: 'P', twist: null });
+    expect(m.setAutopilot('aggressive')).toBe(true);
+    m.skipPrep();
+    play(m);
+    const small = m.player.account.fills.filter((f) => f.side === 'buy' && (m.market.assets.find((a) => a.symbol === f.symbol)?.tier ?? 0) >= 3);
+    expect(small.length).toBeGreaterThan(0);
+    expect(m.thoughts.some((t) => t.kind === 'buy' && / at 2x/.test(t.text))).toBe(true);
+    expect(m.player.account.checkInvariants()).toEqual([]);
+  }, 60000);
 });

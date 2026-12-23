@@ -1,6 +1,6 @@
 import type { FinishPair } from '../cosmetics/finish-items';
 import { createRng } from '../rng';
-import type { MatchConfig } from '../config';
+import { tradeRulesFor, type MatchConfig, type TradeRules } from '../config';
 import { buildUniverse, type Asset } from '../market/assets';
 import { SimulatedMarketSession } from '../market/session';
 import type { Headline, MarketEventType, RevealedEvent } from '../market/types';
@@ -14,8 +14,11 @@ import { classifyTrade, DEFAULT_TIER_CONFIG, type TierConfig, type TradeTier } f
 import type { BossDef } from '../boss/bosses';
 import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
+import { knocksOutAt, lastOf, nextKnockoutMs, ticksOf, type Out } from './standing';
+import { BountyTracker, type BountyClaim, type BountyView } from './bounty';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 import type { ModelMemory } from './edge';
+import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
 export const FORMATS: Record<MatchFormat, { label: string; teams: number; teamSize: number; description: string }> = {
@@ -61,6 +64,8 @@ export type MatchSetup = {
   playerAvatar?: string;
   /** Names of party members. In the local prototype they are controlled by simulated strategies. */
   partyNames?: string[];
+  /** Rematch: draw the opponents from this seed instead of `seed`, so the same bots return on a new market. */
+  rosterSeed?: string;
   lpConfig?: LpConfig;
   tierConfig?: TierConfig;
   universe?: Asset[];
@@ -81,6 +86,8 @@ export type MatchSetup = {
   mode?: MatchMode;
   /** Boss Battles (mode 'boss'): the boss's scripted market, objective and optional rival. Synthetic market only. */
   boss?: BossDef;
+  /** Casual only: play this scenario instead of the one the seed draws, or none (null). For tests and tuning. */
+  twist?: TwistId | null;
 };
 
 /** 'custom' (0.3.6): a custom-lobby match. Plays exactly like ranked but never touches LP, rank or the Seasonal Bank. */
@@ -88,7 +95,9 @@ export type MatchSetup = {
  * 'casual' (0.3.18): the same queue, opponents and Seasonal Bank as ranked, but no LP or rank change, and the
  * Autopilot (premade models and Workshop strategies) is allowed.
  */
-export type MatchMode = 'ranked' | 'casual' | 'personal' | 'custom' | 'boss';
+/** 'standing' (0.3.40): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock.
+ * 'bots': an instant match on this device where every other seat is a simulated opponent. Same limits as 'custom': no LP, rank or Seasonal Bank. */
+export type MatchMode = 'ranked' | 'casual' | 'standing' | 'personal' | 'custom' | 'boss' | 'bots';
 
 /** Serializable reference to where a match's market comes from. */
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
@@ -96,6 +105,10 @@ export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; pack
 export type CompetitorResult = {
   id: string; name: string; isPlayer: boolean; isBot: boolean; teamId: number; strategy?: string; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair;
   metrics: PerformanceMetrics; placement: number; trades: CompletedTrade[];
+  /** 0.3.40: bounties collected in this match (part of the final money). Absent = none. */
+  bounty?: number;
+  /** 0.3.40 Last Trader Standing: the market tick at which they were knocked out. */
+  outTick?: number;
 };
 export type TeamResult = { teamId: number; name: string; memberIds: string[]; score: number; placement: number };
 export type TradeWithTier = CompletedTrade & { tier: TradeTier };
@@ -131,6 +144,8 @@ export type MatchResult = {
    */
   bankRelief?: number;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
+  /** Casual: the scenario this match was played under. */
+  twist?: TwistId;
   boss?: { id: string; name: string; trophy: string; won: boolean; checks: CheckResult[] };
 };
 
@@ -150,6 +165,7 @@ export class LocalMatch {
   readonly player: Competitor;
   readonly actions: PlayerAction[] = [];
   phase: MatchPhase = 'prep';
+  /** Below zero while the scenario's opening plays: preparation starts at 0. */
   prepElapsedMs = 0;
   liveElapsedMs = 0;
   result: MatchResult | null = null;
@@ -158,6 +174,19 @@ export class LocalMatch {
   private personas = new Map<string, Persona>();
   private banked = new Map<string, Set<string>>();
   private readonly tickRealMs: number;
+  /** 0.3.40 Last Trader Standing: who is out, in the order they went. */
+  readonly outs: Out[] = [];
+  /** Ticks each trader has been in the market this round. */
+  private inMarket = new Map<string, number>();
+  private readonly bounties: BountyTracker | null;
+  /** 0.3.40: shorts and boosts, the same for every seat. */
+  readonly rules: TradeRules;
+  /** Casual on the practice market: the scenario everyone plays under (see twists.ts). */
+  readonly twist: TwistDef | null;
+  /** The setup's config with the scenario applied. */
+  readonly config: MatchConfig;
+  /** Trailing stops are offered (always here; an older online server does not know them). */
+  readonly trailing: boolean = true;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
   /** 0.3.16 Autopilot, per seat (0.3.18: the online server runs one for each human who turns it on). */
@@ -165,13 +194,20 @@ export class LocalMatch {
 
   constructor(setup: MatchSetup) {
     this.setup = setup;
-    const cfg = setup.config;
-    this.market = setup.marketFactory
-      ? setup.marketFactory(cfg)
-      : new SimulatedMarketSession(setup.seed, setup.universe ?? buildUniverse(), cfg.market, cfg.execution, setup.boss?.scenario);
+    // Real price history is never altered, so scenarios need the practice market.
+    this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed);
+    const cfg = (this.config = this.twist?.config?.(setup.config) ?? setup.config);
+    this.prepElapsedMs = -introMsOf(this.twist);
+    this.rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
+    if (setup.marketFactory) this.market = setup.marketFactory(cfg);
+    else {
+      const universe = setup.universe ?? buildUniverse();
+      this.market = new SimulatedMarketSession(setup.seed, universe, cfg.market, cfg.execution, setup.boss?.scenario ?? (this.twist ? twistScript(this.twist, setup.seed, universe) : undefined));
+    }
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
+    this.bounties = cfg.bounty ? new BountyTracker(cfg, this.market.sessionTicks) : null;
     const fmt = FORMATS[setup.format];
-    const rng = createRng(`roster:${setup.seed}`);
+    const rng = createRng(`roster:${setup.rosterSeed ?? setup.seed}`);
     const party0 = new Set(setup.partyNames ?? []);
     const roster = BOT_ROSTER.filter((b) => !party0.has(b.name) && b.name !== setup.playerName);
     for (let i = roster.length - 1; i > 0; i--) {
@@ -195,7 +231,7 @@ export class LocalMatch {
           name = team === 0 && party[slot - 1] ? party[slot - 1] : r.name;
           strategy = STRATEGIES[team === 0 && party[slot - 1] ? strategyKeys[(slot + team) % strategyKeys.length] : r.strategy];
         }
-        const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution);
+        const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution, this.rules);
         this.competitors.push({ id, name, isPlayer, isBot: !isPlayer, strategy, teamId: team, account, equityCurve: [cfg.startingCapital], exposureCurve: [0], ...(isPlayer && setup.playerAvatar ? { avatar: setup.playerAvatar } : {}) });
         if (!isPlayer) this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
       }
@@ -203,7 +239,7 @@ export class LocalMatch {
     // Boss Battles: a rival (Kevin) trades his own $10,000 on his own team.
     if (setup.mode === 'boss' && setup.boss?.rival) {
       const id = 'boss';
-      const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution);
+      const account = new PaperAccount(id, cfg.startingCapital, this.market, cfg.execution, this.rules);
       this.competitors.push({ id, name: setup.boss.rival.name, isPlayer: false, isBot: true, strategy: setup.boss.rival.strategy, teamId: 1, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] });
       this.botRngs.set(id, createRng(`bot:${setup.seed}:${id}`));
     }
@@ -215,14 +251,19 @@ export class LocalMatch {
     return this.mode === 'personal' ? 1 : this.mode === 'boss' ? new Set(this.competitors.map((c) => c.teamId)).size : FORMATS[this.setup.format].teams;
   }
 
-  get config() {
-    return this.setup.config;
-  }
   get mode(): MatchMode {
     return this.setup.mode ?? 'ranked';
   }
   get prepRemainingMs() {
     return Math.max(0, this.config.prepSeconds * 1000 - this.prepElapsedMs);
+  }
+  /** Real time left of the scenario's opening (0 when it is over or there is none). */
+  get introRemainingMs() {
+    return this.phase === 'prep' ? Math.max(0, -this.prepElapsedMs) : 0;
+  }
+  /** Local matches only: the player skipped the opening. */
+  skipIntro() {
+    this.prepElapsedMs = Math.max(0, this.prepElapsedMs);
   }
   get liveRemainingMs() {
     return Math.max(0, this.config.matchSeconds * 1000 - this.liveElapsedMs);
@@ -246,10 +287,47 @@ export class LocalMatch {
     }
     this.liveElapsedMs = Math.min(this.config.matchSeconds * 1000, this.liveElapsedMs + dtMs);
     const targetTick = Math.min(this.market.sessionTicks, Math.floor(this.liveElapsedMs / this.tickRealMs));
-    while (this.market.sessionTick < targetTick && !this.market.isFinished) this.stepTick();
-    if (this.liveRemainingMs <= 0) {
-      while (!this.market.isFinished) this.stepTick();
+    while (this.market.sessionTick < targetTick && !this.over) this.stepTick();
+    if (this.liveRemainingMs <= 0 || this.oneLeft) {
+      while (!this.over) this.stepTick();
       this.settle();
+    }
+  }
+
+  // ---------------------------------------------------------------- 0.3.40 Last Trader Standing and the bounty
+  isOut(id: string) { return this.outs.some((o) => o.id === id); }
+  /** Everyone still playing: not knocked out and not gone. */
+  private get playing() { return this.competitors.filter((c) => !this.isOut(c.id) && !this.left.has(c.id)); }
+  private get oneLeft() { return !!this.config.knockout && this.playing.length <= 1; }
+  private get over() { return this.market.isFinished || this.oneLeft; }
+  get nextOutMs(): number | null { return this.phase === 'settled' ? null : nextKnockoutMs(this.config, this.liveElapsedMs, this.playing.length); }
+  /** Traders who have not traded enough this round: they would go out first. */
+  get sittingOut(): string[] {
+    const k = this.config.knockout;
+    if (!k) return [];
+    const need = ticksOf(this.config, k.tradeSeconds);
+    return this.playing.filter((c) => (this.inMarket.get(c.id) ?? 0) < need).map((c) => c.id);
+  }
+  get bounty(): BountyView | null { return this.bounties?.view() ?? null; }
+
+  /** Out of the match: orders cancelled, everything sold, the place fixed. They keep the money they have left. */
+  private knockOut(c: Competitor) {
+    this.outs.push({ id: c.id, place: this.playing.length, tick: this.market.tickIndex });
+    const p = this.pilots.get(c.id);
+    if (p?.runner) { const l = p.runner.learned(); if (l) p.learned.set(p.runner.model.key, l); p.runner = null; }
+    c.account.settle();
+  }
+  private order() { return this.playing.map((c) => ({ id: c.id, teamId: c.teamId, equity: c.account.equity(), trades: c.account.trades })).sort((a, b) => b.equity - a.equity || a.id.localeCompare(b.id)); }
+  private pay(claim: BountyClaim | null) { if (claim) this.competitors.find((c) => c.id === claim.by)!.account.award(claim.amount); }
+  private modeRules() {
+    if (this.bounties) this.pay(this.bounties.step(this.market.sessionTick, this.market.tickIndex, this.order()));
+    const k = this.config.knockout;
+    if (!k) return;
+    for (const c of this.playing) if (c.account.positionValue() >= c.account.equity() * k.tradeShare && c.account.positionValue() > 0) this.inMarket.set(c.id, (this.inMarket.get(c.id) ?? 0) + 1);
+    if (this.playing.length > 1 && knocksOutAt(this.config, this.market.sessionTick)) {
+      const idle = new Set(this.sittingOut);
+      this.knockOut(lastOf(this.playing.map((c) => ({ c, id: c.id, equity: c.account.equity(), idle: idle.has(c.id) }))).c);
+      this.inMarket.clear();
     }
   }
 
@@ -263,7 +341,7 @@ export class LocalMatch {
     for (const c of this.competitors) c.account.processTick();
     const tick = this.market.tickIndex;
     for (const c of this.competitors) {
-      if (!c.strategy) continue;
+      if (!c.strategy || this.isOut(c.id)) continue;
       let rng = this.botRngs.get(c.id);
       if (!rng) this.botRngs.set(c.id, (rng = createRng(`bot:${this.setup.seed}:${c.id}`)));
       let persona = this.personas.get(c.id);
@@ -282,6 +360,7 @@ export class LocalMatch {
       p.rng ??= createRng(`autopilot:${this.setup.seed}:${c.id}`);
       p.runner.step(this.market, p.rng, tick, () => `${c.id}-ap${++p.seq}`, this.standingOf(c.id));
     }
+    this.modeRules();
     if (replayActions) for (const a of replayActions) if (a.tick === tick) this.applyAction(a);
     for (const c of this.competitors) {
       const eq = c.account.equity();
@@ -299,12 +378,12 @@ export class LocalMatch {
     const mine = me.account.equity();
     let rank = 1, best = -Infinity;
     for (const c of this.competitors) {
-      if (c.id === seatId) continue;
+      if (c.id === seatId || this.isOut(c.id)) continue;
       const e = c.account.equity();
       if (e > mine) rank++;
       if (e > best) best = e;
     }
-    return { rank, of: this.competitors.length, gap: mine > 0 ? (mine - best) / mine : 0 };
+    return { rank, of: this.competitors.length - this.outs.length, gap: mine > 0 ? (mine - best) / mine : 0 };
   }
 
   private applyAction(a: PlayerAction): SubmitResult | boolean {
@@ -314,11 +393,11 @@ export class LocalMatch {
   }
 
   /**
-   * Casual modes only: Casual, Personal Trading and custom lobbies. Ranked tools must be equal for everyone
+   * Casual modes only: Casual, Personal Trading, custom lobbies and bot matches. Ranked tools must be equal for everyone
    * (AGENTS.md rule 6), and boss trophies are earned by hand, so neither ever runs a model.
    */
   get autopilotAllowed() {
-    return this.mode === 'casual' || this.mode === 'personal' || this.mode === 'custom';
+    return this.mode === 'casual' || this.mode === 'standing' || this.mode === 'personal' || this.mode === 'custom' || this.mode === 'bots';
   }
 
   private pilot(seatId: string) {
@@ -360,7 +439,7 @@ export class LocalMatch {
   private switchAutopilot(seatId: string, choice: AutopilotChoice | null, tick: number): boolean {
     if (!this.autopilotAllowed) return false;
     const comp = this.competitors.find((c) => c.id === seatId);
-    if (!comp || comp.strategy) return false;
+    if (!comp || comp.strategy || this.isOut(seatId)) return false;
     const model = choice === null ? null : resolveAutopilot(choice);
     if (choice !== null && !model) return false;
     const p = this.pilot(seatId);
@@ -395,6 +474,7 @@ export class LocalMatch {
 
   submitOrder(request: OrderRequest): SubmitResult {
     if (this.phase !== 'live') return { ok: false, error: this.phase === 'prep' ? 'Trading opens when the preparation phase ends.' : 'The match has ended.' };
+    if (this.isOut(this.player.id)) return { ok: false, error: 'You are out of this match.' };
     const action: PlayerAction = { tick: this.market.tickIndex, kind: 'submit', request };
     const res = this.applyAction(action) as SubmitResult;
     if (res.ok || !res.error.startsWith('Duplicate')) this.actions.push(action);
@@ -402,7 +482,7 @@ export class LocalMatch {
   }
 
   cancelOrder(orderId: string): boolean {
-    if (this.phase !== 'live') return false;
+    if (this.phase !== 'live' || this.isOut(this.player.id)) return false;
     const action: PlayerAction = { tick: this.market.tickIndex, kind: 'cancel', orderId };
     const ok = this.applyAction(action) as boolean;
     if (ok) this.actions.push(action);
@@ -425,10 +505,18 @@ export class LocalMatch {
    */
   forfeit(): MatchResult {
     if (this.result) return this.result;
+    if (this.isOut(this.player.id)) return this.skipToEnd();
+    if (this.config.knockout) this.knockOut(this.player);
     this.left.add(this.player.id);
     if (this.phase === 'prep') { this.prepElapsedMs = this.config.prepSeconds * 1000; this.phase = 'live'; }
     this.player.account.settle();
-    if (this.competitors.length > 1) while (!this.market.isFinished) this.stepTick();
+    if (this.competitors.length > 1) while (!this.over) this.stepTick();
+    return this.settle();
+  }
+
+  /** 0.3.40: knocked out and not staying to watch. The others finish the match at once, and your place stands. */
+  skipToEnd(): MatchResult {
+    while (!this.over) this.stepTick();
     return this.settle();
   }
 
@@ -441,10 +529,14 @@ export class LocalMatch {
   leaveSeat(seatId: string): MatchResult {
     const comp = this.competitors.find((c) => c.id === seatId);
     if (!comp || this.phase === 'settled' || this.left.has(seatId)) throw new Error(`Seat ${seatId} cannot leave`);
-    this.left.add(seatId);
-    const p = this.pilots.get(seatId);
-    if (p) p.runner = null;
-    comp.account.settle();
+    // Knocked out already: this is no forfeit, they only stop watching.
+    if (!this.isOut(seatId)) {
+      if (this.config.knockout) this.knockOut(comp);
+      this.left.add(seatId);
+      const p = this.pilots.get(seatId);
+      if (p) p.runner = null;
+      comp.account.settle();
+    }
     const base = this.tally(seatId);
     const r = this.buildResult(seatId, base);
     return { ...r, midMatch: true, events: [], competitors: r.competitors.map((c) => (c.id === seatId ? c : { ...c, trades: [] })) };
@@ -453,6 +545,7 @@ export class LocalMatch {
   settle(): MatchResult {
     if (this.result) return this.result;
     for (const c of this.competitors) c.account.settle();
+    if (this.bounties) this.pay(this.bounties.finish(this.market.tickIndex, this.order()));
     this.settledBase = this.tally();
     this.phase = 'settled';
     this.result = this.resultFor(this.player.id);
@@ -465,13 +558,15 @@ export class LocalMatch {
     const results: CompetitorResult[] = this.competitors.map((c) => ({
       id: c.id, name: c.name, isPlayer: c.isPlayer, isBot: c.isBot, teamId: c.teamId, strategy: c.strategy?.label, ...(c.avatar ? { avatar: c.avatar } : {}), ...(c.finish ? { finish: c.finish } : {}),
       trades: [...c.account.trades],
+      ...(c.account.bonus ? { bounty: c.account.bonus } : {}), ...(this.isOut(c.id) ? { outTick: this.outs.find((o) => o.id === c.id)!.tick } : {}),
       placement: 0,
       metrics: computeMetrics({
         startingCapital: cfg.startingCapital, equityCurve: c.equityCurve, exposureCurve: c.exposureCurve, trades: c.account.trades,
         feesPaid: c.account.feesPaid, slippagePaid: c.account.slippagePaid, finalEquity: c.account.equity(),
       }),
     }));
-    const order = [...results].sort((a, b) => Number(a.id === lastSeat) - Number(b.id === lastSeat) || Number(this.left.has(a.id)) - Number(this.left.has(b.id)) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
+    const out = (id: string) => this.outs.find((o) => o.id === id)?.place ?? 0; // knocked out: the place is fixed
+    const order = [...results].sort((a, b) => out(a.id) - out(b.id) || Number(a.id === lastSeat) - Number(b.id === lastSeat) || Number(this.left.has(a.id)) - Number(this.left.has(b.id)) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
     order.forEach((r, i) => (r.placement = i + 1));
     const teams: TeamResult[] = [];
     for (let t = 0; t < this.teamCount; t++) {
@@ -502,9 +597,9 @@ export class LocalMatch {
     // Leaving counts as a defeat in last place, for the team part of the LP too, whatever the team does afterwards.
     const teamPlacement = isSolo ? null : left ? teams.length : myTeam.placement;
     const shortHanded = !isSolo && !left && myTeam.memberIds.some((id) => this.left.has(id));
-    // 0.3.18: Casual never awards or takes LP.
-    const lp: LpResult = this.mode === 'casual' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
-    const lost = this.setup.config.startingCapital - p.metrics.finalEquity;
+    // 0.3.18: Casual never awards or takes LP; neither does Last Trader Standing or a match against bots only.
+    const lp: LpResult = this.mode === 'casual' || this.mode === 'standing' || this.mode === 'bots' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    const lost = this.config.startingCapital - p.metrics.finalEquity;
     const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
       ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
@@ -517,6 +612,7 @@ export class LocalMatch {
       format: this.setup.format,
       mode: this.mode,
       ...(this.pilots.get(competitorId)?.used.size ? { autopilot: [...this.pilots.get(competitorId)!.used] } : {}),
+      ...(this.twist ? { twist: this.twist.id } : {}),
       paperTrading: true,
       simulated: this.market.kind === 'synthetic',
       provenance: this.market.provenance,
@@ -527,7 +623,7 @@ export class LocalMatch {
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
       ...(bankRelief ? { bankRelief } : {}),
       forfeited: left ? true : undefined,
-      victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
+      victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : this.config.knockout ? p.placement === 1 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
       playerExposureCurve: [...comp.exposureCurve],
       events: this.market.reviewAnnotations().filter((e) => e.tickIndex >= this.market.historyTicks).map((e) => ({ ...e, title: titles.get(e.headlineId) ?? '' })),
@@ -544,7 +640,7 @@ export class LocalMatch {
     const target = Math.min(m.market.sessionTicks, Math.floor(liveElapsedMs / m.tickRealMs));
     // Actions placed at the session-open tick (before any live tick) are applied first.
     for (const a of actions) if (a.tick === m.market.tickIndex) m.applyAction(a);
-    while (m.market.sessionTick < target && !m.market.isFinished) m.stepTick(actions);
+    while (m.market.sessionTick < target && !m.over) m.stepTick(actions);
     m.actions.push(...actions.filter((a) => a.tick <= m.market.tickIndex));
     m.liveElapsedMs = liveElapsedMs;
     return m;

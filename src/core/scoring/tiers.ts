@@ -28,7 +28,9 @@ export function riskAdjustedRatio(t: CompletedTrade, cfg: TierConfig = DEFAULT_T
   return t.netReturn / Math.max(Math.abs(t.maxAdverse), cfg.adverseFloor);
 }
 
-export function classifyTrade(t: CompletedTrade, cfg: TierConfig = DEFAULT_TIER_CONFIG): TradeTier {
+export function classifyTrade(trade: CompletedTrade, cfg: TierConfig = DEFAULT_TIER_CONFIG): TradeTier {
+  // 0.3.40: a tier rewards the trade, not the boost, so a boosted trade is judged on the price move behind it.
+  const t = trade.boost ? { ...trade, netReturn: trade.netReturn / trade.boost, maxAdverse: trade.maxAdverse / trade.boost } : trade;
   if (t.netReturn < -cfg.breakEvenBand) return 'crimson';
   if (t.netReturn <= cfg.breakEvenBand) return 'silver';
   const ratio = riskAdjustedRatio(t, cfg);

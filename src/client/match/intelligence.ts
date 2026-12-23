@@ -54,8 +54,8 @@ export function observe(match: MatchView, symbol: string): Observation[] {
   const eq = a.equity();
   const pos = a.openPositions();
   if (pos.length) {
-    const biggest = pos.map((x) => ({ s: x.symbol, v: x.quantity * m.quote(x.symbol).bid })).sort((x, y) => y.v - x.v)[0];
-    const unprotected = pos.filter((x) => !a.openOrders().some((o) => o.symbol === x.symbol && o.type === 'stop_loss')).map((x) => x.symbol);
+    const biggest = pos.map((x) => ({ s: x.symbol, v: a.valueOf(x) })).sort((x, y) => y.v - x.v)[0];
+    const unprotected = pos.filter((x) => !a.openOrders().some((o) => o.symbol === x.symbol && (o.type === 'stop_loss' || o.type === 'trailing_stop'))).map((x) => x.symbol);
     out.push({ dept: 'SENTINEL', role: 'Portfolio risk', title: `Largest position ${biggest.s} at ${((biggest.v / eq) * 100).toFixed(0)}% of equity`, evidence: `${pos.length} open position(s). ${unprotected.length ? `No stop-loss on: ${unprotected.join(', ')}.` : 'All positions have a stop-loss.'} Cash ${((a.cash / eq) * 100).toFixed(0)}%.`, explanation: 'Concentration and unprotected positions increase exposure to sudden moves.' });
   } else {
     out.push({ dept: 'SENTINEL', role: 'Portfolio risk', title: 'No open exposure', evidence: `Portfolio is ${((a.cash / Math.max(eq, 1)) * 100).toFixed(0)}% cash.`, explanation: 'Idle capital carries no market risk and earns no return.' });
