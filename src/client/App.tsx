@@ -323,8 +323,10 @@ export function App() {
   const accept = async () => {
     emitAudio('match.accept');
     const partyNames = party.map((p) => p.name);
-    const packId = useHistorical ? settings.historicalPackId ?? await pickHistoryPack(Math.random()) : null;
-    if (useHistorical && packId) {
+    // Casual plays the practice market (0.3.39, owner's choice): that is where explosions, crashes and rumours happen.
+    const onHistory = useHistorical && queueMode !== 'casual';
+    const packId = onHistory ? settings.historicalPackId ?? await pickHistoryPack(Math.random()) : null;
+    if (onHistory && packId) {
       try {
         const tape = await loadTape(packId);
         const match = new LocalMatch(setupFor(`hist-${packId}-${Date.now().toString(36)}`, format, partyNames, settings.matchLength, { packId, tape }));
@@ -531,7 +533,7 @@ export function App() {
           <div className="app-body">
             {net.off.includes(screen.target) ? <SwitchedOff onBack={() => nav('play')} /> : <>
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode !== 'casual'} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
@@ -571,7 +573,7 @@ export function App() {
         <div className="modal-back"><div className="modal panel queue">
           <div className="spinner" aria-hidden />
           <h2>Finding match</h2>
-          <p className="dim">{FORMATS[format].label} · {useHistorical ? 'Historical market' : 'Synthetic practice market'} · Local simulated opponents</p>
+          <p className="dim">{FORMATS[format].label} · {useHistorical && queueMode !== 'casual' ? 'Historical market' : 'Synthetic practice market'} · Local simulated opponents</p>
           <button className="btn ghost" onClick={() => { emitAudio('queue.cancel'); setQueue(null); }}>Cancel</button>
         </div></div>
       )}

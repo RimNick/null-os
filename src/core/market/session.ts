@@ -3,10 +3,11 @@ import { MAJOR_EVENT_RULES, type ExecutionConfig, type MarketConfig } from '../c
 import type { Asset, Sector } from './assets';
 import { MULTI_SECTORS, SIM_SECTORS } from './assets';
 import type { AssetStats, Candle, Headline, HeadlineKind, MajorEventType, MarketEventType, Quote, RevealedEvent } from './types';
-import { headlineFor } from './headlines';
+import { headlineFor, type WireType } from './headlines';
 import type { MarketSession } from './marketSession';
 import type { DataProvenance } from '../data/types';
 import type { MarketScenario, ScenarioBeat, ScenarioShape } from './scenario';
+import { planStories, storyAt, warningHeadline, type Story, type StoryNow } from './moves';
 
 export const SYNTHETIC_PROVENANCE: DataProvenance = { kind: 'synthetic', label: 'Synthetic practice market (simulated prices, fictional news)' };
 
@@ -99,6 +100,12 @@ export class SimulatedMarketSession implements MarketSession {
   private majorRuns: MajorRun[] = [];
   private majorTypes = new Map<string, MajorEventType>();
 
+  /** Big moves: explosions, fake-outs, coin crashes and market waves (private plan, see moves.ts). */
+  private storyRng: Rng;
+  private stories: Story[] = [];
+  /** What the running stories are doing on the current tick. */
+  private storyNow: Array<{ story: Story; now: StoryNow }> = [];
+
   private readonly sectors: Sector[];
   /** Boss Battles: a scripted scenario (private schedule; players only ever see its prices and public headlines). */
   private readonly scenario?: MarketScenario;
@@ -116,6 +123,7 @@ export class SimulatedMarketSession implements MarketSession {
     this.coinRng = createRng(`coin:${seed}`);
     this.eventRng = createRng(`events:${seed}`);
     this.majorRng = createRng(`major:${seed}`);
+    this.storyRng = createRng(`stories:${seed}`);
     const ticksPerYear = SECONDS_PER_YEAR / config.tickSeconds;
     // Crypto-only universes keep the original sector list (and so the same random sequence); multi-asset ones add three.
     this.sectors = assets.some((a) => MULTI_SECTORS.includes(a.sector)) ? [...SIM_SECTORS, ...MULTI_SECTORS] : SIM_SECTORS;
@@ -143,6 +151,7 @@ export class SimulatedMarketSession implements MarketSession {
     for (let i = 0; i < this.historyTicks; i++) this.step();
     for (const s of this.states) this.sessionOpenPrice.set(s.asset.symbol, Math.exp(s.logPrice));
     this.scheduleMajors();
+    this.stories = planStories(this.storyRng, config.bigMoves ?? 0, assets, this.historyTicks, this.sessionTicks);
     this.scenario = scenario;
     if (scenario) this.scheduleScenario(scenario);
   }
@@ -332,6 +341,36 @@ export class SimulatedMarketSession implements MarketSession {
     }
   }
 
+  private announceStory(t: number, st: Story) {
+    const id = (st.id = `b${++this.eventCounter}`);
+    const text = warningHeadline(st, this.storyRng);
+    const symbols = st.symbol ? [st.symbol] : ['BTC', 'ETH'].filter((x) => this.bySymbol.has(x));
+    const headline: Headline = { id: `n-${id}`, time: this.timeAt(t), tickIndex: t, kind: 'markets', title: `Market event · ${text.title}`, body: text.body, symbols, source: 'NULL SIM WIRE (fictional)', fictional: true, major: 'live' };
+    this._headlines.push(headline);
+    this._events.push({ id, tickIndex: t, time: headline.time, symbols, headlineId: headline.id });
+    this._eventTypes.set(id, st.kind);
+  }
+
+  /** Say what a finished story was, measured from revealed prices only. */
+  private recapStory(t: number, st: Story) {
+    const sym = st.symbol ?? (this.bySymbol.has('BTC') ? 'BTC' : this.states[0].asset.symbol);
+    const p = this.state(sym).prices;
+    const t0 = Math.max(0, st.startTick - 1);
+    let hi = t0, lo = t0;
+    for (let k = t0; k <= t; k++) { if (p[k] > p[hi]) hi = k; if (p[k] < p[lo]) lo = k; }
+    const move = (a: number, b: number) => { const x = p[b] / p[a] - 1; return `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`; };
+    const [title, body] = st.kind === 'explosion'
+      ? [`Recap · ${sym} exploded ${move(t0, hi)}`, `${sym} moved ${move(t0, hi)} from the first signs to its top, then ${move(hi, t)} from there. Volume usually keeps building before a real one.`]
+      : st.kind === 'fakeout'
+        ? [`Recap · ${sym} was a fake-out`, `${sym} moved ${move(t0, hi)} and then ${move(hi, t)}. Volume that jumps early and then dries up is often a warning.`]
+        : st.kind === 'false_rumour'
+          ? [`Recap · The ${sym} rumour came to nothing`, `${sym} moved ${move(t0, t)} in all. A rumour with no lasting volume behind it is often just noise.`]
+          : st.kind === 'market_wave'
+            ? [`Recap · The whole market ${p[t] >= p[t0] ? 'rose' : 'fell'}`, `${sym} ranged from ${move(t0, lo)} to ${move(t0, hi)} and ended ${move(t0, t)}. Small coins usually swing further than the big ones.`]
+            : [`Recap · ${sym} crashed ${move(t0, lo)}`, `${sym} moved ${move(t0, lo)} to its low, then ${move(lo, t)} from there. A slipping price with widening spreads is often the first sign.`];
+    this._headlines.push({ id: `n-${st.id}-recap`, time: this.timeAt(t), tickIndex: t, kind: 'markets', title, body, symbols: [sym], source: 'NULL SIM WIRE (fictional)', fictional: true, major: 'recap' });
+  }
+
   /** Index of the latest revealed tick (history included). */
   get tickIndex() {
     return this._tick;
@@ -372,6 +411,11 @@ export class SimulatedMarketSession implements MarketSession {
       while (this.scenarioBeats.length && this.scenarioBeats[0].tick === t) this.spawnScenarioBeat(t, this.scenarioBeats.shift()!.beat);
     }
 
+    if (live && this.stories.length) {
+      this.storyNow = this.stories.flatMap((story) => { const now = storyAt(story, t); return now ? [{ story, now }] : []; });
+      for (const st of this.stories) if (st.headlineTick === t) this.announceStory(t, st);
+    }
+
     this.regime = 0.996 * this.regime + 0.04 * rng.normal();
     const regimeMult = Math.exp(Math.max(-0.6, Math.min(0.9, this.regime)));
     const zMarket = rng.normal();
@@ -398,7 +442,7 @@ export class SimulatedMarketSession implements MarketSession {
       s.prevIdio = idio;
       const jump = cr.next() < s.jumpProb ? cr.normal() * JUMP_SIGMAS : 0;
       const z = wm * zMarket + ws * zSector[s.sectorIdx] + wi * idio + jump;
-      const drift = fx.drift * (s.asset.sector === 'Major' ? 1 : s.asset.beta) + TREND_SCALE * s.sigmaTick * s.trendZ;
+      const drift = fx.drift * (s.asset.sector === 'Major' ? 1 : s.asset.beta) + fx.storyDrift + TREND_SCALE * s.sigmaTick * s.trendZ;
       const r = sigma * z + drift - 0.5 * sigma * sigma;
       s.logPrice += r;
       const vol =
@@ -408,6 +452,7 @@ export class SimulatedMarketSession implements MarketSession {
       s.lastTickVolume = vol;
     }
     if (this.majorRuns.length) this.recapMajors(t);
+    if (live) for (const st of this.stories) if (st.endTick === t && st.id) this.recapStory(t, st);
     for (const e of this.effects) e.ticksRemaining--;
     const next: Effect[] = [];
     for (const e of this.effects) {
@@ -418,7 +463,7 @@ export class SimulatedMarketSession implements MarketSession {
   }
 
   private effectFor(s: AssetState) {
-    let drift = 0, volMult = 1, spreadMult = 1, depthMult = 1, volumeMult = 1;
+    let drift = 0, storyDrift = 0, volMult = 1, spreadMult = 1, depthMult = 1, volumeMult = 1;
     for (const e of this.effects) {
       const hit =
         e.target.kind === 'market' ||
@@ -431,14 +476,23 @@ export class SimulatedMarketSession implements MarketSession {
       depthMult *= e.depthMult;
       volumeMult *= e.volumeMult;
     }
-    return { drift, volMult, spreadMult, depthMult, volumeMult };
+    for (const { story, now } of this.storyNow) {
+      if (story.symbol !== null && story.symbol !== s.asset.symbol) continue;
+      // Applied as written (not scaled by the coin's beta), so an explosion is as big as planned on every coin.
+      storyDrift += now.drift * (story.react ? story.react[s.idx] : 1);
+      volMult *= now.vol;
+      spreadMult *= now.spread;
+      depthMult *= now.depth;
+      volumeMult *= now.volume;
+    }
+    return { drift, storyDrift, volMult, spreadMult, depthMult, volumeMult };
   }
 
   private maybeSpawnEvent(t: number, live: boolean) {
     const r = this.eventRng;
     const p = this.config.expectedEvents / this.sessionTicks;
     if (r.next() >= p) return;
-    const types: MarketEventType[] = [
+    const types: WireType[] = [
       'crash', 'rally', 'false_breakout', 'liquidity_crisis', 'recovery',
       'economic_announcement', 'exchange_development', 'volume_surge', 'noise', 'noise',
     ];
