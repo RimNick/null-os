@@ -15,7 +15,7 @@ export function WheelStage({ spin, victory, still = false, onOpen, onDone }: { s
   const before = wheelOdds(spin.grownBefore), after = wheelOdds(spin.grown), grew = after.legendary > before.legendary;
   const slices = wheelSlices(after), won = slices.indexOf(sliceAt(slices, spin.at)), end = restAt(spin.at, TURNS);
   const [phase, setPhase] = useState<'grow' | 'ready' | 'spin' | 'won'>(still ? 'won' : grew ? 'grow' : 'ready');
-  const at = useRef(performance.now()), last = useRef(-1), tock = useRef(0);
+  const born = useRef(performance.now()), at = useRef(performance.now()), last = useRef(-1), tock = useRef(0);
   const go = useCallback((p: 'ready' | 'spin' | 'won') => { at.current = performance.now(); setPhase(p); }, []);
   useEffect(() => {
     if (still) return;
@@ -27,7 +27,9 @@ export function WheelStage({ spin, victory, still = false, onOpen, onDone }: { s
   const act = phase === 'won' ? onOpen : phase === 'spin' ? () => go('won') : () => go('spin');
   const actRef = useRef(act); actRef.current = act;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.repeat) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actRef.current(); } else if (e.key === 'Escape') { e.preventDefault(); onDone(); } };
+    const from = born.current;
+    // A key meant for the reveal just before must not start the wheel.
+    const k = (e: KeyboardEvent) => { if (e.repeat || performance.now() - from < 500) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actRef.current(); } else if (e.key === 'Escape') { e.preventDefault(); onDone(); } };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onDone]);
