@@ -67,7 +67,12 @@ export function CupsPanel({ clan, onSettings }: { clan: Clan | null; onSettings:
     <section className="cups" data-testid="cups">
       <CupsHead />
       <div className="cups-off">
-        <div className="cups-off-art" aria-hidden>{[0, 1, 2, 3].map((i) => <i key={i} />)}<Icon name="trophy" size={84} /></div>
+        <div className="cups-off-art" aria-hidden><svg viewBox="0 0 460 240">
+          {[0, 460].map((x) => { const d = x ? -1 : 1; return <g key={x} transform={`translate(${x} 0) scale(${d} 1)`}>
+            {[10, 66, 134, 190].map((y) => <rect key={y} x="0" y={y} width="64" height="40" />)}
+            {[38, 162].map((y) => <rect key={y} x="92" y={y} width="64" height="40" />)}
+            <path d="M64 30h14v56H64M64 154h14v56H64M78 58h14M78 182h14M156 58h14v124h-14M170 120h14" />
+          </g>; })}</svg><Icon name="trophy" size={92} /></div>
         <div>
           <h3>Clans against clans, knockout rounds</h3>
           <p>Cups run on the online server, so nothing shows while you play offline. Turn on online play to see the brackets, live scores and the Monthly Championship.</p>

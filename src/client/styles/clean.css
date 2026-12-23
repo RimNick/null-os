@@ -12,7 +12,7 @@
 .page h1, .page-head h1 { font-size: 32px; line-height: 40px; letter-spacing: 0.05em; font-weight: 350; margin: 0 0 4px; }
 .page-eyebrow { font-size: 12px; line-height: 16px; margin-bottom: 4px; }
 .page-sub { font-size: 15px; line-height: 22px; }
-.queue h2, .custom-modal h2, .recap-modal h2, .settle-box h2, .ls2-head h2 { letter-spacing: 0.1em; }
+.queue h2, .custom-modal h2, .recap-modal h2, .settle-box h2 { letter-spacing: 0.1em; }
 .mono, .num { letter-spacing: 0; }
 
 /* ---------- panels ---------- */

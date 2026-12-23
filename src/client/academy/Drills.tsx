@@ -139,7 +139,6 @@ export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, ope
         </section>
         <aside className="panel pad dr-side">
           {drill && !outcome && <>
-            <div className="caps faint">{drill.kind === 'entry' ? 'Entry drill' : 'Exit drill'}</div>
             <h3 className="dr-q">{drill.kind === 'entry' ? `You have cash. Would you buy ${drill.symbol} here?` : `You bought ${drill.symbol} at the marker (${pctFrom(drill)} since). Hold or sell?`}</h3>
             <p className="dim">{drill.kind === 'entry' ? 'If you buy, you get in at the next candle\'s open with a stop under support (or 1.5 ATR) and a target at twice the risk. Then the next ' : 'If you hold, your stop trails under the last swing low. The next '}{DRILL_REVEAL} candles are revealed.</p>
             <div className="dr-actions">

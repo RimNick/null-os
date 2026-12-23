@@ -52,6 +52,7 @@ import { DEFAULT_FINISH } from '../core/cosmetics/finish-items';
 import { AvatarMaker } from './screens/AvatarMaker';
 import { RematchButton } from './components/Rematch';
 import { UnlockToast } from './components/UnlockToast';
+import { QueueFound, QueueSearching } from './components/QueueMoment';
 import { collectUnlocks, myAvatar } from './state/avatar';
 import { FinishPicker } from './finish/FinishPicker';
 import { isFinishKey } from '../core/cosmetics/finish-items';
@@ -566,8 +567,8 @@ export function App() {
       <>
         {screen.name === 'nav' && (
           <MobileShell tab={mobileTab} setTab={(t) => { setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} profile={profile} badge={claimable(chal, loadAcademy())} loot={lootWaiting}>
-            {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onBots={startBots} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
-              online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode === 'bots' ? 'ranked' : queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
+            {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
+              online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
             {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileAvatar(false)} /> : mobileFinish ? <FinishPicker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileFinish(false)} /> : <MobileProfile profile={profile} onAvatar={() => setMobileAvatar(true)} onFinish={() => setMobileFinish(true)} />)}
             {mobileTab === 'learn' && (net.off.includes('academy') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileLearn />)}
             {mobileTab === 'season' && (net.off.includes('season') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileSeason onSignIn={() => setSignIn(true)} onPlay={() => setMobileTab('play')} profile={profile} challenges={chal} onClaim={claimIt} />)}
@@ -577,7 +578,8 @@ export function App() {
         )}
         {screen.name === 'match' && <MobileMatch bold={bold} muteEmotes={!!settings.muteEmotes} onMuteEmotes={(on) => setSettings({ ...settings, muteEmotes: on })} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
-        {queue && <MobileQueue stage={queue.stage} format={format} subtitle={queueMode === 'standing' && queue.stage !== 'loading' ? 'Last Trader Standing · simulated opponents' : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
+        {queue?.stage === 'loading' && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
+        {queue && queue.stage !== 'loading' && <MobileQueue avatar={myAvatar(profile)} stage={queue.stage} format={format} subtitle={queueMode === 'standing' ? 'Last Trader Standing · simulated opponents' : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
           <div className="m-over"><div className="m-card">
             <h2>Resume your match?</h2>
@@ -588,7 +590,7 @@ export function App() {
         )}
         {screen.name === 'nav' && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
         {screen.name === 'nav' && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
-        {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue />}
+        {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue avatar={myAvatar(profile)} />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
         {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
         {loadError && <div className="m-over"><div className="m-card"><h2>Couldn't start</h2><p>{loadError}</p><button className="m-find" onClick={() => setLoadError(null)}>OK</button></div></div>}
@@ -598,6 +600,7 @@ export function App() {
 
   if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} calm={!bold} onDone={startupDone} />;
 
+  const queueName = queueMode === 'standing' ? 'Last Trader Standing' : `${queueMode === 'casual' ? 'Casual' : 'Ranked'} ${FORMATS[format].label}`;
   return (
     <div className={`app ${reduced ? 'reduced-motion' : ''} ${bold ? 'fx-full' : ''}`}>
       {screen.name === 'nav' && screen.target === 'dev' && devUnlocked && <DevTradingScreen onExit={() => nav('play')} reducedMotion={reduced} />}
@@ -632,8 +635,8 @@ export function App() {
           strategies={strategies} settings={settings} setSettings={setSettings} onStopWatching={screen.match instanceof RemoteMatch && screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />
       )}
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
-      {screen.name === 'nav' && playOnline && <OnlineModals />}
-      {screen.name === 'nav' && navMenu && <GameMenu title="NULL" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} />}
+      {screen.name === 'nav' && playOnline && <OnlineModals avatar={myAvatar(profile)} />}
+      {screen.name === 'nav' && navMenu && <GameMenu title="Menu" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
       {screen.name === 'nav' && screen.target !== 'avatar' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar'); if (fin) setCollectionAt('finish'); }} onClose={closeToast} />}
@@ -646,23 +649,12 @@ export function App() {
       )}
 
       {queue && queue.stage === 'searching' && (
-        <div className="modal-back"><div className="modal panel queue">
-          <div className="spinner" aria-hidden />
-          <h2>Finding match</h2>
-          <p className="dim">{queueMode === 'standing' ? 'Last Trader Standing' : FORMATS[format].label} · {useHistorical && queueMode === 'ranked' ? 'Historical market' : 'Synthetic practice market'} · Local simulated opponents</p>
-          <button className="btn ghost" onClick={() => { emitAudio('queue.cancel'); setQueue(null); }}>Cancel</button>
-        </div></div>
+        <QueueSearching avatar={myAvatar(profile)} title="Finding match" mode={queueName} cancel={() => { emitAudio('queue.cancel'); setQueue(null); }}
+          note={`${useHistorical && queueMode === 'ranked' ? 'Real price history' : 'Practice market'} · simulated opponents on this PC`} />
       )}
       {queue && queue.stage === 'found' && (
-        <div className="modal-back"><div className="modal panel queue found" data-testid="match-found">
-          <div className="caps faint">{queueMode === 'standing' ? 'Last Trader Standing' : `${queueMode === 'casual' ? 'Casual' : 'Ranked Arena'} · ${FORMATS[format].label}`}</div>
-          <h2>Match found</h2>
-          <div className="accept-ring mono" style={{ ['--p' as string]: Math.max(0, (queue.deadline - now) / 10_000) }}>{Math.max(0, Math.ceil((queue.deadline - now) / 1000))}</div>
-          <div className="queue-btns">
-            <button className="btn primary" onClick={() => void accept()} data-testid="accept-match">Accept</button>
-            <button className="btn" onClick={() => setQueue(null)}>Decline</button>
-          </div>
-        </div></div>
+        <QueueFound avatar={myAvatar(profile)} mode={queueName} left={(queue.deadline - now) / 1000} total={10} testId="match-found"
+          buttons={<><button className="btn primary" onClick={() => void accept()} data-testid="accept-match">Accept</button><button className="btn ghost" onClick={() => setQueue(null)}>Decline</button></>} />
       )}
       {queue && queue.stage === 'loading' && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
       {loadError && (

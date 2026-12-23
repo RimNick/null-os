@@ -4,48 +4,70 @@
  */
 export type LobbyMode = 'ranked' | 'casual' | 'standing' | 'bots';
 
-/** Candles of the skyline: x, top, width, body share of the height. Fixed shapes, not market data. */
-const FAR: Array<[number, number, number]> = [[18, 452, 30], [62, 398, 30], [106, 430, 30], [150, 346, 30], [194, 372, 30], [238, 300, 30], [282, 338, 30], [326, 392, 30], [370, 360, 30], [414, 420, 30], [458, 446, 30], [502, 410, 30], [546, 468, 30]];
-const NEAR: Array<[number, number, number]> = [[-30, 330, 74], [64, 240, 74], [158, 404, 74], [252, 470, 74]];
-const mirror = (list: Array<[number, number, number]>) => [...list, ...list.map(([x, y, w]) => [1600 - x - w, y, w] as [number, number, number])];
-const HORIZON = 640;
-const MARK = 'M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z';
+/** Shapes are seeded, so the picture never changes between renders. */
+const W = 1600, H = 900;
+const seeded = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** The arena behind the party: a hall of candle towers, the NULL mark as a lit gateway, and a floor running to it. */
-export function ArenaScene() {
+type Tower = { x: number; w: number; top: number; cap: number; lit: string };
+const SHORE = 652;
+function towers(seed: number, from: number, to: number, wMin: number, wMax: number, top: (mid: number) => number, vary: number, cell: [number, number], chance: number): Tower[] {
+  const rnd = seeded(seed), out: Tower[] = [];
+  for (let x = from; x < to;) {
+    const w = Math.round(wMin + rnd() * (wMax - wMin)), y = Math.round(top((x + w / 2 - W / 2) / (W / 2)) + (rnd() - 0.5) * vary);
+    let lit = '';
+    // Whole floors tend to be lit together, as they are in a real office tower.
+    for (let wy = y + 14; wy < SHORE - 10; wy += cell[1]) { const floor = rnd() < 0.3 ? 2.6 : 0.6; for (let wx = x + 7; wx < x + w - 8; wx += cell[0]) if (rnd() < chance * floor) lit += `M${wx} ${wy}h${cell[0] * 0.5}v${r1(cell[1] * 0.42)}h-${cell[0] * 0.5}z`; }
+    out.push({ x, w, top: y, cap: rnd(), lit });
+    x += w + Math.round(rnd() * 5);
+  }
+  return out;
+}
+const body = (t: Tower) => { const { x, w, top: y } = t, b = SHORE; const s = Math.round(w * 0.22);
+  return t.cap < 0.3 ? `M${x} ${b}V${y}H${x + w}V${b}Z` : t.cap < 0.55 ? `M${x} ${b}V${y + 30}H${x + s}V${y}H${x + w - s}V${y + 30}H${x + w}V${b}Z` : t.cap < 0.8 ? `M${x} ${b}V${y + 34}L${x + w} ${y}V${b}Z` : `M${x} ${b}V${y + 22}L${x + w / 2} ${y}L${x + w} ${y + 22}V${b}Z`; };
+const C_FAR = towers(41, -20, 1620, 26, 50, (m) => 330 - 130 * Math.exp(-((m / 0.42) ** 2)) + 50 * Math.sin(m * 9), 110, [6, 8], 0.13);
+const C_MID = towers(97, -20, 1620, 48, 84, (m) => 500 - 260 * Math.abs(m) ** 1.6, 130, [7, 10], 0.15);
+const C_NEAR = [...towers(23, -30, 210, 84, 118, () => 300, 130, [8, 12], 0.15), ...towers(61, 1390, 1640, 84, 118, () => 290, 130, [8, 12], 0.15)];
+const all = (l: Tower[]) => l.map(body).join(''), lights = (l: Tower[]) => l.map((t) => t.lit).join('');
+
+/** Warning lights on the tallest near towers. They pulse slowly, and stay lit under reduced motion. */
+const BEACONS = C_NEAR.filter((t) => t.cap < 0.55).map((t): [number, number] => [t.x + t.w / 2, t.top - 16]);
+
+/** The city behind the party: a trading district at night across the water. Windows, haze and ripples take the mode's colour. */
+export function CityScene() {
+  const skyline = <>
+    <path d={all(C_FAR)} fill="url(#ct-far)" /><path d={lights(C_FAR)} fill="currentColor" fillOpacity="0.42" />
+    <rect y="300" width={W} height={SHORE - 300} fill="url(#ct-haze)" />
+    <path d={all(C_MID)} fill="url(#ct-mid)" /><path d={lights(C_MID)} fill="currentColor" fillOpacity="0.62" />
+    <rect y="430" width={W} height={SHORE - 430} fill="url(#ct-haze)" />
+    <path d={all(C_NEAR)} fill="url(#ct-near)" /><path d={lights(C_NEAR)} fill="currentColor" fillOpacity="0.6" />
+    {BEACONS.map(([x, y], i) => <g key={x}><path d={`M${x} ${y}v18`} stroke="#0a1213" strokeWidth="3" /><circle className="city-beacon" cx={x} cy={y} r="3" fill="currentColor" style={{ animationDelay: `${i * -1.3}s` }} /></g>)}
+  </>;
   return (
-    <svg className="arena" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <svg className="arena" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
-        <radialGradient id="ar-sky" cx="50%" cy="50%" r="62%"><stop offset="0" stopColor="currentColor" stopOpacity="0.34" /><stop offset="0.45" stopColor="currentColor" stopOpacity="0.1" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
-        <linearGradient id="ar-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.3" /><stop offset="1" stopColor="currentColor" stopOpacity="0.02" /></linearGradient>
-        <linearGradient id="ar-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1b2a20" /><stop offset="1" stopColor="#070b08" /></linearGradient>
-        <linearGradient id="ar-gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.05" /><stop offset="0.75" stopColor="currentColor" stopOpacity="0.42" /><stop offset="1" stopColor="currentColor" stopOpacity="0.6" /></linearGradient>
-        <linearGradient id="ar-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.17" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient>
-        <linearGradient id="ar-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.26" /><stop offset="0.3" stopColor="currentColor" stopOpacity="0.07" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient>
-        <radialGradient id="ar-pool" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="currentColor" stopOpacity="0.4" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
-        <filter id="ar-blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.6" /></filter>
+        <linearGradient id="ct-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#08121a" /><stop offset="0.4" stopColor="#132a31" /><stop offset="0.75" stopColor="#2a4a48" /></linearGradient>
+        <radialGradient id="ct-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="currentColor" stopOpacity="0.5" /><stop offset="0.5" stopColor="currentColor" stopOpacity="0.16" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
+        <linearGradient id="ct-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1d3538" stopOpacity="0" /><stop offset="1" stopColor="#24413f" stopOpacity="0.62" /></linearGradient>
+        <linearGradient id="ct-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14262a" /><stop offset="1" stopColor="#23403f" /></linearGradient>
+        <linearGradient id="ct-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0d181b" /><stop offset="1" stopColor="#12211f" /></linearGradient>
+        <linearGradient id="ct-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#060b0d" /><stop offset="1" stopColor="#0a1213" /></linearGradient>
+        <linearGradient id="ct-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1517" stopOpacity="0.35" /><stop offset="0.6" stopColor="#070d0e" stopOpacity="0.88" /><stop offset="1" stopColor="#050909" /></linearGradient>
+        <filter id="ct-soft" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="2.4 5" /></filter>
       </defs>
-      <rect width="1600" height="900" fill="#070b09" />
-      <rect width="1600" height="900" fill="url(#ar-sky)" />
-      {mirror(FAR).map(([x, y, w]) => <g key={`f${x}`}><path d={`M${x + w / 2} ${y - 44}V${HORIZON}`} stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" /><rect x={x} y={y} width={w} height={HORIZON - y} fill="url(#ar-far)" /></g>)}
-      {/* The gateway: the original logo's two strokes, standing on the horizon. */}
-      <g transform={`translate(${800 - 61.5 * 11} ${HORIZON - 90 * 11}) scale(11)`}>
-        <path d={MARK} fill="currentColor" fillOpacity="0.3" filter="url(#ar-blur)" />
-        <path d={MARK} fill="url(#ar-gate)" />
-      </g>
-      {[[470, 250, 90], [1130, -250, 90], [210, 160, 120], [1390, -160, 120]].map(([x, dx, w]) => <path key={x} d={`M${x - 14} 0H${x + 14}L${x + dx + w} ${HORIZON + 60}H${x + dx - w}Z`} fill="url(#ar-beam)" />)}
-      <rect y={HORIZON} width="1600" height={900 - HORIZON} fill="#060a07" />
-      <rect y={HORIZON} width="1600" height={900 - HORIZON} fill="url(#ar-floor)" />
-      <g stroke="currentColor" strokeOpacity="0.16" strokeWidth="1.2">
-        {Array.from({ length: 25 }, (_, i) => i - 12).map((i) => <path key={i} d={`M${800 + i * 46} ${HORIZON}L${800 + i * 230} 900`} />)}
-        {[652, 670, 696, 732, 780, 842].map((y) => <path key={y} d={`M0 ${y}H1600`} />)}
-      </g>
-      <path d={`M0 ${HORIZON}H1600`} stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
-      <ellipse cx="800" cy="724" rx="760" ry="92" fill="url(#ar-pool)" />
-      {mirror(NEAR).map(([x, y, w]) => <g key={`n${x}`}><rect x={x + w / 2 - 2} y={y - 70} width="4" height="70" fill="#1b2a20" /><rect x={x} y={y} width={w} height={900 - y} fill="url(#ar-near)" /><path d={x < 800 ? `M${x + w} ${y}V900` : `M${x} ${y}V900`} stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" /><path d={`M${x} ${y}H${x + w}`} stroke="currentColor" strokeOpacity="0.35" /></g>)}
+      <rect width={W} height={H} fill="url(#ct-sky)" />
+      <ellipse cx="800" cy="330" rx="900" ry="470" fill="url(#ct-glow)" />
+      {skyline}
+      <rect y={SHORE} width={W} height={H - SHORE} fill="#0a1416" />
+      <svg y={SHORE} width={W} height={H - SHORE} viewBox={`0 ${SHORE} ${W} ${H - SHORE}`}><g transform={`translate(0 ${SHORE * 1.62}) scale(1 -0.62)`} opacity="0.8" filter="url(#ct-soft)">{skyline}</g></svg>
+      <rect y={SHORE} width={W} height={H - SHORE} fill="url(#ct-water)" />
+      <ellipse cx="800" cy={SHORE + 30} rx="620" ry="90" fill="url(#ct-glow)" opacity="0.7" />
+      <path d={`M0 ${SHORE}H${W}`} stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+      <g stroke="currentColor" strokeLinecap="round">{RIPPLES.map(([x, y, w, o]) => <path key={`${x}-${y}`} d={`M${x} ${y}h${w}`} strokeOpacity={o} strokeWidth="1.4" />)}</g>
     </svg>
   );
 }
+const RIPPLES: Array<[number, number, number, number]> = (() => { const rnd = seeded(77); return Array.from({ length: 70 }, () => { const d = rnd() ** 1.4, y = SHORE + 8 + d * 230, x = 800 + (rnd() + rnd() - 1) * (420 + d * 420); return [r1(x), r1(y), r1(14 + d * 60 * rnd()), r1((0.42 - d * 0.3) * 10) / 10 || 0.08] as [number, number, number, number]; }); })();
 
 /** One picture per mode, for its tile. */
 export function ModeArt({ mode }: { mode: LobbyMode }) {

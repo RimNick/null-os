@@ -42,13 +42,24 @@ Styles: `styles/play.css`. Art: `components/lobbyArt.tsx`. What each reference t
 - Fortnite: the players themselves fill the scene, so an avatar is shown large, never as a small icon.
 - Overwatch: modes are big pictures you choose between, not a row of small tabs.
 
-Size (owner found the first version too large): the five cards take about 85% of the row and stop at 254px wide (300px from 2400px up), so the arena stays visible around them. Do not let the cards fill the screen.
+Size (owner found the first version too large): the five cards take about 85% of the row and stop at 254px wide (300px from 2400px up), so the background stays visible around them. Do not let the cards fill the screen.
+
+Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
 Rules to reuse on other screens:
 - Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.
 - Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest (12px only for second lines), sentence case.
 - Say each fact once. Rank, bank and form live on the player's card.
+
+## The finishing pass (Unreleased, owner: "this has to look like a professional client")
+- `styles/polish.css` then `styles/dialogs.css` load last, desktop only. Shared with the phone: `coin.css`, `loading.css`, `queue.css`. The phone's own version of this style is `mobile/client-m.css`.
+- **Coin badge** (`components/Coin.tsx`) wherever a coin is named with space for a picture. Shape says the kind (round coin, square stock, six-sided currency, ingot metal). Colour only tells coins apart, never price. Our own art, no project logos.
+- **Empty lists** (`components/Empty.tsx`): an icon, what is missing, what will fill it, and a button if there is one. Never a bare line of grey text.
+- **Pop-ups:** 4px corners, 3px coloured top line, 28px display title, sentence case. Main button filled green, the other one quiet. Sliders have a square handle, on/off settings are switches, tick boxes are for lists and terms.
+- **Queue** (`components/QueueMoment.tsx`): PC and phone, local and online, use the same two pop-ups.
+- **Pages fill the window height**, and the backdrop skyline fills the width, so a short page never ends in empty black.
+- Numbers from an outcome that changed nothing (+0 LP) stay neutral.
 
 ## Principles applied
 - Dark industrial atmosphere, thin 1px lines at low-alpha green instead of grey cards.

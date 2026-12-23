@@ -1,3 +1,4 @@
+import { Coin } from '../components/Coin';
 import { positionTag } from '../match/tradeWords';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar, avatarOf } from '../components/Avatar';
@@ -221,7 +222,7 @@ export function HighlightCards({ result, review }: { result: MatchResult; review
       <div className="hl-card best" style={{ ['--i' as string]: 0 }}>
         <div className="caps">Best trade</div>
         {best && best.netPnl > 0 ? <>
-          <div className="hl-big"><b>{best.symbol}</b> <span className="mono up">{signedUsd(best.netPnl)}</span></div>
+          <div className="hl-big"><Coin symbol={best.symbol} size={30} /><b>{best.symbol}</b> <span className="mono up">{signedUsd(best.netPnl)}</span></div>
           <div className="faint">{upDown(best.netReturn, 1)} · held {simTime(best.openedTime)}–{simTime(best.closedTime)}</div>
           <span className={`tier-chip tier-${best.tier}`}>{best.tier}</span>
         </> : <div className="faint hl-empty">{t.length ? 'No winning trade this match.' : 'No trades this match.'}</div>}
@@ -229,7 +230,7 @@ export function HighlightCards({ result, review }: { result: MatchResult; review
       <div className="hl-card worst" style={{ ['--i' as string]: 1 }}>
         <div className="caps">Toughest trade</div>
         {worst && worst.netPnl < 0 ? <>
-          <div className="hl-big"><b>{worst.symbol}</b> <span className="mono down">{signedUsd(worst.netPnl)}</span></div>
+          <div className="hl-big"><Coin symbol={worst.symbol} size={30} /><b>{worst.symbol}</b> <span className="mono down">{signedUsd(worst.netPnl)}</span></div>
           <div className="faint">{upDown(worst.netReturn, 1)} · worst point {upDown(worst.maxAdverse, 1)}</div>
           <span className="faint hl-note">{worst.usedProtectiveOrder ? 'A stop-loss or take profit closed it.' : 'No stop-loss was attached.'}</span>
         </> : <div className="faint hl-empty">{t.length ? 'No losing trade. Clean match.' : 'No trades this match.'}</div>}
@@ -237,7 +238,7 @@ export function HighlightCards({ result, review }: { result: MatchResult; review
       <div className="hl-card mover" style={{ ['--i' as string]: 2 }}>
         <div className="caps">Biggest move in the market</div>
         {mover ? <>
-          <div className="hl-big"><b>{mover.symbol}</b> <span className={`mono ${mover.change > 0 ? 'up' : 'down'}`}>{upDown(mover.change, 1)}</span></div>
+          <div className="hl-big"><Coin symbol={mover.symbol} size={30} /><b>{mover.symbol}</b> <span className={`mono ${mover.change > 0 ? 'up' : 'down'}`}>{upDown(mover.change, 1)}</span></div>
           <div className="faint">{mover.name} over the whole session</div>
           <span className={`tag ${mover.traded ? 'up' : ''}`}>{mover.traded ? 'You traded it' : 'You did not trade it'}</span>
         </> : <div className="faint hl-empty">The market barely moved.</div>}

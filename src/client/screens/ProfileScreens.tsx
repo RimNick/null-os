@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { BADGES, TRACK_LEVELS, XP_PER_LEVEL, titleName, xpIntoLevel } from '../state/progression';
-import { Avatar } from '../components/Avatar';
-import { myAvatar } from '../state/avatar';
 import { badgesOf } from '../state/cosmetics';
 import { Badge } from './Season';
 import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
@@ -62,7 +60,6 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
       <aside className="me-banner"><PlayerBanner uid="profile" seasonBank={bank} clanTag={clanTag} {...myBanner(profile)} border={effectiveBorder(profile)} /></aside>
       <div className="me-main">
         <header className="me-head">
-          <button className="pf-me" onClick={() => onGo?.('avatar')} title="Edit avatar" data-testid="profile-avatar"><Avatar code={myAvatar(profile)} size={112} label="Your avatar. Edit it" /></button>
           <div>
             <h1>{profile.name}</h1>
             <p className="me-sub">{titleName(profile.title) && <b>{titleName(profile.title)}</b>}<span>{clanName ? `${clanName} [${clanTag}]` : 'No clan yet'}</span></p>

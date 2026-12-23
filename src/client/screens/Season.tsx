@@ -17,7 +17,7 @@ import { badgesOf } from '../state/cosmetics';
 
 /** What a level's reward is, in plain words. */
 const KIND: Record<TrackReward['kind'], string> = { pattern: 'Banner pattern', accent: 'Banner accent', title: 'Title', badge: 'Badge' };
-const rewardName = (r: TrackReward) => r.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '');
+export const rewardName = (r: TrackReward) => r.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '');
 
 export type SeasonTab = 'track' | 'bank' | 'board' | 'challenges' | 'history';
 
@@ -103,7 +103,7 @@ function Track({ profile }: { profile: Profile }) {
 }
 
 /** A reward drawn as what it is: a banner for patterns and accents, the words for a title, a medal for a badge. */
-function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: ReactNode }) {
+export function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: ReactNode }) {
   const uid = `${big ? 'big' : 'st'}-${r.id}`;
   if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{face}</span>;
   if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{face}</span>;
@@ -112,19 +112,31 @@ function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: Rea
 }
 
 function History({ profile, onRecap }: { profile: Profile; onRecap: (r: SeasonRecap) => void }) {
-  const badges = badgesOf(profile, Object.keys(BADGES)), past = profile.pastSeasons ?? [];
+  const badges = badgesOf(profile, Object.keys(BADGES)), past = profile.pastSeasons ?? [], level = seasonLevel(profile), s = profile.season;
   return (
     <div className="season-hist">
       <section>
         <h2>Your badges</h2>
         <p>Earned at track levels 10, 20 and 30, and for finishing a season you played in.</p>
         <div className="season-badges">
-          {Object.entries(BADGES).filter(([k]) => !badges.some((b) => b.replace(/^s\d+_/, 's0_') === k)).map(([k, b]) => <div key={k} className="season-badge off"><Icon name="lock" size={22} /><b>{b.name}</b><span>Not earned yet</span></div>)}
-          {badges.map((b) => <div key={b} className="season-badge"><Badge id={b} /></div>)}
+          {Object.entries(BADGES).map(([k, b]) => {
+            const at = Number(b.name.match(/Level (\d+)/)?.[1] ?? 0), have = badges.some((x) => x.replace(/^s\d+_/, 's0_') === k) || (at > 0 && level >= at);
+            return <div key={k} className={`season-badge tone-${b.tone} ${have ? 'got' : 'off'}`}><BadgeShield mark={at ? String(at) : '★'} /><b>{b.name.replace(/^Season 0 · /, '')}</b>
+              <span>{have ? 'Earned' : at ? `${at - level} levels to go` : 'Finish the season'}</span></div>;
+          })}
+          {badges.filter((b) => !(b.replace(/^s\d+_/, 's0_') in BADGES) || !b.startsWith('s0_')).map((b) => <div key={b} className="season-badge got"><Badge id={b} /></div>)}
         </div>
       </section>
       <section>
-        <h2>Past seasons</h2>
+        <h2>This season so far</h2>
+        <p>{CURRENT_SEASON.name}, counted from your ranked matches.</p>
+        <dl className="season-now">
+          <div><dt>Matches</dt><dd>{s.matches}</dd></div><div><dt>Wins</dt><dd>{s.wins}</dd></div>
+          <div><dt>Season bank</dt><dd className={seasonBank(profile) > 0 ? 'up' : seasonBank(profile) < 0 ? 'down' : ''}>{signedUsd(seasonBank(profile))}</dd></div>
+          <div><dt>LP</dt><dd>{s.lpNet >= 0 ? '+' : '−'}{Math.abs(s.lpNet)}</dd></div>
+          <div><dt>Rank</dt><dd>{rankLabel(profile.rank)}</dd></div><div><dt>Track level</dt><dd>{level}</dd></div>
+        </dl>
+        <h2 className="season-past-h">Past seasons</h2>
         {past.length === 0 && <p>{CURRENT_SEASON.name} is your first. Its recap lands here when it ends.</p>}
         {past.map((r) => (
           <button key={r.seasonId} className="ps-row" onClick={() => onRecap(r)}><b>{r.seasonName}</b><span className="faint">{r.matches} matches, level {r.level}, {r.rankLabel}</span><b className={`mono ${r.bank >= 0 ? 'up' : 'down'}`}>{signedUsd(r.bank)}</b></button>
@@ -141,6 +153,18 @@ export function Badge({ id }: { id: string }) {
   return <span className={`badge tone-${b?.tone ?? 'silver'}`} title={b?.name.replace('Season 0', `Season ${season}`) ?? id}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2L20 6V12C20 17 16 20.5 12 22C8 20.5 4 17 4 12V6Z" fill="currentColor" /></svg>{b?.name.replace('Season 0', `Season ${season}`) ?? id}</span>;
 }
 
+/** A season badge at full size: a shield in the badge's own metal with the level it marks. */
+function BadgeShield({ mark }: { mark: string }) {
+  return (
+    <svg className="season-shield" viewBox="0 0 100 116" aria-hidden>
+      <path d="M50 3 95 22V58C95 86 74 104 50 113 26 104 5 86 5 58V22Z" fill="color-mix(in srgb, currentColor 18%, var(--bg))" stroke="currentColor" strokeWidth="4" />
+      <path d="M50 14 85 29V58C85 80 69 94 50 102 31 94 15 80 15 58V29Z" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path d="M50 14V102C31 94 15 80 15 58V29Z" fill="currentColor" fillOpacity="0.1" />
+      <text x="50" y="72" textAnchor="middle" fontSize="38" fontWeight="600" fill="currentColor">{mark}</text>
+    </svg>
+  );
+}
+
 /** End-of-season (or season-so-far) recap. */
 export function RecapModal({ recap, onClose, live }: { recap: SeasonRecap; onClose: () => void; live?: boolean }) {
   useEffect(() => { emitAudio('ui.panel.open'); return () => emitAudio('ui.panel.close'); }, []);
@@ -155,8 +179,7 @@ export function RecapModal({ recap, onClose, live }: { recap: SeasonRecap; onClo
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal panel recap-modal" onClick={(e) => e.stopPropagation()} data-testid="recap-modal">
-        <div className="caps faint">{live ? 'Season so far' : 'Season complete'}</div>
-        <h2>{recap.seasonName}</h2>
+        <h2>{recap.seasonName} {live ? 'so far' : 'complete'}</h2>
         <div className="recap-grid">
           <div><span className="caps faint">Matches</span><b className="mono">{recap.matches}</b></div>
           <div><span className="caps faint">Wins</span><b className="mono">{recap.wins}</b></div>
@@ -207,6 +230,7 @@ function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void })
   const fmt = (n: number) => (c.money ? usd(n, 0) : String(Math.floor(n)));
   return (
     <div className={`ch-row ${c.done ? 'done' : ''} ${c.claimed ? 'claimed' : ''}`} data-testid={`challenge-${c.id}`}>
+      <span className="ch-ic"><Icon name={c.done ? 'check' : /profit|\$/i.test(c.text) ? 'chart' : /drill|Academy/i.test(c.text) ? 'target' : /half|win|first/i.test(c.text) ? 'trophy' : /trade|drawdown/i.test(c.text) ? 'target' : 'swords'} size={26} /></span>
       <div className="ch-main">
         <span className="ch-text">{c.text}</span>
         <div className="ch-bar"><i style={{ width: `${(have / c.need) * 100}%` }} /></div>
