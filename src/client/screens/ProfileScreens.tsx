@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { online, useOnline } from '../net/online';
 import { ACCENTS, BADGES, PATTERNS, TITLES, titleName } from '../state/progression';
+import { Avatar } from '../components/Avatar';
+import { AVATAR_ITEMS } from '../../core/cosmetics/avatar-items';
+import { myAvatar, ownedCount } from '../state/avatar';
 import { badgesOf, owns } from '../state/cosmetics';
 import { Badge } from './Season';
 import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
@@ -16,7 +19,7 @@ export function effectiveBorder(p: Profile): RankTier {
   return p.border === 'auto' ? p.rank.tier : p.border;
 }
 
-export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: Profile; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season') => void }) {
+export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: Profile; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season' | 'avatar') => void }) {
   const [card, setCard] = useState(false);
   const s = profile.season, l = profile.lifetime;
   const badges = badgesOf(profile, Object.keys(BADGES));
@@ -33,9 +36,11 @@ export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: P
       </div>
       <div className="profile-main">
         <div className="pf-title-row rise" style={{ ['--i' as string]: 1 }}>
+          <button className="pf-me" onClick={() => onGo?.('avatar')} title="Edit avatar" data-testid="profile-avatar"><Avatar code={myAvatar(profile)} size={80} label="Your avatar. Edit it" /></button>
           <h1>{profile.name}</h1>
           {titleName(profile.title) && <span className="pf-title">{titleName(profile.title)}</span>}
           <span className="pf-fill" />
+          <button className="btn" onClick={() => onGo?.('avatar')} data-testid="edit-avatar">Edit avatar</button>
           <button className="btn" onClick={() => setCard(true)} data-testid="open-card">Profile card</button>
         </div>
         {profile.motto && <div className="pf-motto faint">“{profile.motto}”</div>}
@@ -117,7 +122,7 @@ export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: P
   );
 }
 
-export function CollectionScreen({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
+export function CollectionScreen({ profile, setProfile, onAvatar }: { profile: Profile; setProfile: (p: Profile) => void; onAvatar: () => void }) {
   const [name, setName] = useState(profile.name);
   // 0.3.16: when signed in online, the player name is the account's callsign (one name everywhere).
   const net = useOnline();
@@ -145,6 +150,10 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
       </div>
       <div className="profile-main">
         <PageHead eyebrow="Your look" title="Collection" sub="Titles, patterns, accents, emblems, banners and borders: every one is earned by playing, on the Season Track or through achievements. There is nothing to buy. The preview on the left updates as you choose." />
+        <div className="panel pad av-entry">
+          <Avatar code={myAvatar(profile)} size={96} />
+          <div><div className="caps faint">Avatar</div><p className="dim">{ownedCount(profile)} of {AVATAR_ITEMS.length} parts and colours unlocked. Shown on your profile and every leaderboard.</p><button className="btn primary" onClick={onAvatar} data-testid="open-avatar">Open avatar maker</button></div>
+        </div>
         <div className="panel pad">
           <div className="caps faint">Player name</div>
           <form className="name-row" onSubmit={(e) => { e.preventDefault(); void saveName(); }}>

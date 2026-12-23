@@ -8,6 +8,7 @@ import type { ServerConfig } from './config';
 import { AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
 import { CupStore } from './cups';
+import { serverOnly } from '../src/core/cosmetics/avatar-items';
 import { AuditLog } from './admin';
 import { OAuthService } from './oauth';
 import { Room, seatPlan, type HumanEntry, type SeatResult } from './room';
@@ -104,8 +105,24 @@ export class Hub {
    * Sends the new record to the player if they are online.
    */
   cosmeticsChanged(playerId: string) {
+    // 0.3.33: take off anything on the avatar that is no longer owned.
+    const worn = this.store.get(playerId)?.avatar;
+    if (worn && this.store.setAvatar(playerId, worn)) this.avatarChanged(playerId);
     this.sendTo(playerId, { t: 'cosmetics', cosmetics: this.store.cosmeticsOf(playerId) });
     this.lobbyDirty = true;
+  }
+
+  /** 0.3.33: show a new avatar to the player's party. Running matches keep the look they started with. */
+  private avatarChanged(playerId: string) {
+    const party = this.parties.get(this.partyOf.get(playerId) ?? '');
+    if (party) this.sendParty(party);
+  }
+
+  /** 0.3.33: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
+  private saveAvatar(playerId: string, msg: Extract<ClientMsg, { t: 'avatar' }>) {
+    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && k.startsWith('avatar.') && !serverOnly(k)) : [];
+    if (earned.length && this.store.markEarned(playerId, earned)) this.cosmeticsChanged(playerId);
+    if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
   }
 
   private deliverInbox(p: PlayerRecord) {
@@ -190,7 +207,7 @@ export class Hub {
     const now = Date.now();
     return {
       id: party.id, leader: name(party.leader),
-      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, you: pid === forPlayer })),
+      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, you: pid === forPlayer })),
       pending: [...party.invited].filter(([, until]) => until > now).map(([pid]) => name(pid)),
     };
   }
@@ -312,6 +329,7 @@ export class Hub {
       case 'unspectate': this.stopWatching(p.id); this.lobbyDirty = true; return;
       case 'partyInvite': return this.partyInvite(c, msg.name);
       case 'partyAccept': case 'partyDecline': return this.partyAnswer(c, msg.partyId, msg.t === 'partyAccept');
+      case 'avatar': return this.saveAvatar(p.id, msg);
       case 'partyLeave': this.leaveParty(p.id); this.lobbyDirty = true; return;
       case 'autopilot': { if (!room) return this.send(c, { t: 'autopilot', model: null, thoughts: [], error: 'You are not in a match.' }); const err = room.autopilot(p.id, (msg as { choice?: unknown }).choice ?? null); if (err) room.autopilotError(p.id, err); return; }
       // 0.3.30: leaving is a choice and is final. A dropped connection still keeps the seat (see disconnect).
@@ -358,7 +376,7 @@ export class Hub {
     c.rank = typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined;
     this.online.set(player.id, c);
     const markets = this.cfg.rankedMarket === 'historical' && this.historical?.available ? ['historical'] : ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
-    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
+    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, avatar: player.avatar, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
     const roomId = this.inRoom.get(player.id);
     const room = roomId ? this.rooms.get(roomId) : undefined;
     if (room && !room.finished) room.attach(player.id, (m) => this.sendTo(player!.id, m));
@@ -454,7 +472,7 @@ export class Hub {
       const id = team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`;
       const pid = bySeat.get(id);
       const p = pid ? this.store.get(pid) : undefined;
-      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined });
+      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined, avatar: p?.avatar });
     }
     return out;
   }
@@ -496,7 +514,7 @@ export class Hub {
   async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
-      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, seatId: plan?.get(pid) };
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, seatId: plan?.get(pid) };
     });
     // Two humans with the same name get a suffix inside the match.
     const seen = new Map<string, number>();
@@ -521,6 +539,7 @@ export class Hub {
     const pm = r.result.player;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
     const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode === 'casual' ? { mode: 'casual' } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+    if (!left && this.store.countOnline(r.playerId, r.result.victory)) this.cosmeticsChanged(r.playerId);
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode !== 'casual' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);

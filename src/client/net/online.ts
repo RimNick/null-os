@@ -40,7 +40,7 @@ function loadCosmetics(base: string): CosmeticsRecord | null { try { return JSON
 function saveCosmetics(base: string, c: CosmeticsRecord | null) { try { localStorage.setItem(COSMETICS_KEY(base), JSON.stringify(c)); } catch { /* storage unavailable */ } }
 
 /** 0.3.10: a friend on this server, with live presence (never their email). */
-export type Friend = { callsign: string; online: boolean; status: 'offline' | 'idle' | 'queue' | 'match'; matchId?: string; rank: string | null; seasonBank: number };
+export type Friend = { callsign: string; online: boolean; status: 'offline' | 'idle' | 'queue' | 'match'; matchId?: string; rank: string | null; seasonBank: number; avatar?: string };
 
 export type OnlineSnapshot = {
   prefs: OnlinePrefs;
@@ -70,6 +70,8 @@ export type OnlineSnapshot = {
   announcements: Array<Extract<ServerMsg, { t: 'announce' }>>;
   /** 0.3.32: cosmetics the server recorded, granted or blocked for the signed-in account (cached for offline use). */
   cosmetics: CosmeticsRecord | null;
+  /** 0.3.33: the avatar saved with the account, as of the last connection. */
+  avatar: string | null;
 };
 
 class OnlineService {
@@ -80,7 +82,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, avatar: null };
     try { const u = normaliseServerUrl(prefs.server); if (u) { this.snap.account = loadSession(httpBase(u)); if (this.snap.account && trustedServer(u)) this.snap.cosmetics = loadCosmetics(httpBase(u)); } } catch { /* invalid address */ }
     setCosmetics(this.snap.cosmetics);
   }
@@ -116,7 +118,7 @@ class OnlineService {
     this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
       net.onStatus((s) => this.set({ status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
-      net.on('welcome', (m) => { this.set({ bank: m.bank, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
+      net.on('welcome', (m) => { this.set({ bank: m.bank, avatar: m.avatar ?? null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
       net.on('cosmetics', (m) => { if (!trustedServer(url)) return; saveCosmetics(httpBase(url), m.cosmetics); this.set({ cosmetics: m.cosmetics }); }),
@@ -184,6 +186,9 @@ class OnlineService {
     if (this.friendTimer) { clearInterval(this.friendTimer); this.friendTimer = null; }
     this.set({ status: 'offline', players: [], queues: {}, searching: null, found: null, live: [], party: null, invite: null });
   }
+
+  /** 0.3.33: show this avatar online, and record the items earned on this device. */
+  sendAvatar(avatar: string | undefined, earned: string[]) { this.net?.send({ t: 'avatar', avatar, earned }); }
 
   dismissAnnouncement(id: string) { this.set({ announcements: this.snap.announcements.filter((a) => a.id !== id) }); }
 

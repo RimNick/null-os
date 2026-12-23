@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Avatar, avatarOf } from '../components/Avatar';
 import type { MatchResult } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import { emitAudio } from '../audio/hooks';
@@ -69,13 +70,13 @@ export function RankBar({ before, after, promoted, demoted, play, still }: { bef
   );
 }
 
-type RaceRow = { key: string; place: number; name: string; ret: number; me: boolean };
+type RaceRow = { key: string; place: number; name: string; ret: number; me: boolean; avatar?: string };
 
 /** Final standings for the reveal: people, or teams (average return) in team formats. */
 function raceRows(r: MatchResult): RaceRow[] {
   const rows = r.player.teamPlacement
     ? r.teams.map((t) => { const m = r.competitors.filter((c) => c.teamId === t.teamId); return { key: `t${t.teamId}`, place: t.placement, name: t.name, ret: m.reduce((s, c) => s + c.metrics.netReturn, 0) / Math.max(1, m.length), me: t.teamId === r.player.teamId }; })
-    : r.competitors.map((c) => ({ key: c.id, place: c.placement, name: c.name, ret: c.metrics.netReturn, me: c.isPlayer }));
+    : r.competitors.map((c) => ({ key: c.id, place: c.placement, name: c.name, ret: c.metrics.netReturn, me: c.isPlayer, avatar: avatarOf(c) }));
   return rows.sort((a, b) => a.place - b.place);
 }
 
@@ -101,7 +102,7 @@ function RaceReveal({ rows, onDone }: { rows: RaceRow[]; onDone: () => void }) {
           return (
             <div key={x.key} ref={x.me ? mine : undefined} className={`race-row ${shown ? 'in' : ''} ${i === left - 1 ? 'next' : ''} ${shown && x.me ? 'me' : ''} ${i === 0 ? 'first' : ''}`}>
               <span className="mono race-place">{ordinal(x.place)}</span>
-              {shown ? <><b>{x.name}{x.me && <em>You</em>}</b><span className={`mono ${x.ret > 0 ? 'up' : x.ret < 0 ? 'down' : ''}`}>{upDown(x.ret)}</span></> : <i aria-hidden />}
+              {shown ? <><b className="race-who">{x.avatar && <Avatar code={x.avatar} size={40} />}{x.name}{x.me && <em>You</em>}</b><span className={`mono ${x.ret > 0 ? 'up' : x.ret < 0 ? 'down' : ''}`}>{upDown(x.ret)}</span></> : <i aria-hidden />}
             </div>
           );
         })}

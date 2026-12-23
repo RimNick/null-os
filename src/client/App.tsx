@@ -41,6 +41,10 @@ import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from
 import { emitAudio } from './audio/hooks';
 import { rankIndex, rankLabel, type Rank } from '../core/scoring/ranks';
 import { online, useOnline } from './net/online';
+import { AvatarMaker } from './screens/AvatarMaker';
+import { UnlockToast } from './components/UnlockToast';
+import { collectUnlocks, myAvatar } from './state/avatar';
+import { wearOnlyOwned } from './state/cosmetics';
 import { UpdateBanner } from './components/UpdateBanner';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
 import { SignInScreen, signInSkipped, STAY_KEY } from './screens/SignIn';
@@ -103,6 +107,7 @@ export function App() {
   const net = useOnline();
   /** 0.4.0: phones get the mobile interface (local play; online comes to mobile later). */
   const mobile = useRef(isMobileDevice()).current;
+  const [mobileAvatar, setMobileAvatar] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
   const playOnline = net.prefs.enabled; // 0.4.3: phones play online too
   // 0.3.16: one name everywhere. Signed in online, the profile name follows the account's callsign.
@@ -149,6 +154,19 @@ export function App() {
     if (seasonBank(profile) !== net.bank.net) setProfile(withServerBank(profile, net.bank));
   }, [playOnline, net.bank]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 0.3.33 avatar: use the account's saved look on a new device, take off what the server took away, and record finished tasks.
+  const [fresh, setFresh] = useState<string[]>([]);
+  useEffect(() => {
+    let p = profile;
+    if (!p.avatar && net.avatar) p = { ...p, avatar: net.avatar };
+    const got = collectUnlocks(p);
+    p = net.cosmetics ? wearOnlyOwned(got.profile) : got.profile;
+    if (got.fresh.length) setFresh((f) => [...f, ...got.fresh]);
+    if (p !== profile) setProfile(p);
+  }, [profile, screen, net.cosmetics, net.avatar]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (net.status === 'online') online.sendAvatar(profile.avatar, profile.earnedItems ?? []); }, [net.status, profile.avatar, profile.earnedItems]);
+  const closeToast = useCallback(() => setFresh([]), []);
+
   /** 0.3.14: sign-in page after startup on the desktop program when nobody is signed in. */
   const [signIn, setSignIn] = useState(false);
   const startupDone = () => {
@@ -164,8 +182,8 @@ export function App() {
 
   const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = queueMode): MatchSetup =>
     hist
-      ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
-      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
+      ? { seed, format: f, mode, config: historicalMatchConfigFor(preset), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
+      : { seed, format: f, mode, config: matchConfigFor(preset), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset ? { universe: universeFor({ multiAsset: true }) } : {}) };
   const rankSkill = botSkillFor(rankIndex(profile.rank), rankIndex({ tier: 'NULL', division: null, lp: 0 }));
   const presetOf = useRef<Record<string, MatchLengthPreset>>({});
   /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
@@ -196,7 +214,7 @@ export function App() {
   const startBoss = (boss: BossDef, preset: MatchLengthPreset) => {
     const seed = `boss-${boss.id}-${Date.now().toString(36)}`;
     presetOf.current[seed] = preset;
-    const setup: MatchSetup = { seed, format: 'solo', mode: 'boss', boss, config: bossMatchConfig(boss, preset), playerName: profile.name, partyNames: [], marketSource: { kind: 'synthetic' }, botSkill: rankSkill };
+    const setup: MatchSetup = { seed, format: 'solo', mode: 'boss', boss, config: bossMatchConfig(boss, preset), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames: [], marketSource: { kind: 'synthetic' }, botSkill: rankSkill };
     emitAudio('match.accept');
     setQueue({ stage: 'loading', match: new LocalMatch(setup) });
   };
@@ -206,7 +224,7 @@ export function App() {
   const startCustom = async (rules: CustomSetup, multiAsset: boolean) => {
     setSettings({ ...settings, customRules: rules, multiAsset });
     const seed = `custom-${Date.now().toString(36)}`;
-    const base = { seed, format, mode: 'custom' as const, playerName: profile.name, partyNames: party.map((p) => p.name), botSkill: rankSkill };
+    const base = { seed, format, mode: 'custom' as const, playerName: profile.name, playerAvatar: myAvatar(profile), partyNames: party.map((p) => p.name), botSkill: rankSkill };
     const practice = (): MatchSetup => ({ ...base, config: customMatchConfig(rules), marketSource: { kind: 'synthetic' }, universe: universeFor({ multiAsset, coinSet: rules.coinSet }) });
     let setup = practice();
     if ((rules.market ?? 'historical') === 'historical' && useHistoricalPossible) {
@@ -426,12 +444,12 @@ export function App() {
     return (
       <>
         {screen.name === 'nav' && (
-          <MobileShell tab={mobileTab} setTab={setMobileTab} profile={profile} badge={claimable(chal, loadAcademy())}>
+          <MobileShell tab={mobileTab} setTab={(t) => { setMobileAvatar(false); setMobileTab(t); }} profile={profile} badge={claimable(chal, loadAcademy())}>
             {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
               online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
             {mobileTab === 'learn' && <MobileLearn />}
             {mobileTab === 'season' && <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />}
-            {mobileTab === 'profile' && <MobileProfile profile={profile} />}
+            {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} onBack={() => setMobileAvatar(false)} /> : <MobileProfile profile={profile} onAvatar={() => setMobileAvatar(true)} />)}
             {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
         )}
@@ -446,6 +464,7 @@ export function App() {
             <button className="m-ghost" onClick={() => { clearRecovery(); setRecovery(null); }}>Abandon (no LP change)</button>
           </div></div>
         )}
+        {screen.name === 'nav' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { closeToast(); setMobileTab('profile'); setMobileAvatar(true); }} onClose={closeToast} />}
         {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
         {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
@@ -468,7 +487,8 @@ export function App() {
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
-            {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} />}
+            {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} onAvatar={() => nav('avatar')} />}
+            {screen.target === 'avatar' && <AvatarMaker profile={profile} setProfile={setProfile} onBack={() => nav('profile')} />}
             {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'academy' && <AcademyScreen key={academyOpen.current ? JSON.stringify(academyOpen.current) : 'a'} initialTab={academyOpen.current?.tab} initialLesson={academyOpen.current?.lesson ? COURSE.find((l) => l.title.startsWith(academyOpen.current!.lesson!))?.id : undefined} onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
@@ -490,6 +510,7 @@ export function App() {
       {screen.name === 'nav' && navMenu && <GameMenu title="NULL" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
+      {screen.name === 'nav' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { closeToast(); nav('avatar'); }} onClose={closeToast} />}
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}

@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
 import './styles/lobby.css';
+import './styles/avatar.css';
 import desktopLayout from './styles/clean.css?inline';
 import desktopMotion from './styles/motion.css?inline';
 import desktopBold from './styles/bold.css?inline';

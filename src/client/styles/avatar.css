@@ -1,0 +1,61 @@
+/* Avatars and the avatar maker (0.3.33). */
+.avatar { display: block; flex: none; border-radius: 4px; background: #101b13; }
+.avatar.big { image-rendering: pixelated; border-radius: 6px; }
+
+.av-layout { display: grid; grid-template-columns: 352px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
+.av-stage { position: sticky; top: 0; padding: 16px; display: grid; gap: 12px; }
+.av-preview .avatar { width: 100%; height: auto; }
+.av-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.av-row { display: grid; grid-template-columns: 16px 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--null-green) 6%, transparent); font-size: 14px; }
+.av-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--null-green); font-weight: 600; }
+.av-locked { display: grid; gap: 4px; padding: 12px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: var(--radius); font-size: 13px; }
+.av-locked b { color: var(--gold); } .av-locked i { font-style: normal; color: var(--text-dim); } .av-locked .btn { margin-top: 6px; }
+.av-note { margin: 0; font-size: 13px; color: var(--text-dim); }
+
+.av-work { min-width: 0; padding: 16px; }
+.av-tabs { display: flex; flex-wrap: wrap; gap: 12px 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.av-group { display: grid; gap: 6px; } .av-group > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.av-tabs button, .av-filter button { height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-dim); font-size: 13.5px; }
+.av-tabs button:hover, .av-filter button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.av-tabs button.on, .av-filter button.on { color: var(--null-green); border-color: var(--null-green); }
+.av-tabs button > i { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: 2px; }
+.av-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; }
+.av-head h3 { margin: 0; font-size: 18px; font-weight: 600; } .av-gap { flex: 1; }
+.av-pin { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-dim); } .av-filter { display: flex; gap: 4px; }
+.av-colors { display: grid; gap: 12px; padding-bottom: 16px; }
+.av-dyes { display: grid; gap: 8px; } .av-dyes .caps b { margin-left: 8px; color: var(--text); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.av-dyes > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.av-dyes button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); color: #fff; }
+.av-dyes button.on { outline: 2px solid var(--null-green); outline-offset: 2px; }
+.av-dyes button.locked .icon { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+
+.av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; }
+.av-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; width: 100%; padding: 10px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--text) 2.5%, transparent); color: var(--text); font-size: 13px; text-align: center; }
+.av-tile:hover { border-color: var(--line-strong); } .av-tile.on { border-color: var(--null-green); background: color-mix(in srgb, var(--null-green) 7%, transparent); }
+.av-tile > span { display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 16px; }
+.av-tile small { font-size: 11.5px; line-height: 15px; color: var(--text-dim); }
+.av-tile.locked .avatar { opacity: 0.55; } .av-tile.locked:hover .avatar, .av-tile.locked.on .avatar { opacity: 1; }
+.av-tile em, .av-goals em { display: block; width: 100%; height: 4px; margin-top: auto; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.av-tile em i, .av-goals em i { display: block; height: 100%; background: var(--null-green); }
+.av-tile.empty { justify-content: center; min-height: 128px; border-style: dashed; color: var(--text-dim); } .av-plus { font-size: 24px; }
+.av-slot { display: grid; gap: 4px; justify-items: center; }
+.av-looks { display: grid; gap: 12px; padding-top: 4px; } .av-looks .av-grid { margin-bottom: 12px; } .av-looks .name-row { flex-wrap: wrap; } .av-looks .name-row input { flex: 1 1 200px; min-width: 0; } .av-looks > .btn { justify-self: start; }
+.av-empty { grid-column: 1 / -1; padding: 16px 0; }
+.av-goals { list-style: none; margin: 0; padding: 0; }
+.av-goals li { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.av-goal-t { display: grid; gap: 4px; font-size: 14px; } .av-goal-t .mono { font-size: 12.5px; }
+.av-goal-i { display: flex; flex-wrap: wrap; gap: 8px; }
+.av-goal-i button { display: grid; justify-items: center; align-content: start; gap: 4px; width: 76px; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--text-dim); font-size: 11.5px; line-height: 14px; } .av-goal-i button:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+.av-dye { width: 48px; height: 48px; border-radius: 6px; }
+
+/* Where avatars show */
+.race-who { display: flex; align-items: center; gap: 12px; }
+.mm-board li .avatar { display: inline-block; vertical-align: middle; margin: -2px 6px -2px 0; }
+.nm .avatar + .nm-t { min-width: 0; }
+.pf-me { position: relative; padding: 0; border: 1px solid var(--line-strong); border-radius: 7px; background: none; } .pf-me:hover { border-color: var(--null-green); }
+.av-entry { display: flex; align-items: center; gap: 20px; } .av-entry p { margin: 4px 0 12px; }
+.unlock-toast { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 14px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid var(--null-green); border-radius: var(--radius-lg, 12px); background: var(--surface-2, #142219); color: var(--text, #e6ece8); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); font-size: 14px; }
+.unlock-toast > div { display: grid; gap: 2px; min-width: 0; } .unlock-toast button { white-space: nowrap; }
+
+@media (max-width: 1100px) { .av-layout { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; } .av-goals li { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .av-layout { grid-template-columns: 1fr; } .av-stage { position: static; } .av-preview .avatar { width: min(100%, 260px); margin: 0 auto; } }

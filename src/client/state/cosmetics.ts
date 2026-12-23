@@ -1,3 +1,4 @@
+import { cleanAvatar } from '../../core/cosmetics/avatar-items';
 import { cosmetic } from '../../core/cosmetics/catalog';
 import { ownsItem } from '../../core/cosmetics/ownership';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
@@ -30,7 +31,7 @@ export function earnedHere(p: Profile, key: string): boolean {
     case 'title': return TITLES.find((t) => t.id === id)?.earned(titleCtx(p)) ?? false;
     case 'border': return RANK_TIERS.indexOf(id as (typeof RANK_TIERS)[number]) <= RANK_TIERS.indexOf(p.highestRank.tier) && rankIndex(p.highestRank) >= 0;
     case 'badge': return (p.badges ?? []).includes(id);
-    default: return false;
+    default: return kind.startsWith('avatar.') && (p.earnedItems ?? []).includes(key);
   }
 }
 export const owns = (p: Profile, key: string, c: CosmeticsRecord | null = server) => ownsItem(key, c, earnedHere(p, key));
@@ -49,5 +50,7 @@ export function wearOnlyOwned(p: Profile, c: CosmeticsRecord | null = server): P
   if (p.accent && !owns(p, `accent:${p.accent}`, c)) next.accent = 'default';
   if (p.title && !owns(p, `title:${p.title}`, c)) next.title = 'trader';
   if (p.border !== 'auto' && !owns(p, `border:${p.border}`, c)) next.border = 'auto';
+  const avatar = p.avatar && cleanAvatar(p.avatar, (key) => owns(p, key, c));
+  if (avatar && avatar !== p.avatar) next.avatar = avatar;
   return Object.keys(next).length ? { ...p, ...next } : p;
 }

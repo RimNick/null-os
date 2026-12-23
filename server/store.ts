@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from '
 import { join } from 'node:path';
 import type { SeasonBank } from '../src/core/net/protocol';
 import { cosmetic } from '../src/core/cosmetics/catalog';
-import { changeItems, emptyCosmetics, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
+import { cleanAvatar, unlockedBy } from '../src/core/cosmetics/avatar-items';
+import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
 /**
  * Player records and the authoritative Seasonal Bank.
@@ -31,6 +32,10 @@ export type PlayerRecord = {
   adjustments?: Array<{ at: string; delta: number; reason: string }>;
   /** 0.3.32: cosmetics earned, and granted or blocked by the admin panel. */
   cosmetics?: CosmeticsRecord;
+  /** 0.3.33: avatar code, always limited to owned items. */
+  avatar?: string;
+  /** 0.3.33: online matches played to the end and won, for the online-only unlocks. */
+  online?: { played: number; won: number };
 };
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
@@ -156,6 +161,26 @@ export class PlayerStore {
     p.cosmetics = { ...c, earned: [...c.earned, ...fresh] };
     this.save();
     return true;
+  }
+
+  /** 0.3.33: keep a player's avatar, with anything they do not own swapped out. Returns whether it changed. */
+  setAvatar(id: string, code: unknown): boolean {
+    const p = this.byId.get(id);
+    const next = p && cleanAvatar(code, (key) => ownsItem(key, p.cosmetics));
+    if (!p || !next || next === p.avatar) return false;
+    p.avatar = next;
+    this.save();
+    return true;
+  }
+
+  /** 0.3.33: count a finished online match and record any item it unlocks. Returns whether something was unlocked. */
+  countOnline(id: string, won: boolean): boolean {
+    const p = this.byId.get(id);
+    if (!p) return false;
+    const c = p.online ?? { played: Math.max(0, p.matches - 1), won: 0 };
+    p.online = { played: c.played + 1, won: c.won + (won ? 1 : 0) };
+    this.save();
+    return this.markEarned(id, unlockedBy({ online: p.online.played, onlineWins: p.online.won }));
   }
 
   addInbox(id: string, m: InboxMessage) {

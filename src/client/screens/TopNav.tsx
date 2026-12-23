@@ -2,9 +2,10 @@ import { NullMark } from '../components/Logo';
 import { rankLabel } from '../../core/scoring/ranks';
 import { seasonBank, type Profile } from '../state/profile';
 import { signedUsd } from '../format';
-import { Emblem } from '../components/art';
+import { Avatar } from '../components/Avatar';
+import { myAvatar } from '../state/avatar';
 
-export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev';
+export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev' | 'avatar';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
@@ -35,7 +36,7 @@ export function TopNav({ active, profile, onNav, clanTag, badges, developer }: {
         {developer && <button className={`nav-item nav-dev ${active === 'dev' ? 'on' : ''}`} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
       <button className="topnav-me" onClick={() => onNav('profile')}>
-        <Emblem id={profile.emblem} tier={profile.rank.tier} size={30} />
+        <Avatar code={myAvatar(profile)} size={34} />
         <div>
           <div className="me-name">{clanTag && <span className="me-clan mono">[{clanTag}]</span>}{profile.name}</div>
           <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${seasonBank(profile) > 0 ? 'up' : seasonBank(profile) < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(seasonBank(profile))}</span></div>

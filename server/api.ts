@@ -74,7 +74,7 @@ function friendList(hub: Hub, a: Account) {
   return hub.accounts.friendsOf(a).map((f) => {
     const p = hub.store.get(f.playerId);
     const pr = hub.presence(f.playerId);
-    return { callsign: f.callsign, online: pr.online, status: pr.status, matchId: pr.matchId, rank: pr.rank ?? p?.rank ?? null, seasonBank: p ? hub.store.bank(p).net : 0 };
+    return { callsign: f.callsign, online: pr.online, status: pr.status, matchId: pr.matchId, rank: pr.rank ?? p?.rank ?? null, avatar: p?.avatar, seasonBank: p ? hub.store.bank(p).net : 0 };
   }).sort((x, y) => Number(y.online) - Number(x.online) || x.callsign.localeCompare(y.callsign));
 }
 

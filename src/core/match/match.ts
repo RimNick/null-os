@@ -39,6 +39,8 @@ export type Competitor = {
   account: PaperAccount;
   equityCurve: number[];
   exposureCurve: number[];
+  /** 0.3.33: avatar code when the player has one (display only). */
+  avatar?: string;
 };
 
 export type PlayerAction =
@@ -52,6 +54,8 @@ export type MatchSetup = {
   format: MatchFormat;
   config: MatchConfig;
   playerName: string;
+  /** 0.3.33: the player's avatar code (display only). */
+  playerAvatar?: string;
   /** Names of party members. In the local prototype they are controlled by simulated strategies. */
   partyNames?: string[];
   lpConfig?: LpConfig;
@@ -87,7 +91,7 @@ export type MatchMode = 'ranked' | 'casual' | 'personal' | 'custom' | 'boss';
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
 
 export type CompetitorResult = {
-  id: string; name: string; isPlayer: boolean; isBot: boolean; teamId: number; strategy?: string;
+  id: string; name: string; isPlayer: boolean; isBot: boolean; teamId: number; strategy?: string; /** 0.3.33 */ avatar?: string;
   metrics: PerformanceMetrics; placement: number; trades: CompletedTrade[];
 };
 export type TeamResult = { teamId: number; name: string; memberIds: string[]; score: number; placement: number };
@@ -456,7 +460,7 @@ export class LocalMatch {
   private tally(lastSeat?: string): { results: CompetitorResult[]; teams: TeamResult[] } {
     const cfg = this.config;
     const results: CompetitorResult[] = this.competitors.map((c) => ({
-      id: c.id, name: c.name, isPlayer: c.isPlayer, isBot: c.isBot, teamId: c.teamId, strategy: c.strategy?.label,
+      id: c.id, name: c.name, isPlayer: c.isPlayer, isBot: c.isBot, teamId: c.teamId, strategy: c.strategy?.label, ...(c.avatar ? { avatar: c.avatar } : {}),
       trades: [...c.account.trades],
       placement: 0,
       metrics: computeMetrics({

@@ -80,9 +80,9 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
   return { ...rest, orders, fills: [...prev.fills.slice(0, fillsFrom), ...d.fills], trades: [...prev.trades.slice(0, tradesFrom), ...d.trades] };
 }
 
-export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; you: boolean }>; pending: string[] };
+export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; you: boolean }>; pending: string[] };
 export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean };
-export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.33: avatar code (players only; bots get theirs from their name). */ avatar?: string };
 
 export type MarketInit = {
   kind: 'synthetic' | 'historical';
@@ -136,7 +136,7 @@ export type MatchStart = {
 export type LiveMatch = { matchId: string; format: MatchFormat; preset: MatchLengthPreset; humans: string[]; phase: 'prep' | 'live' | 'settled'; spectators: number; startedAt: number };
 
 export type ServerMsg =
-  | { t: 'welcome'; playerId: string; token: string; name: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
+  | { t: 'welcome'; playerId: string; token: string; name: string; /** 0.3.33 */ avatar?: string; bank: SeasonBank; server: { name: string; version: string; markets: string[]; queueWaitSeconds: number }; protocol: number }
   | { t: 'lobby'; players: LobbyPlayer[]; queues: Record<string, number>; online: number; live?: LiveMatch[] }
   /** 0.3.10 spectating: the watched match ended (or the watcher stopped). Final standings by equity, best first. */
   | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
@@ -189,7 +189,9 @@ export type ClientMsg =
   | { t: 'partyInvite'; name: string }
   | { t: 'partyAccept'; partyId: string }
   | { t: 'partyDecline'; partyId: string }
-  | { t: 'partyLeave' };
+  | { t: 'partyLeave' }
+  /** 0.3.33: save your avatar, and report items whose task you completed. The server keeps only items you own. */
+  | { t: 'avatar'; avatar?: string; earned?: string[] };
 
 // ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
 export function toBase64(bytes: Uint8Array): string {

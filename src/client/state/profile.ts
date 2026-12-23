@@ -41,6 +41,9 @@ export type Profile = {
   lifetime: { matches: number; wins: number; trades: number; profitableTrades: number; bestReturn: number | null; worstReturn: number | null; tierCounts: Record<string, number> };
   history: MatchSummary[];
   // ---- 0.3.6 (all optional so older profiles load unchanged) ----
+  /** 0.3.33: avatar code, and avatar items earned on this device (kept for good, also after a season reset). */
+  avatar?: string;
+  earnedItems?: string[];
   /** Selected title id (see TITLES). */
   title?: string;
   /** Banner pattern and accent overrides. */

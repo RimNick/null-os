@@ -7,6 +7,7 @@ import { FORMATS } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import { ACHIEVEMENTS, type EmblemId } from '../state/profile';
 import { Emblem } from '../components/art';
+import { Avatar, avatarOf } from '../components/Avatar';
 import { Particles } from '../components/Particles';
 import { emitAudio } from '../audio/hooks';
 import { ordinal, pct, signedPct, signedUsd, simTime, upDown, usd, price as fmtPrice } from '../format';
@@ -247,7 +248,7 @@ function Standings({ result: r, still }: { result: MatchResult; still: boolean }
         return (
           <div key={c.id} className={`st2-row ${c.isPlayer ? 'me' : ''}`} style={{ ['--i' as string]: i }}>
             <span className="mono st2-place">{ordinal(c.placement)}</span>
-            <span className="st2-name">{c.isPlayer ? `${c.name} (you)` : c.name}{c.isBot && <span className="tag bot" title={c.strategy}>Bot</span>}{FORMATS[r.format].teamSize > 1 && <span className="faint st2-team">{r.teams[c.teamId].name}</span>}</span>
+            <span className="st2-name"><Avatar code={avatarOf(c)} size={28} />{c.isPlayer ? `${c.name} (you)` : c.name}{c.isBot && <span className="tag bot" title={c.strategy}>Bot</span>}{FORMATS[r.format].teamSize > 1 && <span className="faint st2-team">{r.teams[c.teamId].name}</span>}</span>
             <span className="st2-bar"><i className={v >= 0 ? 'pos' : 'neg'} style={{ width: `${w}%`, [v >= 0 ? 'left' : 'right']: '50%' }} /></span>
             <span className={`mono st2-v ${v > 0 ? 'up' : v < 0 ? 'down' : ''}`}>{signedPct(v)}</span>
           </div>
