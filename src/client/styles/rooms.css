@@ -44,3 +44,4 @@
   .app-body:has(> .lo, > .co-page, > .av-page) > .subnav { padding-inline: calc((100% - 2200px) / 2 + 12px); }
   .app-body:has(> .loot-page) > .subnav { padding-inline: calc((100% - 1960px) / 2 + 12px); }
 }
+@media (min-width: 2300px) { .app-body > .page.loot-page { padding-bottom: 12px; } .app-body > .page.lo { padding-bottom: 6px; } }
