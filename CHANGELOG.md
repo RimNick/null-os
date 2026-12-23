@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Play screen layout fixed:** in a wide window, the five party slots ran under Today's challenges and your rank bar. The slots now take only the space between the two sides, at any window size. On shorter windows they also no longer touch the title or the Find Match panel.
+- The line under the title says "Practice market" when the next match uses simulated prices. It used to say "Real markets" every time.
+
 ## 0.3.38 (2026-12-23): the grand reveal
 
 - **Final tally:** after a match every player's avatar stands on a column that starts level. Their winning trades are added, then their losing trades come off one place at a time, from last to first, until every count stands on its final total. Teams settle together. The numbers are the settled results; nothing is rounded up or invented.
