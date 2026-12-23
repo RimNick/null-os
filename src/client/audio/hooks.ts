@@ -13,7 +13,11 @@ export type AudioEvent =
   | 'trade.entry' | 'trade.exit.crimson' | 'trade.exit.silver' | 'trade.exit.emerald' | 'trade.exit.amethyst' | 'trade.exit.gold'
   | 'wire.headline'
   | 'results.victory' | 'results.defeat' | 'results.lp.modifier' | 'results.lp.total' | 'results.promotion'
-  | 'moment.streak' | 'moment.high' | 'moment.stop' | 'moment.target' | 'moment.rank_up' | 'moment.lead' | 'moment.rank_down' | 'moment.close';
+  | 'moment.streak' | 'moment.high' | 'moment.stop' | 'moment.target' | 'moment.rank_up' | 'moment.lead' | 'moment.rank_down' | 'moment.close'
+  // 0.3.33 client cues (League-style set)
+  | 'ui.hover' | 'ui.tab' | 'ui.panel.open' | 'ui.panel.close' | 'ui.toggle.on' | 'ui.toggle.off'
+  | 'social.message' | 'social.invite' | 'clan.action' | 'queue.cancel'
+  | 'cosmetic.equip' | 'cosmetic.unlock' | 'profile.level_up';
 
 type Listener = (e: AudioEvent, payload?: unknown) => void;
 const listeners = new Set<Listener>();

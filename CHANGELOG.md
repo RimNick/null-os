@@ -1,12 +1,12 @@
 # Changelog
 
-## 0.3.33 (2026-12-23): new home screen and menu sounds ("Electronic Thock")
+## 0.3.33 (2026-12-23): League-style client sounds
 
-- The home screen, lobby and menus now have their own short, simple sounds, separate from the match sounds. The owner picked the style by ear from eleven candidates: a deep, tactile keyboard-style "thock" with a tiny electronic blip on each hit.
-- Covers menu clicks and tabs, confirm, errors, party join, Ready, Play / Find Match (a short key slide into a low thump), Match found and Accept.
-- **Find match makes one sound:** clicking Find match on your own used to play the Ready cue and the Find Match cue together, and the Find Match cue then played a second chime 0.4 s later. Now the click plays one clean thock, and Find Match is dropped when Ready has just covered the same click. With a party, Find Match plays its single hit once everyone is ready. "Match found" still plays when a match is found.
-- Same loudness tiers and gentle top-end shaping as the 0.3.28 set, so these sit at the same level as the match sounds.
-- Matches keep the Mallet set. Music is unchanged.
+- **New client sound set:** the home screen, lobby and menus have their own sounds, in a polished fantasy-tech style the owner asked for (after the feel of a big competitive game's client): soft metal taps, airy whooshes, warm metallic bells, a swelling "match found" pop and a heavy lock-in on Accept. All original synthesis, no third-party audio. Matches keep the Mallet set.
+- Covers menu clicks, confirm, errors, party join, Ready / Find match, Match found and Accept, plus new cues: **hover**, **tab switch**, **panel open / close**, **toggle on / off**, **chat message**, **party invite**, **clan action**, **queue cancel**, **equip cosmetic**, **unlock cosmetic** and **level up**.
+- **Find match makes one sound:** a solo click used to play the Ready cue and the Find Match cue together, and the Find Match cue then added a second chime 0.4 s later. Now it is one sound (the engine drops Find Match when Ready has just covered the same click).
+- **Hover and toggles are automatic:** moving onto an enabled button, tab or link plays a very quiet hover (never inside a match, never on touch, and it never ducks other cues). Checkboxes and switches play toggle on / off. Cancel in the queue plays the cancel cue.
+- New quietest loudness tier ("faint") for hover, tab and toggle cues. Music is unchanged.
 
 ## 0.3.31 (2026-12-23): every trade feels like something
 

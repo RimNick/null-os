@@ -93,10 +93,11 @@ def soften(x, lp=SFX_LP):
 # 0.3.28 loudness levels. Every effect is matched by how loud it SOUNDS (K-weighted, loudest 100 ms), not by its peak
 # sample, so a bright cue can no longer jump out of the mix. Three tiers; anything unlisted is "normal".
 # Values are dBFS of the loudest 100 ms (before the player's own volume): about as loud as 0.3.27, and evened out.
-SFX_LOUDNESS = {'quiet': -18.0, 'normal': -14.0, 'big': -12.0}
-QUIET = {'ui.navigate', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
+SFX_LOUDNESS = {'faint': -24.0, 'quiet': -18.0, 'normal': -14.0, 'big': -12.0}
+FAINT = {'ui.hover', 'ui.tab', 'ui.toggle.on', 'ui.toggle.off'}  # very frequent: kept well under everything else
+QUIET = {'ui.navigate', 'ui.panel.close', 'social.message', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
          'wire.headline', 'startup.flicker'}
-BIG = {'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
+BIG = {'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
        'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark'}
 def kweight(x):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -107,7 +108,7 @@ def loudest(x):
     m = np.max(np.convolve(y, np.ones(w) / w, 'valid')) if len(y) > w else y.mean()
     return 10 * np.log10(m + 1e-12)
 def level(name, x):
-    tier = 'quiet' if name in QUIET else 'big' if name in BIG else 'normal'
+    tier = 'faint' if name in FAINT else 'quiet' if name in QUIET else 'big' if name in BIG else 'normal'
     x = x * 10 ** ((SFX_LOUDNESS[tier] - loudest(x)) / 20)
     # Soft limiter: peaks above -3 dBFS are rounded off rather than clipped.
     c = 10 ** (-3 / 20)
@@ -159,29 +160,49 @@ def run(notes, step=0.07, d=0.6, damp=1.0, fall=0.9, rv=0.0):
 def chord(notes, d=1.2, damp=0.6, gain=0.5): return sum(marimba(note(m), d, damp) for m in notes) * gain
 def after(x, at, y): return mix(x, np.concatenate([np.zeros(int(at * SR)), y]))
 
-# ---------------- Menu sounds (0.3.33: "Electronic Thock") ----------------
-# The owner wanted the home screen and lobby to sound different from matches: short, simple, slightly electronic. Picked
-# by ear from several styles: a deep, tactile key "thock" (filtered noise strike + a quickly damped low resonance) with a
-# tiny electronic blip two octaves up on each hit. Matches keep the Mallet set.
-_thock_rng = np.random.default_rng(31)
-def thock(f=180, d=0.05, bright=1800, elec=0.35):
-    bright *= 1.2
-    n = _thock_rng.standard_normal(int(d * SR)); body = lp_fast(n, bright) * env(len(n), 0.0008, d * 0.25, 6)
-    tt = t(d); x = body * 0.6 + np.sin(2 * np.pi * f * tt) * np.exp(-tt * 70)
-    return mix(x, elec * np.sin(2 * np.pi * f * 4 * t(0.04)) * env(int(0.04 * SR), 0.002, 0.02, 4))
-def key_slide(d, f0, f1):
-    n = _thock_rng.standard_normal(int(d * SR)); fc = (f0 * f1) ** 0.5 * 1.2
-    return lp_fast(hp_fast(n, fc * 0.6), fc * 1.4) * np.sin(np.pi * np.linspace(0, 1, len(n))) ** 2 * 0.5
-def menu_sfx():
-    write('ui.navigate', thock(220, 0.04))
-    write('ui.confirm', mix(thock(200), after(np.zeros(1), 0.07, thock(260, 0.05))))
-    write('ui.error', mix(thock(120, 0.06, 900), after(np.zeros(1), 0.09, thock(100, 0.08, 800))))
-    write('lobby.party.join', mix(thock(180), after(np.zeros(1), 0.07, thock(240, 0.05))))
-    write('lobby.ready', mix(thock(160, 0.07, 1400), after(np.zeros(1), 0.08, thock(240, 0.05)), 0.5 * thump(0.08, 200, 90, 1.0)))
-    # One clean hit, no second part (owner disliked a 'secondary chime' after clicking Find match).
-    write('lobby.find_match', mix(thock(140, 0.09, 1200), thump(0.18, 170, 55, 1.0)))
-    write('match.found', mix(thock(160, 0.07, 1400), after(np.zeros(1), 0.09, thock(200, 0.06)), after(np.zeros(1), 0.18, mix(thock(260, 0.08), thump(0.25, 160, 50, 1.0)))))
-    write('match.accept', mix(thock(200, 0.06), 0.5 * thump(0.1, 220, 90, 1.0)))
+# ---------------- Client sounds (0.3.33: League-style "hextech" set) ----------------
+# The owner asked for client sounds in the spirit of a big competitive game's client (polished fantasy-tech): soft metal
+# taps, airy whooshes, warm metallic bells, a swelling match-found pop and a heavy "lock-in". All original synthesis;
+# no third-party audio is sampled or copied. Frequent cues (hover, tabs) are very short and quiet.
+_hx_rng = np.random.default_rng(41)
+def hx_bell(f, d=0.6, b=1.0): return fm_bell(f, d, 2.0, 0.9 * b, d)
+def hx_air(d, lo=800, hi=3000, shape='swell'):
+    n = _hx_rng.standard_normal(int(d * SR)); x = lp_fast(hp_fast(n, lo), hi); k = np.linspace(0, 1, len(n))
+    e = {'swell': k ** 2 * np.exp(-np.maximum(k - 0.9, 0) * 40), 'puff': np.exp(-k * 8) * np.minimum(1, k * 40),
+         'arc': np.sin(np.pi * k) ** 2, 'fall': (1 - k) ** 2 * np.minimum(1, k * 40)}[shape]
+    return x * e
+def hx_rise(d, f0, f1):
+    tt = t(d); f = f0 * (f1 / f0) ** (tt / d); return np.sin(2 * np.pi * np.cumsum(f) / SR) * (tt / d) ** 2
+def hx_impact(g=1.0): return mix(thump(0.35, 130, 40, g), 0.25 * g * hx_air(0.25, 200, 1200, 'puff'))
+def hx_tap(f=1100, d=0.05, airy=0.25):
+    return mix(0.6 * np.sin(2 * np.pi * f * t(d)) * env(int(d * SR), 0.001, d * 0.4, 5), airy * hx_air(d, 1500, 4000, 'puff'))
+def a(at_s, x): return after(np.zeros(1), at_s, x)
+
+def client_sfx():
+    # Existing client cues
+    write('ui.navigate', hx_tap(1100, 0.05))
+    write('ui.confirm', mix(0.5 * thump(0.08, 220, 110, 1.0), 0.6 * hx_bell(note(76), 0.35), 0.3 * a(0.05, hx_bell(note(83), 0.3))))
+    write('ui.error', mix(thump(0.08, 150, 80, 0.8), a(0.1, thump(0.1, 130, 70, 0.8)), 0.2 * hx_bell(note(50), 0.3, 0.5)))
+    write('lobby.party.join', mix(0.6 * hx_air(0.45, 1200, 4000, 'arc'), a(0.15, 0.5 * hx_bell(note(79), 0.6)), a(0.25, 0.4 * hx_bell(note(86), 0.6))))
+    # Find match / Ready: one sound (a solo click fires both; the engine drops lobby.find_match right after lobby.ready).
+    play = reverb(mix(hx_impact(0.9), 0.5 * hx_air(0.35, 600, 2500, 'puff'), 0.45 * hx_bell(note(67), 0.9), 0.3 * hx_bell(note(74), 0.9)), 1.2, 0.25)
+    write('lobby.ready', play); write('lobby.find_match', play)
+    write('match.found', reverb(mix(0.5 * hx_air(0.6, 700, 3000, 'swell'), 0.4 * hx_rise(0.6, 330, 660), a(0.6, mix(hx_impact(1.0), 0.6 * hx_bell(note(72), 1.4), 0.45 * hx_bell(note(76), 1.4), 0.4 * hx_bell(note(79), 1.4), 0.25 * hx_bell(note(84), 1.2), 0.25 * hx_air(1.0, 2000, 5000, 'puff')))), 1.6, 0.3))
+    write('match.accept', reverb(mix(hx_impact(1.2), 0.35 * hx_air(0.2, 300, 1500, 'puff'), 0.45 * a(0.02, hx_bell(note(67), 0.8)), 0.3 * a(0.04, hx_bell(note(79), 0.7))), 1.3, 0.25))
+    # New client cues (0.3.33)
+    write('ui.hover', hx_tap(1400, 0.025, 0.15))
+    write('ui.tab', mix(hx_tap(900, 0.05, 0.35), 0.25 * hx_bell(note(81), 0.15, 0.5)))
+    write('ui.panel.open', mix(0.6 * hx_air(0.22, 600, 3000, 'swell'), a(0.18, mix(0.4 * thump(0.08, 200, 100, 1.0), 0.35 * hx_bell(note(79), 0.3)))))
+    write('ui.panel.close', mix(0.5 * hx_air(0.18, 500, 2200, 'fall'), 0.3 * thump(0.06, 180, 90, 1.0)))
+    write('ui.toggle.on', mix(hx_tap(880, 0.04, 0.2), a(0.04, hx_tap(1320, 0.05, 0.1))))
+    write('ui.toggle.off', mix(hx_tap(1320, 0.04, 0.2), a(0.04, hx_tap(880, 0.05, 0.1))))
+    write('social.message', mix(0.5 * hx_bell(note(81), 0.35), a(0.08, 0.4 * hx_bell(note(76), 0.35))))
+    write('social.invite', reverb(mix(0.4 * hx_air(0.3, 1200, 4000, 'arc'), 0.5 * hx_bell(note(72), 0.6), a(0.1, 0.45 * hx_bell(note(79), 0.6)), a(0.2, 0.4 * hx_bell(note(84), 0.5))), 1.0, 0.25))
+    write('clan.action', reverb(mix(hx_impact(0.7), 0.5 * hx_bell(note(60), 0.9), 0.4 * hx_bell(note(67), 0.9)), 1.2, 0.25))
+    write('queue.cancel', mix(0.5 * hx_air(0.25, 500, 2000, 'fall'), 0.4 * thump(0.1, 200, 80, 1.0), 0.3 * hx_bell(note(62), 0.3, 0.6)))
+    write('cosmetic.equip', mix(0.5 * thump(0.1, 220, 100, 1.0), 0.5 * hx_air(0.12, 1000, 3500, 'puff'), 0.4 * hx_bell(note(74), 0.4)))
+    write('cosmetic.unlock', reverb(mix(0.5 * hx_air(0.5, 800, 3500, 'swell'), a(0.5, mix(hx_impact(0.9), 0.5 * hx_bell(note(74), 1.0), 0.4 * hx_bell(note(78), 1.0), 0.35 * hx_bell(note(81), 1.0)))), 1.4, 0.3))
+    write('profile.level_up', reverb(mix(0.4 * hx_rise(0.5, 260, 520), 0.4 * hx_air(0.5, 700, 3000, 'swell'), a(0.5, mix(hx_impact(1.0), 0.5 * hx_bell(note(67), 1.2), 0.45 * hx_bell(note(72), 1.2), 0.4 * hx_bell(note(76), 1.2), 0.3 * hx_bell(note(79), 1.0)))), 1.5, 0.3))
 
 def sfx():
     # UI
@@ -294,5 +315,5 @@ def music():
 
 if __name__ == '__main__':
     what = os.environ.get('NULL_AUDIO', 'all')
-    if what in ('all', 'sfx'): sfx(); menu_sfx()  # menu set overrides the Mallet menu cues
+    if what in ('all', 'sfx'): sfx(); client_sfx()  # client set overrides the Mallet menu cues
     if what in ('all', 'music'): music()

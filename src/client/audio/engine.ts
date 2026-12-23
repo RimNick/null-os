@@ -1,4 +1,5 @@
 import { onAudio, type AudioEvent } from './hooks';
+import { installAutoCues } from './autoCues';
 
 /**
  * PROVISIONAL UI SOUND EFFECTS (0.3.1, requested by the owner for trade feedback).
@@ -65,6 +66,8 @@ export const AUDIO_FILES: AudioEvent[] = [
   'wire.headline',
   'results.victory', 'results.defeat', 'results.lp.modifier', 'results.lp.total', 'results.promotion',
   'moment.streak', 'moment.high', 'moment.stop', 'moment.target', 'moment.rank_up', 'moment.lead', 'moment.rank_down', 'moment.close',
+  'ui.hover', 'ui.tab', 'ui.panel.open', 'ui.panel.close', 'ui.toggle.on', 'ui.toggle.off',
+  'social.message', 'social.invite', 'clan.action', 'queue.cancel', 'cosmetic.equip', 'cosmetic.unlock', 'profile.level_up',
 ];
 /** Music loops (0.3.6). Played by setMusic(); one track at a time with a short crossfade. */
 export type MusicTrack = 'lobby' | 'match' | 'results';
@@ -127,7 +130,8 @@ function covered(e: AudioEvent): boolean {
 
 function play(e: AudioEvent) {
   if (!settings.enabled || covered(e) || tooSoon(e)) return;
-  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * stackGain();
+  // Hovers never count toward (or get ducked by) the stack, so moving the mouse can't quieten a real click.
+  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * (e === 'ui.hover' ? 1 : stackGain());
   if (vol <= 0) return;
   if (tryFile(e, vol)) return;
   const tone = TONES[e];
@@ -158,6 +162,7 @@ export function configureAudio(s: { enabled: boolean; master: number; wire: numb
   settings = { enabled: s.enabled, master: s.master, wire: s.wire };
   musicCfg = { on: s.music ?? true, vol: s.musicVolume ?? 0.35 };
   unsub ??= onAudio((e) => play(e)) as () => void;
+  installAutoCues();
   applyMusic();
 }
 
