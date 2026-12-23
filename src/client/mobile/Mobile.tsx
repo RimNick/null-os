@@ -10,7 +10,9 @@ import { positionTag } from '../match/tradeWords';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LocalMatch, MatchFormat, MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
-import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
+import { potLine, potRange, potStatus, StakePicker, stakeProblem } from '../match/Pot';
+import { POT_RULES } from '../../core/match/pot';
+import { isFixedMode, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import type { Headline } from '../../core/market/types';
 import type { CompletedTrade } from '../../core/trading/types';
 import { classifyTrade } from '../../core/scoring/tiers';
@@ -190,6 +192,7 @@ const PHONE_MODES: Array<{ id: QueueMode | 'bots'; label: string; line: string }
   { id: 'ranked', label: 'Ranked', line: 'LP at stake' },
   { id: 'casual', label: 'Casual', line: 'Surprise twist' },
   { id: 'standing', label: 'Last Standing', line: 'Last place is out' },
+  { id: 'winner', label: 'Winner Takes All', line: 'First takes the pot' },
   { id: 'bots', label: 'Bots', line: 'Starts at once' },
 ];
 
@@ -215,10 +218,11 @@ function PhoneHero({ profile, children }: { profile: Profile; children?: ReactNo
 
 export function MobilePlay(props: {
   profile: Profile; format: MatchFormat; setFormat: (f: MatchFormat) => void; preset: MatchLengthPreset; setPreset: (p: MatchLengthPreset) => void;
-  onFind: () => void; onPersonal: () => void; online?: MobileOnline;
+  onFind: () => void; onPersonal: () => void; online?: MobileOnline; stake: number; setStake: (s: number) => void;
 }) {
   const on = props.online, mode = on?.mode ?? 'ranked';
   const signIn = !!on?.enabled && !on.callsign && mode !== 'bots';
+  const bank = seasonBank(props.profile), blocked = mode === 'winner' ? stakeProblem(bank, props.stake) : null;
   return (
     <div className="mp">
       <PhoneHero profile={props.profile} />
@@ -230,7 +234,9 @@ export function MobilePlay(props: {
             </button>
           ))}
         </div>
-        {mode === 'standing'
+        {mode === 'winner'
+          ? <div className="mp-row"><h2>Your stake <span>from your Seasonal Bank</span></h2><StakePicker className="mp-seg" stake={props.stake} setStake={props.setStake} bank={bank} /><p className="mp-how pot">{blocked ?? `First place takes the whole pot: ${potRange(props.stake)}. Everyone else loses their stake. Make ${POT_RULES.minTrades} trades to be able to win.`}</p></div>
+          : mode === 'standing'
           ? <p className="mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Hold first place to collect the bounty.</p>
           : <div className="mp-row">
               <h2>Format <span>{FORMATS[props.format].description}</span></h2>
@@ -239,7 +245,7 @@ export function MobilePlay(props: {
               </div>
             </div>}
         <div className="mp-two">
-          {mode !== 'standing' && <div className="mp-row">
+          {!isFixedMode(mode) && <div className="mp-row">
             <h2>Length</h2>
             <div className="mp-seg">
               {(['standard', 'blitz'] as MatchLengthPreset[]).filter((k) => k in MATCH_LENGTH_PRESETS).map((k) => (
@@ -258,7 +264,7 @@ export function MobilePlay(props: {
         <div className="mp-go">
           {signIn
             ? <button className="m-find mp-signin" onClick={on!.onSignIn} data-testid="m-signin">Sign in to play online</button>
-            : <button className="m-find" onClick={props.onFind} data-testid="m-find">{mode === 'bots' ? 'Play bots' : 'Find match'}</button>}
+            : <button className="m-find" onClick={props.onFind} disabled={!!blocked} data-testid="m-find">{mode === 'bots' ? 'Play bots' : 'Find match'}</button>}
           <button className="m-ghost" onClick={props.onPersonal}>Personal Trading</button>
         </div>
         <p className="mp-note">Paper money only. {on?.enabled && mode !== 'bots' ? 'Played on the NULL server, with bots in the empty seats.' : 'Simulated market and opponents.'}</p>
@@ -333,6 +339,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
   useKnockouts(match, (title, sub) => say(`${title}. ${sub}.`));
   const out = match.isOut(match.player.id), bounty = match.bounty;
   const line = match.phase === 'settled' ? null : onTheLine(match), nextOut = match.nextOutMs;
+  const pot = potStatus(match);
   const danger = !out && line?.id === match.player.id && match.phase === 'live';
   const nameOf = (id: string | null) => (id === match.player.id ? 'you' : match.competitors.find((c) => c.id === id)?.name ?? '');
   const [leaving, setLeaving] = useState(false);
@@ -411,6 +418,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
         <div data-place><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
         {line && nextOut !== null
           ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? (acct.openPositions().length ? 'hold your trade' : 'trade now') : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
+          : pot && match.pot ? <div className={`pot ${pot.good ? 'good' : ''}`} data-testid="pot"><span>Pot</span><b>{usd(match.pot.size, 0)}<i> {pot.text}</i></b></div>
           : <div className="mm-cash"><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>}
         {bounty && bounty.level > 0 && match.phase === 'live' && <div className="bty" data-testid="bounty"><span>{bounty.challenger ? `${nameOf(bounty.challenger)} in ${Math.ceil(bounty.holdMs / 1000)}s` : `Bounty on ${nameOf(bounty.holder)}`}</span><b><BountyStar level={bounty.level} size={16} />{usd(bounty.amount, 0)}</b></div>}
         {match.twist && <TwistBadge twist={match.twist} />}
@@ -557,7 +565,8 @@ export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. 
       <div className="mr-left">
         <div className={`mr-place ${r.victory ? 'win' : ''}`}><span>{r.forfeited ? 'You left' : r.victory ? 'Victory' : 'Finished'}</span><b>{ordinal(me.placement)}</b><i>of {r.competitors.length}</i></div>
         <div className="mr-grid">
-          <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedUsd(profit)}</b></div>
+          {r.pot && <div><span>The pot</span><b className={r.pot.net > 0 ? 'up' : 'down'}>{signedUsd(r.pot.net)}</b></div>}
+          <div><span>{r.pot ? 'Match profit' : 'Profit'}</span><b className={profit >= 0 ? 'up' : 'down'}>{signedUsd(profit)}</b></div>
           <div><span>Return</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(me.metrics.netReturn)}</b></div>
           {r.mode === 'ranked' && <div><span>LP</span><b className={me.lp.total > 0 ? 'up' : me.lp.total < 0 ? 'down' : ''}>{me.lp.total >= 0 ? '+' : ''}{me.lp.total}</b></div>}
           <div><span>Trades</span><b>{me.metrics.completedTrades}</b></div>
@@ -565,6 +574,7 @@ export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. 
         </div>
         {twistById(r.twist) && <div className="mr-twist"><TwistBadge twist={twistById(r.twist)!} /></div>}
         {r.mode === 'ranked' && <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>}
+        {r.pot && <p className="m-fine">{potLine(r)}</p>}
         {me.bounty ? <p className="m-fine">Your profit includes {usd(me.bounty, 0)} in bounties.</p> : null}
         {r.autopilotCut ? <p className="m-fine">Autopilot profits count half, so {usd(r.autopilotCut)} was kept off your Seasonal Bank.</p> : null}
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}

@@ -1,4 +1,5 @@
 import type { StoryMix } from './market/moves';
+import { POT_RULES } from './match/pot';
 
 /**
  * Balancing defaults. Every value here is a PROPOSED playtesting default from
@@ -38,7 +39,9 @@ export type TradeRules = {
 export const SPOT_RULES: TradeRules = { short: false, boosts: [], boostShare: 0, maxOpenCost: 1 };
 /** Everywhere else: Casual, custom lobbies, matches against bots and Personal Trading. */
 export const FULL_RULES: TradeRules = { short: true, boosts: [2, 5, 10], boostShare: 0.25, maxOpenCost: 0.3 };
-export const tradeRulesFor = (mode: string): TradeRules => (mode === 'ranked' || mode === 'boss' ? SPOT_RULES : FULL_RULES);
+/** Winner Takes All (0.3.50): bigger boosts, and half the account may ride on them. */
+export const HIGH_RISK_RULES: TradeRules = { ...FULL_RULES, boosts: [2, 5, 10, 20], boostShare: 0.5 };
+export const tradeRulesFor = (mode: string): TradeRules => (mode === 'ranked' || mode === 'boss' ? SPOT_RULES : mode === 'winner' ? HIGH_RISK_RULES : FULL_RULES);
 
 export type MarketConfig = {
   /** Market seconds represented by a single tick. */
@@ -84,6 +87,8 @@ export type MatchConfig = {
   knockout?: { firstSeconds: number; everySeconds: number; /** Each round, hold trades worth this share of your money for this long, or you go out first. */ tradeShare: number; tradeSeconds: number };
   /** The bounty on the leader (0.3.40). Absent = none. See match/bounty.ts. Seconds are real time. */
   bounty?: BountyConfig;
+  /** Winner Takes All (0.3.50): finished trades needed to place above anyone who has them. Absent = none. */
+  minTrades?: number;
   market: MarketConfig;
   execution: ExecutionConfig;
 };
@@ -222,11 +227,17 @@ export const MATCH_LENGTH_PRESETS = {
   quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1, bigMoves: 6 },
   // 0.3.40: Last Trader Standing always uses its own length: eight traders, first out at 2:00, then one a minute until 8:00.
   standing: { label: 'Last Trader Standing 8:00 (24×)', short: 'Last Trader Standing', matchSeconds: 480, acceleration: 24, prepSeconds: 30, playerFacing: false, volatilityMult: 1.15, majorEvents: 1, bigMoves: 8 },
+  // 0.3.50: Winner Takes All has its own length too: ten minutes over four wild market hours.
+  winner: { label: 'Winner Takes All 10:00 (24×)', short: 'Winner Takes All', matchSeconds: 600, acceleration: 24, prepSeconds: 30, playerFacing: false, volatilityMult: 1.4, majorEvents: 2, bigMoves: 12 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
-/** 0.3.40: lengths a player can pick. Last Trader Standing has its own and is never offered elsewhere. */
-export type LengthChoice = Exclude<MatchLengthPreset, 'standing'>;
-export const LENGTH_CHOICES = (Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).filter((k): k is LengthChoice => k !== 'standing');
+/** Modes with one fixed shape: eight solo traders and a length of their own, which is never offered elsewhere. The preset has the mode's name. */
+export const FIXED_MODES = ['standing', 'winner'] as const;
+export type FixedMode = (typeof FIXED_MODES)[number];
+export const isFixedMode = (m: unknown): m is FixedMode => (FIXED_MODES as readonly unknown[]).includes(m);
+/** 0.3.40: lengths a player can pick. */
+export type LengthChoice = Exclude<MatchLengthPreset, FixedMode>;
+export const LENGTH_CHOICES = (Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).filter((k): k is LengthChoice => !isFixedMode(k));
 export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;
 /** Market seconds a preset's live session replays. */
 export const presetMarketSeconds = (p: MatchLengthPreset) => presetDef(p).matchSeconds * presetDef(p).acceleration;
@@ -241,6 +252,7 @@ export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds <
 /** The rules a mode adds to a match config: the bounty in Casual, against bots and Last Trader Standing, and the knockouts. Ranked gets neither. */
 export function withModeRules(c: MatchConfig, mode: string): MatchConfig {
   if (mode === 'standing') return { ...c, knockout: { ...KNOCKOUT_RULES }, bounty: bountyFor(c.matchSeconds) };
+  if (mode === 'winner') return { ...c, minTrades: POT_RULES.minTrades };
   return mode === 'casual' || mode === 'bots' ? { ...c, bounty: bountyFor(c.matchSeconds) } : c;
 }
 /** Matches against bots only start at once: a short loading screen and a short look around, which Ready skips. Proposed values. */

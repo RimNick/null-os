@@ -7,6 +7,9 @@ import { normaliseServerUrl } from './connection';
 import type { RemoteMatch } from './RemoteMatch';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { QueueFound, QueueSearching } from '../components/QueueMoment';
+import { queueTitle } from '../../core/net/protocol';
+import { usd } from '../format';
+import '../match/pot.css';
 import './online.css';
 
 export const money = (x: number) => `${x >= 0 ? '+' : '−'}$${Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
@@ -71,10 +74,11 @@ export function OnlineModals({ avatar: mine }: { avatar?: string }) {
     const teams = FORMATS[s.found.format].teams;
     return (
       <QueueFound avatar={mine} left={left} total={s.found.deadlineMs / 1000} testId="online-match-found"
-        mode={`${s.found.mode === 'standing' ? 'Last Trader Standing' : `${s.found.mode === 'casual' ? 'Casual' : 'Ranked'} ${FORMATS[s.found.format].label}`} · ${s.found.market === 'historical' ? 'real price history' : 'practice market'}`}
+        mode={`${queueTitle(s.found.mode ?? 'ranked', FORMATS[s.found.format].label)} · ${s.found.market === 'historical' ? 'real price history' : 'practice market'}`}
         buttons={s.found.accepted
           ? <span className="dim">Accepted. Waiting for the other players…</span>
           : <><button className="btn primary" onClick={() => online.accept()} data-testid="online-accept">Accept</button><button className="btn ghost" onClick={() => online.decline()}>Decline</button></>}>
+        {s.found.pot && <p className="of-pot">Your stake: <b>{usd(s.found.pot.stake, 0)}</b>. The pot: <b>{usd(s.found.pot.size, 0)}</b> if everyone accepts.<br />First place takes it all. Leaving does not get your stake back.</p>}
         <div className="of-seats">
           {Array.from({ length: teams }, (_, t) => (
             <div key={t} className="of-team">{s.found!.seats.filter((x) => x.teamId === t).map((x) => (

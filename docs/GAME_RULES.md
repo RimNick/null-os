@@ -69,6 +69,15 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - A knocked-out trader's orders are cancelled, their coins sold and their place fixed. Victory is first place only.
 - Leaving while still in is a knockout and a forfeit. Leaving after being knocked out is neither.
 
+## Winner Takes All (0.3.50, asked for by the owner; numbers are proposed)
+- Solo, eight traders, the practice market, 10:00 at 24×, 30 s of preparation, bigger swings and boosts up to 20x **(P, preset `winner`, `HIGH_RISK_RULES`)**. No LP, Autopilot, bounty or parties.
+- Stake $1,000, $5,000 or $25,000 **(P, `STAKES`)**, paper money from the Seasonal Bank, never more than the bank holds. Players only meet others with the same stake.
+- Pot = every player's stake + 25% of a stake per bot **(P, `POT_RULES.botShare`)**. First place takes all of it, also when that is a bot. Match profit decides places and never reaches the bank.
+- Winning takes at least 3 finished trades **(P, `POT_RULES.minTrades`)**. Anyone with fewer places below everyone who has them. Positions closed at the end count.
+- Leaving places last and the stake stays in the pot. A disconnect keeps the seat. Stakes are settled at the end, so a match lost in a server restart costs the players in it nothing. If an admin calls a match off, players who had left get their stake back too.
+- The same two players meet at most 3 times in 24 hours **(P, `POT_RULES.sameRivalPerDay`)**; over that they get separate matches. No online rematch, only a new search.
+- Balance check: 50 simulated bot matches. The winner's match return was about +10% in the middle, from −13% to +67%, and every match's money added up.
+
 ## The bounty on the leader (0.3.40, rules agreed with the owner)
 - Casual, Last Trader Standing and bot matches. Never Ranked, custom, Personal or bosses.
 - Sizes for a $10,000 start **(P, `BOUNTY_RULES`)**: Bronze $100, first held for 10 s. Silver $200, first for a quarter of the match or 3 winning trades in a row. Gold $300, first for half the match or a Mega win (5% of the starting money in one trade). Most Wanted $500, Gold and at least 15% of the starting money ahead of second.
@@ -79,8 +88,8 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - Balance check: the same 150 seeded bot matches with and without bounties, per mode. The same trader won 87% (Standard), 92% (Blitz) and 91% (Last Trader Standing). Making Most Wanted $300 instead of $500 did not change that. Most Wanted appeared in 9%, 21% and 19% of matches.
 
 ## The Seasonal Bank (asked for by the owner; numbers are proposed)
-- The bank is the running total of what a player won or lost this season. It is a score and is never spent. Everything is paper money.
-- **Counts:** Ranked, Casual and Last Trader Standing. Boosted Casual wins count in full (owner's decision). Only online matches reach the server's bank, its milestones and the leaderboard; bots and custom lobbies never count.
+- The bank is the running total of what a player won or lost this season. It is a score: rewards never spend it, and only Winner Takes All puts part of it at risk. Everything is paper money.
+- **Counts:** Ranked, Casual and Last Trader Standing, and the pot or lost stake of Winner Takes All. Boosted Casual wins count in full (owner's decision). Only online matches reach the server's bank, its milestones and the leaderboard; bots and custom lobbies never count.
 - **Autopilot profits count half** (owner's decision). A trade belongs to whoever opened it. The Autopilot's losses count in full, as do bounties and the player's own trades. The cut is never more than half of the match profit, so a winning match never lowers the bank. The results show the full earnings first.
 - **Milestones (P, `MILESTONES`):** 12, from $1,000 to $500,000, each paid once a season and kept if the bank drops.
 - **Global leaderboard:** most earned this season. Real players with at least one finished online match.

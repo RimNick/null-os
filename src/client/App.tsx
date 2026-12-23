@@ -30,7 +30,7 @@ import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
-import { botSkillFor, withModeRules, customHistoricalMatchConfig, customMatchConfig, historicalMatchConfigFor, matchConfigFor, BOT_MATCH, MATCH_LENGTH_PRESETS, type MatchLengthPreset, presetMarketSeconds } from '../core/config';
+import { botSkillFor, withModeRules, customHistoricalMatchConfig, customMatchConfig, historicalMatchConfigFor, matchConfigFor, BOT_MATCH, isFixedMode, MATCH_LENGTH_PRESETS, type MatchLengthPreset, presetMarketSeconds } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import { markHistoryPlayed, onRotation, pickHistoryPack, refreshHistoryReady, rotationState, topUpHistory } from './data/rotation';
 import type { CustomSetup } from './screens/CustomLobby';
@@ -65,7 +65,8 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
 import { SignInScreen, signInSkipped, STAY_KEY } from './screens/SignIn';
 import { MobileOnlineQueue, MobileOnlineSettings } from './mobile/MobileOnline';
-import type { QueueMode } from '../core/net/protocol';
+import { QUEUE_LABEL, queueTitle, type QueueMode } from '../core/net/protocol';
+import { canStake, isStake, STAKES } from '../core/match/pot';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
 import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
@@ -238,10 +239,13 @@ export function App() {
     }
   };
 
+  /** Winner Takes All: what the next match costs to enter. */
+  const stake = isStake(settings.stake) ? settings.stake : STAKES[0];
+  const setStake = (s: number) => setSettings({ ...settings, stake: s });
   const setupFor = (seed: string, f: MatchFormat, partyNames: string[], preset = settings.matchLength, hist?: { packId: string; tape: HistoricalTape }, mode: MatchMode = queueMode): MatchSetup =>
     hist
       ? { seed, format: f, mode, config: withModeRules(historicalMatchConfigFor(preset), mode), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, botSkill: rankSkill, marketSource: { kind: 'historical', packId: hist.packId }, marketFactory: historicalFactory(hist.tape) }
-      : { seed, format: f, mode, config: withModeRules(mode === 'bots' ? { ...matchConfigFor(preset), prepSeconds: BOT_MATCH.prepSeconds } : matchConfigFor(preset), mode), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset && mode !== 'standing' ? { universe: universeFor({ multiAsset: true }) } : {}) };
+      : { seed, format: f, mode, config: withModeRules(mode === 'bots' ? { ...matchConfigFor(preset), prepSeconds: BOT_MATCH.prepSeconds } : matchConfigFor(preset), mode), ...(mode === 'winner' ? { stake } : {}), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames, marketSource: { kind: 'synthetic' }, botSkill: rankSkill, ...(settings.multiAsset && !isFixedMode(mode) ? { universe: universeFor({ multiAsset: true }) } : {}) };
   const rankSkill = botSkillFor(rankIndex(profile.rank), rankIndex({ tier: 'NULL', division: null, lp: 0 }));
   const presetOf = useRef<Record<string, MatchLengthPreset>>({});
   /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
@@ -301,6 +305,7 @@ export function App() {
   const rematchButton = (className?: string) => {
     const old = lastSetup.current;
     if (!old) return null;
+    if (old.stake && !canStake(seasonBank(profile), old.stake)) return null;
     if (!('online' in old)) return <RematchButton className={className} label={old.mode === 'personal' ? 'New session' : old.mode === 'boss' ? 'Fight again' : 'Rematch'} onClick={() => { if (!queue) void rematchLocal(old); }} />;
     if (!playOnline || (!net.rematch && net.status !== 'online')) return null;
     // Ranked needs a real opponent, and an offer can run out: then it is a normal search with the same settings.
@@ -310,7 +315,7 @@ export function App() {
       online.rematch(false);
       emitAudio('lobby.find_match');
       setScreen({ name: 'nav', target: 'play' });
-      online.queue(old.format, old.preset as MatchLengthPreset, old.online as QueueMode);
+      online.queue(old.format, old.preset as MatchLengthPreset, old.online as QueueMode, old.stake);
     }} />;
   };
   /** Leaving the results: the others should not wait for a rematch. */
@@ -367,8 +372,9 @@ export function App() {
   const findMatch = () => {
     emitAudio('lobby.find_match');
     if (queueMode === 'bots') { startBots(); return; }
-    // 0.3.40: Last Trader Standing has one shape: eight traders and its own length.
-    if (playOnline) { if (queueMode === 'standing') online.queue('solo', 'standing', 'standing'); else online.queue(format, settings.matchLength, queueMode); return; }
+    if (queueMode === 'winner' && !canStake(seasonBank(profile), stake)) return; // the lobby says why
+    // Last Trader Standing and Winner Takes All have one shape: eight traders and their own length.
+    if (playOnline) { if (isFixedMode(queueMode)) online.queue('solo', queueMode, queueMode, queueMode === 'winner' ? stake : undefined); else online.queue(format, settings.matchLength, queueMode); return; }
     if (queueMode !== 'ranked' && net.off.includes(queueMode)) { setLoadError('That mode is switched off right now.'); return; }
     setQueue({ stage: 'searching' });
   };
@@ -422,15 +428,15 @@ export function App() {
       return;
     }
     const seed = `sim-${Date.now().toString(36)}`;
-    if (queueMode === 'standing') presetOf.current[seed] = 'standing';
-    const match = new LocalMatch(queueMode === 'standing' ? setupFor(seed, 'solo', [], 'standing') : setupFor(seed, format, partyNames));
+    if (isFixedMode(queueMode)) presetOf.current[seed] = queueMode;
+    const match = new LocalMatch(isFixedMode(queueMode) ? setupFor(seed, 'solo', [], queueMode) : setupFor(seed, format, partyNames));
     setQueue({ stage: 'loading', match });
   };
 
   const persist = useCallback((m: LocalMatch | RemoteMatch) => {
     if (m instanceof RemoteMatch) return; // online matches live on the server; reconnecting restores them
     if (m.mode === 'custom' || m.mode === 'boss' || m.setup.universe) return; // boss battles are not rebuilt by the recovery snapshot either // custom rules and multi-asset markets are not rebuilt by the recovery snapshot
-    saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, mode: m.mode, preset: presetOf.current[m.setup.seed] ?? settings.matchLength, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
+    saveRecovery({ version: 1, seed: m.setup.seed, format: m.setup.format, mode: m.mode, preset: presetOf.current[m.setup.seed] ?? settings.matchLength, stake: m.setup.stake, playerName: m.setup.playerName, partyNames: m.setup.partyNames ?? [], actions: m.actions, liveElapsedMs: m.liveElapsedMs, savedAt: Date.now(), marketSource: m.setup.marketSource });
   }, [settings.matchLength]);
 
   const resume = async () => {
@@ -440,7 +446,7 @@ export function App() {
       const hist = src.kind === 'historical' ? { packId: src.packId, tape: await loadTape(src.packId) } : undefined;
       const setup = setupFor(recovery.seed, recovery.format, recovery.partyNames, recovery.preset, hist, recovery.mode ?? 'ranked');
       presetOf.current[recovery.seed] = recovery.preset;
-      const m = LocalMatch.replay({ ...setup, playerName: recovery.playerName }, recovery.actions, recovery.liveElapsedMs);
+      const m = LocalMatch.replay({ ...setup, stake: recovery.stake, playerName: recovery.playerName }, recovery.actions, recovery.liveElapsedMs);
       setRecovery(null);
       setScreen({ name: 'match', match: m });
     } catch (e) {
@@ -567,7 +573,7 @@ export function App() {
       <>
         {screen.name === 'nav' && (
           <MobileShell tab={mobileTab} setTab={(t) => { setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} profile={profile} badge={claimable(chal, loadAcademy())} loot={lootWaiting}>
-            {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
+            {mobileTab === 'play' && <MobilePlay stake={stake} setStake={setStake} profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
               online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
             {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileAvatar(false)} /> : mobileFinish ? <FinishPicker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileFinish(false)} /> : <MobileProfile profile={profile} onAvatar={() => setMobileAvatar(true)} onFinish={() => setMobileFinish(true)} />)}
             {mobileTab === 'learn' && (net.off.includes('academy') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileLearn />)}
@@ -579,7 +585,7 @@ export function App() {
         {screen.name === 'match' && <MobileMatch bold={bold} muteEmotes={!!settings.muteEmotes} onMuteEmotes={(on) => setSettings({ ...settings, muteEmotes: on })} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
         {queue?.stage === 'loading' && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
-        {queue && queue.stage !== 'loading' && <MobileQueue avatar={myAvatar(profile)} stage={queue.stage} format={format} subtitle={queueMode === 'standing' ? 'Last Trader Standing · simulated opponents' : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
+        {queue && queue.stage !== 'loading' && <MobileQueue avatar={myAvatar(profile)} stage={queue.stage} format={format} subtitle={isFixedMode(queueMode) ? `${QUEUE_LABEL[queueMode]} · simulated opponents` : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
           <div className="m-over"><div className="m-card">
             <h2>Resume your match?</h2>
@@ -600,7 +606,7 @@ export function App() {
 
   if (screen.name === 'startup') return <Startup returning={returning.current} reducedMotion={reduced} calm={!bold} onDone={startupDone} />;
 
-  const queueName = queueMode === 'standing' ? 'Last Trader Standing' : `${queueMode === 'casual' ? 'Casual' : 'Ranked'} ${FORMATS[format].label}`;
+  const queueName = queueMode === 'bots' ? 'Bots' : `${queueTitle(queueMode, FORMATS[format].label)}${queueMode === 'winner' ? ` · $${stake.toLocaleString('en-US')} stake` : ''}`;
   return (
     <div className={`app ${reduced ? 'reduced-motion' : ''} ${bold ? 'fx-full' : ''}`}>
       {screen.name === 'nav' && screen.target === 'dev' && devUnlocked && <DevTradingScreen onExit={() => nav('play')} reducedMotion={reduced} />}
@@ -611,7 +617,7 @@ export function App() {
           <div className="app-body">
             {net.off.includes(screen.target) ? <SwitchedOff onBack={() => nav('play')} /> : <>
             {screen.target === 'play' && (
-              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} setQueueMode={setQueueMode} modes={LOBBY_QUEUES} onlineParty={net.party} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
+              <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} setQueueMode={setQueueMode} stake={stake} setStake={setStake} modes={LOBBY_QUEUES} onlineParty={net.party} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
             )}
             {screen.target === 'profile' && <ProfileScreen profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen key={seasonAt ?? 'season'} initial={seasonAt} onSignIn={() => setSignIn(true)} onPlay={() => nav('play')} profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
@@ -680,11 +686,12 @@ export function App() {
 }
 
 
-type LobbyQueue = 'ranked' | 'casual' | 'standing' | 'bots';
+type LobbyQueue = QueueMode | 'bots';
 /** The lobby's match types, in order. Add an entry here (and its picture in lobbyArt.tsx) to offer another one. */
 const LOBBY_QUEUES: LobbyModeInfo[] = [
   { id: 'ranked', label: 'Ranked', line: 'Climb the ladder', stake: 'Your rank and LP at stake', note: 'LP and rank · Seasonal Bank · your own trading only' },
   { id: 'casual', label: 'Casual', line: 'A surprise every match', stake: 'Season bank counts, no LP', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
   { id: 'standing', label: 'Last Trader Standing', line: 'Last place is out every minute', stake: 'Season bank counts, no LP', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
+  { id: 'winner', label: 'Winner Takes All', line: 'First place takes the pot', stake: 'Your Season bank at risk', note: 'Everyone puts in the same stake from their Seasonal Bank · first place takes all of it · 20x boosts · no LP, no Autopilot' },
   { id: 'bots', label: 'Bots', line: 'Practice, starts at once', stake: 'Nothing at stake', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
 ];

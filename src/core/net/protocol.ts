@@ -8,7 +8,8 @@
  * Shared by server/ and src/client/net/. Pure TypeScript, no DOM, no Node APIs.
  */
 import type { SeasonStep } from '../season/season';
-import type { MatchConfig, TradeRules } from '../config';
+import { isFixedMode, type MatchConfig, type TradeRules } from '../config';
+import type { Pot } from '../match/pot';
 import type { Asset } from '../market/assets';
 import type { Headline, RevealedEvent } from '../market/types';
 import type { DataProvenance } from '../data/types';
@@ -26,9 +27,12 @@ import type { AutopilotChoice, Thought } from '../match/autopilot';
 import type { EmoteId } from '../match/emotes';
 
 /** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
-export type QueueMode = 'ranked' | 'casual' | 'standing';
+export type QueueMode = 'ranked' | 'casual' | 'standing' | 'winner';
+export const QUEUE_LABEL: Record<QueueMode, string> = { ranked: 'Ranked', casual: 'Casual', standing: 'Last Trader Standing', winner: 'Winner Takes All' };
+/** The mode with its format, for modes that have a choice of format. */
+export const queueTitle = (mode: QueueMode, format: string) => (isFixedMode(mode) ? QUEUE_LABEL[mode] : `${QUEUE_LABEL[mode]} ${format}`);
 /** 0.3.40: queues this server knows. A server that sends none is older and only has Ranked and Casual. */
-export const QUEUE_MODES: QueueMode[] = ['ranked', 'casual', 'standing'];
+export const QUEUE_MODES: QueueMode[] = ['ranked', 'casual', 'standing', 'winner'];
 /** 0.3.40: Last Trader Standing and the bounty as they are now. Sent with every tick of a match that has either. */
 export type MatchExtras = { outs: Out[]; sittingOut: string[]; bounty: BountyView | null };
 /** What the client shows for a running Autopilot. */
@@ -144,6 +148,8 @@ export type MatchStart = {
   extras?: MatchExtras;
   /** 0.3.18: absent = ranked. */
   mode?: QueueMode;
+  /** 0.3.50 Winner Takes All: the stake and the pot. */
+  pot?: Pot;
   /** This server passes emotes on. Absent = an older server, or they are switched off. */
   emotes?: true;
   /** 0.3.18 Casual: this seat's Autopilot and its recent thinking (resync after reconnect). */
@@ -161,7 +167,7 @@ export type ServerMsg =
   | { t: 'spectateEnd'; matchId: string; reason: string; standings: Array<{ name: string; teamId: number; equity: number; human: boolean }> }
   | { t: 'queue'; state: 'searching'; key: string; humans: number; seats: number; startsInMs: number }
   | { t: 'queue'; state: 'idle'; reason?: string }
-  | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical'; mode?: QueueMode }
+  | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical'; mode?: QueueMode; /** Winner Takes All: the pot if everyone accepts. */ pot?: Pot }
   /** 0.3.18 Casual: your Autopilot changed, or it has new thoughts (append `thoughts`, keep the last THOUGHT_LIMIT). */
   | { t: 'autopilot'; model: AutopilotInfo | null; thoughts: Thought[]; error?: string }
   /** `matchId` (0.3.32): the NULL team called off this running match; it does not count for anyone. */
@@ -206,7 +212,7 @@ export type ServerMsg =
 
 export type ClientMsg =
   | { t: 'hello'; protocol: number; token?: string; name: string; rank?: string; version?: string; /** 0.3.9 account session token. */ session?: string }
-  | { t: 'queue'; format: MatchFormat; preset: MatchLengthPreset; market?: 'synthetic' | 'historical'; /** 0.3.18, absent = ranked. */ mode?: QueueMode }
+  | { t: 'queue'; format: MatchFormat; preset: MatchLengthPreset; market?: 'synthetic' | 'historical'; /** 0.3.18, absent = ranked. */ mode?: QueueMode; /** Winner Takes All: one of STAKES. */ stake?: number }
   /** 0.3.18 Casual only: run a premade model or one of your Workshop strategies on your seat (null = off). */
   | { t: 'autopilot'; choice: AutopilotChoice | null }
   | { t: 'unqueue' }
@@ -261,5 +267,5 @@ export const f32ToB64 = (a: Float32Array) => toBase64(new Uint8Array(a.buffer, a
 export function b64ToF64(b64: string): Float64Array { const u = fromBase64(b64); return new Float64Array(u.buffer, u.byteOffset, u.byteLength / 8); }
 export function b64ToF32(b64: string): Float32Array { const u = fromBase64(b64); return new Float32Array(u.buffer, u.byteOffset, u.byteLength / 4); }
 
-export const queueKey = (format: MatchFormat, preset: MatchLengthPreset, market: 'synthetic' | 'historical' = 'synthetic', mode: QueueMode = 'ranked') =>
-  mode !== 'ranked' ? `${mode}:${format}:${preset}:${market}` : `${format}:${preset}:${market}`;
+export const queueKey = (format: MatchFormat, preset: MatchLengthPreset, market: 'synthetic' | 'historical' = 'synthetic', mode: QueueMode = 'ranked', stake?: number) =>
+  mode !== 'ranked' ? `${mode}:${format}:${preset}:${market}${stake ? `:${stake}` : ''}` : `${format}:${preset}:${market}`;

@@ -17,6 +17,8 @@ export type RecoverySnapshot = {
   marketSource?: MarketSourceRef;
   /** Absent before 0.3.4 (ranked). */
   mode?: MatchMode;
+  /** Winner Takes All: what the player put in. */
+  stake?: number;
 };
 
 const KEY = 'null.recovery.v1';

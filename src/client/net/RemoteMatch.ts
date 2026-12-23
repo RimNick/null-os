@@ -9,6 +9,7 @@
 import { FORMATS, type Competitor, type MatchFormat, type MatchPhase, type MatchResult, type MatchSetup } from '../../core/match/match';
 import { nextKnockoutMs, type Out } from '../../core/match/standing';
 import type { BountyView } from '../../core/match/bounty';
+import type { Pot } from '../../core/match/pot';
 import { SPOT_RULES, type MatchConfig, type TradeRules } from '../../core/config';
 import type { Headline } from '../../core/market/types';
 import { PaperAccount, type AccountState } from '../../core/trading/account';
@@ -56,6 +57,8 @@ export class RemoteMatch {
   outs: Out[] = [];
   sittingOut: string[] = [];
   bounty: BountyView | null = null;
+  /** Winner Takes All: the stake and the pot, fixed when the match starts. */
+  readonly pot: Pot | null;
   phase: MatchPhase;
   prepElapsedMs = 0;
   liveElapsedMs: number;
@@ -89,7 +92,8 @@ export class RemoteMatch {
     this.matchId = start.matchId;
     this.spectating = !!start.spectator;
     this.mode = start.mode ?? 'ranked';
-    this.setup = { seed: start.seed, format: start.format, config: start.config, playerName: net.name, partyNames: [], marketSource: start.market.kind === 'historical' ? { kind: 'historical', packId: 'server' } : { kind: 'synthetic' }, preset: start.preset };
+    this.setup = { seed: start.seed, format: start.format, config: start.config, playerName: net.name, partyNames: [], marketSource: start.market.kind === 'historical' ? { kind: 'historical', packId: 'server' } : { kind: 'synthetic' }, preset: start.preset, ...(start.pot ? { stake: start.pot.stake } : {}) };
+    this.pot = start.pot ?? null;
     this.teamNames = start.teamNames;
     this.market = new MirrorMarketSession(start.market, start.tickIndex, unpackFrame(start.frame));
     this.market.applyBars(start.barsFrom, b64ToF32(start.bars));
@@ -176,7 +180,7 @@ export class RemoteMatch {
   }
 
   /** Casual only, and never while watching. The server runs the model; nothing trades on this computer. */
-  get autopilotAllowed() { return this.mode !== 'ranked' && !this.spectating && !this.isOut(this.player.id); }
+  get autopilotAllowed() { return (this.mode === 'casual' || this.mode === 'standing') && !this.spectating && !this.isOut(this.player.id); }
   setAutopilot(choice: AutopilotChoice | null): boolean {
     if (!this.autopilotAllowed || this.phase === 'settled') return false;
     if (!this.net.online) { this.onNotice?.('Not connected to the match server. Reconnecting…', 'error'); return false; }

@@ -10,6 +10,7 @@ import { RankBar, RankUp, useCountUp } from '../screens/ResultsFx';
 import { FinishCanvas, useLanded } from './Finish';
 import { BankStage } from './BankStage';
 import { sceneOf } from './scenes';
+import { PotCard } from '../match/Pot';
 import { TallyReveal } from './TallyReveal';
 
 const Letters = ({ text }: { text: string }) => <>{[...text].map((ch, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{ch === ' ' ? '\u00a0' : ch}</span>)}</>;
@@ -32,7 +33,7 @@ function WinnerMoment({ result: r, onDone }: { result: MatchResult; onDone: () =
       <div className={`fin-text ${landed ? 'in' : ''}`} style={{ '--fin': sceneOf('win', id).color } as CSSProperties} data-testid="winner">
         <div className="caps">First place</div>
         <h1 className="name">{team ? team.name : who.name}</h1>
-        <div className="fin-sub mono">{signedUsd(money)}{team && <span> · best trader {who.name}</span>}</div>
+        <div className="fin-sub mono">{r.pot ? `takes the ${usd(r.pot.size, 0)} pot` : signedUsd(money)}{team && <span> · best trader {who.name}</span>}</div>
       </div>
     </>
   );
@@ -120,11 +121,12 @@ export function RevealSequence(props: {
             </div>
           )}
           <div className={`rv-card ${step >= 3 ? 'in' : ''}`}>
-            <div className="caps">Profit</div>
+            <div className="caps">{r.pot ? 'Match profit' : 'Profit'}</div>
             <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{signedUsd(all ? profit : money)}</div>
             <div className="rv-sub">{upDown(pl.metrics.netReturn)} on {usd(pl.metrics.startingCapital, 0)}</div>
             {props.bankAfter !== undefined && !halved && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
           </div>
+          {r.pot && <PotCard result={r} on={step >= 4} bankAfter={props.bankAfter} />}
           {ranked && (
             <div className={`rv-card ${step >= 4 ? 'in' : ''}`}>
               <div className="caps">League Points</div>

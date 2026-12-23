@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.50 (2026-12-23): Winner Takes All
+
+- **A new, much riskier match type.** Eight traders each put in the same stake from their Seasonal Bank: $1,000, $5,000 or $25,000. First place takes the whole pot. Everyone else loses their stake. It is all paper money, as everywhere in NULL.
+- **The pot:** every player's stake, plus a quarter of a stake for each bot. That is $2,750 for a $1,000 stake against bots only, and $8,000 with eight players. A bot that finishes first takes the pot like anyone else.
+- **Ten wild minutes:** the practice market with bigger swings, two major events and boosts up to 20x. No LP, no Autopilot, no bounties and no parties.
+- **You need 3 finished trades to win,** so sitting in cash while the others lose never takes the pot. Trades still open at the end count.
+- Your profit in the match only decides your place. Only the pot and the stake reach your Seasonal Bank. Milestones you already reached stay yours.
+- **Leaving gives up your stake.** Losing your connection does not: your seat and your trades are kept. A match an admin calls off costs nobody anything.
+- **Against passing a pot to a friend:** the same two players meet at most 3 times in 24 hours in this mode.
+- The pot is shown during the match with what you still need to win it, and as the last card of the result.
+- Works offline too, against bots, with the bank on your device. Online play needs the updated match server. All amounts are proposed numbers (`src/core/match/pot.ts`).
+- Tests: the pot's size, who wins it, ties and too few trades, leaving, and a real online match paid out.
+
 ## 0.3.49 (2026-12-24): Making a bot is simple
 
 - **The Workshop asks three questions:** what your bot should buy, which coins, and how greedy it is. Each answer changes the bot straight away, and the page says in plain words what it will do.

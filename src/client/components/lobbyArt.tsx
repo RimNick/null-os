@@ -2,7 +2,7 @@
  * PROVISIONAL ORIGINAL VECTOR ART for the Play screen (0.3.42). Everything takes its colour from `currentColor`,
  * so one scene serves every mode. Replace the components here with commissioned artwork; nothing else refers to it.
  */
-export type LobbyMode = 'ranked' | 'casual' | 'standing' | 'bots';
+export type LobbyMode = 'ranked' | 'casual' | 'standing' | 'winner' | 'bots';
 
 /** Shapes are seeded, so the picture never changes between renders. */
 /** The middle 1600 is what a normal window shows. WING is the extra city each side, so an ultrawide sees more of it, not larger. */
@@ -99,6 +99,13 @@ export function ModeArt({ mode }: { mode: LobbyMode }) {
         {[54, 74, 94, 114, 154, 174, 194].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.16 + (i % 3) * 0.05}><rect x={x - 6} y={76 - (i % 3) * 5} width="12" height="50" /><rect x={x - 1} y={68 - (i % 3) * 5} width="2" height="10" /></g>)}
         <rect x="123" y="38" width="22" height="90" fill={`url(#${g}-a)`} /><rect x="132" y="26" width="4" height="14" fill="currentColor" />
         <path d="M118 24 115 6 125 13 134 3 143 13 153 6 150 24Z" fill="currentColor" />
+      </>}
+      {mode === 'winner' && <>
+        {/* Seven stakes run into one block, under a crown. */}
+        {[20, 36, 52, 68, 84, 100, 116].map((y, i) => <g key={y}><rect x="52" y={y - 4} width="16" height="8" fill="currentColor" fillOpacity={0.3 + (i % 2) * 0.15} /><path d={`M70 ${y}H84L112 ${58 + (y - 68) * 0.42}H122`} fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="2.5" /></g>)}
+        <rect x="122" y="34" width="56" height="62" rx="4" fill="#0a0f0c" stroke={`url(#${g}-a)`} strokeWidth="4" />
+        {[46, 58, 70, 82].map((y, i) => <rect key={y} x="131" y={y - 3} width="38" height="7" fill="currentColor" fillOpacity={1 - i * 0.18} />)}
+        <path d="M130 27 127 6 139 14 150 3 161 14 173 6 170 27Z" fill="currentColor" />
       </>}
       {mode === 'bots' && <>
         {/* A machine opponent. */}
