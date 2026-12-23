@@ -329,9 +329,12 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
     case 'party/disband': { if (!hub.disbandParty(String(b.id))) throw new AccountError('That party no longer exists.', 409); audit.add('party-disband', undefined, String(b.id)); return ok(); }
     // ---------------------------------------------------------------- 0.3.32: server
     case 'settings/update': {
+      const flat = () => { const v = hub.live.view(); return { maintenance: v.maintenance ?? 'off', 'switched off': v.off.join(', ') || 'nothing', 'formats off': v.formatsOff.join(', ') || 'none', ...v.now } as Record<string, unknown>; };
+      const before = flat();
       hub.live.update(b);
       hub.settingsChanged();
-      audit.add('settings', undefined, JSON.stringify(b).slice(0, 500));
+      const changed = Object.entries(flat()).filter(([k, v]) => String(v) !== String(before[k])).map(([k, v]) => `${k}: ${String(before[k])} -> ${String(v)}`);
+      if (changed.length) audit.add('settings', undefined, changed.join('; ').slice(0, 500));
       return ok(hub.live.view());
     }
     case 'season/reset-banks': {
