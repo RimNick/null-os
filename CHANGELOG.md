@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.32 (2026-12-23): full control from the admin panel
+
+- **The admin panel (`/admin` on the server) is rebuilt** and covers the whole game, on a PC or a phone. It still needs the server's admin key, and every change is written to the change log with the player's name.
+- **Items:** unlock everything, whole selections or single items for one player or for everyone, take items away (even earned ones), put them back to what the player earned, or put an item on for them. "Everything" includes items added in later versions.
+- **Rank and progress:** set rank, LP, Season Track level and XP; give or remove achievements; complete or reset challenges, Academy and Boss Battles; set statistics; reset the season or the whole profile.
+- **Accounts:** exact Seasonal Bank amounts, trophies, friends, clan, motto, email, and signing out everywhere, next to the existing ban, rename, password, message and delete tools.
+- **Live matches:** see every match, queue and party; start a match for chosen players, end one early, call one off so it counts for nobody, or remove a player.
+- **Server:** maintenance mode, switches for online features, formats and parts of the game, and matchmaking settings, all without a restart.
+- **How it reaches players:** items and money are kept on the server. Rank and progress live on the player's device, so those changes are sent to their game, applied once when they are in the menus, and wait if they are offline. Players need 0.3.32 for this.
+- Only the official server, or one on the same PC, may change a player's profile. A server hosted by someone else cannot.
+- Real-money trading in the Developer tab cannot be seen or controlled from the panel.
+- Fixed: a Season Track title kept from an earlier season no longer counts as locked.
+- Tests: ownership rules, every panel action over a real connection, and every change the game applies.
+
 ## 0.3.31 (2026-12-23): every trade feels like something
 
 - **Your trade climbs on the chart:** once you buy, the trade's own line lights up from the price you paid, with your live profit growing beside it. It steps through green, teal, purple and gold as you earn, and shrinks and turns red when the trade falls. Your coin cards use the same colours.

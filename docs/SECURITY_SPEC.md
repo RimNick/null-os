@@ -27,6 +27,7 @@ This is acceptable for Phase 2–4 prototyping and must not be used for real ran
 | Message abuse | 16 KB max message, token-bucket rate limit per socket, connection cap, heartbeat drops dead sockets |
 | Disconnects | Seat, positions and resting protective orders stay on the server; reconnect restores the seat; results are held for 60 min |
 | Identity | Random server-issued token, stored as SHA-256. Not an account: anyone with the token is that player. Proper sign-in is a pending decision |
+| Admin panel (0.3.32) | One secret key (`ADMIN_TOKEN`), compared in constant time; every change logged; clients accept profile changes only from the official server or localhost; no access to real-money trading |
 | Not yet | Accounts/auth, TLS termination (use the host's HTTPS, e.g. Fly.io), audit log export, collusion detection, admin tools |
 
 ## Required before competitive deployment (Phase 5+)

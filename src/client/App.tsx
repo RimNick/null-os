@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Startup } from './screens/Startup';
-import { TopNav, Unavailable, PLANNED, type NavTarget } from './screens/TopNav';
+import { SwitchedOff, TopNav, Unavailable, PLANNED, type NavTarget } from './screens/TopNav';
 import { Lobby, type PartyMember } from './screens/Lobby';
 import { CollectionScreen, ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
 import { SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
@@ -21,7 +21,7 @@ import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } 
 import { WorkshopScreen } from './screens/Workshop';
 import { ClansScreen } from './screens/Clans';
 import { LoadingScreen } from './screens/Loading';
-import { loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
+import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
@@ -33,7 +33,9 @@ import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
 import { configureAudio, setMusic } from './audio/engine';
-import { loadAcademy } from './state/academy';
+import { loadAcademy, saveAcademy } from './state/academy';
+import { wearOnlyOwned } from './state/cosmetics';
+import { applyOp, freshOps, rememberOps, snapshotOf, type LocalState } from './state/remote';
 import { claim, claimable, loadChallenges, recordMatch, saveChallenges, type ChallengeState, type MatchContext } from './state/challenges';
 import { buildRecap, type RecapEntry } from './match/recap';
 import { buildReview, type ReviewData } from './match/review';
@@ -106,7 +108,7 @@ export function App() {
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
   const playOnline = net.prefs.enabled; // 0.4.3: phones play online too
   // 0.3.16: one name everywhere. Signed in online, the profile name follows the account's callsign.
-  useEffect(() => { if (net.account && net.account.callsign !== profile.name) setProfile({ ...profile, name: net.account.callsign }); }, [net.account?.callsign]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (net.account && net.account.callsign !== latest.current.name) setProfile({ ...latest.current, name: net.account.callsign }); }, [net.account?.callsign]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 0.3.22 Developer tab: only when the official server signs a grant for the signed-in developer account (checked in
   // the desktop main process against the key built into the program). Any other signed-in account removes a stored grant.
@@ -124,7 +126,9 @@ export function App() {
   }, [net.account?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setSettings = (s: Settings) => { setSettingsState(s); saveSettings(s); };
-  const setProfile = (p: Profile) => { setProfileState(p); saveProfile(p); };
+  /** The newest profile, for effects that may run in the same pass (bank, name, admin changes) and must not undo each other. */
+  const latest = useRef(profile);
+  const setProfile = (p: Profile) => { latest.current = p; setProfileState(p); saveProfile(p); };
 
   useEffect(() => { document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale)); }, [settings.uiScale]);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
@@ -146,8 +150,37 @@ export function App() {
   // The server's Seasonal Bank is authoritative whenever you play online.
   useEffect(() => {
     if (!playOnline || !net.bank) return;
-    if (seasonBank(profile) !== net.bank.net) setProfile(withServerBank(profile, net.bank));
+    if (seasonBank(latest.current) !== net.bank.net) setProfile(withServerBank(latest.current, net.bank));
   }, [playOnline, net.bank]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 0.3.32: changes the NULL team made in the admin panel. Each is applied once, then confirmed to the server.
+  // Never in the middle of a match or its results: those screens finish with the profile they started from.
+  useEffect(() => {
+    if (!net.remote.length || screen.name !== 'nav') return;
+    const fresh = freshOps(net.remote);
+    if (fresh.length) {
+      const before: LocalState = { profile: latest.current, challenges: chal, academy: loadAcademy(), bosses: bossRecords, clan };
+      const next = fresh.reduce((s, q) => applyOp(s, q.change, COURSE.map((l) => l.id)), before);
+      if (next.profile !== before.profile) setProfile(wearOnlyOwned(next.profile, net.cosmetics));
+      if (next.challenges !== before.challenges) setChal(next.challenges);
+      if (next.academy !== before.academy) saveAcademy(next.academy);
+      if (next.bosses !== before.bosses) setBossRecords(next.bosses);
+      if (next.clan !== before.clan) setClan(next.clan);
+      if (next.forgetAutopilot) forgetAllModelMemories();
+      rememberOps(fresh.map((q) => q.id));
+    }
+    online.ackRemote(net.remote.map((q) => q.id));
+  }, [net.remote, screen.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Something was taken away: put on the standard one instead.
+  useEffect(() => { if (!net.cosmetics) return; const p = wearOnlyOwned(latest.current, net.cosmetics); if (p !== latest.current) setProfile(p); }, [net.cosmetics]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tell the admin panel how this profile looks now (shortly after connecting, and after each change).
+  useEffect(() => {
+    if (net.status !== 'online') return;
+    const t = setTimeout(() => online.sendProfile(snapshotOf({ profile, challenges: chal, academy: loadAcademy(), bosses: bossRecords, clan }, { version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '', strategies: strategies.length, personalSessions: journal.length })), 800);
+    return () => clearTimeout(t);
+  }, [net.status, profile, chal, bossRecords, clan, strategies, journal, screen.name]);
+  // The NULL team called off the match on screen.
+  useEffect(() => { if (net.calledOff && screen.name === 'match' && screen.match instanceof RemoteMatch && screen.match.matchId === net.calledOff) setScreen({ name: 'nav', target: 'play' }); }, [net.calledOff]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 0.3.14: sign-in page after startup on the desktop program when nobody is signed in. */
   const [signIn, setSignIn] = useState(false);
@@ -174,6 +207,7 @@ export function App() {
   // Personal Trading: straight to loading, no queue. Never applies LP or touches the Seasonal Bank.
   // 0.3.19: real history comes from the pinned pack or, by default, the same rotating packs as ranked.
   const startPersonal = async (preset: MatchLengthPreset, historical: boolean) => {
+    if (net.off.includes('personal')) { setLoadError('Personal Trading is switched off right now.'); return; }
     const seed = `personal-${Date.now().toString(36)}`;
     presetOf.current[seed] = preset;
     const practice = () => new LocalMatch(setupFor(seed, 'solo', [], preset, undefined, 'personal'));
@@ -194,6 +228,7 @@ export function App() {
 
   // Boss Battles: straight to loading, practice market with the boss's scripted conditions. No LP, rank or Seasonal Bank.
   const startBoss = (boss: BossDef, preset: MatchLengthPreset) => {
+    if (net.off.includes('bosses')) { setLoadError('Boss Battles are switched off right now.'); return; }
     const seed = `boss-${boss.id}-${Date.now().toString(36)}`;
     presetOf.current[seed] = preset;
     const setup: MatchSetup = { seed, format: 'solo', mode: 'boss', boss, config: bossMatchConfig(boss, preset), playerName: profile.name, partyNames: [], marketSource: { kind: 'synthetic' }, botSkill: rankSkill };
@@ -204,6 +239,7 @@ export function App() {
   // Custom lobby (0.3.6): unranked, your own rules, straight to loading.
   // 0.3.19: real history by default when a pack long enough for the chosen market time is ready; otherwise the practice market.
   const startCustom = async (rules: CustomSetup, multiAsset: boolean) => {
+    if (net.off.includes('custom')) { setLoadError('Custom lobbies are switched off right now.'); return; }
     setSettings({ ...settings, customRules: rules, multiAsset });
     const seed = `custom-${Date.now().toString(36)}`;
     const base = { seed, format, mode: 'custom' as const, playerName: profile.name, partyNames: party.map((p) => p.name), botSkill: rankSkill };
@@ -429,8 +465,8 @@ export function App() {
           <MobileShell tab={mobileTab} setTab={setMobileTab} profile={profile} badge={claimable(chal, loadAcademy())}>
             {mobileTab === 'play' && <MobilePlay profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
               online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
-            {mobileTab === 'learn' && <MobileLearn />}
-            {mobileTab === 'season' && <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />}
+            {mobileTab === 'learn' && (net.off.includes('academy') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileLearn />)}
+            {mobileTab === 'season' && (net.off.includes('season') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileSeason profile={profile} challenges={chal} onClaim={claimIt} />)}
             {mobileTab === 'profile' && <MobileProfile profile={profile} />}
             {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
@@ -461,8 +497,9 @@ export function App() {
       {screen.name === 'nav' && screen.target === 'dev' && devUnlocked && <DevTradingScreen onExit={() => nav('play')} reducedMotion={reduced} />}
       {screen.name === 'nav' && !(screen.target === 'dev' && devUnlocked) && (
         <>
-          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} developer={devUnlocked} />
+          <TopNav active={screen.target} profile={profile} onNav={nav} clanTag={clan?.tag} badges={{ season: claimable(chal, loadAcademy()) }} developer={devUnlocked} off={net.off} />
           <div className="app-body">
+            {net.off.includes(screen.target) ? <SwitchedOff onBack={() => nav('play')} /> : <>
             {screen.target === 'play' && (
               <Lobby profile={profile} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} onFindMatch={findMatch} historical={useHistorical} onOpenMarketData={historicalAvailable() ? () => nav('settings') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} queueMode={queueMode} queueSwitch={<QueueSwitch mode={queueMode} setMode={setQueueMode} />} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => nav('settings')} />} />
             )}
@@ -476,6 +513,7 @@ export function App() {
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
             {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
+            </>}
           </div>
         </>
       )}

@@ -224,6 +224,15 @@ export class AccountStore {
     this.save();
   }
 
+  /** 0.3.32 admin panel. */
+  setEmail(a: Account, email: unknown) {
+    if (typeof email !== 'string' || !EMAIL.test(email.trim())) throw new AccountError('Enter a valid email.');
+    const o = this.byEmail(email);
+    if (o && o !== a) throw new AccountError('Another account uses that email.', 409);
+    a.email = email.trim();
+    this.save();
+  }
+
   sessionCount(a: Account) { let n = 0; for (const s of this.sessions.values()) if (s.accountId === a.id) n++; return n; }
   all() { return [...this.byId.values()]; }
 

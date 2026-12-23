@@ -417,6 +417,31 @@ export class Room {
     s.send({ t: 'history', symbol, barsFrom: b.barsFrom, bars: b.bars });
   }
 
+  /** 0.3.32 admin panel: end the match now. It settles normally on the current standings. */
+  endNow() { this.finish(); }
+
+  /** 0.3.32 admin panel: call the match off. Nobody gets a result, LP or money. */
+  callOff(reason: string) {
+    if (this.finished) return;
+    this.finished = true;
+    this.stop();
+    for (const id of [...this.spectators.keys()]) this.unspectate(id, reason);
+    this.toHumans({ t: 'matchCancelled', reason, requeued: false, matchId: this.id });
+    this.log('called off by the NULL team');
+  }
+
+  /** 0.3.32 admin panel: standings with who is who. */
+  overview() {
+    return {
+      id: this.id, format: this.format, preset: this.preset, mode: this.mode, market: this.match.market.kind, phase: this.match.phase,
+      startedAt: new Date(this.startedAt).toISOString(), liveElapsedMs: Math.round(this.match.liveElapsedMs), liveMs: this.match.config.matchSeconds * 1000, spectators: this.spectators.size,
+      seats: this.match.competitors.map((c) => {
+        const h = this.seats.get(c.id);
+        return { name: c.name, team: c.teamId, playerId: h && !h.left ? h.playerId : null, human: !!h, left: !!h?.left, connected: !!h?.send, equity: Math.round(c.account.equity() * 100) / 100, trades: c.account.trades.length, autopilot: this.match.autopilotOf(c.id)?.model.label ?? null };
+      }).sort((a, b) => b.equity - a.equity),
+    };
+  }
+
   private finish() {
     if (this.finished) return;
     this.finished = true;

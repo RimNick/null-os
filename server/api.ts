@@ -101,6 +101,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     const tok = String(req.headers['x-admin-token'] ?? '');
     if (!hub.cfg.adminToken || tok.length !== hub.cfg.adminToken.length || !timingSafeEqual(Buffer.from(tok), Buffer.from(hub.cfg.adminToken))) throw new AccountError('Not found.', 404);
   };
+  const cupsOpen = () => { if (hub.live.isOff('cups')) throw new AccountError('Clan Cups are switched off right now.', 403); };
   const signedIn = (r: { account: Account; token: string }) => {
     const p = hub.store.get(r.account.playerId);
     if (isBanned(p)) { hub.accounts.logout(r.token); throw new AccountError(`This account is banned: ${p!.banned!.reason}`, 403); }
@@ -149,7 +150,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     if (u.startsWith('/api/admin/') && !['/api/admin/championship', '/api/admin/payout', '/api/admin/supporter'].includes(u)) {
       admin();
       const q = new URLSearchParams((req.url ?? '').split('?')[1] ?? '');
-      const r = adminApi(hub, u, req.method ?? 'GET', q, req.method === 'POST' ? await body(req) : {});
+      const r = await adminApi(hub, u, req.method ?? 'GET', q, req.method === 'POST' ? await body(req) : {});
       return send(r.status, r.data);
     }
     if (u === '/api/cups' && req.method === 'GET') {
@@ -158,8 +159,9 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     if (req.method !== 'POST') throw new AccountError('Not found.', 404);
     const b = await body(req);
     switch (u) {
-      case '/api/cups/create': { const a = supporter(); const c = hub.cups.create({ playerId: a.playerId, callsign: a.callsign }, b); hub.log(`cup created: ${c.name} by ${a.callsign}`); return send(201, { cup: publicCup(c, callsignOf) }); }
+      case '/api/cups/create': { cupsOpen(); const a = supporter(); const c = hub.cups.create({ playerId: a.playerId, callsign: a.callsign }, b); hub.log(`cup created: ${c.name} by ${a.callsign}`); return send(201, { cup: publicCup(c, callsignOf) }); }
       case '/api/cups/enter': {
+        cupsOpen();
         const a = authed(); const p = hub.store.get(a.playerId);
         return send(200, { cup: publicCup(hub.cups.enter(a.playerId, b, { supporter: isSupporter(a), seasonMatches: p?.season.matches ?? 0 }), callsignOf) });
       }
@@ -199,6 +201,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       const b = await body(req);
       switch (route) {
         case 'signup': {
+          if (hub.live.isOff('signups')) throw new AccountError('New accounts are closed right now. Please try again later.', 403);
           const { account, token } = hub.accounts.signup(b.email, b.callsign, b.password, (cs) => hub.store.createForAccount(cs).id);
           hub.log(`account created: ${account.callsign}`);
           return send(201, { account: publicAccount(account), token });
@@ -216,7 +219,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
           return send(200, { account: publicAccount(a) });
         }
         case 'password': { hub.accounts.changePassword(authed(), b.old, b.password); return send(200, { ok: true }); }
-        case 'friends': { const a = authed(); hub.accounts.addFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
+        case 'friends': { if (hub.live.isOff('friends')) throw new AccountError('Adding friends is switched off right now.', 403); const a = authed(); hub.accounts.addFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
         case 'friends/remove': { const a = authed(); hub.accounts.removeFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
         case 'logout': { hub.accounts.logout(bearer); return send(200, { ok: true }); }
         case 'delete': { const a = authed(); hub.store.remove(hub.accounts.remove(a)); hub.log(`account deleted: ${a.callsign}`); return send(200, { ok: true }); }

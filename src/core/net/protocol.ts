@@ -16,6 +16,7 @@ import type { OrderRequest } from '../trading/types';
 import type { MatchFormat, MatchResult } from '../match/match';
 import type { MatchLengthPreset } from '../config';
 import type { CosmeticsRecord } from '../cosmetics/types';
+import type { GameSnapshot, QueuedOp } from '../remote/remote';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
 
 /** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
@@ -145,7 +146,8 @@ export type ServerMsg =
   | { t: 'matchFound'; matchId: string; format: MatchFormat; seats: Seat[]; deadlineMs: number; market: 'synthetic' | 'historical'; mode?: QueueMode }
   /** 0.3.18 Casual: your Autopilot changed, or it has new thoughts (append `thoughts`, keep the last THOUGHT_LIMIT). */
   | { t: 'autopilot'; model: AutopilotInfo | null; thoughts: Thought[]; error?: string }
-  | { t: 'matchCancelled'; reason: string; requeued: boolean }
+  /** `matchId` (0.3.32): the NULL team called off this running match; it does not count for anyone. */
+  | { t: 'matchCancelled'; reason: string; requeued: boolean; matchId?: string }
   | MatchStart
   | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number }
   | { t: 'phase'; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; readyIds: string[] }
@@ -163,6 +165,13 @@ export type ServerMsg =
   | { t: 'partyInvite'; partyId: string; from: string }
   /** 0.3.32: which cosmetics the server recorded, granted or blocked for you (after welcome and on every change). */
   | { t: 'cosmetics'; cosmetics: CosmeticsRecord }
+  /** 0.3.32 admin panel: changes for this player's profile. Apply each id once, then answer remoteAck. */
+  | { t: 'remote'; ops: QueuedOp[] }
+  /** 0.3.32: parts of the game switched off by the NULL team (see SWITCHES). */
+  | { t: 'switches'; off: string[] }
+  /** 0.3.32: the Seasonal Bank or callsign was changed on the server. */
+  | { t: 'bank'; bank: SeasonBank }
+  | { t: 'name'; name: string }
   | { t: 'error'; code: string; message: string }
   /** 0.3.14: a message from the NULL team (developer panel): to one player or everyone. Delivered on next login if offline. */
   | { t: 'announce'; id: string; text: string; from: string; at: string; broadcast: boolean };
@@ -189,7 +198,10 @@ export type ClientMsg =
   | { t: 'partyInvite'; name: string }
   | { t: 'partyAccept'; partyId: string }
   | { t: 'partyDecline'; partyId: string }
-  | { t: 'partyLeave' };
+  | { t: 'partyLeave' }
+  /** 0.3.32: this player's profile, for the admin panel (sent after connecting and when it changes), and applied changes. */
+  | { t: 'profile'; profile: GameSnapshot }
+  | { t: 'remoteAck'; ids: string[] };
 
 // ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
 export function toBase64(bytes: Uint8Array): string {

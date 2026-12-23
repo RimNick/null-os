@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { SeasonBank } from '../src/core/net/protocol';
+import type { GameSnapshot, QueuedOp, RemoteOp } from '../src/core/remote/remote';
 import { cosmetic } from '../src/core/cosmetics/catalog';
 import { changeItems, emptyCosmetics, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
@@ -31,7 +32,11 @@ export type PlayerRecord = {
   adjustments?: Array<{ at: string; delta: number; reason: string }>;
   /** 0.3.32: cosmetics earned, and granted or blocked by the admin panel. */
   cosmetics?: CosmeticsRecord;
+  /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
+  game?: GameSnapshot & { at: string };
+  remote?: QueuedOp[];
 };
+export const REMOTE_MAX = 200;
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
@@ -133,6 +138,46 @@ export class PlayerStore {
   }
 
   all() { return [...this.byId.values()]; }
+
+  // ---------------------------------------------------------------- 0.3.32 admin panel
+  queueOp(id: string, change: RemoteOp): QueuedOp {
+    const p = this.byId.get(id)!;
+    if ((p.remote?.length ?? 0) >= REMOTE_MAX) throw new Error(`${p.name} already has ${REMOTE_MAX} changes waiting. They apply when the player next opens the game.`);
+    const q: QueuedOp = { id: `op_${randomBytes(6).toString('hex')}`, at: new Date().toISOString(), change };
+    p.remote = [...(p.remote ?? []), q];
+    this.save();
+    return q;
+  }
+  /** The player's game confirmed these changes (or the panel withdrew them). */
+  dropOps(id: string, ids: string[]) {
+    const p = this.byId.get(id);
+    if (!p?.remote?.length) return 0;
+    const before = p.remote.length;
+    p.remote = p.remote.filter((q) => !ids.includes(q.id));
+    this.save();
+    return before - p.remote.length;
+  }
+  removeTrophy(id: string, cupId: string): boolean {
+    const p = this.byId.get(id);
+    const left = (p?.trophies ?? []).filter((t) => t.cupId !== cupId);
+    if (!p || left.length === (p.trophies ?? []).length) return false;
+    p.trophies = left; this.save();
+    return true;
+  }
+  /** Set every Seasonal Bank (and season match count) to zero, after saving a copy of all players. Returns the copy's file name. */
+  resetBanks(reason: string): string {
+    this.flush();
+    const copy = `players-before-bank-reset-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    copyFileSync(this.file, join(dirname(this.file), copy));
+    const at = new Date().toISOString();
+    for (const p of this.byId.values()) {
+      this.rollSeason(p);
+      if (p.season.bank) p.adjustments = [{ at, delta: -p.season.bank, reason }, ...(p.adjustments ?? [])].slice(0, 100);
+      p.season = { id: this.seasonId, bank: 0, matches: 0 };
+    }
+    this.save();
+    return copy;
+  }
 
   // ---------------------------------------------------------------- 0.3.32 cosmetics
   cosmeticsOf(id: string): CosmeticsRecord { return this.byId.get(id)?.cosmetics ?? emptyCosmetics(); }
