@@ -108,7 +108,7 @@ adds them only when the phone interface is not in use.
 | Component | File | Notes |
 |---|---|---|
 | Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, avatar, name, rank, 3 featured achievements |
-| Rank mark | `components/art.tsx` | The NULL mark in rank metal, for ranks and rank borders (`RankMark`). It never stands for a player |
+| Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | One emblem per tier, each with more on it than the tier below (`RankMark`), its metalwork for cards (`RankFrame`) and its wings behind the player on the profile (`RankAura`). Stones below it show the division. Under 36 pixels only the plate is drawn. It never stands for a player |
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |

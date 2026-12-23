@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
-import { BannerArt, MetalGradient, RankMark } from '../components/art';
+import { BannerArt, MetalGradient, RankFrame, RankMark } from '../components/art';
 import { avatarUrl } from '../components/Avatar';
 import { CityScene } from '../components/lobbyArt';
 import { signedPct, signedUsd } from '../format';
@@ -90,11 +90,12 @@ function Squad({ team, uid }: { team: FaceTeam; uid: string }) {
           <path d="M2 2H198V384L100 418L2 384Z" fill="none" stroke={`url(#fo-m-${uid})`} strokeWidth="5" vectorEffect="non-scaling-stroke" />
           <path d="M9 9H191V379L100 410.5L9 379Z" fill="none" stroke={`url(#fo-m-${uid})`} strokeOpacity="0.45" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         </svg>
+        {lead.tier && <RankFrame tier={lead.tier} />}
       </div>
       <div className="fo-face"><img src={cut(lead.avatar)} alt="" draggable={false} /></div>
       <div className="fo-who">
         <b className="fo-name" style={{ '--len': Math.max(9, lead.name.length) } as CSSProperties}>{lead.name}</b>
-        <span className="fo-rank" style={lead.tier ? { color: `var(--rank-${lead.tier.toLowerCase()})` } : undefined}>{lead.tier && <RankMark tier={lead.tier} size={40} />}{lead.line}</span>
+        <span className="fo-rank" style={lead.tier ? { color: `var(--rank-${lead.tier.toLowerCase()})` } : undefined}>{lead.tier && <RankMark tier={lead.tier} size={64} />}{lead.line}</span>
         <Facts p={lead} />
       </div>
     </div></div>

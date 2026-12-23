@@ -37,8 +37,8 @@
 .pbanner-ready { position: absolute; left: 2px; right: 2px; top: 46cqh; padding: 7px 0; text-align: center; font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--bg) 84%, transparent); } .pbanner-ready.on { color: #0a1208; background: var(--null-green); }
 /* Cards with less to say give the room to the player. */
 .pbanner.brief .pbanner-figure { bottom: 31cqh; width: min(103cqw, 66cqh); } .pbanner.brief .pbanner-content { top: 66cqh; } .pbanner.brief .pbanner-shade { background: linear-gradient(180deg, transparent 53%, color-mix(in srgb, var(--bg) 88%, transparent) 68%, var(--bg) 82%); } .pbanner.brief .pbanner-feats { margin-top: 8px; }
-.pbanner-crest { position: absolute; left: 50%; bottom: -15px; display: grid; place-items: center; width: 42px; height: 42px; transform: translateX(-50%); }
-.pbanner-crest::before { content: ''; position: absolute; inset: 5px; transform: rotate(45deg); background: var(--bg); border: 2px solid var(--metal); } .pbanner-crest svg { position: relative; }
+/* The rank's emblem closes the point. */
+.pbanner-crest { position: absolute; left: 50%; bottom: -26px; width: clamp(44px, 38%, 104px); aspect-ratio: 1; transform: translateX(-50%); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)); pointer-events: none; } .pbanner-crest svg { width: 100%; height: 100%; }
 
 /* hollow places */
 .pbanner.empty { color: color-mix(in srgb, var(--tint, var(--null-green)) 45%, var(--text-faint)); }
@@ -80,7 +80,6 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 .play-place .pbanner-body { height: calc(var(--h) * 0.94); aspect-ratio: auto; } .play-place.me .pbanner-body { height: var(--h); }
 @keyframes card-rise { from { opacity: 0; transform: translateY(26px); } }
 .play-place.me .pbanner-edit { opacity: 1; }
-.play-place .pbanner-crest { bottom: -12px; width: 32px; height: 32px; } .play-place .pbanner-crest svg { width: 14px; height: 14px; }
 /* Short cards keep who you are and drop the extras. */
 @container (max-height: 425px) { .pbanner:not(.brief) .pbanner-content { top: 55cqh; gap: 3px; } .pbanner:not(.brief) .pbanner-figure { bottom: 41cqh; } .pbanner:not(.brief) .pbanner-shade { background: linear-gradient(180deg, transparent 43%, color-mix(in srgb, var(--bg) 88%, transparent) 58%, var(--bg) 73%); } .pbanner-content { gap: 3px; } .pbanner-bank, .pbanner-form, .pbanner-feats { margin-top: 2px; } .pbanner-form i { height: 18px; } .feat { width: 26px; height: 26px; } .slot-plus { width: 34px; height: 34px; } .slot-text > span:last-child:not(.slot-plus) { font-size: 12px; line-height: 15px; } }
 @container (max-height: 345px) { .pbanner-form { display: none; } }
