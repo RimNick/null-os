@@ -3,7 +3,7 @@ import { Fill, FULL, H, Line, X0, X1, clouds, forest, many, r1, ridge, seeded, s
 import './scenes.css';
 
 /**
- * A place for every tab, so none of them is a page on black (0.3.49). PROVISIONAL ORIGINAL VECTOR ART, drawn like the
+ * A place for every tab, so none of them is a page on black (0.3.50). PROVISIONAL ORIGINAL VECTOR ART, drawn like the
  * bosses' arenas. `currentColor` is the page's own light: a clan's colour, a rank's colour, the colour of a result.
  */
 export type SceneId = 'study' | 'workshop' | 'climb' | 'hall' | 'gate' | 'gallery' | 'wardrobe' | 'vault' | 'servers' | 'stadium';
