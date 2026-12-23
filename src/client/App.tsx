@@ -42,6 +42,7 @@ import { clearRecovery, loadRecovery, saveRecovery, type RecoverySnapshot } from
 import { emitAudio } from './audio/hooks';
 import { rankIndex, rankLabel, type Rank } from '../core/scoring/ranks';
 import { online, useOnline } from './net/online';
+import { DEFAULT_AVATAR, encodeAvatar } from '../core/avatar/avatar';
 import { AvatarMaker } from './screens/AvatarMaker';
 import { UnlockToast } from './components/UnlockToast';
 import { collectUnlocks, myAvatar } from './state/avatar';
@@ -521,7 +522,7 @@ export function App() {
             {screen.target === 'season' && <SeasonScreen profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
             {screen.target === 'collection' && <CollectionScreen profile={profile} setProfile={setProfile} onAvatar={() => nav('avatar')} />}
             {screen.target === 'avatar' && <AvatarMaker profile={profile} setProfile={setProfile} onBack={() => nav('profile')} />}
-            {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
+            {screen.target === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE, avatar: encodeAvatar(DEFAULT_AVATAR) })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'academy' && <AcademyScreen key={academyOpen.current ? JSON.stringify(academyOpen.current) : 'a'} initialTab={academyOpen.current?.tab} initialLesson={academyOpen.current?.lesson ? COURSE.find((l) => l.title.startsWith(academyOpen.current!.lesson!))?.id : undefined} onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'bosses' && <BossesScreen records={bossRecords} onFight={startBoss} />}

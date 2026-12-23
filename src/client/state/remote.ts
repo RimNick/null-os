@@ -1,4 +1,5 @@
 import type { GameSnapshot, QueuedOp, RemoteOp, StatField } from '../../core/remote/remote';
+import { DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';
 import { STAT_FIELDS } from '../../core/remote/remote';
 import { BOSSES } from '../../core/boss/bosses';
 import { COSMETICS } from '../../core/cosmetics/catalog';
@@ -58,7 +59,7 @@ export function applyOp(s: LocalState, o: RemoteOp, lessonIds: string[], now = n
     }
     case 'clan': return { ...s, clan: o.clan ? { motto: '', createdAt: at, seed: `clan-${o.clan.tag}-${now.getTime().toString(36)}`, ...(s.clan ?? {}), ...o.clan } : null };
     case 'autopilot-memory': return { ...s, forgetAutopilot: true };
-    case 'reset': return { ...s, profile: o.what === 'season' ? { ...p, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } : { ...DEFAULT_PROFILE, name: p.name, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } };
+    case 'reset': return { ...s, profile: o.what === 'season' ? { ...p, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } : { ...DEFAULT_PROFILE, name: p.name, avatar: encodeAvatar(DEFAULT_AVATAR), season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } };
   }
 }
 
