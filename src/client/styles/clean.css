@@ -305,3 +305,7 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
   .lb-row { font-size: 13px; }
   .asset-row { height: 44px; }
 }
+.pt-grid > .panel:first-child { display: flex; flex-direction: column; }
+.pt-grid > .panel:first-child > .pad { flex: 1; display: flex; flex-direction: column; }
+@media (max-width: 1500px) { .match .disc-row select { padding: 0 24px 0 10px; font-size: 13px; background-position: right 8px center !important; } }
+.acct-box .si-social { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
