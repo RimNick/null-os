@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.39 (2026-12-23): coins explode, coins crash, and news you can't miss
+
+- **Big moves on the practice market:** each match now has seven big stories: explosions (usually one, sometimes none or two; most peak at +60% to +250%), fake-outs, coin crashes (about half bounce back hard), swings of the whole market, and rumours that come to nothing. One gap is left empty so there is a calmer stretch. Every player in a match gets the same market.
+- **Readable, not random:** each story starts with a warning. Before a real explosion volume usually keeps building; before a fake-out it jumps and dries up; before a crash the price slips and spreads widen. Real stories are usually reported by several desks, false ones by one unverified post. One in five of each clue points the wrong way.
+- **Casual plays the practice market** (owner's choice), so it gets the big moves. Ranked keeps replaying real price history, where nothing is ever invented. Boss Battles are unchanged; custom lobbies with news off get none.
+- **News on the chart:** big news drops in over the chart with one button to open the coin. A row above the chart lists every story still running and how far the coin has moved since. The coin is pinned at the top of the coin list, and its chart carries a NEWS flag. The banner says so when you own the coin.
+- **Small stories stay quiet:** no banner and no sound, one line in the feed. Big news has its own sound, the same for good and bad.
+- **The feed:** large cards for big stories, an All / Big news switch, and a click opens the coin. When a story ends, the feed says what it was.
+- **Phone:** the same banner and flag, and coins in the news lead the coin list (many of them could not be reached on the phone before).
+- Autopilot's quoted test results were measured again on the new market.
+- Needs the updated match server for online Casual.
+
 ## 0.3.38 (2026-12-23): the grand reveal
 
 - **Final tally:** after a match every player's avatar stands on a column that starts level. Their winning trades are added, then their losing trades come off one place at a time, from last to first, until every count stands on its final total. Teams settle together. The numbers are the settled results; nothing is rounded up or invented.

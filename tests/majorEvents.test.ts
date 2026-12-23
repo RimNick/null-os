@@ -4,7 +4,8 @@ import { SimulatedMarketSession } from '../src/core/market/session';
 import { universeFor } from '../src/core/market/assets';
 
 function run(seed: string, preset: 'standard' | 'blitz') {
-  const cfg = matchConfigFor(preset);
+  // Market Events on their own; big moves (moves.ts) publish the same kind of headline and have their own tests.
+  const cfg = matchConfigFor(preset); cfg.market.bigMoves = 0;
   const s = new SimulatedMarketSession(seed, universeFor({ multiAsset: false, coinSet: 'all' }), cfg.market, cfg.execution ?? DEFAULT_EXECUTION);
   const seenAt: Record<string, number> = {};
   while (!s.isFinished) for (const h of s.advance()) seenAt[h.id] = s.tickIndex;

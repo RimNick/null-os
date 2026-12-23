@@ -17,7 +17,8 @@ are already stored in settings.
 | order.submitted / filled / rejected / cancelled | Orders | Professional, dry |
 | trade.entry | Position opened | |
 | trade.exit.crimson / silver / emerald / amethyst / gold | Trade closed, by tier | Escalating richness; crimson muted, never mocking |
-| wire.headline | Any new headline | **One neutral cue for every story.** Never vary by sentiment |
+| wire.big | Big news and its recap (0.3.39) | Same neutral cue for good and bad news |
+| wire.headline | Not played since 0.3.39 (small stories are silent) | **One neutral cue for every story.** Never vary by sentiment |
 | results.victory / results.defeat | Outcome | Triumphant / sombre cinematic |
 | results.lp.modifier, results.lp.total, results.promotion | LP reveal | |
 
