@@ -112,6 +112,8 @@ export class SimulatedMarketSession implements MarketSession {
   private scenarioRng?: Rng;
   private scenarioBeats: Array<{ tick: number; beat: ScenarioBeat }> = [];
   /** Big scenario news still waiting for its recap. */
+  /** Moves and news the NULL team added to this match from the admin panel. They start on the next tick. */
+  private added: ScenarioBeat[] = [];
   private scenarioRecaps: Array<{ from: number; at: number; headline: Headline; recap: { title: string; body: string } }> = [];
   constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig, scenario?: MarketScenario) {
     this.seed = seed;
@@ -170,6 +172,12 @@ export class SimulatedMarketSession implements MarketSession {
       })
       .sort((a, b) => a.tick - b.tick);
   }
+
+  /**
+   * Online practice market only: play this beat from the next tick on. Fictional, like everything here; real price history has no such door.
+   * A beat with no move and no change to trading is just its headline.
+   */
+  inject(beat: ScenarioBeat) { this.scenarioRng ??= createRng(`scenario:added:${this.seed}`); this.added.push(beat); }
 
   private scenarioTargets(beat: ScenarioBeat): Effect['target'][] {
     if (Array.isArray(beat.target)) {
@@ -432,6 +440,8 @@ export class SimulatedMarketSession implements MarketSession {
       }
       while (this.scenarioBeats.length && this.scenarioBeats[0].tick === t) this.spawnScenarioBeat(t, this.scenarioBeats.shift()!.beat);
     }
+
+    if (live) while (this.added.length) this.spawnScenarioBeat(t, this.added.shift()!);
 
     if (live && this.stories.length) {
       this.storyNow = this.stories.flatMap((story) => { const now = storyAt(story, t); return now ? [{ story, now }] : []; });

@@ -22,6 +22,7 @@ import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice,
 import type { ModelMemory } from './edge';
 import { BotEmoter, EmoteLimiter, type EmoteId } from './emotes';
 import { potNow, potResult, type Pot, type PotResult } from './pot';
+import { tuneRules, type MatchTuning } from './tuning';
 import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
@@ -94,6 +95,8 @@ export type MatchSetup = {
   boss?: BossDef;
   /** Casual only: play this scenario instead of the one the seed draws, or none (null). For tests and tuning. */
   twist?: TwistId | null;
+  /** Online: what the admin panel changed for this match. Never set in ranked, or offline. */
+  tuning?: MatchTuning;
 };
 
 /** 'custom' (0.3.6): a custom-lobby match. Plays exactly like ranked but never touches LP, rank or the Seasonal Bank. */
@@ -211,13 +214,14 @@ export class LocalMatch {
   constructor(setup: MatchSetup) {
     this.setup = setup;
     // Real price history is never altered, so scenarios need the practice market.
-    this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed);
+    this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed, setup.tuning?.twistsOff);
     const base = this.twist?.config?.(setup.config) ?? setup.config;
     // Winner Takes All: the stake is the money everyone trades with.
     const cfg = (this.config = setup.mode === 'winner' && setup.stake ? { ...base, startingCapital: setup.stake } : base);
     this.prepElapsedMs = -introMsOf(this.twist);
     this.botEmoter = new BotEmoter(setup.seed, cfg.startingCapital);
-    this.rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
+    const rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
+    this.rules = setup.tuning ? tuneRules(rules, setup.tuning) : rules;
     if (setup.marketFactory) this.market = setup.marketFactory(cfg);
     else {
       const universe = setup.universe ?? buildUniverse();

@@ -187,6 +187,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
       if (url === '/api/season') {
         if (req.method !== 'GET') throw new AccountError('Not found.', 404);
+        if (hub.live.isOff('leaderboard')) throw new AccountError('The global leaderboard is switched off right now.', 503);
         const id = hub.cfg.seasonId;
         return send(200, hub.store.board(hub.accounts.session(bearer)?.playerId ?? null, id === CURRENT_SEASON.id ? CURRENT_SEASON.endsAt : null));
       }

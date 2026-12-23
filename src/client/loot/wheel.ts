@@ -42,6 +42,7 @@ function dial(c: CanvasRenderingContext2D, R: number, slices: Slice[], won: numb
 
 let cache: { key: string; cv: HTMLCanvasElement } | null = null;
 export function drawWheel(c: CanvasRenderingContext2D, x: number, y: number, R: number, odds: Odds, p: WheelPose) {
+  if (R < 1) return; // the screen is closing and has no size left
   const slices = wheelSlices(odds), won = p.won ?? null, hot = p.hot ?? 0, t = p.t ?? 0, wonK = p.wonK ?? 1;
   c.save(); c.translate(x, y);
   const back = c.createRadialGradient(0, R * 0.1, R * 0.6, 0, R * 0.1, R * 1.22); back.addColorStop(0, 'rgba(0,0,0,0.85)'); back.addColorStop(0.75, 'rgba(0,0,0,0.5)'); back.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = back; c.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6);

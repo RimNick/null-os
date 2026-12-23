@@ -75,6 +75,10 @@ export function decodeAvatar(code: unknown): Avatar | null {
   return a;
 }
 
+/** Whether `id` can go in this slot of a look ('skin', a part or a colour). */
+export const avatarPiece = (slot: string, id: unknown): boolean =>
+  typeof id === 'string' && (slot === 'skin' ? skinIndex.has(id) : (PART_SLOTS as readonly string[]).includes(slot) ? partIndex[slot as PartSlot].has(id) : (COLOR_SLOTS as readonly string[]).includes(slot) && dyeIndex.has(id));
+
 /** Colour slots each part slot really uses, worked out from the artwork so the maker never shows a dead control. */
 export function colorsUsed(slot: PartSlot, id: string): ColorSlot[] {
   const part = partIndex[slot].get(id);
