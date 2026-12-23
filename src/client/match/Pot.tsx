@@ -6,7 +6,7 @@ import type { MatchView } from '../net/view';
 import { boardOrder } from './board';
 import './pot.css';
 
-/** Winner Takes All (0.3.50) on screen: choosing the stake, the pot during a match, and what became of it. */
+/** Winner Takes All (0.3.52) on screen: choosing the stake, the pot during a match, and what became of it. */
 const SEATS = 8;
 const range = (stake: number) => ({ least: potOf(stake, 1, SEATS - 1).size, most: potOf(stake, SEATS, 0).size });
 export const potRange = (stake: number) => { const r = range(stake); return `${usd(r.least, 0)} against bots only, up to ${usd(r.most, 0)} with eight players`; };

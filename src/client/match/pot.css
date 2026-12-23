@@ -1,4 +1,4 @@
-/* Winner Takes All (0.3.50). */
+/* Winner Takes All (0.3.52). */
 .pot-stat .caps i { font-style: normal; } .pot-stat.good .caps i { color: var(--up); }
 @media (max-width: 1500px) { .m-stat:has(~ .pot-stat) .m-sub { display: none; } }
 .mm-top .pot b i { font-style: normal; font-weight: 400; } .mm-top .pot.good b { color: var(--up); }

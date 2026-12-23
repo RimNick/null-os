@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.50 (2026-12-23): Winner Takes All
+## 0.3.52 (2026-12-24): Winner Takes All
 
 - **A new, much riskier match type.** Eight traders each put in the same stake from their Seasonal Bank ($1,000, $5,000 or $25,000) and trade with it. First place keeps their own money and takes everyone else's, profits included. Everyone else loses their stake, never more. It is all paper money, as everywhere in NULL.
 - **The pot** is all the money in the match, so it grows and shrinks with every trade. You see it live. With $25,000 stakes and eight players it starts at $200,000.
@@ -14,6 +14,16 @@
 - The pot is shown during the match with what you still need to win it, and as the last card of the result.
 - Works offline too, against bots, with the bank on your device. Online play needs the updated match server. All amounts are proposed numbers (`src/core/match/pot.ts`).
 - Tests: the pot's size, who wins it, ties and too few trades, leaving, and a real online match paid out.
+
+## 0.3.51 (2026-12-24): A chart worth watching, and news you can't miss
+
+- **New match chart.** Bigger candles over the city at night, a hill of light under the price, and a bright live price with room ahead of it. Older candles fade back.
+- **Rockets burn.** On a big climb the candles catch fire and sparks fly off the live price. **Crashes break.** Falling candles come apart with a molten glow, pieces fall and the chart jolts. The big-effects and reduced-motion settings turn the moving parts off.
+- **Your profit is much bigger** and has its own space, so it no longer covers the candles, and news no longer covers it.
+- **See your rivals trade.** Small avatars mark where the others bought and sold, five seconds late so nobody can copy them. Only the coin, price and direction are shown, never the amount. Online this needs the updated match server.
+- **Less clutter:** a faint average line, fewer dotted lines, a clear "You paid" line and proper news icons.
+- **News is always on screen** under the trade panel, with the biggest story on a large card: how far the price has moved since it broke, and a button to open the coin. Short windows keep the News tab.
+- The chart shows about 1 hour 45 minutes at first on a wide screen. Scroll to zoom out.
 
 ## 0.3.49 (2026-12-24): Making a bot is simple
 

@@ -69,7 +69,7 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 - A knocked-out trader's orders are cancelled, their coins sold and their place fixed. Victory is first place only.
 - Leaving while still in is a knockout and a forfeit. Leaving after being knocked out is neither.
 
-## Winner Takes All (0.3.50, asked for by the owner; numbers are proposed)
+## Winner Takes All (0.3.52, asked for by the owner; numbers are proposed)
 - Solo, eight traders, the practice market, 10:00 at 24×, 30 s of preparation, bigger swings and boosts up to 20x **(P, preset `winner`, `HIGH_RISK_RULES`)**. No LP, Autopilot, bounty or parties.
 - The stake is also the money everyone in the match trades with, bots included (owner, 2026-12-24).
 - Stake $1,000, $5,000 or $25,000 **(P, `STAKES`)**, paper money from the Seasonal Bank, never more than the bank holds. Players only meet others with the same stake.

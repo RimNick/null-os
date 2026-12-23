@@ -7,6 +7,7 @@
  * MarketSession's reveal-only API on the server, so future prices never leave it.
  * Shared by server/ and src/client/net/. Pure TypeScript, no DOM, no Node APIs.
  */
+import type { SeenTrade } from '../match/rivalTrades';
 import type { SeasonStep } from '../season/season';
 import { isFixedMode, type MatchConfig, type TradeRules } from '../config';
 import type { Pot } from '../match/pot';
@@ -146,9 +147,11 @@ export type MatchStart = {
   twist?: string;
   /** 0.3.40: see MatchExtras. */
   extras?: MatchExtras;
+  /** 0.3.51: everyone's recent trades, already held back (see core/match/rivalTrades.ts). Absent = an older server. */
+  trades?: SeenTrade[];
   /** 0.3.18: absent = ranked. */
   mode?: QueueMode;
-  /** 0.3.50 Winner Takes All: the stake and the pot. */
+  /** 0.3.52 Winner Takes All: the stake and the pot. */
   pot?: Pot;
   /** This server passes emotes on. Absent = an older server, or they are switched off. */
   emotes?: true;
@@ -173,7 +176,7 @@ export type ServerMsg =
   /** `matchId` (0.3.32): the NULL team called off this running match; it does not count for anyone. */
   | { t: 'matchCancelled'; reason: string; requeued: boolean; matchId?: string }
   | MatchStart
-  | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; /** 0.3.40 */ extras?: MatchExtras }
+  | { t: 'tick'; tickIndex: number; frame: string; headlines?: Headline[]; events?: RevealedEvent[]; equity: number[]; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; /** 0.3.40 */ extras?: MatchExtras; /** 0.3.51: trades the others may see from now on. */ trades?: SeenTrade[] }
   | { t: 'phase'; phase: 'prep' | 'live' | 'settled'; liveElapsedMs: number; prepRemainingMs: number; readyIds: string[] }
   | { t: 'account'; state: AccountState; tickIndex: number }
   /** Incremental account update: fills/trades are append-only, orders are upserted by id. */

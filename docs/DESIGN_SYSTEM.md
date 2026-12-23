@@ -114,7 +114,7 @@ adds them only when the phone interface is not in use.
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
 
 ## Layout
-Trading grid: left 270px (discovery + standings), centre chart + bottom panel (210px), right 330px (Market Wire + order entry).
+Trading grid: left 270px (discovery + standings), centre chart + bottom panel (210px), right 330px (order entry, with News always under it on windows at least 820px high).
 Focus mode narrows sidebars and hides standings/intelligence; Advanced widens and adds analytics. Interface scale 80–130% via `--ui-scale`.
 
 ## Not implemented

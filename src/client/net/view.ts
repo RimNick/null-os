@@ -1,5 +1,6 @@
 import type { LocalMatch } from '../../core/match/match';
 import type { SeasonBank } from '../../core/net/protocol';
+import type { SeenTrade } from '../../core/match/rivalTrades';
 import type { RemoteMatch } from './RemoteMatch';
 
 /**
@@ -8,7 +9,7 @@ import type { RemoteMatch } from './RemoteMatch';
  */
 export type MatchView = Pick<LocalMatch,
   'setup' | 'market' | 'competitors' | 'player' | 'phase' | 'prepRemainingMs' | 'liveRemainingMs' | 'inFinalPhase' | 'config' | 'teamName' |
-  'introRemainingMs' | 'mode' | 'twist' | 'rules' | 'trailing' | 'update' | 'skipPrep' | 'submitOrder' | 'cancelOrder' | 'settle' | 'onTick' | 'onHeadlines' | 'liveElapsedMs' | 'prepElapsedMs' | 'actions' | 'result' | 'outs' | 'isOut' | 'sittingOut' | 'nextOutMs' | 'bounty' | 'pot' | 'emote' | 'emotesOn' | 'emoteWaitMs' | 'onEmote'>;
+  'introRemainingMs' | 'mode' | 'twist' | 'rules' | 'trailing' | 'update' | 'skipPrep' | 'submitOrder' | 'cancelOrder' | 'settle' | 'onTick' | 'onHeadlines' | 'liveElapsedMs' | 'prepElapsedMs' | 'actions' | 'result' | 'outs' | 'isOut' | 'sittingOut' | 'nextOutMs' | 'bounty' | 'pot' | 'emote' | 'emotesOn' | 'emoteWaitMs' | 'onEmote'> & { /** Online: the others' trades as the server releases them. */ seenTrades?: SeenTrade[] };
 
 // Compile-time guarantee that RemoteMatch can stand in for LocalMatch on every screen.
 export const asView = (m: RemoteMatch): MatchView => m;

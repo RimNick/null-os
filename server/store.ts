@@ -55,7 +55,7 @@ export type PlayerRecord = {
   lootGiven?: Array<{ at: string; give: Partial<Record<Rarity, number>>; why: string }>;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
-  /** 0.3.50 Winner Takes All: the real players met in the last 24 hours. */
+  /** 0.3.52 Winner Takes All: the real players met in the last 24 hours. */
   rivals?: Array<{ at: number; id: string }>;
   /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
   game?: GameSnapshot & { at: string };
@@ -170,7 +170,7 @@ export class PlayerStore {
     return this.bank(p);
   }
 
-  // ---------------------------------------------------------------- 0.3.50 Winner Takes All
+  // ---------------------------------------------------------------- 0.3.52 Winner Takes All
   /** These players start a match for a pot together. */
   metForPot(ids: string[], now = Date.now()) {
     for (const id of ids) {

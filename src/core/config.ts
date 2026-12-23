@@ -39,7 +39,7 @@ export type TradeRules = {
 export const SPOT_RULES: TradeRules = { short: false, boosts: [], boostShare: 0, maxOpenCost: 1 };
 /** Everywhere else: Casual, custom lobbies, matches against bots and Personal Trading. */
 export const FULL_RULES: TradeRules = { short: true, boosts: [2, 5, 10], boostShare: 0.25, maxOpenCost: 0.3 };
-/** Winner Takes All (0.3.50): bigger boosts, and half the account may ride on them. */
+/** Winner Takes All (0.3.52): bigger boosts, and half the account may ride on them. */
 export const HIGH_RISK_RULES: TradeRules = { ...FULL_RULES, boosts: [2, 5, 10, 20], boostShare: 0.5 };
 export const tradeRulesFor = (mode: string): TradeRules => (mode === 'ranked' || mode === 'boss' ? SPOT_RULES : mode === 'winner' ? HIGH_RISK_RULES : FULL_RULES);
 
@@ -87,7 +87,7 @@ export type MatchConfig = {
   knockout?: { firstSeconds: number; everySeconds: number; /** Each round, hold trades worth this share of your money for this long, or you go out first. */ tradeShare: number; tradeSeconds: number };
   /** The bounty on the leader (0.3.40). Absent = none. See match/bounty.ts. Seconds are real time. */
   bounty?: BountyConfig;
-  /** Winner Takes All (0.3.50): finished trades needed to place above anyone who has them. Absent = none. */
+  /** Winner Takes All (0.3.52): finished trades needed to place above anyone who has them. Absent = none. */
   minTrades?: number;
   market: MarketConfig;
   execution: ExecutionConfig;
@@ -227,7 +227,7 @@ export const MATCH_LENGTH_PRESETS = {
   quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1, bigMoves: 6 },
   // 0.3.40: Last Trader Standing always uses its own length: eight traders, first out at 2:00, then one a minute until 8:00.
   standing: { label: 'Last Trader Standing 8:00 (24×)', short: 'Last Trader Standing', matchSeconds: 480, acceleration: 24, prepSeconds: 30, playerFacing: false, volatilityMult: 1.15, majorEvents: 1, bigMoves: 8 },
-  // 0.3.50: Winner Takes All has its own length too: ten minutes over four wild market hours.
+  // 0.3.52: Winner Takes All has its own length too: ten minutes over four wild market hours.
   winner: { label: 'Winner Takes All 10:00 (24×)', short: 'Winner Takes All', matchSeconds: 600, acceleration: 24, prepSeconds: 30, playerFacing: false, volatilityMult: 1.4, majorEvents: 2, bigMoves: 12 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;

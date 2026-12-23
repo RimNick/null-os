@@ -1,5 +1,5 @@
 /**
- * WINNER TAKES ALL (0.3.50, asked for by the owner): every trader puts the same stake from their Seasonal Bank into a
+ * WINNER TAKES ALL (0.3.52, asked for by the owner): every trader puts the same stake from their Seasonal Bank into a
  * match and trades with it. First place keeps their own match money and takes everyone else's, profits included.
  * Everyone else loses their stake, never more. Shared by the server, which moves the money, and the client, which shows it.
  *

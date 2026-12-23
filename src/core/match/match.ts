@@ -103,7 +103,7 @@ export type MatchSetup = {
  */
 /** 'standing' (0.3.40): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock.
  * 'bots': an instant match on this device where every other seat is a simulated opponent. Same limits as 'custom': no LP, rank or Seasonal Bank. */
-/** 'winner' (0.3.50): Winner Takes All. Solo only, no LP and no Autopilot. The Seasonal Bank moves by the pot (pot.ts), never by the match profit. */
+/** 'winner' (0.3.52): Winner Takes All. Solo only, no LP and no Autopilot. The Seasonal Bank moves by the pot (pot.ts), never by the match profit. */
 export type MatchMode = 'ranked' | 'casual' | 'standing' | 'winner' | 'personal' | 'custom' | 'boss' | 'bots';
 
 /** Serializable reference to where a match's market comes from. */
