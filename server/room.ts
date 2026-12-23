@@ -9,6 +9,7 @@ import type { AccountDelta, AutopilotInfo, MatchExtras, MatchStart, QueueMode, S
 import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
 import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
 import type { AccountState } from '../src/core/trading/account';
+import { EmoteLimiter, emoteById } from '../src/core/match/emotes';
 import type { HistoricalTape } from '../src/core/data/tape';
 import { historicalFactory } from './markets';
 
@@ -19,7 +20,7 @@ const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit', 'tra
 export type Sender = (msg: ServerMsg) => void;
 export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.43 */ banner?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
 type SyncTarget = { seatId: string; send: Sender | null; lastAccount: string; sentOrders: Map<string, string>; sentFills: number; sentTrades: number };
-type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; /** 0.3.30: left the match for good. */ left?: boolean };
+type HumanSeat = HumanEntry & SyncTarget & { ready: boolean; orderTimes: number[]; /** 0.3.18 Autopilot sync. */ sentThoughts: number; sentModel: string | null; pilotTimes: number[]; emotes: EmoteLimiter; /** 0.3.30: left the match for good. */ left?: boolean };
 /** 0.3.10: a read-only watcher. Sees what the watched seat's owner sees, never sends orders. */
 type Spectator = SyncTarget & { playerId: string };
 export const SPECTATOR_RULES = { maxPerRoom: 20 };
@@ -41,6 +42,8 @@ export type RoomOptions = {
   config?: MatchConfig;
   /** 0.3.18: 'casual' pays into the Seasonal Bank with no LP and allows the Autopilot. Default ranked. */
   mode?: QueueMode;
+  /** False while the NULL team has emotes switched off. Default on. */
+  emotesOn?: () => boolean;
   onSettled: (room: Room, results: SeatResult[]) => void;
   log?: (msg: string) => void;
 };
@@ -123,7 +126,7 @@ export class Room {
       const want = h.seatId ?? free.shift();
       const c = this.match.competitors.find((x) => x.id === want)!;
       c.name = h.name; c.avatar = h.avatar; c.finish = h.finish; c.isBot = false; c.isPlayer = false; c.strategy = undefined;
-      const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0, sentThoughts: 0, sentModel: null, pilotTimes: [] };
+      const seat: HumanSeat = { ...h, seatId: c.id, send: null, ready: false, lastAccount: '', orderTimes: [], sentOrders: new Map(), sentFills: 0, sentTrades: 0, sentThoughts: 0, sentModel: null, pilotTimes: [], emotes: new EmoteLimiter(400) /* a little slack: the client keeps the same limit, and the network bunches messages */ };
       this.seats.set(c.id, seat);
       this.byPlayer.set(h.playerId, seat);
     });
@@ -137,7 +140,17 @@ export class Room {
     }
     this.match.onHeadlines = (h) => this.pendingHeadlines.push(...h);
     this.match.onTick = () => this.broadcastTick();
+    this.match.onEmote = (seatId, emote) => { if (this.emotesOn) this.toHumans({ t: 'emote', seatId, emote }); };
     this.lastPhase = this.match.phase;
+  }
+
+  private get emotesOn() { return this.opts.emotesOn?.() ?? true; }
+  /** A player uses an emote. Unknown ones, and too many too fast, are dropped. */
+  emote(playerId: string, raw: unknown): boolean {
+    const s = this.byPlayer.get(playerId), e = emoteById(raw);
+    if (!s || !e || !this.emotesOn || this.finished || this.match.phase === 'settled' || !s.emotes.take(Date.now())) return false;
+    this.match.showEmote(s.seatId, e.id);
+    return true;
   }
 
   private log(m: string) { this.opts.log?.(`[room ${this.id}] ${m}`); }
@@ -238,6 +251,7 @@ export class Room {
       equityFrom: curveStart, equity: m.competitors.map((c) => c.equityCurve.slice(curveStart)),
       readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
       spectator: spectator || undefined,
+      ...(this.emotesOn ? { emotes: true as const } : {}),
       rules: m.rules,
       ...(m.twist ? { twist: m.twist.id } : {}),
       ...(this.extras() ? { extras: this.extras() } : {}),

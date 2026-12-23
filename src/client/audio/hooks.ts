@@ -17,6 +17,8 @@ export type AudioEvent =
   // 0.3.33 client cues (League-style set)
   | 'ui.hover' | 'ui.tab' | 'ui.panel.open' | 'ui.panel.close' | 'ui.toggle.on' | 'ui.toggle.off'
   | 'social.message' | 'social.invite' | 'clan.action' | 'queue.cancel'
+  // Emotes: one short sound each, the same for everyone (other players' play quieter)
+  | 'emote.laugh' | 'emote.easy' | 'emote.cheer' | 'emote.cash' | 'emote.shock' | 'emote.panic' | 'emote.cry' | 'emote.respect'
   | 'cosmetic.equip' | 'cosmetic.unlock' | 'profile.level_up';
 
 type Listener = (e: AudioEvent, payload?: unknown) => void;

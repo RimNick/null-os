@@ -79,6 +79,7 @@ export function GameMenu(props: {
               <input type="range" min={0.8} max={1.3} step={0.05} value={s.uiScale} onChange={(e) => set('uiScale', Number(e.target.value))} /></label>
             <label className="gm-row"><span>Effects</span>
               <select value={s.effects ?? 'full'} onChange={(e) => set('effects', e.target.value as Settings['effects'])} data-testid="gm-effects"><option value="full">Full</option><option value="calm">Calm</option></select></label>
+            <label className="gm-row"><span>Other players' emotes</span><input type="checkbox" checked={!s.muteEmotes} onChange={(e) => set('muteEmotes', !e.target.checked)} data-testid="gm-emotes" /></label>
             <label className="gm-row"><span>Sound effects</span><input type="checkbox" checked={s.sfx} onChange={(e) => set('sfx', e.target.checked)} data-testid="gm-sfx" /></label>
             <label className="gm-row"><span>Master volume <b className="mono">{Math.round(s.masterVolume * 100)}</b></span>
               <input type="range" min={0} max={1} step={0.05} value={s.masterVolume} onChange={(e) => set('masterVolume', Number(e.target.value))} /></label>

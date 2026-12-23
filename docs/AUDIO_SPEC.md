@@ -23,3 +23,7 @@ are already stored in settings.
 | results.lp.modifier, results.lp.total, results.promotion | LP reveal | |
 
 Rule: no positive/negative variants for news. Players interpret information themselves.
+
+## Emotes
+
+Eight files, `emote.<id>.ogg`, under 0.7 s, middle register, at the "quiet" loudness level. Other players' emotes play at 55% volume. Render only these with `NULL_AUDIO=emotes`. Rivalry call-outs reuse `moment.rank_up` and `moment.rank_down`; the ones about gaps are silent.

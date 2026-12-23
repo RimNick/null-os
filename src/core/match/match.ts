@@ -18,6 +18,7 @@ import { knocksOutAt, lastOf, nextKnockoutMs, ticksOf, type Out } from './standi
 import { BountyTracker, type BountyClaim, type BountyView } from './bounty';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 import type { ModelMemory } from './edge';
+import { BotEmoter, EmoteLimiter, type EmoteId } from './emotes';
 import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
@@ -189,6 +190,10 @@ export class LocalMatch {
   readonly trailing: boolean = true;
   onHeadlines?: (h: Headline[]) => void;
   onTick?: () => void;
+  /** Someone in the match used an emote (the player, or a bot). For show only. */
+  onEmote?: (id: string, emote: EmoteId) => void;
+  private readonly emoteLimit = new EmoteLimiter();
+  private readonly botEmoter: BotEmoter;
   /** 0.3.16 Autopilot, per seat (0.3.18: the online server runs one for each human who turns it on). */
   private pilots = new Map<string, { runner: AutopilotRunner | null; thoughts: Thought[]; added: number; used: Set<string>; seq: number; rng: ReturnType<typeof createRng> | null; learned: Map<string, ModelMemory> }>();
 
@@ -198,6 +203,7 @@ export class LocalMatch {
     this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed);
     const cfg = (this.config = this.twist?.config?.(setup.config) ?? setup.config);
     this.prepElapsedMs = -introMsOf(this.twist);
+    this.botEmoter = new BotEmoter(setup.seed, cfg.startingCapital);
     this.rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
     if (setup.marketFactory) this.market = setup.marketFactory(cfg);
     else {
@@ -331,6 +337,26 @@ export class LocalMatch {
     }
   }
 
+  // ---------------------------------------------------------------- emotes
+  /** There is someone to see them. */
+  get emotesOn() { return this.competitors.length > 1; }
+  /** The clock the emote limits run on: it only moves while the match does. */
+  private get emoteClock() { return Math.max(0, this.prepElapsedMs) + this.liveElapsedMs; }
+  private emoteSeats() { return this.playing.map((c) => ({ id: c.id, isBot: c.isBot, equity: c.account.equity(), trades: c.account.trades })); }
+  /** Milliseconds until the player may use another emote (0 = now). */
+  get emoteWaitMs() { return this.emoteLimit.waitMs(this.emoteClock); }
+  /** The player uses an emote. False when it is too soon, or the match is over. */
+  emote(emote: EmoteId): boolean {
+    if (!this.emotesOn || this.phase === 'settled' || this.left.has(this.player.id) || !this.emoteLimit.take(this.emoteClock)) return false;
+    this.showEmote(this.player.id, emote);
+    return true;
+  }
+  /** Shows a seat's emote to everyone; bots nearby may answer. The online server checks its own limits first. */
+  showEmote(seatId: string, emote: EmoteId) {
+    this.onEmote?.(seatId, emote);
+    if (this.phase === 'live') this.botEmoter.heard(seatId, emote, this.emoteSeats(), this.emoteClock);
+  }
+
   /** Skip preparation (player chose "Ready"). Only allowed in local matches. */
   skipPrep() {
     if (this.phase === 'prep') this.update(this.prepRemainingMs);
@@ -368,6 +394,10 @@ export class LocalMatch {
       c.exposureCurve.push(eq > 0 ? c.account.positionValue() / eq : 0);
     }
     if (headlines.length) this.onHeadlines?.(headlines);
+    if (this.onEmote && this.emotesOn) {
+      const clock = Math.max(0, this.prepElapsedMs) + this.market.sessionTick * this.tickRealMs;
+      for (const e of this.botEmoter.step(clock, this.emoteSeats(), this.config.matchSeconds * 1000 - this.market.sessionTick * this.tickRealMs)) this.onEmote(e.id, e.emote);
+    }
     this.onTick?.();
   }
 
@@ -505,6 +535,7 @@ export class LocalMatch {
    */
   forfeit(): MatchResult {
     if (this.result) return this.result;
+    this.onEmote = undefined; // the rest of the match plays out at once
     if (this.isOut(this.player.id)) return this.skipToEnd();
     if (this.config.knockout) this.knockOut(this.player);
     this.left.add(this.player.id);
@@ -516,6 +547,7 @@ export class LocalMatch {
 
   /** 0.3.40: knocked out and not staying to watch. The others finish the match at once, and your place stands. */
   skipToEnd(): MatchResult {
+    this.onEmote = undefined;
     while (!this.over) this.stepTick();
     return this.settle();
   }
