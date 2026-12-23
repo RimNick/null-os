@@ -6,6 +6,7 @@ import { historicalMatchConfigFor, matchConfigFor, withModeRules, type MatchConf
 import type { Headline, RevealedEvent } from '../src/core/market/types';
 import type { OrderRequest } from '../src/core/trading/types';
 import { encodeBars, encodeFrameB64 } from '../src/core/net/frames';
+import { QUEUE_LABEL } from '../src/core/net/protocol';
 import type { AccountDelta, AutopilotInfo, MatchExtras, MatchStart, QueueMode, Seat, ServerMsg } from '../src/core/net/protocol';
 import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelKey } from '../src/core/match/autopilot';
 import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
@@ -44,6 +45,8 @@ export type RoomOptions = {
   config?: MatchConfig;
   /** 0.3.18: 'casual' pays into the Seasonal Bank with no LP and allows the Autopilot. Default ranked. */
   mode?: QueueMode;
+  /** Winner Takes All: what each player puts in. */
+  stake?: number;
   /** False while the NULL team has emotes switched off. Default on. */
   emotesOn?: () => boolean;
   onSettled: (room: Room, results: SeatResult[]) => void;
@@ -116,6 +119,7 @@ export class Room {
     const setup: MatchSetup = opts.historical
       ? { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(historicalMatchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'historical', packId: opts.historical.packId }, marketFactory: historicalFactory(opts.historical.tape), mode }
       : { seed: opts.seed, format: opts.format, config: opts.config ?? withModeRules(matchConfigFor(opts.preset), mode), playerName: opts.humans[0]?.name ?? 'Player', rosterSeed: opts.rosterSeed, marketSource: { kind: 'synthetic' }, mode };
+    if (opts.stake) setup.stake = opts.stake;
     this.match = new LocalMatch(setup);
     const order = humanSeatOrder(opts.format);
     const strategyKeys = Object.keys(STRATEGIES).filter((k) => k !== 'idle');
@@ -236,6 +240,7 @@ export class Room {
     return { playerId, result, profit: bankedProfit(result), curves };
   }
   /** 0.3.30: this player was in the match and left. */
+  get leavers() { return [...this.seats.values()].filter((s) => s.left).map((s) => s.playerId); }
   hasLeft(playerId: string) { return [...this.seats.values()].some((s) => s.left && s.playerId === playerId); }
 
   private startMessage(seat: SyncTarget & { playerId: string }, spectator = false): MatchStart {
@@ -259,6 +264,7 @@ export class Room {
       rules: m.rules,
       trades: this.feed.shown.slice(-SEEN_TRADES_KEPT),
       ...(m.twist ? { twist: m.twist.id } : {}),
+      ...(m.pot ? { pot: m.pot } : {}),
       ...(this.extras() ? { extras: this.extras() } : {}),
       ...(this.mode !== 'ranked' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
@@ -334,7 +340,7 @@ export class Room {
 
   /** 0.3.18: send a seat's new Autopilot thoughts (and model changes) since the last sync. */
   private syncPilot(s: HumanSeat, error?: string) {
-    if (!s.send || this.mode === 'ranked') return;
+    if (!s.send || !this.match.autopilotAllowed) return;
     const total = this.match.thoughtCountOf(s.seatId);
     const key = this.match.autopilotOf(s.seatId)?.model.key ?? null;
     if (total === s.sentThoughts && key === s.sentModel && !error) return;
@@ -351,7 +357,7 @@ export class Room {
   autopilot(playerId: string, raw: unknown): string | null {
     const s = this.byPlayer.get(playerId);
     if (!s) return 'You are not in this match.';
-    if (this.mode === 'ranked') return 'Autopilot is not available in Ranked matches.';
+    if (!this.match.autopilotAllowed) return `Autopilot is not available in ${QUEUE_LABEL[this.mode]} matches.`;
     if (this.match.isOut(s.seatId)) return 'You are out of this match.';
     if (this.match.phase === 'settled') return 'The match has ended.';
     const now = Date.now();

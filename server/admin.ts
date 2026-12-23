@@ -8,7 +8,7 @@ import { COSMETICS } from '../src/core/cosmetics/catalog';
 import { ACHIEVEMENTS } from '../src/core/cosmetics/items';
 import { ownsItem, type ItemChange } from '../src/core/cosmetics/ownership';
 import { BOSSES } from '../src/core/boss/bosses';
-import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
+import { isFixedMode, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { checkOp, describeOp, STAT_FIELDS, SWITCHES, WORN_KINDS } from '../src/core/remote/remote';
 import { DIVISIONS, RANK_TIERS } from '../src/core/scoring/ranks';
@@ -120,7 +120,7 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       case 'catalog': return ok({
         items: COSMETICS, worn: WORN_KINDS, achievements: ACHIEVEMENTS.map((x) => ({ id: x.id, name: x.name, description: x.description })), bosses: BOSSES.map((x) => ({ id: x.id, name: x.name })),
         stats: STAT_FIELDS, tiers: RANK_TIERS, divisions: DIVISIONS, switches: SWITCHES,
-        formats: Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label, seats: f.teams * f.teamSize })), presets: Object.entries(MATCH_LENGTH_PRESETS).filter(([id]) => id !== 'standing').map(([id, x]) => ({ id, label: x.label })),
+        formats: Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label, seats: f.teams * f.teamSize })), presets: Object.entries(MATCH_LENGTH_PRESETS).filter(([id]) => !isFixedMode(id)).map(([id, x]) => ({ id, label: x.label })),
       });
       case 'live': return ok({
         matches: [...hub.rooms.values()].filter((r) => !r.finished).map((r) => r.overview()), queues: hub.adminQueues(), parties: hub.adminParties(),

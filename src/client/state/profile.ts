@@ -164,7 +164,7 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
   // 0.3.30: leaving early earns no XP or achievements, or joining and leaving would be the fastest way up the Season Track.
   const xp = r.forfeited ? 0 : matchXp({ personal: false, placement: pl.placement, competitors: r.competitors.length, victory: r.victory, netReturn: pl.metrics.netReturn });
   // 0.3.18: Casual counts for the Seasonal Bank, stats and XP, never for LP or rank.
-  const lp = applyLp(p.rank, r.mode === 'casual' || r.mode === 'standing' ? 0 : pl.lp.total);
+  const lp = applyLp(p.rank, r.mode === 'casual' || r.mode === 'standing' || r.mode === 'winner' ? 0 : pl.lp.total);
   const tierCounts = { ...p.lifetime.tierCounts };
   for (const t of pl.trades) tierCounts[t.tier] = (tierCounts[t.tier] ?? 0) + 1;
   const ret = pl.metrics.netReturn;

@@ -34,8 +34,8 @@ html.mobile { --font-display: 'Chakra Petch', Inter, system-ui, sans-serif; --ed
 .mp { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px; min-height: calc(100dvh - 68px); }
 .mp > .ph, .mpf > .ph { display: flex; align-items: flex-end; } .mp .ph-text, .mpf .ph-text { width: 100%; box-sizing: border-box; padding: 14px; }
 .mp-set { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
-.mp-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.mode-ranked { --tint: var(--gold); } .mode-casual { --tint: var(--amethyst); } .mode-standing { --tint: var(--crimson); } .mode-bots { --tint: var(--historical); }
+.mp-modes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.mode-ranked { --tint: var(--gold); } .mode-casual { --tint: var(--amethyst); } .mode-standing { --tint: var(--crimson); } .mode-winner { --tint: var(--ember); } .mode-bots { --tint: var(--historical); }
 .mp-mode { position: relative; display: flex; flex-direction: column; justify-content: center; height: 82px; padding: 0 12px; overflow: hidden; text-align: left; border: 1px solid var(--edge) !important; border-radius: 4px; background: rgba(230, 236, 232, 0.03) !important; }
 .mp-mode b { position: relative; font: 600 17px / 21px var(--font-display); white-space: nowrap; } .mp-mode span { position: relative; font-size: 13px; line-height: 17px; color: var(--mm); }
 .mode-art { position: absolute; right: -14px; top: 0; height: 100%; width: auto; aspect-ratio: 200 / 120; color: var(--tint); opacity: 0.35; -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 80%); mask-image: linear-gradient(90deg, transparent 20%, #000 80%); }
@@ -104,7 +104,8 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
   .mpf { grid-template-columns: minmax(0, 1fr); } .mpf > .ph { position: relative; top: 0; min-height: 0; }
   .mp > .ph, .mpf > .ph { min-height: 184px; align-items: stretch; } .mp .ph-figure, .mpf .ph-figure { left: 0; bottom: 0; width: 176px; transform: none; } .ph::after, .mpf .ph::after { background: linear-gradient(90deg, transparent 30%, rgba(7, 11, 8, 0.88) 50%); }
   .mp .ph-text, .mpf .ph-text { display: flex; flex-direction: column; justify-content: center; margin-left: 176px; width: auto; flex: 1; padding: 16px 16px 16px 6px; }
-  .mp-modes { grid-template-columns: 1fr 1fr; } .mp-mode { height: 88px; } .mp-mode b { font-size: 19px; line-height: 24px; } .mp-mode span { font-size: 14px; }
+  .mp-modes { grid-template-columns: 1fr 1fr; } .mp-mode:last-child:nth-child(odd) { grid-column: span 2; } .mp-mode { height: 88px; } .mp-mode b { font-size: 19px; line-height: 24px; } .mp-mode span { font-size: 14px; }
+  .mp-mode.mode-winner b { font-size: 17px; } .mode-winner .mode-art { right: -36px; }
   .mp-set { gap: 14px; } .mp-seg button { min-height: 50px; } .mp-seg small { display: block; line-height: 15px; } .mp-row h2 { font-size: 16px; line-height: 20px; }
   .ms-hero { padding-top: 4px; } .ms-next { gap: 6px; } .ms-next b { font-size: 13px; line-height: 16px; } .ms-chal { grid-template-columns: minmax(0, 1fr); }
   .mr { overflow-y: auto; }
@@ -113,6 +114,8 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
   .m-sheet-back { align-items: flex-end; } .m-sheet { width: 100%; height: auto; padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); border-left: 0; border-top: 3px solid var(--ma); animation-name: m-rise; } .m-steps button { height: 44px; } .m-sheet-side button { height: 40px; } .mm-coins { padding: 6px 8px; } .coin { min-width: 88px; } .mm-body { grid-template-columns: minmax(0, 1fr); } .mm-side { max-height: 50vh; padding: 10px 12px; }
 }
 @media (max-height: 390px) and (orientation: landscape) { .mp-mode { height: 70px; } .mp-set { gap: 7px; } .mp-seg button { min-height: 38px; } .m-find, .mp-go .m-ghost { height: 48px; min-height: 48px; } .mp-note { display: none; } }
+/* held sideways, five match types do not fit side by side: three, then two */
+@media (max-width: 1000px) and (orientation: landscape) { .mp-modes { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .mp-mode { grid-column: span 2; height: 44px; } .mp-mode:nth-child(n + 4) { grid-column: span 3; } .mp-mode span { display: none; } }
 @keyframes m-rise { from { transform: translateY(30%); opacity: 0; } }
 
 /* avatar maker held sideways: the person and the list of parts stay put, only the parts scroll */

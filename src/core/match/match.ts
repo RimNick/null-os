@@ -21,6 +21,7 @@ import { pilotOrderId, pilotProfit } from './pilot-share';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 import type { ModelMemory } from './edge';
 import { BotEmoter, EmoteLimiter, type EmoteId } from './emotes';
+import { potNow, potResult, type Pot, type PotResult } from './pot';
 import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
 
 export type MatchFormat = 'solo' | 'duel' | 'twos' | 'duo' | 'trio' | 'five';
@@ -87,6 +88,8 @@ export type MatchSetup = {
    * 'personal': Personal Trading, the player alone on the market. Never affects LP or rank.
    */
   mode?: MatchMode;
+  /** Winner Takes All: what every trader puts in from their Seasonal Bank. */
+  stake?: number;
   /** Boss Battles (mode 'boss'): the boss's scripted market, objective and optional rival. Synthetic market only. */
   boss?: BossDef;
   /** Casual only: play this scenario instead of the one the seed draws, or none (null). For tests and tuning. */
@@ -100,7 +103,8 @@ export type MatchSetup = {
  */
 /** 'standing' (0.3.40): Last Trader Standing. Casual's rules (bank, no LP, Autopilot), Solo only, last place knocked out on a clock.
  * 'bots': an instant match on this device where every other seat is a simulated opponent. Same limits as 'custom': no LP, rank or Seasonal Bank. */
-export type MatchMode = 'ranked' | 'casual' | 'standing' | 'personal' | 'custom' | 'boss' | 'bots';
+/** 'winner' (0.3.52): Winner Takes All. Solo only, no LP and no Autopilot. The Seasonal Bank moves by the pot (pot.ts), never by the match profit. */
+export type MatchMode = 'ranked' | 'casual' | 'standing' | 'winner' | 'personal' | 'custom' | 'boss' | 'bots';
 
 /** Serializable reference to where a match's market comes from. */
 export type MarketSourceRef = { kind: 'synthetic' } | { kind: 'historical'; packId: string };
@@ -149,6 +153,8 @@ export type MatchResult = {
   /** Net result of the trades the Autopilot opened, and the part of that profit kept off the Seasonal Bank (only where the bank counts). */
   autopilotProfit?: number;
   autopilotCut?: number;
+  /** Winner Takes All: the pot, and what it did to this player's Seasonal Bank. */
+  pot?: PotResult;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
   /** Casual: the scenario this match was played under. */
   twist?: TwistId;
@@ -206,7 +212,9 @@ export class LocalMatch {
     this.setup = setup;
     // Real price history is never altered, so scenarios need the practice market.
     this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed);
-    const cfg = (this.config = this.twist?.config?.(setup.config) ?? setup.config);
+    const base = this.twist?.config?.(setup.config) ?? setup.config;
+    // Winner Takes All: the stake is the money everyone trades with.
+    const cfg = (this.config = setup.mode === 'winner' && setup.stake ? { ...base, startingCapital: setup.stake } : base);
     this.prepElapsedMs = -introMsOf(this.twist);
     this.botEmoter = new BotEmoter(setup.seed, cfg.startingCapital);
     this.rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
@@ -318,6 +326,11 @@ export class LocalMatch {
     if (!k) return [];
     const need = ticksOf(this.config, k.tradeSeconds);
     return this.playing.filter((c) => (this.inMarket.get(c.id) ?? 0) < need).map((c) => c.id);
+  }
+  /** Winner Takes All: everyone's money as it is now. What a player who left had stays in it. */
+  get pot(): Pot | null {
+    if (this.mode !== 'winner' || !this.setup.stake) return null;
+    return potNow(this.setup.stake, this.competitors.map((c) => ({ isBot: c.isBot, money: c.account.equity() })));
   }
   get bounty(): BountyView | null { return this.bounties?.view() ?? null; }
 
@@ -603,7 +616,8 @@ export class LocalMatch {
       }),
     }));
     const out = (id: string) => this.outs.find((o) => o.id === id)?.place ?? 0; // knocked out: the place is fixed
-    const order = [...results].sort((a, b) => out(a.id) - out(b.id) || Number(a.id === lastSeat) - Number(b.id === lastSeat) || Number(this.left.has(a.id)) - Number(this.left.has(b.id)) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
+    const few = (r: CompetitorResult) => Number(r.trades.length < (cfg.minTrades ?? 0)); // too few trades to win
+    const order = [...results].sort((a, b) => out(a.id) - out(b.id) || Number(a.id === lastSeat) - Number(b.id === lastSeat) || Number(this.left.has(a.id)) - Number(this.left.has(b.id)) || few(a) - few(b) || b.metrics.netReturn - a.metrics.netReturn || a.metrics.maxDrawdown - b.metrics.maxDrawdown || a.id.localeCompare(b.id));
     order.forEach((r, i) => (r.placement = i + 1));
     const teams: TeamResult[] = [];
     for (let t = 0; t < this.teamCount; t++) {
@@ -635,11 +649,12 @@ export class LocalMatch {
     const teamPlacement = isSolo ? null : left ? teams.length : myTeam.placement;
     const shortHanded = !isSolo && !left && myTeam.memberIds.some((id) => this.left.has(id));
     // 0.3.18: Casual never awards or takes LP; neither does Last Trader Standing or a match against bots only.
-    const lp: LpResult = this.mode === 'casual' || this.mode === 'standing' || this.mode === 'bots' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
+    const lp: LpResult = this.mode === 'casual' || this.mode === 'standing' || this.mode === 'winner' || this.mode === 'bots' ? { modifiers: [], total: 0, clamped: false } : calculateLp({ metrics: p.metrics, trades: p.trades, placement: p.placement, competitors: results.length, teamPlacement, teams: isSolo ? null : teams.length, left, shortHanded }, this.setup.lpConfig ?? DEFAULT_LP_CONFIG);
     const lost = this.config.startingCapital - p.metrics.finalEquity;
     const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
       ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;
     const pilot = this.mode === 'casual' || this.mode === 'standing' ? pilotProfit(competitorId, comp.account) : 0, cut = autopilotCut(-lost, pilot);
+    const pot = this.pot;
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
     const bossDef = this.mode === 'boss' ? this.setup.boss : undefined;
@@ -659,10 +674,11 @@ export class LocalMatch {
       teams,
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
+      ...(pot ? { pot: potResult(pot, !left && p.placement === 1) } : {}),
       ...(bankRelief ? { bankRelief } : {}),
       ...(pilot ? { autopilotProfit: pilot } : {}), ...(cut ? { autopilotCut: cut } : {}),
       forfeited: left ? true : undefined,
-      victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : this.config.knockout ? p.placement === 1 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
+      victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : this.config.knockout || this.mode === 'winner' ? p.placement === 1 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
       playerExposureCurve: [...comp.exposureCurve],
       events: this.market.reviewAnnotations().filter((e) => e.tickIndex >= this.market.historyTicks).map((e) => ({ ...e, title: titles.get(e.headlineId) ?? '' })),
@@ -686,5 +702,5 @@ export class LocalMatch {
   }
 }
 
-/** What a match adds to the Seasonal Bank: its profit or loss, less half of what the Autopilot earned, plus any relief for a short-handed team. */
-export const bankedProfit = (r: MatchResult) => r.player.metrics.finalEquity - r.player.metrics.startingCapital + (r.bankRelief ?? 0) - (r.autopilotCut ?? 0);
+/** What a match adds to the Seasonal Bank. Winner Takes All: everyone's match money less your stake, or minus the stake. Otherwise its profit or loss, less half of what the Autopilot earned, plus any relief for a short-handed team. */
+export const bankedProfit = (r: MatchResult) => r.pot ? r.pot.net : r.player.metrics.finalEquity - r.player.metrics.startingCapital + (r.bankRelief ?? 0) - (r.autopilotCut ?? 0);

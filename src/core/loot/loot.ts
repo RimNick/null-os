@@ -90,7 +90,7 @@ export type MatchFacts = { mode: string; victory: boolean; trades: number; secon
 export function creditOf(m: MatchFacts): number {
   if (m.forfeited || m.trades < 1 || m.seconds < WHEEL.minSeconds) return 0;
   if (m.mode === 'bots') return 1;
-  if (m.mode !== 'ranked' && m.mode !== 'casual' && m.mode !== 'standing') return 0;
+  if (m.mode !== 'ranked' && m.mode !== 'casual' && m.mode !== 'standing' && m.mode !== 'winner') return 0;
   return m.autopilot || m.seconds < WHEEL.fullSeconds ? 1 : WHEEL.thirds;
 }
 

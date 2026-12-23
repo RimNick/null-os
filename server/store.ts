@@ -9,6 +9,7 @@ import { cleanAvatar, withoutIcons, unlockedBy } from '../src/core/cosmetics/ava
 import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, nextMilestone, prizesFor, seasonName, type BoardRow, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
 import { isSeasonKey } from '../src/core/season/items';
 import { addChests, cleanBook, type LootBook, type Rarity } from '../src/core/loot/loot';
+import { DAY_WINDOW_MS, POT_RULES } from '../src/core/match/pot';
 import { isLootKey } from '../src/core/cosmetics/loot-items';
 import { changeItems, emptyCosmetics, ownsItem, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
@@ -54,6 +55,8 @@ export type PlayerRecord = {
   lootGiven?: Array<{ at: string; give: Partial<Record<Rarity, number>>; why: string }>;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
+  /** 0.3.52 Winner Takes All: the real players met in the last 24 hours. */
+  rivals?: Array<{ at: number; id: string }>;
   /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
   game?: GameSnapshot & { at: string };
   remote?: QueuedOp[];
@@ -70,7 +73,7 @@ export type InboxMessage = { id: string; text: string; from: string; at: string;
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
 export type Trophy = { cupId: string; cup: string; tag: string; place: 1 | 2 | 3; trophy: 'gold' | 'silver' | 'bronze'; title: string; banner?: string; at: string };
-export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number; /** 0.3.18, absent = ranked. */ mode?: 'casual' | 'standing'; /** 0.3.30: the player left early. */ left?: true };
+export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number; /** 0.3.18, absent = ranked. */ mode?: 'casual' | 'standing' | 'winner'; /** 0.3.30: the player left early. */ left?: true };
 export const HISTORY_MAX = 20;
 
 type FileShape = { version: 1; players: PlayerRecord[] };
@@ -165,6 +168,20 @@ export class PlayerStore {
     p.adjustments = [{ at: new Date().toISOString(), delta: round2(delta), reason }, ...(p.adjustments ?? [])].slice(0, 100);
     this.save();
     return this.bank(p);
+  }
+
+  // ---------------------------------------------------------------- 0.3.52 Winner Takes All
+  /** These players start a match for a pot together. */
+  metForPot(ids: string[], now = Date.now()) {
+    for (const id of ids) {
+      const p = this.byId.get(id);
+      if (p) p.rivals = [...(p.rivals ?? []).filter((r) => now - r.at < DAY_WINDOW_MS), ...ids.filter((x) => x !== id).map((x) => ({ at: now, id: x }))];
+    }
+    this.save();
+  }
+  /** Whether two players may still meet for a pot today. */
+  mayMeetForPot(a: string, b: string, now = Date.now()) {
+    return (this.byId.get(a)?.rivals ?? []).filter((r) => r.id === b && now - r.at < DAY_WINDOW_MS).length < POT_RULES.sameRivalPerDay;
   }
 
   all() { return [...this.byId.values()]; }

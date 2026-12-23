@@ -54,7 +54,7 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 
 /* ---------- frame of the screen ---------- */
 .play { --tint: var(--null-green); position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; overflow: hidden; }
-.mode-ranked { --tint: var(--gold); } .mode-casual { --tint: var(--amethyst); } .mode-standing { --tint: var(--crimson); } .mode-bots { --tint: var(--historical); }
+.mode-ranked { --tint: var(--gold); } .mode-casual { --tint: var(--amethyst); } .mode-standing { --tint: var(--crimson); } .mode-winner { --tint: var(--ember); } .mode-bots { --tint: var(--historical); }
 .play-scene { position: absolute; inset: 0 280px 0 0; overflow: hidden; color: var(--tint); transition: color 0.5s; }
 .arena { position: absolute; inset: 0; width: 100%; height: 100%; }
 .city-beacon { animation: city-beacon 4s ease-in-out infinite; } .reduced-motion .city-beacon { animation: none; } @keyframes city-beacon { 0%, 60%, 100% { opacity: 0.25; } 75% { opacity: 1; } }
@@ -65,7 +65,7 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 
 .play-modes { grid-row: 2; } .play-stage { grid-row: 3; } .play-deck { grid-row: 4; }
 /* ---------- mode tiles ---------- */
-.play-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(100% - 2 * var(--side), 1480px); margin: 14px auto 0; }
+.play-modes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: min(100% - 2 * var(--side), 1480px); margin: 14px auto 0; }
 .mode-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: 74px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 4px; overflow: hidden; text-align: left; color: var(--text); background: color-mix(in srgb, var(--bg) 78%, transparent); transition: border-color 0.18s, background 0.18s; }
 .mode-tile b { position: relative; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 21px; }
 .mode-tile span { position: relative; font-size: 13px; line-height: 17px; } .mode-tile small { position: relative; font-size: 12px; line-height: 16px; color: var(--text-dim); }
