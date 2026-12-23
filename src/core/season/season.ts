@@ -11,6 +11,14 @@ import type { LootRarity } from '../cosmetics/loot-items';
 export const CURRENT_SEASON = { id: 's0', name: 'Season 0', note: 'Provisional', endsAt: '2027-03-01T00:00:00Z' } as const;
 export const seasonName = (id: string) => `Season ${id.replace(/^s/, '')}`;
 
+/** Owner decision (2026-12-23): profits the Autopilot made go into the bank at half. Losses count in full. */
+export const BANK_RULES = { autopilotShare: 0.5 };
+/**
+ * What is kept off the bank. Never more than the Autopilot's share of what the match made as a whole, so a match that
+ * ended in profit always adds to the bank.
+ */
+export const autopilotCut = (matchProfit: number, pilotProfit: number) => Math.max(0, Math.round(Math.min(matchProfit, pilotProfit) * (1 - BANK_RULES.autopilotShare) * 100) / 100);
+
 export type ChestGift = Partial<Record<LootRarity, number>>;
 export type Reward = { items?: string[]; chests?: ChestGift };
 export type Milestone = Reward & { at: number };
@@ -35,8 +43,6 @@ export const BOARD = {
   top: 100,
   /** Finished matches this season before a player is ranked. */
   minMatches: 1,
-  /** Do matches the Autopilot traded in count for the leaderboard? They always pay into the bank. */
-  autopilotCounts: false,
 };
 
 /** Season-end prizes. A place gets its own tier and every tier below it. */
@@ -69,7 +75,7 @@ export type SeasonBoard = {
   players: number;
   top: BoardRow[];
   /** You and the players around you, when you are signed in. `place` is null until you are ranked. */
-  you: null | { place: number | null; net: number; bank: number; matches: number; reached: number[]; ahead: Rival | null; around: BoardRow[] };
+  you: null | { place: number | null; net: number; matches: number; reached: number[]; ahead: Rival | null; around: BoardRow[] };
 };
 /** Sent with an online match result: what it did for the milestones and the leaderboard. */
 export type SeasonStep = {
@@ -78,8 +84,8 @@ export type SeasonStep = {
   placeBefore: number | null;
   players: number;
   ahead: Rival | null;
-  /** False when the Autopilot traded, so the match did not count for the leaderboard. */
-  counted: boolean;
+  /** The next milestone still to reach. Absent when all are. */
+  next?: number;
 };
 /** One cent more than the player ahead: what it takes to pass them. */
 export const gapTo = (ahead: number, you: number) => Math.round((ahead - you + 0.01) * 100) / 100;

@@ -1,3 +1,5 @@
+import type { SeasonStep } from '../../core/season/season';
+import { SeasonStepCard } from '../season/SeasonBank';
 import { twistById } from '../../core/match/twists';
 import { TwistBadge } from '../twist/TwistIntro';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
@@ -76,6 +78,9 @@ export function Results(props: {
   /** Seasonal Bank before and after this match (ranked only). */
   bankBefore?: number;
   bankAfter?: number;
+  /** Online: milestones reached and your place on the global leaderboard. */
+  season?: SeasonStep;
+  onBoard?: () => void;
   theme?: string;
   chartStyle?: ChartStyle;
   /** Coach review (0.3.6). */
@@ -154,7 +159,7 @@ export function Results(props: {
         )}
         <div className="rh-rank">
           {custom ? <p className="faint rh-note">{bots ? 'Against bots' : 'Custom lobby'}: your rank and Seasonal Bank are unchanged.</p>
-            : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : `${pl.bounty ? `Your profit includes ${usd(pl.bounty, 0)} in bounties. It` : 'Your profit'} counts towards your Seasonal Bank.`} Your rank and LP are unchanged.</p>
+            : casual ? <p className="faint rh-note">{r.bankRelief ? `A teammate left your team short, so ${usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.` : `${pl.bounty ? `Your profit includes ${usd(pl.bounty, 0)} in bounties. It` : 'Your profit'} counts towards your Seasonal Bank${r.autopilotCut ? `, less ${usd(r.autopilotCut)}: Autopilot profits count half` : ''}.`} Your rank and LP are unchanged.</p>
             : personal ? <p className="faint rh-note">Saved to your Personal Trading journal. Practice sessions never change your rank or Seasonal Bank.</p>
             : boss ? <p className="faint rh-note">{boss.won ? `Trophy earned: ${boss.trophy}.` : 'Meet every objective to win the trophy.'} Boss Battles never change your rank or Seasonal Bank.</p>
             : <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={still} />}
@@ -169,6 +174,7 @@ export function Results(props: {
             <ul>{boss.checks.map((c) => <li key={c.label}><span className={c.met ? 'ok' : 'no'}>{c.met ? '✓' : '✗'}</span> {c.label}: <b className="mono">{c.value}</b> <span className="faint">(needed {c.target})</span></li>)}</ul>
           </div>
         )}
+        {props.season && <SeasonStepCard step={props.season} bank={props.bankAfter ?? 0} onBoard={props.onBoard} />}
         {!!props.challenges?.length && <div className="res-chal" data-testid="res-challenges"><span className="faint">Challenge complete:</span>{props.challenges.map((c) => <span key={c} className="tag">✓ {c}</span>)}<span className="faint">Claim the XP on the Season page.</span></div>}
       </header>
       <SlidingTabs tabs={order.map((t) => [t, `tab-${t}`] as [Tab, string])} value={tab} onChange={go} label={(t) => TAB_LABEL[t]} />

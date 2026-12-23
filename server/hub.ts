@@ -1,4 +1,3 @@
-import { BOARD } from '../src/core/season/season';
 import { isSeasonKey } from '../src/core/season/items';
 import { isFinishKey } from '../src/core/cosmetics/finish-items';
 import { randomBytes, randomInt } from 'node:crypto';
@@ -742,16 +741,16 @@ export class Hub {
 
   /** Bank a player's result and send it (or hold it until they reconnect). Frees them for the next match. */
   private payOut(room: Room, r: SeatResult, left = false, rematch?: { matchId: string; others: number }) {
-    const pm = r.result.player, pilot = !!r.result.autopilot?.length, placeBefore = this.store.standingOf(r.playerId).place;
+    const pm = r.result.player, placeBefore = this.store.standingOf(r.playerId).place;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
-    const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode !== 'ranked' ? { mode: room.mode } : {}), ...(left ? { left: true } : {}) }, pilot) ?? { seasonId: this.cfg.seasonId, net: 0 };
+    const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode !== 'ranked' ? { mode: room.mode } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
     const reached = this.payMilestones(r.playerId);
     if (!left && this.store.countOnline(r.playerId, r.result.victory)) this.cosmeticsChanged(r.playerId);
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode === 'ranked' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
     const loot = this.spin(room, r, left);
-    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, season: { reached, placeBefore, ...this.store.standingOf(r.playerId), counted: BOARD.autopilotCounts || !pilot }, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
+    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, season: { reached, next: this.store.nextMilestone(r.playerId), placeBefore, ...this.store.standingOf(r.playerId) }, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
     this.inRoom.delete(r.playerId);
     if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
     else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });

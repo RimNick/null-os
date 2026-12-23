@@ -31,9 +31,10 @@ export const LootBannerArt = memo(function LootBannerArt({ id, still = false, pl
     const size = () => {
       const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
       const W = Math.max(1, Math.round(w * d)), H = Math.max(1, Math.round(h * d));
+      // Before the early return: a canvas used again for another banner already has its size, but this effect starts without a scale.
+      k = Math.max(W / SHEET.w, H / SHEET.h); dx = (W - SHEET.w * k) / 2; dy = (H - SHEET.h * k) * 0.3;
       if (cv.width === W && cv.height === H) return;
       cv.width = W; cv.height = H; kept = new Map();
-      k = Math.max(W / SHEET.w, H / SHEET.h); dx = (W - SHEET.w * k) / 2; dy = (H - SHEET.h * k) * 0.3;
     };
     const paint = (t: number) => {
       size();

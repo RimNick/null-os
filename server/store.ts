@@ -6,7 +6,7 @@ import type { SeasonBank } from '../src/core/net/protocol';
 import type { GameSnapshot, QueuedOp, RemoteOp } from '../src/core/remote/remote';
 import { cosmetic } from '../src/core/cosmetics/catalog';
 import { cleanAvatar, withoutIcons, unlockedBy } from '../src/core/cosmetics/avatar-items';
-import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, prizesFor, seasonName, type BoardRow, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
+import { BOARD, byEarnings, canWinPrize, gapTo, MILESTONES, nextMilestone, prizesFor, seasonName, type BoardRow, type Rival, type SeasonBoard, type Standing } from '../src/core/season/season';
 import { isSeasonKey } from '../src/core/season/items';
 import { addChests, cleanBook, type LootBook, type Rarity } from '../src/core/loot/loot';
 import { isLootKey } from '../src/core/cosmetics/loot-items';
@@ -23,11 +23,8 @@ export type PlayerRecord = {
   name: string;
   createdAt: string;
   lastSeen: string;
-  /**
-   * `pilot` is the part of the bank earned in matches the Autopilot traded in (0 when absent), and `reached` the
-   * milestones already paid out this season.
-   */
-  season: { id: string; bank: number; matches: number; pilot?: number; reached?: number[] };
+  /** `reached`: the milestones already paid out this season. */
+  season: { id: string; bank: number; matches: number; reached?: number[] };
   /** Final places of finished seasons, newest first. */
   pastSeasons?: SeasonResult[];
   /** Lifetime online matches (all seasons). */
@@ -68,7 +65,7 @@ function dropIcons(p: PlayerRecord) {
   if (p.remote) p.remote = p.remote.filter((q) => !(q.change.op === 'equip' && q.change.key.startsWith('emblem:')));
 }
 export const REMOTE_MAX = 200;
-export type SeasonResult = { seasonId: string; place: number | null; of: number; net: number; bank: number };
+export type SeasonResult = { seasonId: string; place: number | null; of: number; net: number };
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
@@ -78,8 +75,6 @@ export const HISTORY_MAX = 20;
 
 type FileShape = { version: 1; players: PlayerRecord[] };
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
-/** Money that counts on the leaderboard. */
-const boardNet = (p: PlayerRecord) => round2(p.season.bank - (BOARD.autopilotCounts ? 0 : p.season.pilot ?? 0));
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
 export class PlayerStore {
@@ -149,12 +144,11 @@ export class PlayerStore {
   }
 
   /** Apply one match's profit (final equity minus starting capital; can be negative). */
-  addProfit(id: string, profit: number, rec?: Omit<MatchRecord, 'at' | 'profit'>, autopilot = false): SeasonBank | null {
+  addProfit(id: string, profit: number, rec?: Omit<MatchRecord, 'at' | 'profit'>): SeasonBank | null {
     const p = this.byId.get(id);
     if (!p || !Number.isFinite(profit)) return null;
     this.rollSeason(p);
     p.season.bank = round2(p.season.bank + profit);
-    if (autopilot) p.season.pilot = round2((p.season.pilot ?? 0) + profit);
     if (!rec?.left) p.season.matches++; // a match you left does not count towards free Championship entry
     p.matches++;
     if (rec) p.history = [{ at: new Date().toISOString(), profit: round2(profit), ...rec }, ...(p.history ?? [])].slice(0, HISTORY_MAX);
@@ -231,10 +225,12 @@ export class PlayerStore {
     return due.map((m) => m.at);
   }
 
+  nextMilestone(id: string): number | undefined { const p = this.byId.get(id); return p && nextMilestone(p.season.reached ?? [], p.season.bank)?.at; }
+
   /** Everyone ranked this season, best first. Bots have no record here, so they can never appear. */
   standings(seasonId = this.seasonId): Standing[] {
     return [...this.byId.values()].filter((p) => p.season.id === seasonId && p.season.matches >= BOARD.minMatches && !isBanned(p))
-      .map((p) => ({ id: p.id, name: p.name, net: boardNet(p), matches: p.season.matches })).sort(byEarnings);
+      .map((p) => ({ id: p.id, name: p.name, net: p.season.bank, matches: p.season.matches })).sort(byEarnings);
   }
   private boardRow = (s: Standing, i: number, you?: string): BoardRow => ({ place: i + 1, name: s.name, net: s.net, matches: s.matches, avatar: this.byId.get(s.id)?.avatar, ...(s.id === you ? { you: true as const } : {}) });
 
@@ -253,7 +249,7 @@ export class PlayerStore {
     return {
       season: { id: this.seasonId, name: seasonName(this.seasonId), endsAt }, players: all.length,
       top: all.slice(0, BOARD.top).map((s, i) => this.boardRow(s, i, p?.id)),
-      you: p ? { place, net: boardNet(p), bank: p.season.bank, matches: p.season.matches, reached: p.season.reached ?? [], ahead, around: at < 0 ? [] : all.slice(from, at + 3).map((s, i) => this.boardRow(s, from + i, p.id)) } : null,
+      you: p ? { place, net: p.season.bank, matches: p.season.matches, reached: p.season.reached ?? [], ahead, around: at < 0 ? [] : all.slice(from, at + 3).map((s, i) => this.boardRow(s, from + i, p.id)) } : null,
     };
   }
 
@@ -273,7 +269,7 @@ export class PlayerStore {
         if (p.season.id !== sid) continue;
         if (p.season.matches > 0) {
           const at = place.get(p.id) ?? null, items = winners.has(p.id) ? prizesFor(sid, winners.get(p.id)!) : [];
-          p.pastSeasons = [{ seasonId: sid, place: at, of: all.length, net: boardNet(p), bank: p.season.bank }, ...(p.pastSeasons ?? [])].slice(0, 20);
+          p.pastSeasons = [{ seasonId: sid, place: at, of: all.length, net: p.season.bank }, ...(p.pastSeasons ?? [])].slice(0, 20);
           if (items.length) this.markEarned(p.id, items);
           if (at) this.addInbox(p.id, { id: `season_${sid}`, from: 'NULL team', at: new Date().toISOString(), broadcast: false, delivered: false,
             text: `${seasonName(sid)} is over. You finished number ${at} of ${all.length} on the global leaderboard.${items.length ? ' Your prizes are in your Collection.' : ''}` });

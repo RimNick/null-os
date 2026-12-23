@@ -16,6 +16,8 @@ import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 import { knocksOutAt, lastOf, nextKnockoutMs, ticksOf, type Out } from './standing';
 import { BountyTracker, type BountyClaim, type BountyView } from './bounty';
+import { autopilotCut } from '../season/season';
+import { pilotOrderId, pilotProfit } from './pilot-share';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
 import type { ModelMemory } from './edge';
 import { drawTwist, introMsOf, twistById, twistScript, type TwistDef, type TwistId } from './twists';
@@ -143,6 +145,9 @@ export type MatchResult = {
    * short (LpConfig.shortHanded, the same share as the ranked LP relief). The match's own profit is unchanged.
    */
   bankRelief?: number;
+  /** Net result of the trades the Autopilot opened, and the part of that profit kept off the Seasonal Bank (only where the bank counts). */
+  autopilotProfit?: number;
+  autopilotCut?: number;
   /** Boss Battles only: which boss, whether it was beaten, and each objective. */
   /** Casual: the scenario this match was played under. */
   twist?: TwistId;
@@ -358,7 +363,7 @@ export class LocalMatch {
       const p = this.pilots.get(c.id);
       if (!p?.runner) continue;
       p.rng ??= createRng(`autopilot:${this.setup.seed}:${c.id}`);
-      p.runner.step(this.market, p.rng, tick, () => `${c.id}-ap${++p.seq}`, this.standingOf(c.id));
+      p.runner.step(this.market, p.rng, tick, () => pilotOrderId(c.id, ++p.seq), this.standingOf(c.id));
     }
     this.modeRules();
     if (replayActions) for (const a of replayActions) if (a.tick === tick) this.applyAction(a);
@@ -602,6 +607,7 @@ export class LocalMatch {
     const lost = this.config.startingCapital - p.metrics.finalEquity;
     const bankRelief = this.mode === 'casual' && shortHanded && myTeam.placement > 1 && lost > 0
       ? Math.round(lost * (this.setup.lpConfig ?? DEFAULT_LP_CONFIG).shortHanded.lossReduction * 100) / 100 : 0;
+    const pilot = this.mode === 'casual' || this.mode === 'standing' ? pilotProfit(competitorId, comp.account) : 0, cut = autopilotCut(-lost, pilot);
     const tierCfg = this.setup.tierConfig ?? DEFAULT_TIER_CONFIG;
     const titles = new Map(this.market.headlines().map((h) => [h.id, h.title]));
     const bossDef = this.mode === 'boss' ? this.setup.boss : undefined;
@@ -622,6 +628,7 @@ export class LocalMatch {
       player: { ...p, lp, trades: p.trades.map((t) => ({ ...t, tier: classifyTrade(t, tierCfg) })), teamPlacement },
       // PROPOSED victory rule (pending decision): solo = top half; team formats = first place.
       ...(bankRelief ? { bankRelief } : {}),
+      ...(pilot ? { autopilotProfit: pilot } : {}), ...(cut ? { autopilotCut: cut } : {}),
       forfeited: left ? true : undefined,
       victory: left ? false : judged ? judged.won : this.mode === 'personal' ? p.metrics.netReturn > 0 : this.config.knockout ? p.placement === 1 : isSolo ? p.placement <= results.length / 2 : myTeam.placement === 1,
       playerEquityCurve: [...comp.equityCurve, comp.account.equity()],
@@ -646,3 +653,6 @@ export class LocalMatch {
     return m;
   }
 }
+
+/** What a match adds to the Seasonal Bank: its profit or loss, less half of what the Autopilot earned, plus any relief for a short-handed team. */
+export const bankedProfit = (r: MatchResult) => Math.round((r.player.metrics.finalEquity - r.player.metrics.startingCapital + (r.bankRelief ?? 0) - (r.autopilotCut ?? 0)) * 100) / 100;

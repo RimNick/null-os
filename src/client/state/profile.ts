@@ -1,7 +1,7 @@
 import { load, save } from '../storage';
 import type { FinishPair } from '../../core/cosmetics/finish-items';
 import { applyLp, rankIndex, STARTING_RANK, type Rank, type RankTier } from '../../core/scoring/ranks';
-import { FORMATS, type MatchResult } from '../../core/match/match';
+import { bankedProfit, FORMATS, type MatchResult } from '../../core/match/match';
 import { EMPTY_STATS, keepRewards, levelFor, matchXp, type AccentId, type PatternId, type ProgressStats, type SeasonRecap } from './progression';
 import { rankLabel } from '../../core/scoring/ranks';
 
@@ -13,7 +13,7 @@ import { CURRENT_SEASON } from '../../core/season/season';
 export { CURRENT_SEASON } from '../../core/season/season';
 
 export type MatchSummary = {
-  /** Net dollars won or lost in the match (absent before 0.3.4). */
+  /** Net dollars the match put into or took from the Seasonal Bank (absent before 0.3.4). */
   profit?: number;
   /** Season id the match counted towards (absent before 0.3.4). */
   season?: string;
@@ -152,7 +152,7 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
     teamWins: st0.teamWins + (team && r.victory ? 1 : 0),
     rankTrail: st0.rankTrail,
   };
-  const nextBank = (p.season.bank ?? 0) + (pl.metrics.finalEquity - pl.metrics.startingCapital);
+  const nextBank = (p.season.bank ?? 0) + bankedProfit(r);
   grant('streak_3', st.curStreak >= 3);
   grant('blitz_win', !!opts.blitz && r.victory);
   grant('duel_win', r.format === 'duel' && r.victory);
@@ -180,7 +180,7 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
     season: {
       id: CURRENT_SEASON.id,
       matches: p.season.matches + 1, wins: p.season.wins + (r.victory ? 1 : 0), lpNet: p.season.lpNet + pl.lp.total,
-      bank: Math.round(((p.season.bank ?? 0) + (pl.metrics.finalEquity - pl.metrics.startingCapital)) * 100) / 100,
+      bank: Math.round(nextBank * 100) / 100,
       bestReturn: p.season.bestReturn === null ? ret : Math.max(p.season.bestReturn, ret),
       xp: (p.season.xp ?? 0) + xp,
     },
@@ -192,7 +192,7 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
       worstReturn: p.lifetime.worstReturn === null ? ret : Math.min(p.lifetime.worstReturn, ret),
       tierCounts,
     },
-    history: [{ season: CURRENT_SEASON.id, profit: Math.round((pl.metrics.finalEquity - pl.metrics.startingCapital) * 100) / 100, at: now, format: r.format, seed: r.seed, placement: pl.placement, competitors: r.competitors.length, netReturn: ret, lp: pl.lp.total, victory: r.victory, trades: pl.trades.length, market: r.provenance.kind }, ...p.history].slice(0, 25),
+    history: [{ season: CURRENT_SEASON.id, profit: bankedProfit(r), at: now, format: r.format, seed: r.seed, placement: pl.placement, competitors: r.competitors.length, netReturn: ret, lp: pl.lp.total, victory: r.victory, trades: pl.trades.length, market: r.provenance.kind }, ...p.history].slice(0, 25),
   };
   return { profile, newAchievements: earned, rankBefore: p.rank, promoted: lp.promoted, demoted: lp.demoted, xp };
 }

@@ -16,6 +16,7 @@ import type { ExecutionConfig } from '../../core/config';
 import type { MarketView } from '../../core/trading/account';
 import type { OrderRequest, SubmitResult } from '../../core/trading/types';
 import { MirrorMarketSession } from '../../core/net/mirror';
+import type { SeasonStep } from '../../core/season/season';
 import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type MatchExtras, type MatchStart, type QueueMode, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
 import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/match/autopilot';
 import { twistById, type TwistDef } from '../../core/match/twists';
@@ -57,6 +58,8 @@ export class RemoteMatch {
   prepElapsedMs = 0;
   liveElapsedMs: number;
   result: MatchResult | null = null;
+  /** What the match did for the Seasonal Bank milestones and the global leaderboard (absent from older servers). */
+  season: SeasonStep | undefined;
   bank: SeasonBank | null = null;
   profit: number | null = null;
   readyIds = new Set<string>();
@@ -207,6 +210,7 @@ export class RemoteMatch {
   private onResult(m: Extract<ServerMsg, { t: 'result' }>) {
     if (this.result) return;
     this.result = m.result;
+    this.season = m.season;
     this.bank = m.bank;
     this.profit = m.profit;
     for (const c of this.competitors) { const curve = m.curves[c.id]; if (curve) c.equityCurve.splice(0, c.equityCurve.length, ...curve.slice(0, -1)); }

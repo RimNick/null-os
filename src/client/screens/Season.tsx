@@ -12,30 +12,33 @@ import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
 import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
+import { BankTab, BoardTab } from '../season/SeasonBank';
 import { badgesOf } from '../state/cosmetics';
 
 /** What a level's reward is, in plain words. */
 const KIND: Record<TrackReward['kind'], string> = { pattern: 'Banner pattern', accent: 'Banner accent', title: 'Title', badge: 'Badge' };
 const rewardName = (r: TrackReward) => r.name.replace(/^Title: /, '').replace(/ (pattern|accent)$/, '');
 
-type Tab = 'track' | 'challenges' | 'history';
+export type SeasonTab = 'track' | 'bank' | 'board' | 'challenges' | 'history';
 
 /**
  * Season (0.3.6, laid out as a hub in 0.3.35): the free Season Track, daily and weekly challenges, badges and past seasons.
  * Every level is earned by playing ranked matches (Personal Trading adds a little). Nothing is for sale.
  */
-export function SeasonScreen({ profile, onRecap, challenges, onClaim }: { profile: Profile; onRecap: (r: SeasonRecap) => void; challenges?: ChallengeState; onClaim?: (id: string) => void }) {
+export function SeasonScreen({ profile, onRecap, challenges, onClaim, initial, onSignIn, onPlay }: { /** Section to open first. */ initial?: SeasonTab; onSignIn?: () => void; onPlay?: () => void; profile: Profile; onRecap: (r: SeasonRecap) => void; challenges?: ChallengeState; onClaim?: (id: string) => void }) {
   const level = seasonLevel(profile);
   const ready = challenges ? view(challenges, loadAcademy()).filter((c) => c.done && !c.claimed).length : 0;
-  const [tab, setTab] = useState<Tab>(ready > 0 ? 'challenges' : 'track');
+  const [tab, setTab] = useState<SeasonTab>(initial ?? (ready > 0 ? 'challenges' : 'track'));
   const now: SeasonRecap = { seasonId: CURRENT_SEASON.id, seasonName: CURRENT_SEASON.name, endedAt: '', matches: profile.season.matches, wins: profile.season.wins, lpNet: profile.season.lpNet, bank: seasonBank(profile), bestReturn: profile.season.bestReturn, level, rankLabel: rankLabel(profile.rank), badge: null };
   return (
     <>
-      <SubNav label="Season" active={tab} onPick={setTab} tabs={[{ id: 'track', label: 'Season track' }, { id: 'challenges', label: 'Challenges', badge: ready }, { id: 'history', label: 'Badges and history' }]}>
+      <SubNav label="Season" active={tab} onPick={setTab} tabs={[{ id: 'track', label: 'Season track' }, { id: 'bank', label: 'Seasonal Bank' }, { id: 'board', label: 'Leaderboard' }, { id: 'challenges', label: 'Challenges', badge: ready }, { id: 'history', label: 'Badges and history' }]}>
         <button onClick={() => onRecap(now)} data-testid="season-recap-now">Season so far</button>
       </SubNav>
       <div className="page season-page" data-testid="season" key={tab}>
         {tab === 'track' && <Track profile={profile} />}
+        {tab === 'bank' && <BankTab onSignIn={onSignIn} onPlay={onPlay} onBoard={() => setTab('board')} />}
+        {tab === 'board' && <BoardTab onSignIn={onSignIn} onPlay={onPlay} />}
         {tab === 'challenges' && challenges && <Challenges state={challenges} onClaim={(id) => onClaim?.(id)} />}
         {tab === 'history' && <History profile={profile} onRecap={onRecap} />}
       </div>
