@@ -33,6 +33,19 @@ Queue availability will be introduced gradually by population (Phase 5); locally
 - One-tap trades (0.3.40) in every mode: sell half, sell all, sell everything. Flip needs shorts.
 - Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.
 
+## Casual scenarios (0.3.43, owner asked for them; rarities and numbers are proposed)
+Every Casual match on the practice market draws one scenario, the same for everyone in it. Ranked never does. First the rarity is drawn, then one scenario within it.
+
+| Rarity | Share | Scenarios (▲ good news, ▼ bad news, ▲▼ either way) |
+|---|---|---|
+| Common | 55% | Double Trouble ▲▼, Rollercoaster ▲▼, Breaking News ▲▼, Happy Hour ▲ |
+| Uncommon | 28% | Moon Season ▲, Crash Course ▼, Fake News ▼, Bull Run ▲ |
+| Rare | 12% | Boost Party ▲, Falling Sky ▼, Whale Wars ▲▼ |
+| Epic | 4% | Meme Mania ▲, Black Swan ▼ |
+| Legendary | 1% | Supernova ▲, Moonshot ▲▼ |
+
+Players are told the rule, never the plan: which coin, when, and which way stay hidden. The opening is added in front of the preparation time.
+
 ## Settlement (deterministic, communicated in-game)
 At the final tick: (1) all resting orders are cancelled and reserves released; (2) every open position is valued by a liquidation at the
 final bid (the ask for a short) using the same impact model, with no depth cap; (3) final equity = cash. Players are never forced to close early.

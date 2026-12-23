@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.43 (unreleased): Casual scenarios
+
+- **A surprise in every Casual match:** each one draws one of 15 scenarios that changes how it plays, from no fees (Happy Hour) to a hidden coin that goes up around 10 times over (Supernova). Everyone in the match gets the same one. Ranked, Boss Battles, Personal Trading and custom lobbies never have them.
+- **Rarities:** common 55%, uncommon 28%, rare 12%, epic 4%, legendary 1% of Casual matches (proposed numbers).
+- **The roll:** the match opens with every player's avatar lined up while the scenarios roll past and one lands. It then plays its own intro, with its name and a short description.
+- **Colours:** the name's colour is its rarity. A green or red glow means good or bad news, always with an arrow and words too.
+- **No time lost:** the opening takes 6 to 8 seconds and can be skipped. Preparation starts after it. Online, everyone sees the roll land at the same moment.
+- **Calm effects** and reduced motion show the result on a still picture instead.
+- The scenario stays visible on a badge during the match and in the results, on PC and phone.
+- **Fairness fix:** the online server no longer sends players the number its market is generated from, and that number can no longer be guessed. A modified client could have used it to work out future prices.
+- Online play needs the updated match server; with an older one there are no scenarios.
+- Tests: the odds, identical draws for everyone, each scenario's effect on the market, Ranked staying untouched, the clock waiting for the opening, and nothing private reaching clients.
+
 ## 0.3.40 (2026-12-23): bet on a fall, boost a trade
 
 - **Down:** in Casual, custom lobbies and Personal Trading you can now bet that a coin falls. If it drops, you win. A crash is a chance, not only a danger.
