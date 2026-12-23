@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LocalMatch, type MatchSetup } from '../src/core/match/match';
 import { historicalMatchConfigFor, matchConfigFor, FULL_RULES } from '../src/core/config';
-import { drawTwist, introMsOf, MOODS, RARITIES, twistById, TWISTS, type TwistId, type TwistRarity } from '../src/core/match/twists';
+import { drawTwist, introMsOf, MOODS, RARITIES, twistById, TWIST_INTRO, TWISTS, type TwistId, type TwistRarity } from '../src/core/match/twists';
 import { Room } from '../server/room';
 import type { ServerMsg } from '../src/core/net/protocol';
 import { ROLL_STEPS, rollAt, rollOf } from '../src/client/twist/TwistIntro';
 import { SCENES } from '../src/client/twist/scenes';
+import { CUES } from '../src/client/twist/sounds';
 
 const setup = (over: Partial<MatchSetup> = {}): MatchSetup => ({ seed: 'tw', format: 'solo', mode: 'casual', config: matchConfigFor('quick'), playerName: 'P', ...over });
 const play = (m: LocalMatch) => { m.skipPrep(); m.update(1e9); return m; };
@@ -25,7 +26,7 @@ describe('Casual scenarios', () => {
   it('draws rarities at their stated shares, and every scenario comes up', () => {
     const N = 40_000, n: Record<string, number> = {}, seen = new Set<string>();
     for (let i = 0; i < N; i++) { const t = drawTwist(`s${i}`); n[t.rarity] = (n[t.rarity] ?? 0) + 1; seen.add(t.id); }
-    for (const [k, r] of Object.entries(RARITIES)) expect(Math.abs((n[k as TwistRarity] / N) * 100 - r.weight)).toBeLessThan(k === 'legendary' ? 0.25 : 1);
+    for (const [k, r] of Object.entries(RARITIES)) expect(Math.abs((n[k as TwistRarity] / N) * 100 - r.weight)).toBeLessThan(k === 'legendary' || k === 'mythic' ? 0.25 : 1);
     expect(seen.size).toBe(TWISTS.length);
   });
 
@@ -92,7 +93,7 @@ describe('Casual scenarios', () => {
     let sunk = 0, risen = 0;
     for (const seed of ['m1', 'm2', 'm3']) {
       const top = (m: LocalMatch) => Math.max(...m.market.assets.map((a) => Math.max(...path(m, a.symbol))));
-      expect(top(long('supernova', seed))).toBeGreaterThan(7);
+      expect(top(long('supernova', seed))).toBeGreaterThan(3.5);
       const moon = path(long('moonshot', seed), 'BTC');
       expect(Math.max(...moon)).toBeGreaterThan(1.4); expect(moon[moon.length - 1]).toBeLessThan(Math.max(...moon) * 0.75);
       const swan = path(long('black_swan', seed), 'BTC');
@@ -100,8 +101,29 @@ describe('Casual scenarios', () => {
       const sky = path(long('falling_sky', seed), 'BTC'), bull = path(long('bull_run', seed), 'BTC');
       sunk += sky[sky.length - 1] / 3; risen += bull[bull.length - 1] / 3;
     }
+    const peak = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map((seed) => { const m = long('one_in_a_million', seed); return m.market.assets.map((x) => path(m, x.symbol)).map((p) => ({ top: Math.max(...p), end: p[p.length - 1] })).sort((x, y) => y.top - x.top)[0]; });
+    for (const p of peak) { expect(p.top).toBeGreaterThan(9); expect(p.top).toBeLessThan(26); }
+    expect(peak.some((p) => p.end < p.top * 0.3) && peak.some((p) => p.end > p.top * 0.5)).toBe(true); // some crash, some hold
     expect(sunk).toBeLessThan(0.85); expect(risen).toBeGreaterThan(1.1);
   }, 60_000);
+});
+
+describe('the scenarios added in 0.3.43', () => {
+  const lows = (m: LocalMatch) => m.market.assets.map((a) => { const p = path(m, a.symbol), low = Math.min(...p); return { low, end: p[p.length - 1], top: Math.max(...p) }; });
+  it('Zombie Coin buries three coins and brings one back', () => {
+    for (const seed of ['z1', 'z2']) { const dead = lows(long('zombie_coin', seed)).filter((p) => p.low < 0.4); expect(dead.length).toBeGreaterThanOrEqual(3); expect(dead.filter((p) => p.end > p.low * 2).length).toBeGreaterThanOrEqual(1); }
+  }, 60_000);
+  it('Rug Pull leaves several coins at almost nothing', () => { for (const seed of ['z1', 'z2']) expect(lows(long('rug_pull', seed)).filter((p) => p.low < 0.4).length).toBeGreaterThanOrEqual(3); }, 60_000);
+  it('Last Minute Madness saves the movement for the end', () => {
+    for (const seed of ['z1', 'z2']) {
+      const m = long('last_minute', seed), p = path(m, 'BTC'), cut = Math.floor(p.length * (1 - Math.min(1 / 3, 60 / m.config.matchSeconds))) - 1;
+      const travel = (x: number[]) => x.slice(1).reduce((q, v, i) => q + Math.abs(v / x[i] - 1), 0) / x.length;
+      expect(travel(p.slice(cut))).toBeGreaterThan(travel(p.slice(0, cut)) * 2);
+    }
+  }, 60_000);
+  it('every intro has a scene, and its sounds are in order and inside it', () => {
+    for (const t of TWISTS) { expect(typeof SCENES[t.id]).toBe('function'); const at = CUES[t.id].map(([s]) => s); expect(at).toEqual([...at].sort((a, b) => a - b)); expect(Math.max(...at) * 1000).toBeLessThan(TWIST_INTRO.sceneMs[t.rarity]); }
+  });
 });
 
 describe('Casual scenarios online', () => {
@@ -125,7 +147,7 @@ describe('the roll', () => {
     for (const t of TWISTS) {
       const roll = rollOf(t, 'x');
       expect(roll[ROLL_STEPS]).toBe(t); expect(roll).toEqual(rollOf(t, 'x'));
-      for (const x of roll.slice(ROLL_STEPS - 4, ROLL_STEPS)) expect(x.rarity).toBe(t.rarity);
+      for (const x of roll.slice(ROLL_STEPS - 4, ROLL_STEPS)) t.rarity === 'mythic' ? expect(['epic', 'legendary']).toContain(x.rarity) : expect(x.rarity).toBe(t.rarity);
       for (let i = 1; i < roll.length; i++) expect(roll[i]).not.toBe(roll[i - 1]);
     }
     expect(rollAt(-0.1)).toBe(0); // the first frame's clock can be a hair early

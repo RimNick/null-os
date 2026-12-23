@@ -1,5 +1,5 @@
 /* ===================================================================
-   0.3.43: one style for every pop-up, slider, tick box and switch.
+   one style for every pop-up, slider, tick box and switch.
    Desktop only, loaded last.
    =================================================================== */
 .modal-back, .gm-scrim { background: rgba(3, 6, 4, 0.8); backdrop-filter: blur(5px); }
