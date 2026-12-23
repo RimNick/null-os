@@ -81,7 +81,7 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
 
 export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; you: boolean }>; pending: string[] };
 export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean };
-export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean };
 
 export type MarketInit = {
   kind: 'synthetic' | 'historical';
@@ -154,7 +154,7 @@ export type ServerMsg =
   | { t: 'orderAck'; clientOrderId: string; ok: boolean; error?: string }
   | { t: 'cancelAck'; orderId: string; ok: boolean }
   | { t: 'history'; symbol: string; barsFrom: number; bars: string }
-  | { t: 'seat'; seatId: string; connected: boolean }
+  | { t: 'seat'; seatId: string; connected: boolean; /** 0.3.30: left for good (no reconnect). */ left?: boolean }
   | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number }
   | { t: 'pong'; c: number; s: number }
   /** 0.3.11 parties: your party (null when you are in none). Members are on one team whenever the format has room. */
@@ -176,6 +176,7 @@ export type ClientMsg =
   | { t: 'order'; req: OrderRequest }
   | { t: 'cancel'; orderId: string }
   | { t: 'history'; symbol: string }
+  /** 0.3.30: leave the running match for good. The server answers with this player's `result` (last place, forfeited). */
   | { t: 'leave' }
   /** 0.3.10: watch a live match read-only (no matchId: the busiest one). */
   | { t: 'spectate'; matchId?: string; /** Follow this seat (default: the best-placed human). */ seatId?: string }

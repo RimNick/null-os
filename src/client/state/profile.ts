@@ -154,7 +154,7 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
   const earned: string[] = [];
   // 0.3.18: achievements are for your own trading, so none are earned in a match where the Autopilot traded.
   const grant = (id: string, cond: boolean) => {
-    if (cond && !p.achievements[id] && !r.autopilot?.length) earned.push(id);
+    if (cond && !p.achievements[id] && !r.autopilot?.length && !r.forfeited) earned.push(id);
   };
   grant('first_match', true);
   grant('first_profit', pl.trades.some((t) => t.netPnl > 0));
@@ -193,7 +193,8 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
   grant('comeback', comeback);
   grant('bank_5k', nextBank >= 5000);
   grant('hundred_trades', p.lifetime.trades + pl.trades.length >= 100);
-  const xp = matchXp({ personal: false, placement: pl.placement, competitors: r.competitors.length, victory: r.victory, netReturn: pl.metrics.netReturn });
+  // 0.3.30: leaving early earns no XP or achievements, or joining and leaving would be the fastest way up the Season Track.
+  const xp = r.forfeited ? 0 : matchXp({ personal: false, placement: pl.placement, competitors: r.competitors.length, victory: r.victory, netReturn: pl.metrics.netReturn });
   // 0.3.18: Casual counts for the Seasonal Bank, stats and XP, never for LP or rank.
   const lp = applyLp(p.rank, r.mode === 'casual' ? 0 : pl.lp.total);
   const tierCounts = { ...p.lifetime.tierCounts };

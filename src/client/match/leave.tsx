@@ -1,0 +1,20 @@
+import { FORMATS } from '../../core/match/match';
+import { leaveLpCost } from '../../core/scoring/lp';
+import type { RemoteMatch } from '../net/RemoteMatch';
+
+/** 0.3.30: whether a competitor's player left the match for good (online only). */
+export const hasLeft = (c: object) => !!(c as { left?: boolean }).left;
+
+/** What leaving an online match means, for the in-game menu and the phone. */
+export function onlineLeave(match: RemoteMatch) {
+  const onConfirm = () => match.leave();
+  if (match.lastStanding) return { label: 'End match', confirmTitle: 'End the match now?', confirmText: <p>Everyone else has left. The match ends here and counts as usual: this is not a forfeit.</p>, confirmLabel: 'End match', onConfirm };
+  const team = FORMATS[match.format].teamSize > 1;
+  const stay = <p className="faint">You can't come back to this match. If your connection drops instead, your seat is kept.</p>;
+  if (match.mode === 'casual') return { label: 'Leave match', confirmTitle: 'Leave this match?', confirmText: <><p>Your coins are sold at current prices and you finish last. Your profit or loss still goes to your Seasonal Bank. Casual never changes your LP.{team ? ' If your team loses without you, your teammates lose less from their Seasonal Bank. You do not.' : ''}</p>{stay}</>, confirmLabel: 'Leave match', onConfirm };
+  return {
+    label: 'Leave match', confirmTitle: 'Leave this ranked match?',
+    confirmText: <><p>Your coins are sold at current prices and you take a <b>defeat in last place: at least {leaveLpCost(team)} LP lost</b>, however the match ends. No XP.{team ? ' If your team loses without you, your teammates lose less LP. You do not.' : ''}</p>{stay}</>,
+    confirmLabel: 'Leave and lose LP', onConfirm,
+  };
+}

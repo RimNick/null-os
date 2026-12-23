@@ -24,6 +24,7 @@ import { NullMark, SLASH_A, SLASH_B } from '../components/Logo';
 import { AUDIO_FILES } from '../audio/engine';
 import { emitAudio } from '../audio/hooks';
 import type { RemoteMatch } from '../net/RemoteMatch';
+import { hasLeft, onlineLeave } from '../match/leave';
 import './mobile.css';
 
 /** 0.4.3: online play on the phone. Built by App from the shared online client. */
@@ -287,7 +288,9 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
   const start = match.config.startingCapital;
   const equity = acct.equity();
   const profit = equity - start;
-  const standings = [...match.competitors].map((c) => ({ c, eq: c.account.equity() })).sort((a, b) => b.eq - a.eq);
+  const standings = [...match.competitors].map((c) => ({ c, eq: c.account.equity() })).sort((a, b) => Number(hasLeft(a.c)) - Number(hasLeft(b.c)) || b.eq - a.eq);
+  const [leaving, setLeaving] = useState(false);
+  const leave = 'lastStanding' in match ? onlineLeave(match as unknown as RemoteMatch) : null;
   const place = standings.findIndex((x) => x.c.isPlayer) + 1;
   const watch = useMemo(() => {
     const prefer = ['BTC', 'ETH', 'SOL', 'DOGE', 'LINK', 'PEPE', 'XRP', 'ADA', 'AVAX', 'BNB'];
@@ -333,6 +336,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
         <div><span>Place</span><b>{ordinal(place)}<i>/{standings.length}</i></b></div>
         <div><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>
         {match.phase === 'prep' && <button className="mm-ready" onClick={() => match.skipPrep()}>Ready</button>}
+        {leave && match.phase !== 'settled' && <button className="mm-leave" onClick={() => setLeaving(true)} data-testid="m-leave">Leave</button>}
       </header>
 
       <div className="mm-body">
@@ -378,7 +382,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
                 </button>); }))}
             {tab === 'board' && (
               <ol className="mm-board">{standings.map((x, i) => (
-                <li key={x.c.id} className={x.c.isPlayer ? 'me' : ''}><b>{i + 1}</b><span>{x.c.name}{x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
+                <li key={x.c.id} className={x.c.isPlayer ? 'me' : ''}><b>{i + 1}</b><span>{x.c.name}{hasLeft(x.c) ? <em>left</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
               ))}</ol>
             )}
             {tab === 'news' && (headlines.length === 0 ? <p className="m-empty">No headlines yet.</p> : (
@@ -389,6 +393,16 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
       </div>
 
       {sheet && <AmountSheet side={sheet.side} symbol={symbol} max={sheet.side === 'buy' ? acct.cash : posValue} price={sheet.side === 'buy' ? q.ask : q.bid} canSell={!!pos} onSide={(s) => setSheet({ side: s })} onClose={() => setSheet(null)} onTrade={(d) => trade(sheet.side, d)} />}
+      {leaving && leave && (
+        <div className="m-sheet-back" onClick={() => setLeaving(false)}>
+          <div className="m-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <h2>{leave.confirmTitle}</h2>
+            <div className="mm-leave-text">{leave.confirmText}</div>
+            <button className="m-go sell" onClick={() => { setLeaving(false); leave.onConfirm(); }} data-testid="m-leave-confirm">{leave.confirmLabel}</button>
+            <button className="m-ghost" onClick={() => setLeaving(false)}>Keep playing</button>
+          </div>
+        </div>
+      )}
       {toast && <div className={`m-toast ${toast.kind}`}>{toast.text}</div>}
     </div>
   );
@@ -429,7 +443,7 @@ export function MobileResults(props: { result: MatchResult; rankBefore: Rank; ra
   return (
     <div className="mr">
       <div className="mr-left">
-        <div className={`mr-place ${r.victory ? 'win' : ''}`}><span>{r.victory ? 'Victory' : 'Finished'}</span><b>{ordinal(me.placement)}</b><i>of {r.competitors.length}</i></div>
+        <div className={`mr-place ${r.victory ? 'win' : ''}`}><span>{r.forfeited ? 'You left' : r.victory ? 'Victory' : 'Finished'}</span><b>{ordinal(me.placement)}</b><i>of {r.competitors.length}</i></div>
         <div className="mr-grid">
           <div><span>Profit</span><b className={profit >= 0 ? 'up' : 'down'}>{signedUsd(profit)}</b></div>
           <div><span>Return</span><b className={profit >= 0 ? 'up' : 'down'}>{signedPct(me.metrics.netReturn)}</b></div>
@@ -437,10 +451,11 @@ export function MobileResults(props: { result: MatchResult; rankBefore: Rank; ra
           <div><span>Trades</span><b>{me.metrics.completedTrades}</b></div>
         </div>
         <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>
+        {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
       <div className="mr-right">
-        <h2 className="m-h2 first">Final standings</h2>
+        <h2 className="m-h2 first">{r.midMatch ? 'Standings when you left' : 'Final standings'}</h2>
         <ol className="mm-board">{[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
           <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span>{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
         ))}</ol>
