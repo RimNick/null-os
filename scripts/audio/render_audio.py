@@ -203,6 +203,15 @@ def client_sfx():
     write('cosmetic.equip', mix(0.5 * thump(0.1, 220, 100, 1.0), 0.5 * hx_air(0.12, 1000, 3500, 'puff'), 0.4 * hx_bell(note(74), 0.4)))
     write('cosmetic.unlock', reverb(mix(0.5 * hx_air(0.5, 800, 3500, 'swell'), a(0.5, mix(hx_impact(0.9), 0.5 * hx_bell(note(74), 1.0), 0.4 * hx_bell(note(78), 1.0), 0.35 * hx_bell(note(81), 1.0)))), 1.4, 0.3))
     write('profile.level_up', reverb(mix(0.4 * hx_rise(0.5, 260, 520), 0.4 * hx_air(0.5, 700, 3000, 'swell'), a(0.5, mix(hx_impact(1.0), 0.5 * hx_bell(note(67), 1.2), 0.45 * hx_bell(note(72), 1.2), 0.4 * hx_bell(note(76), 1.2), 0.3 * hx_bell(note(79), 1.0)))), 1.5, 0.3))
+    # Startup (0.3.33): timed to the flickering-bulb intro. Flicker plays up to 3 times ~0.5 s apart, glow at ~2.05 s,
+    # wordmark at ~2.5 s, screen ends ~4.25 s: every tail is kept short enough to finish before the lobby music.
+    hum = 0.5 * np.sin(2 * np.pi * 120 * t(0.22)) * (0.6 + 0.4 * np.sin(2 * np.pi * 37 * t(0.22)))
+    zap = lp_fast(hp_fast(noise(0.22) * (rng.random(int(0.22 * SR)) > 0.85), 600), 2400) * 0.5
+    write('startup.flicker', tail(mix(hum, zap) * env(int(0.22 * SR), 0.004, 0.12, 3)))
+    glow = mix(0.6 * hx_air(0.5, 300, 1800, 'swell'), 0.4 * sine(110, 0.9) * env(int(0.9 * SR), 0.3, 0.5, 3), a(0.45, 0.35 * hx_bell(note(67), 0.6)))
+    write('startup.glow', tail(reverb(glow, 0.8, 0.25)[: int(1.4 * SR)], 0.2))
+    mark = mix(hx_impact(1.0), 0.5 * hx_bell(note(60), 1.2), 0.4 * hx_bell(note(67), 1.2), 0.35 * a(0.08, hx_bell(note(72), 1.1)), 0.25 * a(0.16, hx_bell(note(79), 1.0)))
+    write('startup.wordmark', tail(reverb(mark, 1.0, 0.25)[: int(1.6 * SR)], 0.3))
 
 def sfx():
     # UI
@@ -250,10 +259,7 @@ def sfx():
     write('moment.lead', mix(thump(0.15, 170, 60, 0.4), run([60, 67, 72, 79], 0.07, 0.6)))
     write('moment.rank_down', run([67, 62], 0.1, 0.4, 1.3))
     write('moment.close', run([69, 69], 0.18, 0.3, 1.2, 1.0))
-    # Startup
-    write('startup.flicker', tail(lp_fast(hp_fast(noise(0.25) * (rng.random(int(0.25 * SR)) > 0.7), 500), 1600) * 0.4))
-    write('startup.glow', tail(reverb(lp_fast(noise(1.2), 600) * env(int(1.2 * SR), 0.6, 0.6, 3) + 0.4 * sine(110, 1.2) * env(int(1.2 * SR), 0.6, 0.6, 3), 1.5, 0.3)))
-    write('startup.wordmark', reverb(mix(run([48, 55, 60, 67, 72], 0.09, 1.0), after(np.zeros(1), 0.4, chord([48, 60, 67], 1.6, 0.45, 0.3))), 1.6, 0.3))
+    # Startup sounds: see client_sfx()
 
 # ---------------- Music ----------------
 def saw(f, d, voices=3, detune=0.008):
