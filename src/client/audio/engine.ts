@@ -1,5 +1,8 @@
 import { onAudio, type AudioEvent } from './hooks';
 import { installAutoCues } from './autoCues';
+import { configureMusic } from './music';
+
+export { setMusic, type MusicTrack } from './music';
 
 /**
  * PROVISIONAL UI SOUND EFFECTS (0.3.1, requested by the owner for trade feedback).
@@ -71,9 +74,6 @@ export const AUDIO_FILES: AudioEvent[] = [
   'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect',
   'social.message', 'social.invite', 'clan.action', 'queue.cancel', 'cosmetic.equip', 'cosmetic.unlock', 'profile.level_up',
 ];
-/** Music loops (0.3.6). Played by setMusic(); one track at a time with a short crossfade. */
-export type MusicTrack = 'lobby' | 'match' | 'results';
-export const MUSIC_FILES: MusicTrack[] = ['lobby', 'match', 'results'];
 const fileEls = new Map<AudioEvent, HTMLAudioElement>();
 
 function tryFile(e: AudioEvent, vol: number): boolean {
@@ -163,47 +163,7 @@ function play(e: AudioEvent, payload?: unknown) {
 let unsub: (() => void) | null = null;
 export function configureAudio(s: { enabled: boolean; master: number; wire: number; music?: boolean; musicVolume?: number }) {
   settings = { enabled: s.enabled, master: s.master, wire: s.wire };
-  musicCfg = { on: s.music ?? true, vol: s.musicVolume ?? 0.35 };
   unsub ??= onAudio((e, payload) => play(e, payload)) as () => void;
   installAutoCues();
-  applyMusic();
-}
-
-// ---------------- Music ----------------
-let musicCfg = { on: true, vol: 0.35 };
-let wanted: MusicTrack | null = null;
-let current: { track: MusicTrack; el: HTMLAudioElement } | null = null;
-const FADE_MS = 900;
-function fade(el: HTMLAudioElement, to: number, done?: () => void) {
-  const from = el.volume; const t0 = performance.now();
-  const step = () => {
-    const k = Math.min(1, (performance.now() - t0) / FADE_MS);
-    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
-    if (k < 1) requestAnimationFrame(step); else done?.();
-  };
-  requestAnimationFrame(step);
-}
-function musicVolume() { return musicCfg.on ? Math.min(1, musicCfg.vol * settings.master) : 0; }
-function applyMusic() {
-  if (typeof Audio === 'undefined') return;
-  const vol = musicVolume();
-  const target = vol > 0 ? wanted : null;
-  if (current && current.track === target) { current.el.volume = vol; if (current.el.paused) void current.el.play().catch(() => undefined); return; }
-  if (current) { const old = current.el; fade(old, 0, () => old.pause()); current = null; }
-  if (!target || !MUSIC_FILES.includes(target)) return;
-  const el = new Audio(`assets/audio/music.${target}.ogg`);
-  el.loop = true; el.volume = 0;
-  current = { track: target, el };
-  // Browsers block autoplay until the first user gesture; retry on the next click/key.
-  el.play().then(() => fade(el, vol)).catch(() => {
-    const retry = () => { if (current?.el === el) el.play().then(() => fade(el, musicVolume())).catch(() => undefined); };
-    window.addEventListener('pointerdown', retry, { once: true });
-    window.addEventListener('keydown', retry, { once: true });
-  });
-}
-/** Choose the music for the current screen (null = silence). */
-export function setMusic(track: MusicTrack | null) {
-  if (wanted === track) return;
-  wanted = track;
-  applyMusic();
+  configureMusic((s.music ?? true) ? Math.min(1, (s.musicVolume ?? 0.35) * s.master) : 0);
 }

@@ -2,7 +2,7 @@
 """
 NULL audio pack renderer (0.3.6).
 
-Renders every UI/match sound effect and three music loops offline (numpy), then encodes them to Ogg Vorbis with ffmpeg
+Renders every UI/match sound effect and the results music offline (all other music: render_music.py) (numpy), then encodes them to Ogg Vorbis with ffmpeg
 into public/assets/audio/. Deterministic (fixed seeds), so re-running gives identical files.
 
 These are original, studio-style rendered sounds made for NULL: layered transients, FM bells, filtered noise, a small
@@ -333,10 +333,7 @@ def loop(bars, bpm, chords, arp=True, drums=True, fc=1400, name='', bass=True, s
     write(name, st, peak=0.5, q='4')
 
 def music():
-    # Lobby: calm, spacious (A minor-ish, 84 bpm, no drums).
-    loop(8, 84, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], arp=True, drums=False, fc=1000, name='music.lobby', swing=0.1)
-    # Match: focused pulse (D minor, 104 bpm).
-    loop(8, 104, [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], arp=True, drums=True, fc=1500, name='music.match')
+    # The home theme, match score and intro are in render_music.py.
     # Results: warm, resolved (C major, 76 bpm).
     loop(4, 76, [[48, 52, 55], [53, 57, 60], [45, 48, 52], [55, 59, 62]], arp=True, drums=False, fc=1200, name='music.results')
 
