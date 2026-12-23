@@ -3,9 +3,9 @@ import { LOOT, lootDef, type LootDef } from '../cosmetics/loot-items';
 import { RARITIES, type TwistRarity } from '../match/twists';
 
 /**
- * CHESTS AND THE REWARDS WHEEL (0.3.43). Owner-approved exception to AGENTS.md rule 1 (d): chests are EARNED BY PLAYING
- * and can never be bought, traded, staked or given for money, and they hold cosmetics only. Every chance is shown to the
- * player, and the wheel on screen is drawn from the same numbers that decide the result.
+ * CHESTS, THE REWARDS WHEEL AND THE DAILY CHEST (0.3.43). Owner-approved exception to AGENTS.md rule 1 (d): chests are
+ * EARNED by playing matches and by coming back each day. They can never be bought, traded, staked or given for money,
+ * and they hold cosmetics only. Every chance is shown to the player, and the wheel on screen is drawn from the same numbers that decide the result.
  *
  * Pure rules, shared by the server (online: it rolls and keeps the book) and the client (offline: this device does).
  * `roll` is a number from 0 up to 1. Every number here is a balancing proposal (rule 9).
@@ -30,7 +30,7 @@ export const WHEEL = {
   minSeconds: 60,
 };
 /** What the server accepts for matches it did not run itself (against bots on the player's own device). */
-export const REPORT_RULES = { gapSeconds: 60, perDay: 24 };
+export const REPORT_RULES = { gapSeconds: 60, perDay: 24, /** A report may come this much sooner than the match took (clocks and speed differ a little). */ clockSlack: 0.9 };
 
 /** Chance in percent of each rarity of item, by chest. */
 export const CHEST_ODDS: Record<Rarity, Record<Rarity, number>> = {
@@ -54,14 +54,18 @@ export type LootBook = {
   thirds: number;
   spins: number;
   opened: number;
+  /** The daily chest: the day it was last collected (see dayOf, 0 = never), and how many steps of the ladder are done. */
+  daily: { last: number; step: number };
 };
-export const emptyBook = (): LootBook => ({ chests: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 }, shards: 0, grown: 0, thirds: 0, spins: 0, opened: 0 });
+export const emptyBook = (): LootBook => ({ chests: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 }, shards: 0, grown: 0, thirds: 0, spins: 0, opened: 0, daily: { last: 0, step: 0 } });
 const whole = (v: unknown, max = 1e6) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 /** A book from storage: anything missing or odd becomes zero. */
 export function cleanBook(raw: unknown): LootBook {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, ch = (r.chests && typeof r.chests === 'object' ? r.chests : {}) as Record<string, unknown>;
-  return { chests: Object.fromEntries(RARITY_ORDER.map((k) => [k, whole(ch[k])])) as Record<Rarity, number>, shards: whole(r.shards), grown: whole(r.grown), thirds: whole(r.thirds, WHEEL.thirds - 1), spins: whole(r.spins), opened: whole(r.opened) };
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, ch = (r.chests && typeof r.chests === 'object' ? r.chests : {}) as Record<string, unknown>, d = (r.daily && typeof r.daily === 'object' ? r.daily : {}) as Record<string, unknown>;
+  return { chests: Object.fromEntries(RARITY_ORDER.map((k) => [k, whole(ch[k])])) as Record<Rarity, number>, shards: whole(r.shards), grown: whole(r.grown), thirds: whole(r.thirds, WHEEL.thirds - 1), spins: whole(r.spins), opened: whole(r.opened), daily: { last: whole(d.last), step: whole(d.step) } };
 }
+/** Put chests in a book, for example as a reward. */
+export const addChests = (b: LootBook, give: Partial<Record<Rarity, number>>): LootBook => ({ ...b, chests: Object.fromEntries(RARITY_ORDER.map((k) => [k, whole(b.chests[k] + whole(give[k]))])) as Record<Rarity, number> });
 export const chestCount = (b: LootBook) => RARITY_ORDER.reduce((n, k) => n + b.chests[k], 0);
 
 // ---------- the wheel ----------
@@ -106,6 +110,54 @@ export function countMatch(book: LootBook, m: MatchFacts, roll: Roll): { book: L
     book: { ...book, thirds: full ? thirds : 0, spins: book.spins + 1, grown: chest === 'legendary' ? 0 : grown, chests: { ...book.chests, [chest]: book.chests[chest] + 1 } },
     outcome: { kind: 'spin', at, chest, grownBefore: book.grown, grown },
   };
+}
+
+// ---------- the daily chest ----------
+/**
+ * One free chest a day, better each day of the week. A single missed day costs nothing. Every further missed day in a row
+ * moves you one step back, but never below the start of the week you are in, so nobody starts from nothing again.
+ */
+export const DAILY = {
+  week: ['common', 'common', 'uncommon', 'uncommon', 'rare', 'rare', 'epic'] as Rarity[],
+  /** The last chest of every fourth week is a legendary one. */
+  weeksToLegendary: 4,
+  /** Missed days in a row that cost nothing. */
+  freeMisses: 1,
+};
+export const DAY_MS = 86_400_000;
+/** Days are counted in UTC, so they turn at the same moment for everybody. */
+export const dayOf = (ms: number) => Math.floor(ms / DAY_MS);
+/** The chest on a step of the ladder, counted from 1. */
+export const dailyChest = (step: number): Rarity => (step % (DAILY.week.length * DAILY.weeksToLegendary) === 0 ? 'legendary' : DAILY.week[(step - 1) % DAILY.week.length]);
+export type DailyView = {
+  /** Today's chest can be collected. */
+  ready: boolean;
+  /** The step collected next (or, when today's is done, the one just collected). */
+  step: number;
+  chest: Rarity;
+  /** Steps lost to missed days. */
+  lost: number;
+  /** Days missed since the last chest. */
+  missed: number;
+};
+export function dailyView(book: LootBook, now: number): DailyView {
+  const today = dayOf(now), { last, step } = book.daily;
+  if (last && today <= last) return { ready: false, step, chest: dailyChest(step), lost: 0, missed: 0 };
+  const missed = last ? today - last - 1 : 0, week = DAILY.week.length;
+  const kept = Math.max(Math.floor(step / week) * week, step - Math.max(0, missed - DAILY.freeMisses));
+  return { ready: true, step: kept + 1, chest: dailyChest(kept + 1), lost: step - kept, missed };
+}
+/** Collect today's chest. Null when it was already collected. */
+export function claimDaily(book: LootBook, now: number): { book: LootBook; chest: Rarity } | null {
+  const v = dailyView(book, now);
+  if (!v.ready) return null;
+  return { chest: v.chest, book: { ...book, daily: { last: dayOf(now), step: v.step }, chests: { ...book.chests, [v.chest]: book.chests[v.chest] + 1 } } };
+}
+
+/** Seconds a seat really played: until it was knocked out, or until now. */
+export function playedSeconds(m: { liveElapsedMs: number; tickRealMs: number; market: { tickIndex: number }; outs: Array<{ id: string; tick: number }> }, seatId: string): number {
+  const out = m.outs.find((o) => o.id === seatId);
+  return Math.max(0, m.liveElapsedMs - (out ? (m.market.tickIndex - out.tick) * m.tickRealMs : 0)) / 1000;
 }
 
 // ---------- opening and making ----------

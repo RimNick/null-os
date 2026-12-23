@@ -1,11 +1,13 @@
 import { isFinishKey } from '../src/core/cosmetics/finish-items';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
 import { rankLabel } from '../src/core/scoring/ranks';
 import { PROTOCOL_VERSION, QUEUE_MODES, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
+import { claimDaily, countMatch, dayOf, makeItem, openChest, playedSeconds, REPORT_RULES, type SpinOutcome } from '../src/core/loot/loot';
+import { isLootKey } from '../src/core/cosmetics/loot-items';
 import type { ServerConfig } from './config';
 import { AccountError, AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
@@ -18,6 +20,8 @@ import { OAuthService } from './oauth';
 import { Room, seatPlan, type HumanEntry, type SeatResult } from './room';
 import type { HistoricalSource } from './markets';
 
+/** Chests and the wheel use the system's own randomness: nobody can predict or repeat a result. */
+const roll = () => randomInt(2 ** 47) / 2 ** 47;
 export const SERVER_VERSION = '0.1.0';
 
 type Conn = { ws: WebSocket; player: PlayerRecord | null; rank?: string; bucket: number; bucketAt: number; alive: boolean };
@@ -126,6 +130,8 @@ export class Hub {
     const worn = this.store.get(playerId)?.avatar;
     if (worn && this.store.setAvatar(playerId, worn)) this.avatarChanged(playerId);
     this.store.setFinish(playerId, this.store.get(playerId)?.finish);
+    const rec = this.store.get(playerId);
+    if (rec?.banner && !this.store.mayShow(playerId, `banner:${rec.banner}`)) { rec.banner = undefined; this.avatarChanged(playerId); }
     this.sendTo(playerId, { t: 'cosmetics', cosmetics: this.store.cosmeticsOf(playerId) });
     this.lobbyDirty = true;
   }
@@ -139,10 +145,59 @@ export class Hub {
 
   /** 0.3.34: a player saved an avatar, or reports completed tasks. Items only the server can count are not taken from a client. */
   private saveAvatar(playerId: string, msg: Extract<ClientMsg, { t: 'avatar' }>) {
-    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && (isFinishKey(k) || (k.startsWith('avatar.') && !serverOnly(k)))) : [];
+    const earned = Array.isArray(msg.earned) ? msg.earned.slice(0, 1000).filter((k): k is string => typeof k === 'string' && !isLootKey(k) && (isFinishKey(k) || (k.startsWith('avatar.') && !serverOnly(k)))) : [];
     if (earned.length && this.store.markEarned(playerId, earned)) this.cosmeticsChanged(playerId);
     if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
     if (msg.finish !== undefined) this.store.setFinish(playerId, msg.finish);
+    if (msg.banner !== undefined && this.store.setBanner(playerId, msg.banner)) this.avatarChanged(playerId);
+  }
+
+  // ---------------------------------------------------------------- 0.3.43 chests, wheel, daily chest
+  /** Call after changing a player's chests from outside, for example with store.giveChests. */
+  lootChanged(playerId: string) { this.sendLoot(playerId); }
+  private sendLoot(playerId: string, extra: Omit<Extract<ServerMsg, { t: 'loot' }>, 't' | 'book' | 'now'> = {}) { this.sendTo(playerId, { t: 'loot', book: this.store.lootOf(playerId), now: Date.now(), ...extra }); }
+
+  /** A finished online match: spin the wheel (or add a third of a spin) and keep the chest before anybody sees it. */
+  private spin(room: Room, r: SeatResult, left: boolean): SpinOutcome | undefined {
+    const pl = r.result.player;
+    const got = countMatch(this.store.lootOf(r.playerId), { mode: room.mode, victory: r.result.victory, trades: pl.metrics.completedTrades, seconds: playedSeconds(room.match, pl.id), autopilot: !!r.result.autopilot?.length, forfeited: left }, roll);
+    if (!got) return undefined;
+    this.store.setLoot(r.playerId, got.book);
+    this.sendLoot(r.playerId);
+    return got.outcome;
+  }
+
+  private loot(playerId: string, msg: Extract<ClientMsg, { t: 'lootOpen' | 'lootMake' | 'lootDaily' | 'lootMatch' }>) {
+    const book = this.store.lootOf(playerId), has = (key: string) => this.store.hasItem(playerId, key);
+    if (msg.t === 'lootOpen') {
+      const got = openChest(book, msg.chest, has, roll);
+      if (!got) return this.sendLoot(playerId, { error: 'You have no chest of that kind.' });
+      this.store.setLoot(playerId, got.book);
+      if (!got.prize.shards && this.store.markEarned(playerId, [got.prize.key])) this.cosmeticsChanged(playerId);
+      return this.sendLoot(playerId, { prize: got.prize });
+    }
+    if (msg.t === 'lootMake') {
+      const got = makeItem(book, String(msg.key), has);
+      if (!got) return this.sendLoot(playerId, { error: 'You need more shards for that, or you have it already.' });
+      this.store.setLoot(playerId, got.book);
+      if (this.store.markEarned(playerId, [got.item.key])) this.cosmeticsChanged(playerId);
+      return this.sendLoot(playerId, { made: got.item.key });
+    }
+    if (msg.t === 'lootDaily') {
+      const got = claimDaily(book, Date.now());
+      if (!got) return this.sendLoot(playerId, { error: 'You already collected today\'s chest.' });
+      this.store.setLoot(playerId, got.book);
+      return this.sendLoot(playerId, { daily: got.chest });
+    }
+    // The server did not see this match, so it is only ever worth a third of a spin, and only so often.
+    const p = this.store.get(playerId)!, now = Date.now(), day = dayOf(now), seen = p.lootReports?.day === day ? p.lootReports : { day, count: 0, at: p.lootReports?.at ?? 0 };
+    const seconds = Number(msg.seconds) || 0, trades = Number(msg.trades) || 0;
+    const early = now - seen.at < Math.max(REPORT_RULES.gapSeconds, Math.min(seconds, 3600)) * 1000 * REPORT_RULES.clockSlack;
+    const got = early || seen.count >= REPORT_RULES.perDay ? null : countMatch(book, { mode: 'bots', victory: false, trades, seconds }, roll);
+    if (!got) return this.sendLoot(playerId, { spin: null });
+    p.lootReports = { day, count: seen.count + 1, at: now };
+    this.store.setLoot(playerId, got.book);
+    this.sendLoot(playerId, { spin: got.outcome });
   }
 
   // ---------------------------------------------------------------- 0.3.32 admin panel
@@ -328,7 +383,7 @@ export class Hub {
     const now = Date.now();
     return {
       id: party.id, leader: name(party.leader),
-      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, you: pid === forPlayer })),
+      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, you: pid === forPlayer })),
       pending: [...party.invited].filter(([, until]) => until > now).map(([pid]) => name(pid)),
     };
   }
@@ -451,6 +506,7 @@ export class Hub {
       case 'partyInvite': if (this.live.isOff('parties')) return this.send(c, { t: 'error', code: 'party', message: 'Parties are switched off right now.' }); return this.partyInvite(c, msg.name);
       case 'partyAccept': case 'partyDecline': return this.partyAnswer(c, msg.partyId, msg.t === 'partyAccept');
       case 'avatar': return this.saveAvatar(p.id, msg);
+      case 'lootOpen': case 'lootMake': case 'lootDaily': case 'lootMatch': return this.loot(p.id, msg);
       case 'partyLeave': this.leaveParty(p.id); this.lobbyDirty = true; return;
       case 'autopilot': { if (!room) return this.send(c, { t: 'autopilot', model: null, thoughts: [], error: 'You are not in a match.' }); const choice = (msg as { choice?: unknown }).choice ?? null; const err = choice !== null && this.live.isOff('autopilot') ? 'Autopilot is switched off right now.' : room.autopilot(p.id, choice); if (err) room.autopilotError(p.id, err); return; }
       // 0.3.30: leaving is a choice and is final. A dropped connection still keeps the seat (see disconnect).
@@ -515,6 +571,7 @@ export class Hub {
     const held = this.held.get(player.id);
     if (held) { this.send(c, held.msg); this.held.delete(player.id); }
     this.cosmeticsChanged(player.id);
+    this.sendLoot(player.id);
     if (this.live.data.off.length) this.send(c, { t: 'switches', off: this.live.data.off });
     this.sendRemote(player.id);
     this.deliverInbox(player);
@@ -527,7 +584,7 @@ export class Hub {
     return [...this.online.values()].filter((c) => c.player).map((c) => {
       const p = c.player!;
       const status = this.inRoom.has(p.id) ? 'match' : [...this.queues.values()].some((q) => q.entries.some((e) => e.playerId === p.id)) ? 'queue' : 'idle';
-      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, status, avatar: p.avatar } as LobbyPlayer;
+      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, status, avatar: p.avatar, banner: p.banner } as LobbyPlayer;
     }).sort((a, b) => b.seasonBank - a.seasonBank || a.name.localeCompare(b.name));
   }
 
@@ -610,7 +667,7 @@ export class Hub {
       const id = team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`;
       const pid = bySeat.get(id);
       const p = pid ? this.store.get(pid) : undefined;
-      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined, avatar: p?.avatar });
+      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined, avatar: p?.avatar, banner: p?.banner });
     }
     return out;
   }
@@ -652,7 +709,7 @@ export class Hub {
   async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
-      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, finish: rec.finish, seatId: plan?.get(pid) };
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, finish: rec.finish, seatId: plan?.get(pid) };
     });
     // Two humans with the same name get a suffix inside the match.
     const seen = new Map<string, number>();
@@ -682,7 +739,8 @@ export class Hub {
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode === 'ranked' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
-    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, ...(rematch ? { rematch } : {}) };
+    const loot = this.spin(room, r, left);
+    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
     this.inRoom.delete(r.playerId);
     if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
     else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
