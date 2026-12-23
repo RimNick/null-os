@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { emitAudio } from '../audio/hooks';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
@@ -28,7 +29,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
       <div className="set-layout">
         <nav className="set-nav" aria-label="Settings sections">
           <h1>Settings</h1>
-          {SECTIONS.map(([id, label]) => <button key={id} className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => setSection(id)} data-testid={`set-${id}`}>{label}</button>)}
+          {SECTIONS.map(([id, label]) => <button key={id} className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => { if (section !== id) emitAudio('ui.tab'); setSection(id); }} data-testid={`set-${id}`}>{label}</button>)}
           <p>Changes save straight away.</p>
         </nav>
         <div className="set-body" key={section}>

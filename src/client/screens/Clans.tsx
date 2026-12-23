@@ -1,3 +1,4 @@
+import { emitAudio } from '../audio/hooks';
 import { useMemo, useState, type ReactNode } from 'react';
 import { createRng } from '../../core/rng';
 import { BOT_ROSTER } from '../../core/match/bots';
@@ -49,7 +50,7 @@ export function ClansScreen({ profile, clan, setClan, onPlay, onSettings }: { pr
   if (!clan) return (
     <>
       <SubNav label="Clans" active={tab === 'cups' ? 'cups' : 'found'} onPick={(t) => setTab(t === 'cups' ? 'cups' : 'overview')} tabs={[{ id: 'found', label: 'Found a clan' }, { id: 'cups', label: 'Cups' }]} />
-      {tab === 'cups' ? <div className="page clans"><CupsPanel clan={null} onSettings={onSettings} /></div> : <FoundClan profile={profile} onCreate={(c) => { setTab('overview'); setClan(c); }} />}
+      {tab === 'cups' ? <div className="page clans"><CupsPanel clan={null} onSettings={onSettings} /></div> : <FoundClan profile={profile} onCreate={(c) => { emitAudio('clan.action'); setTab('overview'); setClan(c); }} />}
     </>
   );
   return (
@@ -408,7 +409,7 @@ function Manage({ clan, setClan }: { clan: Clan; setClan: (c: Clan | null) => vo
         <header><h1>Manage clan</h1><p>Founded {new Date(clan.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. Stored on this device.</p></header>
         <label className="clan-field"><span>Motto</span><input value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} /></label>
         <CrestPicker look={look} set={setLook} />
-        <div className="clan-form-go"><button className="btn primary big" disabled={!changed} onClick={() => setClan({ ...clan, ...look, motto: motto.trim() })}>Save changes</button></div>
+        <div className="clan-form-go"><button className="btn primary big" disabled={!changed} onClick={() => { emitAudio('clan.action'); setClan({ ...clan, ...look, motto: motto.trim() }); }}>Save changes</button></div>
         <div className="clan-leave">
           <div><b>Leave clan</b><span>This deletes the clan, its level and its medals from this device. It can't be undone.</span></div>
           {sure ? <><button className="btn danger" onClick={() => setClan(null)}>Yes, delete it</button><button className="btn" onClick={() => setSure(false)}>Keep clan</button></> : <button className="btn" onClick={() => setSure(true)}>Leave clan</button>}

@@ -496,7 +496,7 @@ export function App() {
         )}
         {screen.name === 'match' && <MobileMatch key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults result={screen.result} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} onDone={() => setScreen({ name: 'nav', target: 'play' })} />}
-        {queue && <MobileQueue stage={queue.stage} format={format} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => setQueue(null)} />}
+        {queue && <MobileQueue stage={queue.stage} format={format} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
           <div className="m-over"><div className="m-card">
             <h2>Resume your match?</h2>
@@ -567,7 +567,7 @@ export function App() {
           <div className="spinner" aria-hidden />
           <h2>Finding match</h2>
           <p className="dim">{FORMATS[format].label} · {useHistorical ? 'Historical market' : 'Synthetic practice market'} · Local simulated opponents</p>
-          <button className="btn ghost" onClick={() => setQueue(null)}>Cancel</button>
+          <button className="btn ghost" onClick={() => { emitAudio('queue.cancel'); setQueue(null); }}>Cancel</button>
         </div></div>
       )}
       {queue && queue.stage === 'found' && (

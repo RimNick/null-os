@@ -42,3 +42,7 @@ Pending for animators: final logo flicker timing, emblem 3D/metal shaders, spark
 | Promotion | Badge turns and changes metal, name lands | up to 4 s |
 
 All of it needs Effects: Full and no reduced motion, and every full-screen step can be skipped with a click or key.
+
+## Menus (0.3.35)
+
+Sections fade or rise in within 0.45 s. Clan banners drop in (0.55 s), progress bars fill (up to 1.05 s), the war bar settles (1.2 s) and the boss line draws itself (0.9 s), once each on opening. Cards lift 2 to 3px on hover. None of these loop. Reduced motion makes all of them instant.
