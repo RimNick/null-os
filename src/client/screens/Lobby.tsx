@@ -155,7 +155,7 @@ export function Lobby(props: {
             {props.queueSwitch && <div className="lobby-queue-switch">{props.queueSwitch}</div>}
             <span className="caps season-kicker">{CURRENT_SEASON.name}</span>
             <h1>{props.queueMode === 'casual' ? 'Casual' : 'Ranked Arena'}</h1>
-            <p className="dim">Real markets. Trade together. Compete globally.</p>
+            <p className="dim">{props.historical ? 'Real markets' : 'Practice market'}. Trade together. Compete globally.</p>
           </div>
         </header>
 

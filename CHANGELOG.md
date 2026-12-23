@@ -25,6 +25,10 @@
 - The Autopilot and Workshop strategies still only buy and sell.
 - Online play needs the updated match server; with an older one the new tools stay hidden.
 - Tests: accounting through thousands of random orders and violent prices, wipe-outs across price jumps, stops on both sides, crash recovery, and an online match.
+## Unreleased
+
+- **Play screen layout fixed:** in a wide window, the five party slots ran under Today's challenges and your rank bar. The slots now take only the space between the two sides, at any window size. On shorter windows they also no longer touch the title or the Find Match panel.
+- The line under the title says "Practice market" when the next match uses simulated prices. It used to say "Real markets" every time.
 
 ## 0.3.39 (2026-12-23): coins explode, coins crash, and news you can't miss
 
