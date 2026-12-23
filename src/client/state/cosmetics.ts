@@ -25,10 +25,10 @@ export function titleCtx(profile: Profile): TitleCtx {
 export function earnedHere(p: Profile, key: string): boolean {
   const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1);
   switch (kind) {
-    case 'banner': { const b = BANNERS.find((x) => x.id === id); return !!b && isUnlocked(p, b.unlock); }
+    case 'banner': { const b = BANNERS.find((x) => x.id === id); return b ? isUnlocked(p, b.unlock) : (p.earnedItems ?? []).includes(key); }
     case 'pattern': return (unlocked(seasonLevel(p), p.kept).patterns as Set<string>).has(id);
     case 'accent': return (unlocked(seasonLevel(p), p.kept).accents as Set<string>).has(id);
-    case 'title': return (p.kept ?? []).includes(key) || (TITLES.find((t) => t.id === id)?.earned(titleCtx(p)) ?? false);
+    case 'title': return (p.kept ?? []).includes(key) || (p.earnedItems ?? []).includes(key) || (TITLES.find((t) => t.id === id)?.earned(titleCtx(p)) ?? false);
     case 'border': return RANK_TIERS.indexOf(id as (typeof RANK_TIERS)[number]) <= RANK_TIERS.indexOf(p.highestRank.tier) && rankIndex(p.highestRank) >= 0;
     case 'badge': return (p.badges ?? []).includes(id);
     case 'win': case 'loss': { const f = finishDef(kind, id); return !!f && (isUnlocked(p, f.unlock) || (p.earnedItems ?? []).includes(key)); }

@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased (next update, planned 0.3.47): Autopilot in every scenario
+## 0.3.44 (2026-12-23): Loot: chests, a rewards wheel and a daily chest
+
+- **Loot tab** on PC and phone: your chests, everything they can hold, and every chance in plain numbers.
+- **Five chests:** Common, Uncommon, Rare, Epic and Legendary. Each gives one of 52 new items: 26 banners (12 of them animated), 14 avatar parts, 8 titles, and 4 win and loss animations.
+- **Rewards wheel after every real match.** The slices are as large as the real chances. Each win makes the Legendary slice half a point larger, from 2% up to 20%, until it hits. Then it starts again.
+- Ranked, Casual and Last Trader Standing give a full spin, win or lose. Matches against bots, with Autopilot or under four minutes count for a third of a spin.
+- **Daily chest:** better through the week, with a Legendary at the end of every fourth week. One missed day costs nothing. Each one after that takes you back a step, never out of the week you are in.
+- **Shards:** an item you already have becomes shards, and shards make the exact item you want.
+- **Other players see your banner**, moving ones too, in the party and on the loading screen.
+- Signed in, chests are rolled and kept on the server. Offline, this device keeps its own.
+- Chests are only ever earned. They cannot be bought or traded, and never change how you trade.
+- The server needs this version before online chests work. Until then the Loot tab uses the device's own chests.
+
+### Autopilot in every scenario
 
 - **Meme Mania fixed:** its rockets launch in the very smallest coins, which every Autopilot model was set to skip, so in 24 test matches they bought 0 of 42 rockets. All four models now watch those coins too. In 24 fresh matches they bought 161 of 168 and averaged +414% a match (was +3%).
 - **Keeps more of each rocket:** rides used to be sold at the first small dip, keeping about 15% of the move. They now hold through the dip part-way up, get more time (with a tighter stop) while still making new highs, and keep about a third of the move.

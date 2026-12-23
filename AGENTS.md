@@ -12,6 +12,7 @@ Philosophy: **Real markets. Trade together. Compete globally.** It must feel lik
    a. An optional **Supporter subscription** may unlock entering and hosting **Clan Cups**. It must never give a gameplay advantage, currency, or anything else. Cup prizes are trophies, titles and banners earned by placing.
    b. One official **Monthly Clan Championship** may carry a **cash prize**. Only the server admin creates it and sets the prize; it is funded by the operator or a sponsor, never pooled from entry or subscription money; it always has a free entry route (`CHAMPIONSHIP_RULES.freeEntryMatches`); entrants confirm they are 18+ and accept the terms. The game records winners and payout status only: no payment code, no wallets, no player-to-player money. Players can never create cash cups.
    c. (0.3.22) A **Developer tab** for the owner only: real spot trading on Binance through the owner's own API key. Never visible to players (server-signed grant, see `src/node/devtrade/grant.ts`), keys stored only on the owner's PC, encrypted; paper mode by default; every order goes through the risk guard in `src/node/devtrade/guard.ts`. Do not widen it to players.
+   d. (0.3.44, 2026-12-23) **Chests** with a random cosmetic inside, and the rewards wheel after a match. Chests are earned only by playing and by coming back each day. They are never sold, traded, staked or given with the Supporter subscription, and have no link to cash prizes. Cosmetics only, never a gameplay advantage. Every chance is shown in the game (Loot, Odds) and the wheel's slices are drawn from the numbers that decide it. Online, the server rolls and keeps the chests. Shards come only from repeats, never from money.
 2. Do not add unapproved major features or redesign approved interfaces. Product-direction changes need the owner's approval.
 3. Inspect existing code before replacing it. Never claim to have inspected files you could not access.
 4. Never fabricate test results, trades or data. Never present simulated data as live or historical. Label simulations in the UI.
@@ -35,12 +36,14 @@ src/core/          NULL Core: pure TypeScript, no DOM. Market simulation, execut
   match/           LocalMatch controller and local simulated opponents (bots).
   integration/     Interfaces where the original engine or NULL Cloud plugs in.
   learn/           (0.3.6) Look-ahead-free indicators, Academy chart drills and grading, post-match Coach.
+  loot/            (0.3.44) Chests, wheel, shards and daily chest: every rule and chance. Pure, the caller passes the roll.
   clans/           (0.3.6) Clan War rules and settlement (paper Seasonal Bank only).
 src/core/net/      Online protocol, revealed-data frames, MirrorMarketSession (shared by server and client).
 src/client/net/    Online client: connection + reconnect, RemoteMatch (LocalMatch stand-in), online service, lobby dock/HUD/settings.
 server/            Authoritative online match server (Node + ws): lobby, matchmaking, rooms, Seasonal Bank, accounts (accounts.ts, api.ts). See server/README.md.
 src/node/market-data/  Node-only services (Electron main/CLI): Binance provider, HTTP, zip, disk cache, CoinGecko, packs. Never in the renderer.
 src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
+  loot/            (0.3.44) Loot tab, wheel, chest opening, chest art, animated banners (`banners.ts`), and `bank.ts`: account book on the server, device book offline.
   academy/         (0.3.6) Academy course, drills, teaching chart and Coach panel.
 desktop/           Electron shell (window, recovery, CSP). relay.cjs: optional Cloudflare Quick Tunnel for "Share over the internet".
 tests/             Vitest unit + integration tests.

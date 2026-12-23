@@ -2,6 +2,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { RankTier } from '../../core/scoring/ranks';
 import type { BannerId } from '../state/profile';
 import { ACCENTS } from '../state/progression';
+import type { BaseBannerId } from '../../core/cosmetics/items';
+import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
+import { LOOT_LIGHT } from '../loot/banners';
 import { avatarUrl } from './Avatar';
 import { BANNER_STYLE, BannerArt, MetalGradient } from './art';
 import { Particles } from './Particles';
@@ -33,7 +36,7 @@ export function Stage({ code, tier, view = 'figure', still, top, children, ...cl
   code: string; tier: RankTier; /** `portrait` shows the square picture with its own background and frame; `card` leaves the middle to `children`. */ view?: 'figure' | 'portrait' | 'card';
   still?: boolean; top?: ReactNode; children?: ReactNode;
 }) {
-  const tint = accentOf(cloth.accent) ?? lightOf(BANNER_STYLE[cloth.banner]?.top);
+  const tint = accentOf(cloth.accent) ?? (lootBanner(cloth.banner) ? LOOT_LIGHT[cloth.banner as LootBannerId] : lightOf(BANNER_STYLE[cloth.banner as BaseBannerId]?.top));
   return (
     <div className={`stage ${view}`} style={{ '--stage': tint, '--metal': `var(--rank-${tier.toLowerCase()}, var(--silver))` } as CSSProperties}>
       <div className="stage-set" aria-hidden>

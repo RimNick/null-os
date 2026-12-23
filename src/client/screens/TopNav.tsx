@@ -6,18 +6,18 @@ import { Avatar } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
 import { Icon } from '../components/Icon';
 
-export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev' | 'avatar';
+export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev' | 'avatar' | 'loot';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
 const LEFT: Array<[NavTarget, string]> = [['season', 'Season'], ['clans', 'Clans'], ['bosses', 'Boss Battles'], ['personal', 'Personal Trading'], ['workshop', 'Workshop'], ['academy', 'Academy']];
-const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['settings', 'Settings', 'gear']];
+const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'chest' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['loot', 'Loot', 'chest'], ['settings', 'Settings', 'gear']];
 
 /** The menu bar (0.3.35): Play stands apart on the left, places to go in the middle, everything about you on the right. */
 export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [] }: { /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
   const bank = seasonBank(profile);
   const cls = (t: NavTarget, extra = '') => `nav-item ${extra} ${active === t || (t === 'collection' && active === 'avatar') ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`;
-  const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to claim`}>{badges[t]}</span>;
+  const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to ${t === 'loot' ? 'open or collect' : 'claim'}`}>{badges[t]}</span>;
   return (
     <header className="topnav">
       <button className={cls('play', 'nav-play')} onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>

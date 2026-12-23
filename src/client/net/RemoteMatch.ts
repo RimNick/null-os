@@ -19,6 +19,7 @@ import { MirrorMarketSession } from '../../core/net/mirror';
 import { applyAccountDelta, b64ToF32, unpackFrame, type AutopilotInfo, type MatchExtras, type MatchStart, type QueueMode, type SeasonBank, type Seat, type ServerMsg } from '../../core/net/protocol';
 import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/match/autopilot';
 import { twistById, type TwistDef } from '../../core/match/twists';
+import type { SpinOutcome } from '../../core/loot/loot';
 import { EmoteLimiter, emoteById, type EmoteId } from '../../core/match/emotes';
 import type { NetClient } from './connection';
 
@@ -58,6 +59,8 @@ export class RemoteMatch {
   prepElapsedMs = 0;
   liveElapsedMs: number;
   result: MatchResult | null = null;
+  /** 0.3.44: what the rewards wheel gave for this match. */
+  loot: SpinOutcome | null = null;
   bank: SeasonBank | null = null;
   profit: number | null = null;
   readyIds = new Set<string>();
@@ -215,6 +218,7 @@ export class RemoteMatch {
   private onResult(m: Extract<ServerMsg, { t: 'result' }>) {
     if (this.result) return;
     this.result = m.result;
+    this.loot = m.loot ?? null;
     this.bank = m.bank;
     this.profit = m.profit;
     for (const c of this.competitors) { const curve = m.curves[c.id]; if (curve) c.equityCurve.splice(0, c.equityCurve.length, ...curve.slice(0, -1)); }
