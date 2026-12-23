@@ -1,3 +1,4 @@
+import { MEGA_WIN_SHARE } from '../../core/match/bounty';
 import { isEntry, type Fill } from '../../core/trading/types';
 
 /**
@@ -40,7 +41,7 @@ export type WinSize = 'big' | 'gold' | 'mega';
 export function winSize(pnl: number, ret: number, startingCapital: number, earn: Earn = earnOf(ret)): WinSize | null {
   const share = pnl / startingCapital;
   if (!(pnl > 0)) return null;
-  if (share >= 0.05) return 'mega';
+  if (share >= MEGA_WIN_SHARE) return 'mega';
   if (share >= 0.025 || (earn === 'gold' && share >= 0.002)) return 'gold';
   if (share >= 0.01 || (earnRank(earn) >= earnRank('purple') && share >= 0.001)) return 'big';
   return null;

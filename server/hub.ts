@@ -5,7 +5,7 @@ import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
 import { rankLabel } from '../src/core/scoring/ranks';
-import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
+import { PROTOCOL_VERSION, QUEUE_MODES, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
 import type { ServerConfig } from './config';
 import { AccountError, AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
@@ -169,9 +169,9 @@ export class Hub {
   }
   private closedReason(mode: QueueMode, format: string, preset: string): string | null {
     if (this.live.data.maintenance !== null) return this.live.data.maintenance;
-    if (this.live.isOff(mode)) return `${mode === 'casual' ? 'Casual' : 'Ranked'} online matches are switched off right now.`;
+    if (this.live.isOff(mode)) return `${mode === 'standing' ? 'Last Trader Standing' : mode === 'casual' ? 'Casual' : 'Ranked'} online matches are switched off right now.`;
     if (this.live.data.formatsOff.includes(format)) return `${FORMATS[format as MatchFormat]?.label ?? 'That format'} is switched off right now.`;
-    if (!this.cfg.presets.includes(preset)) return 'This server does not offer that match length.';
+    if (mode !== 'standing' && !this.cfg.presets.includes(preset)) return 'This server does not offer that match length.';
     return null;
   }
   adminQueues() {
@@ -234,7 +234,7 @@ export class Hub {
     const room = this.rooms.get(this.inRoom.get(playerId) ?? '');
     if (!room) return false;
     const r = room.leave(playerId);
-    if (r) this.payOut(room, r, true);
+    if (r) this.payOut(room, r, !!r.result.forfeited);
     this.lobbyDirty = true;
     return true;
   }
@@ -457,7 +457,7 @@ export class Hub {
         return;
       }
       case 'remoteAck': if (Array.isArray(msg.ids)) this.store.dropOps(p.id, msg.ids.slice(0, 500).map(String)); return;
-      case 'leave': { if (!room) return; const r = room.leave(p.id); if (r) this.payOut(room, r, true); this.lobbyDirty = true; return; }
+      case 'leave': { if (!room) return; const r = room.leave(p.id); if (r) this.payOut(room, r, !!r.result.forfeited); this.lobbyDirty = true; return; }
     }
   }
 
@@ -500,7 +500,7 @@ export class Hub {
     c.rank = typeof msg.rank === 'string' ? msg.rank.slice(0, 24) : undefined;
     this.online.set(player.id, c);
     const markets = this.cfg.rankedMarket === 'historical' && this.historical?.available ? ['historical'] : ['synthetic', ...(this.historical?.available ? ['historical'] : [])];
-    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, avatar: player.avatar, finish: player.finish, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds }, protocol: PROTOCOL_VERSION });
+    this.send(c, { t: 'welcome', playerId: player.id, token, name: player.name, avatar: player.avatar, finish: player.finish, bank: this.store.bank(player), server: { name: this.cfg.name, version: SERVER_VERSION, markets, queueWaitSeconds: this.cfg.queueWaitSeconds, modes: QUEUE_MODES }, protocol: PROTOCOL_VERSION });
     const roomId = this.inRoom.get(player.id);
     const room = roomId ? this.rooms.get(roomId) : undefined;
     if (room && !room.finished) room.attach(player.id, (m) => this.sendTo(player!.id, m));
@@ -533,17 +533,19 @@ export class Hub {
 
   // ---------------------------------------------------------------- matchmaking
   private joinQueue(c: Conn, msg: Extract<ClientMsg, { t: 'queue' }>) {
+    const mode: QueueMode = msg.mode === 'casual' || msg.mode === 'standing' ? msg.mode : 'ranked';
+    // 0.3.41: Last Trader Standing has one shape: eight traders, its own length, the practice market.
+    if (mode === 'standing') msg = { ...msg, format: 'solo', preset: 'standing' };
     const p = c.player!;
     if (this.inRoom.has(p.id)) return this.send(c, { t: 'queue', state: 'idle', reason: 'You are already in a match.' });
     if (!(msg.format in FORMATS)) return this.send(c, { t: 'queue', state: 'idle', reason: 'Unknown format.' });
-    if (!(msg.preset in MATCH_LENGTH_PRESETS) || !this.cfg.presets.includes(msg.preset)) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server does not offer that match length.' });
+    if (!(msg.preset in MATCH_LENGTH_PRESETS) || (mode !== 'standing' && !this.cfg.presets.includes(msg.preset))) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server does not offer that match length.' });
     const hasHistory = !!this.historical?.available;
     // 0.3.13: ranked runs on real history whenever the server has it (RANKED_MARKET=player restores the old choice).
     // 0.3.18: Casual is a separate queue. 0.3.39 (owner's choice): it plays the practice market, where explosions, crashes and rumours happen.
-    const mode: QueueMode = msg.mode === 'casual' ? 'casual' : 'ranked';
     const closed = this.closedReason(mode, msg.format, msg.preset);
     if (closed) return this.send(c, { t: 'queue', state: 'idle', reason: closed });
-    const market = mode === 'casual' ? 'synthetic' : rankedMarketFor(this.cfg.rankedMarket, msg.market, hasHistory);
+    const market = mode !== 'ranked' ? 'synthetic' : rankedMarketFor(this.cfg.rankedMarket, msg.market, hasHistory);
     if (market === 'historical' && !hasHistory) return this.send(c, { t: 'queue', state: 'idle', reason: 'This server has no historical packs yet. Queue for the synthetic market instead.' });
     const party = this.parties.get(this.partyOf.get(p.id) ?? '');
     const group = party ? party.members.filter((m) => this.online.has(m)) : [p.id];
@@ -666,11 +668,11 @@ export class Hub {
   private payOut(room: Room, r: SeatResult, left = false) {
     const pm = r.result.player;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
-    const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode === 'casual' ? { mode: 'casual' } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+    const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode !== 'ranked' ? { mode: room.mode } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
     if (!left && this.store.countOnline(r.playerId, r.result.victory)) this.cosmeticsChanged(r.playerId);
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
-    if (room.mode !== 'casual' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
+    if (room.mode === 'ranked' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
     const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
     this.inRoom.delete(r.playerId);
     if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);

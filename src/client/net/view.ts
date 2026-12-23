@@ -8,7 +8,7 @@ import type { RemoteMatch } from './RemoteMatch';
  */
 export type MatchView = Pick<LocalMatch,
   'setup' | 'market' | 'competitors' | 'player' | 'phase' | 'prepRemainingMs' | 'liveRemainingMs' | 'inFinalPhase' | 'config' | 'teamName' |
-  'mode' | 'rules' | 'trailing' | 'update' | 'skipPrep' | 'submitOrder' | 'cancelOrder' | 'settle' | 'onTick' | 'onHeadlines' | 'liveElapsedMs' | 'prepElapsedMs' | 'actions' | 'result'>;
+  'mode' | 'rules' | 'trailing' | 'update' | 'skipPrep' | 'submitOrder' | 'cancelOrder' | 'settle' | 'onTick' | 'onHeadlines' | 'liveElapsedMs' | 'prepElapsedMs' | 'actions' | 'result' | 'outs' | 'isOut' | 'sittingOut' | 'nextOutMs' | 'bounty'>;
 
 // Compile-time guarantee that RemoteMatch can stand in for LocalMatch on every screen.
 export const asView = (m: RemoteMatch): MatchView => m;

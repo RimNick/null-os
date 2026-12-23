@@ -160,6 +160,7 @@ export function cleanSnapshot(raw: unknown): GameSnapshot {
  */
 export const SWITCHES = [
   { id: 'ranked', name: 'Online ranked matches', where: 'server' }, { id: 'casual', name: 'Online casual matches', where: 'server' },
+  { id: 'standing', name: 'Online Last Trader Standing', where: 'server' },
   { id: 'autopilot', name: 'Autopilot in online casual', where: 'server' }, { id: 'parties', name: 'Parties', where: 'server' },
   { id: 'spectating', name: 'Watching live matches', where: 'server' }, { id: 'cups', name: 'Clan Cup entry and hosting', where: 'server' },
   { id: 'friends', name: 'Adding friends', where: 'server' }, { id: 'signups', name: 'New accounts', where: 'server' },

@@ -49,7 +49,7 @@ export type InboxMessage = { id: string; text: string; from: string; at: string;
 export const INBOX_MAX = 50;
 export const isBanned = (p: PlayerRecord | undefined, now = Date.now()) => !!p?.banned && (p.banned.until === null || Date.parse(p.banned.until) > now);
 export type Trophy = { cupId: string; cup: string; tag: string; place: 1 | 2 | 3; trophy: 'gold' | 'silver' | 'bronze'; title: string; banner?: string; at: string };
-export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number; /** 0.3.18, absent = ranked. */ mode?: 'casual'; /** 0.3.30: the player left early. */ left?: true };
+export type MatchRecord = { at: string; format: string; preset: string; placement: number; of: number; profit: number; netReturn: number; /** 0.3.18, absent = ranked. */ mode?: 'casual' | 'standing'; /** 0.3.30: the player left early. */ left?: true };
 export const HISTORY_MAX = 20;
 
 type FileShape = { version: 1; players: PlayerRecord[] };

@@ -37,6 +37,8 @@ export const isProtective = (t: string) => t === 'stop_loss' || t === 'take_prof
 
 /** Serializable PaperAccount state (see exportState/importState). */
 export type AccountState = {
+  /** 0.3.41: bounties received (absent = none). */
+  bonus?: number;
   cash: number; reserved: number; realizedPnl: number; feesPaid: number; slippagePaid: number;
   positions: Position[]; orders: Order[]; fills: Fill[]; trades: CompletedTrade[];
   cycles: Array<[string, Record<string, number | boolean>]>;
@@ -50,7 +52,7 @@ export type AccountState = {
  * reaches zero it is wiped out (`wipe`), and a price gap past that point costs the player nothing extra.
  *
  * Accounting identity maintained at all times (checked by checkInvariants):
- *   cash + reserved + sum(position.costBasis) == startingCapital + realizedPnl
+ *   cash + reserved + sum(position.costBasis) == startingCapital + realizedPnl + bonus
  * where costBasis is what the player put in (stake plus opening fees) and realizedPnl is net of closing fees.
  */
 export class PaperAccount {
@@ -63,6 +65,8 @@ export class PaperAccount {
   cash: number;
   reserved = 0;
   realizedPnl = 0;
+  /** 0.3.41: bounties paid into this account. Paper money from the game, not from trading. */
+  bonus = 0;
   feesPaid = 0;
   slippagePaid = 0;
   readonly positions = new Map<string, Position>();
@@ -348,8 +352,12 @@ export class PaperAccount {
    * owning player, whose client mirrors it into a local PaperAccount used for display and
    * instant order previews. The client copy never decides fills, balances or results.
    */
+  /** Pay a bounty into the account. */
+  award(amount: number) { this.cash += amount; this.bonus += amount; }
+
   exportState(): AccountState {
     return {
+      ...(this.bonus ? { bonus: this.bonus } : {}),
       cash: this.cash, reserved: this.reserved, realizedPnl: this.realizedPnl, feesPaid: this.feesPaid, slippagePaid: this.slippagePaid,
       positions: [...this.positions.values()].map((p) => ({ ...p })),
       orders: this.orders.map((o) => ({ ...o })),
@@ -362,6 +370,7 @@ export class PaperAccount {
 
   /** Replace this account's state with an exported one (client mirror of the server's account). */
   importState(s: AccountState) {
+    this.bonus = s.bonus ?? 0;
     this.cash = s.cash; this.reserved = s.reserved; this.realizedPnl = s.realizedPnl; this.feesPaid = s.feesPaid; this.slippagePaid = s.slippagePaid;
     this.positions.clear();
     for (const p of s.positions) this.positions.set(p.symbol, { ...p });
@@ -638,7 +647,7 @@ export class PaperAccount {
     for (const [k, v] of Object.entries({ cash: this.cash, equity: this.equity() })) if (!Number.isFinite(v)) errs.push(`${k} is not a number`);
     if (this.equity() < -tol) errs.push(`negative equity ${this.equity()}`);
     const lhs = this.cash + this.reserved + basis;
-    const rhs = this.startingCapital + this.realizedPnl;
+    const rhs = this.startingCapital + this.realizedPnl + this.bonus;
     if (Math.abs(lhs - rhs) > tol) errs.push(`accounting identity broken: ${lhs} != ${rhs}`);
     const fillIds = new Set(this.fills.map((f) => f.id));
     if (fillIds.size !== this.fills.length) errs.push('duplicate fill ids');
