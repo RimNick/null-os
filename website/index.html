@@ -1,10 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NULL//OS</title>
+<title>NULL//OS: the competitive trading game</title>
+<meta name="description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Beta testers wanted: message @PLAYNULLOS on X.">
+<meta name="theme-color" content="#090E0B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090E0B'/%3E%3Cpath d='M5 26 12 6h5l-7 20zM15 26l7-20h5l-7 20z' fill='%23BAFF86'/%3E%3C/svg%3E">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NULL//OS">
+<meta property="og:title" content="This is a video game. Beta testers wanted."><meta property="og:description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Beta testers wanted: message @PLAYNULLOS on X.">
+<meta property="og:url" content="__SITE_URL__/"><meta property="og:image" content="__SITE_URL__/site/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="NULL//OS: this is a video game. Beta testers wanted.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@PLAYNULLOS"><meta name="twitter:title" content="This is a video game. Beta testers wanted."><meta name="twitter:description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Beta testers wanted: message @PLAYNULLOS on X."><meta name="twitter:image" content="__SITE_URL__/site/share.jpg">
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<meta name="claude:search" content="Official website prototype for NULL//OS, a free competitive multiplayer crypto paper-trading game. A dark, cinematic green-and-black game site with a lobby preview, program showcase, boss battles, FAQ, roadmap, waitlist sign-up, metallic rank emblems, clan crests, leaderboards and season themes. Similar to an esports or competitive game launch site.">
+<meta name="claude:search" content="Official website prototype for NULL//OS, a free competitive multiplayer crypto paper-trading game. A dark, cinematic green-and-black game site with a lobby preview, program showcase, boss battles, FAQ, roadmap, beta tester call, metallic rank emblems, clan crests, leaderboards and season themes. Similar to an esports or competitive game launch site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
 /* Layout: full-bleed stage-lit chapters on a dark field. The hero is a live game lobby; each chapter below has its own composition. The accent follows the active season. */
 :root{
@@ -1001,6 +1008,56 @@ td a.who:hover{color:var(--acc)}
 .si-champ span{font:400 13px/1.4 var(--fb);color:var(--mute)}
 @media(max-width:820px){#pg-account.si-mode .si-brand{display:none}#pg-account.si-mode .acc-g{grid-template-columns:minmax(0,1fr)}#pg-account.si-mode .si-art{min-height:260px;order:-1}#pg-account.si-mode .acc-card{border-right:0;padding:28px 22px}.si-copy{bottom:8%}}
 @media(prefers-reduced-motion:reduce){.si-go{transition:none}}
+/* ===== V47: matches the videos on X. Same lettering as the game (Chakra Petch), real stills from matches. ===== */
+:root{--fh:'Chakra Petch','Segoe UI',system-ui,sans-serif}
+h1,h2,.h1,.ph1,.end h2,.prof-h h1{font-family:var(--fh);font-weight:700;letter-spacing:0;line-height:1}
+h2{font-size:clamp(33px,4.9vw,68px)}.ph1{font-size:clamp(38px,6.4vw,88px)}.h1{font-size:clamp(42px,5.6vw,84px);line-height:.98}.end h2{font-size:clamp(40px,7.4vw,104px)}.prof-h h1{font-size:clamp(38px,6vw,82px)}
+h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--fh);font-weight:700;letter-spacing:0;line-height:1.1}h3{font-size:clamp(21px,2vw,27px)}.road b{font-size:clamp(20px,1.8vw,24px)}.faq summary{font-size:clamp(17px,1.5vw,20px)}.pledge2 b,.recog b{font-size:17px}
+.btn,.nav .btn,.logo{font-family:var(--fh);font-weight:700;letter-spacing:.02em}.btn{font-size:17px}.nav .btn{font-size:14px;padding:0 20px}.logo{font-size:22px}
+.xi{width:17px;height:17px;flex:none}
+.nav .btn.x-ph{display:none}
+@media(max-width:560px){.nav .btn.x-ph{display:inline-flex;padding:0 16px;font-size:13px}.nav .acct,.nav .snd{display:none}.logo{font-size:19px}}
+.v-hero{position:relative;isolation:isolate;overflow:hidden;background:#060A08}
+.v-hero .shot{position:absolute;z-index:-2;right:0;top:0;height:100%;width:72%;object-fit:cover;object-position:100% 30%}
+.v-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#060A08 28%,rgba(6,10,8,.86) 42%,rgba(6,10,8,0) 74%),linear-gradient(0deg,var(--bg),rgba(9,14,11,0) 26%)}
+.v-hero .w{display:grid;align-content:center;min-height:min(82svh,780px);padding-block:clamp(48px,7vw,96px)}
+.v-txt{display:grid;gap:22px;justify-items:start;max-width:640px}
+.v-pm{font:500 12px/1.5 var(--fm);color:var(--mute);letter-spacing:.04em}
+.v-pm b{color:var(--acc)}
+@media(max-width:800px){.v-hero .w{min-height:0;padding-top:34px;padding-bottom:0}.v-hero .shot{position:static;width:100%;height:auto;aspect-ratio:1.55;object-position:100% 0;margin-top:26px;display:block}.v-hero::after{background:linear-gradient(0deg,var(--bg),rgba(9,14,11,0) 14%)}.v-txt .btn{width:100%}.v-txt .hcta{width:100%}.v-txt{gap:18px}}
+.v-band{padding-block:clamp(60px,8vw,112px)}
+.v-band .sh{margin-bottom:clamp(26px,3.6vw,46px);gap:14px}
+.mo-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,26px)}
+.mo{margin:0;display:grid;align-content:start;background:var(--surf);border:1px solid var(--line2)}
+.mo img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+.mo figcaption{display:grid;gap:10px;padding:20px 20px 24px}
+.mo b{font:700 clamp(23px,2.1vw,30px)/1.1 var(--fh);color:var(--fg)}.mo b i{font-style:normal;color:var(--c)}
+.mo p{font-size:16px;line-height:1.5}
+@media(max-width:860px){.mo-g{grid-template-columns:minmax(0,1fr)}}
+.sc-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sc-g img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line2)}
+@media(max-width:860px){.sc-g{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}.sc-g img{flex:0 0 82%;width:82%;scroll-snap-align:start}}
+.hb-row{height:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.hbc,.hbc:first-child{border-left:0;aspect-ratio:1.2;padding:16px 10px 18px}
+.hb-art,.hbc.plain .hb-art{filter:none}.hb-art img{width:100%;height:100%;object-fit:cover;display:block}
+.hbc::after{background:linear-gradient(180deg,transparent 55%,rgba(9,14,11,.92) 96%)}
+.hb-t b{font:700 clamp(18px,1.9vw,28px)/1.05 var(--fh);text-transform:none}.hb-t em{color:var(--fg)}
+@media(max-width:900px){.hb-row{height:auto;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.hb-t em{font-size:10px}}
+.boss .scene img{width:100%;height:100%;object-fit:cover;display:block}
+.em{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.cash{position:relative;overflow:hidden;text-align:center;background:radial-gradient(760px 460px at 50% 34%,rgba(150,104,24,.62),transparent 72%),#0D0B06;border-block:1px solid color-mix(in srgb,var(--gold) 34%,transparent);padding-block:clamp(58px,7vw,100px)}
+.cash .w{display:grid;justify-items:center;gap:16px;position:relative}
+.cash img{width:clamp(150px,17vw,220px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 0 40px rgba(255,200,80,.34))}
+.cash h2{color:#FFC850;font-size:clamp(46px,8.6vw,122px);text-transform:uppercase}
+.cash h3{font:700 clamp(21px,3.1vw,42px)/1.1 var(--fh)}
+.cash p{max-width:58ch}
+.beta{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(900px,100%);text-align:left}
+.beta li{display:grid;gap:6px;align-content:start;padding:18px;background:color-mix(in srgb,var(--surf) 88%,transparent);border:1px solid var(--line2);font-size:16px;line-height:1.45;color:var(--mute)}
+.beta b{font:700 20px/1.15 var(--fh);color:var(--fg)}
+@media(max-width:700px){.beta{grid-template-columns:minmax(0,1fr)}.end .btn{width:100%}}
+.fview{position:relative;aspect-ratio:16/9;overflow:hidden}.fview .real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 0;z-index:3}
+@media(min-width:861px){.road{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.v-lob{background:radial-gradient(1000px 560px at 74% 34%,color-mix(in srgb,var(--atm) 50%,transparent),transparent 70%)}
 </style>
 </head><body>
 <div class="grain" aria-hidden="true"></div>
@@ -1008,7 +1065,7 @@ td a.who:hover{color:var(--acc)}
  <div class="dr-top"><a class="logo" href="#top" data-close><svg class="mk" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 24 8.5 24 15 2 9.5 2Z"/><path d="M11 24 16.5 24 23 2 17.5 2Z"/></svg><span>NULL<b>//</b>OS</span></a><button class="icb" id="dr-x" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
  <nav aria-label="Mobile">
   <div class="dr-g">Game</div>
-  <a href="#modes" data-close>Modes <span>Four ways to play</span></a>
+  <a href="#modes" data-close>Modes <span>Ways to play</span></a>
   <a href="#bosses" data-close>Boss Battles <span>Eight scenarios</span></a>
   <a href="#inside" data-close>The program <span>Inside the terminal</span></a>
   <div class="dr-g">Compete</div>
@@ -1024,14 +1081,14 @@ td a.who:hover{color:var(--acc)}
   <a href="#account" data-close>Account <span>Sign in or create one</span></a>
   <a href="#faq" data-close>FAQ <span>Quick answers</span></a>
  </nav>
- <div class="dr-foot"><a class="btn" href="#get" data-close>Join the waitlist</a><div class="slashline"><span>Free to play</span><b>//</b><span>No real money</span><b>//</b><span>No pay-to-win</span></div></div>
+ <div class="dr-foot"><a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Join the beta</a><div class="slashline"><span>Free to play</span><b>//</b><span>No real money</span><b>//</b><span>No pay-to-win</span></div></div>
 </div>
 
 <header class="nav">
  <div class="w">
   <a class="logo" href="#top" aria-label="NULL//OS home"><svg class="mk" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 24 8.5 24 15 2 9.5 2Z"/><path d="M11 24 16.5 24 23 2 17.5 2Z"/></svg><span>NULL<b>//</b>OS</span></a>
   <nav class="links" aria-label="Main">
-   <div class="dd"><button type="button" class="ddb" aria-expanded="false" aria-controls="dd0" data-g="home bosses home">Game<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="ddm" id="dd0"><a href="#modes" data-r="x"><b>Modes</b><span>Four ways to play</span></a><a href="#bosses" data-r="bosses"><b>Boss Battles</b><span>Eight scenarios</span></a><a href="#inside" data-r="x"><b>The program</b><span>Inside the terminal</span></a></div></div>
+   <div class="dd"><button type="button" class="ddb" aria-expanded="false" aria-controls="dd0" data-g="home bosses home">Game<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="ddm" id="dd0"><a href="#modes" data-r="x"><b>Modes</b><span>Ways to play</span></a><a href="#bosses" data-r="bosses"><b>Boss Battles</b><span>Eight scenarios</span></a><a href="#inside" data-r="x"><b>The program</b><span>Inside the terminal</span></a></div></div>
    <div class="dd"><button type="button" class="ddb" aria-expanded="false" aria-controls="dd1" data-g="leaderboards clans players">Compete<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="ddm" id="dd1"><a href="#leaderboards" data-r="leaderboards"><b>Leaderboards</b><span>Season standings</span></a><a href="#clans" data-r="clans"><b>Clans</b><span>10v10 wars</span></a><a href="#players" data-r="players"><b>Players</b><span>Profiles</span></a></div></div>
    <div class="dd"><button type="button" class="ddb" aria-expanded="false" aria-controls="dd2" data-g="academy workshop intel">Learn<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="ddm" id="dd2"><a href="#academy" data-r="academy"><b>Academy</b><span>Seven lessons</span></a><a href="#workshop" data-r="workshop"><b>Workshop</b><span>No-code strategies</span></a><a href="#intel" data-r="intel"><b>Intelligence</b><span>12 departments</span></a></div></div>
    <a href="#markets" data-r="markets">Markets</a><a href="#faq" data-r="x">FAQ</a>
@@ -1042,7 +1099,8 @@ td a.who:hover{color:var(--acc)}
     <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
    </button>
    <a class="acct" href="#account" id="acct-btn"><i></i><span id="acct-lbl">Sign in</span></a>
-   <a class="btn" href="#get">Join the waitlist</a>
+   <a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Join the beta</a>
+   <a class="btn x-ph" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener" aria-label="Join the beta on X"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Beta</a>
    <button class="icb burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </div>
  </div>
@@ -1061,15 +1119,49 @@ td a.who:hover{color:var(--acc)}
 
 <main>
 <div class="page" id="pg-home">
-<section class="hero" id="top">
+<section class="v-hero" id="top">
+ <div class="w"><div class="v-txt">
+  <div class="ey">Beta testers wanted</div>
+  <h1 class="h1"><span>This is a</span><span class="a">video game.</span></h1>
+  <p class="lead">NULL//OS is the competitive trading game. Eight traders, one wild market, and coins that can go up 2,000% or drop to almost nothing in a second. All with play money.</p>
+  <div class="hcta"><a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Message me to join the beta</a><a class="btn alt" href="#moments">See what can happen</a></div>
+  <p class="v-pm">Send <b>BETA</b> to <b>@PLAYNULLOS</b> on X, or email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a>. Free to play. Windows PC.</p>
+ </div></div>
+ <img class="shot" src="site/hero.webp" width="1400" height="716" alt="A match in NULL//OS: a burning chart and a play-money profit of $158,637" fetchpriority="high">
+</section>
+<section class="band v-band" id="moments"><div class="w">
+ <div class="sh"><div class="ey">Straight from the game</div><h2>It gets out of hand fast</h2></div>
+ <div class="mo-g">
+  <figure class="mo" style="--c:#FFC850"><img src="site/m-mega.webp" width="960" height="600" loading="lazy" alt="Mega Win: +$155,071.33 on one trade"><figcaption><b>$2,500 made <i>+$155,071</i></b><p>One hidden coin climbs past 1,000%. Hold too long and it can all come back down.</p></figcaption></figure>
+  <figure class="mo" style="--c:#FF5C64"><img src="site/m-rug.webp" width="960" height="501" loading="lazy" alt="Wiped out: the coin crashes and the trade is lost"><figcaption><b>Up $12,000. <i>Then gone.</i></b><p>A rug pull shoots a coin up, then takes everything back in under a second.</p></figcaption></figure>
+  <figure class="mo" style="--c:#BAFF86"><img src="site/m-win.webp" width="960" height="482" loading="lazy" alt="Victory screen with a burning ring around the winner"><figcaption><b>4th to <i>1st</i> in the last minute</b><p>In Winner Takes All, first place takes all the money in the match. This one ended at $631,000 of play money.</p></figcaption></figure>
+ </div>
+ <p class="sm" style="margin-top:18px;max-width:none">Real screens from the game, playing against bots with play money on a simulated market. Results like these are rare, and the best moments were picked.</p>
+</div></section>
+<section class="band v-band" id="scenarios" style="padding-top:0"><div class="w">
+ <div class="sh"><div class="ey">Casual scenarios</div><h2>Every match is different</h2><p class="lead">27 scenarios, from common to mythic. One is drawn before each match, and it changes how the whole market behaves.</p></div>
+ <div class="sc-g" role="group" aria-label="Some of the scenarios"><img src="site/s-million.webp" width="800" height="450" loading="lazy" alt="One in a Million: one hidden coin climbs 1,000% to 2,000%"><img src="site/s-disco.webp" width="800" height="450" loading="lazy" alt="Disco Fever: the whole market moves up and down to a beat"><img src="site/s-zombie.webp" width="800" height="450" loading="lazy" alt="Zombie Coin: three coins die, one comes back from the dead"><img src="site/s-pinata.webp" width="800" height="450" loading="lazy" alt="Piñata: one coin takes hit after hit, then it bursts"><img src="site/s-rockets.webp" width="800" height="450" loading="lazy" alt="Twin Rockets: two coins race into space, only one survives"><img src="site/s-whale.webp" width="800" height="450" loading="lazy" alt="Whale Wars: a whale keeps throwing one coin up and down"><img src="site/s-nova.webp" width="800" height="450" loading="lazy" alt="Supernova: one hidden coin goes up around 500%"><img src="site/s-meme.webp" width="800" height="450" loading="lazy" alt="Meme Mania: the smallest coins take off one after another"></div>
+</div></section>
+<section class="hboss" id="h-bosses">
+ <div class="w">
+  <div class="sh-row"><div class="sh"><div class="ey">Boss Battles</div><h2>Fight the bosses</h2><p class="lead">Eight markets that fight back. Yes, his name is Kevin.</p></div><a class="lnk" href="#bosses">Meet every boss →</a></div>
+ </div>
+ <div class="hb-row" id="hb-row"></div>
+</section>
+<section class="cash" id="prizes"><div class="w">
+ <img src="site/trophy.png" width="72" height="84" alt="" loading="lazy">
+ <h2>Cash prizes</h2><h3>Monthly cups are coming</h3>
+ <p>One official cup a month, with a real cash prize paid by the NULL team. The first date and prize will be announced here and on X. Prizes are for players 18 and over, and never come from entry fees or play money.</p>
+ <a class="btn alt" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Follow for the first cup</a>
+</div></section>
+<section class="hero v-lob" id="lobby-demo">
  <canvas id="sky" aria-hidden="true"></canvas>
  <div class="w hero-g">
   <div class="htxt">
-   <div class="ey">Season 01 · Genesis</div>
-   <h1 class="h1"><span>Real markets.</span><span class="a">Trade together.</span><span>Compete globally.</span></h1>
-   <p class="lead">NULL is a free competitive trading game. Queue with friends, trade real historical crypto markets with $10,000 of virtual capital, and climb from Iron to NULL. You never risk real money.</p>
-   <div class="hcta"><a class="btn" href="#get">Join the waitlist</a><a class="btn alt" href="#inside">See the program</a></div>
-   <div class="slashline"><span>Free to play</span><b>//</b><span>No real money</span><b>//</b><span>No pay-to-win</span></div>
+   <div class="ey">Play together</div>
+   <h2>Bring your friends</h2>
+   <p class="lead">Queue solo or in a party of up to five, and climb from Iron to NULL. Everyone starts with the same play money.</p>
+   <div class="slashline"><span>Free to play</span><b>//</b><span>Play money only</span><b>//</b><span>No pay-to-win</span></div>
   </div>
   <div class="lobby-wrap">
    <div class="lobby" id="lobby" data-n="5" role="group" aria-label="Party lobby preview"></div>
@@ -1141,13 +1233,13 @@ td a.who:hover{color:var(--acc)}
  <div class="w">
   <div class="sh-row">
    <div class="sh"><div class="ey">Inside the program</div><h2>Built for competition</h2><p class="lead">Fifteen minutes of professional tools, built to be read at a glance under pressure.</p></div>
-   <span class="demo-tag">Concept screen · illustrative data</span>
+   <span class="demo-tag">Real screen · play money · simulated market</span>
   </div>
   <div class="scr-g">
    <div class="frame">
-    <div class="fbar"><i></i><i></i><i></i><span>NULL//OS · Ranked Arena · Trading terminal</span></div>
+    <div class="fbar"><i></i><i></i><i></i><span>NULL//OS · Casual match</span></div>
     <div class="fview">
-     <div class="scr on" id="scr-1"><svg viewBox="0 0 800 500" id="scr-term" aria-label="Trading terminal concept" role="img"></svg></div>
+     <img class="real" src="site/screen.webp" width="1500" height="844" loading="lazy" alt="The match screen: coins and leaderboard on the left, the chart in the middle, the trade panel and news on the right"><div class="scr on" id="scr-1"><svg viewBox="0 0 800 500" id="scr-term" aria-label="Trading terminal concept" role="img"></svg></div>
      
     </div>
    </div>
@@ -1169,9 +1261,12 @@ td a.who:hover{color:var(--acc)}
 
 <section class="band" id="latest" style="padding-top:0">
  <div class="w">
-  <div class="sh"><div class="ey">Latest build · 0.3.14</div><h2>What's in the program now</h2><p class="lead">The desktop prototype is playable today. Everything below is built and running in the current Windows build.</p></div>
+  <div class="sh"><div class="ey">Latest build · 0.3.54</div><h2>What's in the program now</h2><p class="lead">Playable today on Windows. Everything below is in the current build.</p></div>
   <div class="nb-g">
-   <div class="nb hl"><span class="k">New mode</span><b>Blitz</b><p>Five minutes, four hours of market. Prices move six times faster than Standard, with livelier swings and more headlines.</p></div>
+   <div class="nb hl"><span class="k">New mode</span><b>Winner Takes All</b><p>Eight traders put in the same stake of play money. After ten wild minutes with boosts up to 20x, first place takes all the money in the match.</p></div>
+    <div class="nb hl"><span class="k">New mode</span><b>Last Trader Standing</b><p>Eight traders start together. After two minutes last place is knocked out, then one more after another until one is left.</p></div>
+    <div class="nb hl"><span class="k">Casual</span><b>27 scenarios</b><p>Rug pulls, zombie coins, twin rockets and the mythic One in a Million. One is drawn for every Casual match.</p></div>
+    <div class="nb"><span class="k">Ranked</span><b>Blitz</b><p>Five minutes, four hours of market. Prices move six times faster than Standard, with livelier swings and more headlines.</p></div>
    <div class="nb hl"><span class="k">Learn</span><b>Academy and Coach</b><p>Twelve lessons on when to buy and sell, chart drills where you call Buy, Wait, Hold or Sell, and a Coach that grades every match.</p></div>
    <div class="nb hl"><span class="k">Seasons</span><b>Season Track</b><p>Thirty free levels of banner patterns, accents, titles and badges, plus daily and weekly challenges. Nothing to buy.</p></div>
    <div class="nb"><span class="k">Matches</span><b>Market Events</b><p>Flash crashes, short squeezes, sector rotations and volatility storms in practice markets. The Wire never says which way; the recap does, afterwards.</p></div>
@@ -1179,21 +1274,15 @@ td a.who:hover{color:var(--acc)}
    <div class="nb"><span class="k">Markets</span><b>Stocks, forex, gold</b><p>Practice markets can add stocks, major currency pairs and precious metals alongside crypto. Clearly labelled simulations.</p></div>
    <div class="nb"><span class="k">Opponents</span><b>Rivals that adapt</b><p>Simulated opponents with their own styles, from news readers to bounce hunters. They play sloppier at Iron and sharper as you climb.</p></div>
    <div class="nb hl"><span class="k">New · Clans</span><b>Clan Cups</b><p>Supporters host and enter 4- or 8-clan knockout cups. Each 24-hour round counts your clan's best three players from online ranked matches. Win trophies, titles and a champion banner.</p></div>
-   <div class="nb hl"><span class="k">New · Clans</span><b>Monthly Clan Championship</b><p>One official cup a month with a cash prize from the NULL team. Free to enter after 10 online ranked matches in the season, or as a Supporter. 18+ for prizes.</p></div>
+   <div class="nb hl"><span class="k">New · Clans</span><b>Monthly Clan Championship</b><p>Coming: one official cup a month with a cash prize from the NULL team. Free to enter after 10 online ranked matches in the season, or as a Supporter. 18+ for prizes.</p></div>
    <div class="nb hl"><span class="k">Online</span><b>Watch live matches</b><p>See what's running on the server and watch any match read-only: the same chart, Wire and leaderboard the players see. Watching never touches your rank.</p></div>
    <div class="nb"><span class="k">Accounts</span><b>Friends and parties</b><p>Add friends by callsign and see who's online. Invite anyone to a party and queue together: same team in 2v2, Duo, Trio and 5v5.</p></div>
    <div class="nb"><span class="k">Accounts</span><b>One login</b><p>A free account signs you in to online play and this site. Practice offline needs no account at all.</p></div>
    <div class="nb"><span class="k">Play together</span><b>Host on your PC</b><p>Run a match for friends on your network, or share a link over the internet with no router setup.</p></div>
    <div class="nb"><span class="k">Identity</span><b>Profiles and clans</b><p>Rank and return charts, titles, mottos, banner patterns, a shareable profile card, and weekly Clan Wars for a share of the losing side's Seasonal Bank.</p></div>
   </div>
-  <div class="nb-foot"><a class="lnk" href="#account">Create your account →</a><span class="sm">Paper money only, always. Sound and music now ship with the build too.</span></div>
+  <div class="nb-foot"><a class="lnk" href="#account">Create your account →</a><span class="sm">Paper money only, always. Sound and music included.</span></div>
  </div>
-</section>
-<section class="hboss" id="h-bosses">
- <div class="w">
-  <div class="sh-row"><div class="sh"><div class="ey">Boss Battles</div><h2>Eight markets that fight back</h2></div><a class="lnk" href="#bosses">Meet every boss →</a></div>
- </div>
- <div class="hb-row" id="hb-row"></div>
 </section>
 <section class="band" id="ranks" style="background:linear-gradient(180deg,var(--bg),var(--bg2) 30%,var(--bg))">
  <div class="w">
@@ -1272,9 +1361,9 @@ td a.who:hover{color:var(--acc)}
   <ol class="road">
    <li class="done"><span class="rd-k">Built</span><b>Playable desktop prototype</b><p>A Windows build (one-file installer) with Ranked Arena from 1v1 to 5v5, Standard and Blitz, LP and ranks, the Seasonal Bank, simulated opponents that get sharper as you climb, Personal Trading, custom lobbies, the Workshop, clans and the Academy.</p></li>
    <li class="done"><span class="rd-k">Built</span><b>Seasons, learning and online play</b><p>The free Season Track, daily and weekly challenges, the Coach, chart drills, Market Events and real sound and music. Friends can join a match hosted on your PC, over a local network or the internet.</p></li>
-   <li class="now"><span class="rd-k">Now</span><b>Accounts and closed testing</b><p>Player accounts for the program and this site, friends, parties and watching live matches are in. Next, closed test sessions to tune LP formulas, Blitz pacing and opponent skill.</p></li>
-   <li><span class="rd-k">Next</span><b>Online clans and hosted servers</b><p>Real Clan Wars between players' clans, always-on match servers and one account that works on every server.</p></li>
-   <li><span class="rd-k">Later</span><b>Championships</b><p>Clan tournaments, seasonal championships and an annual world final. Any real-world prizes need sponsors and legal review.</p></li>
+   <li class="now"><span class="rd-k">Now</span><b>Beta testing</b><p>The official server is running, with accounts, friends, parties and live matches to watch. Beta testers are wanted now: message @PLAYNULLOS on X.</p></li>
+   <li><span class="rd-k">Next</span><b>Monthly cups</b><p>One official cup a month with a cash prize from the NULL team. Dates and prizes are announced before the first one.</p></li>
+   <li><span class="rd-k">Later</span><b>Championships</b><p>Seasonal championships and an annual world final.</p></li>
   </ol>
  </div>
 </section>
@@ -1282,33 +1371,30 @@ td a.who:hover{color:var(--acc)}
  <div class="w faq-g">
   <div class="sh"><div class="ey">Questions</div><h2>Before you ask</h2><p class="lead">The short answers to what most people want to know first.</p></div>
   <div class="faq-l">
-   <details open><summary>Is any real money involved?</summary><p>No. Every match uses virtual capital. You can't deposit, withdraw, wager or buy anything that affects play. NULL is not an exchange or a broker.</p></details>
+   <details open><summary>Is any real money involved?</summary><p>Not in matches. Every match uses play money. You can't deposit, withdraw, wager or buy anything that affects play. The only real money is the cash prize planned for the monthly cups, which the NULL team pays. NULL is not an exchange or a broker.</p></details>
    <details><summary>Can I lose anything?</summary><p>Only League Points and pride. Losing trades cost virtual money inside a match, and your rank can drop, but nothing you own is at risk.</p></details>
-   <details><summary>Is this gambling?</summary><p>No. Chests hold cosmetic items, are earned only by playing and can't be bought. There is no paid entry, there are no bets between players and there is nothing to cash out. Rank comes from trading decisions and risk management.</p></details>
-   <details><summary>Are the markets real?</summary><p>Ranked matches replay genuine historical market data, sped up. Scripted events appear only in Boss Battles and clearly labelled practice scenarios.</p></details>
+   <details><summary>Is this gambling?</summary><p>No. Chests hold cosmetic items, are earned only by playing and can't be bought. There is no paid entry and there is nothing to cash out. In Winner Takes All players stake play money only, which can never be bought or sold. Rank comes from trading decisions and risk management.</p></details>
+   <details><summary>Are the markets real?</summary><p>Ranked matches replay genuine historical market data, sped up. Casual, Winner Takes All, Last Trader Standing and Boss Battles use a simulated market, where the big moves happen.</p></details>
    <details><summary>Do I need to know how to trade?</summary><p>No. The optional Academy teaches the basics with short lessons, and every rank from Iron up has a place for beginners.</p></details>
    <details><summary>What does NULL Elite add?</summary><p>Elite is a proposed optional subscription (A$19.99 a month or A$199 a year). It adds personal analytics, extra portfolios and longer backtests. It never changes competitive play, starting capital or ranked tools.</p></details>
    <details><summary>What is Blitz?</summary><p>A five-minute ranked mode. The market runs six times faster than Standard, so four hours of price action plays out in five minutes. Same capital, same rules, livelier prices.</p></details>
    <details><summary>Is there a battle pass?</summary><p>No. The Season Track is free for everyone, with 30 levels earned only by playing. Daily and weekly challenges add extra XP. There is no premium track and nothing to buy.</p></details>
    <details><summary>How do I learn when to buy and sell?</summary><p>The Academy has twelve short lessons with quizzes, chart drills where you decide Buy, Wait, Hold or Sell and then see what happened next, and a Coach that reviews every match you play.</p></details>
    <details><summary>Can I play with friends?</summary><p>Yes. One player hosts a match from the program and friends join over the same network, or over the internet with a share link. No router setup. Empty seats are filled by clearly labelled simulated opponents.</p></details>
-   <details><summary>Do I need an account?</summary><p>Accounts are coming for online play and this site, so your rank, Season Track and clan follow you. Offline practice will still work without signing in.</p></details>
-   <details><summary>When can I play?</summary><p>A playable Windows prototype exists and closed testing is next. Join the waitlist below to hear about testing first.</p></details>
+   <details><summary>Do I need an account?</summary><p>Only to play online, so your rank, Season Track and clan follow you. Accounts are free. Offline practice works without signing in.</p></details>
+   <details><summary>How do I join the beta?</summary><p>Message BETA to <a href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener" style="color:var(--acc)">@PLAYNULLOS</a> on X, or email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a>. The beta runs on a Windows PC.</p></details>
   </div>
  </div>
 </section>
 <section class="end" id="get">
  <svg class="bigmark" id="bigmark" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 24 8.5 24 15 2 9.5 2Z"/><path d="M11 24 16.5 24 23 2 17.5 2Z"/></svg>
  <div class="w">
-  <div class="ey">Season 01 · Genesis</div>
-  <h2>Your slot<span>is open.</span></h2>
-  <p class="lead">A playable prototype exists. Join the waitlist to hear first when closed testing opens.</p>
-  <form class="wlf" id="wl" novalidate>
-   <div class="wl-row"><label class="vh" for="wl-e">Email</label><input id="wl-e" type="email" autocomplete="email" placeholder="you@example.com" required><button class="btn" type="submit" id="wl-go">Join the waitlist</button></div>
-   <div class="wl-row wl-opt"><div class="seg" id="wl-p" role="group" aria-label="Who will you play with"><button type="button" aria-pressed="true" data-v="solo">Solo</button><button type="button" aria-pressed="false" data-v="friends">With friends</button><button type="button" aria-pressed="false" data-v="clan">With a clan</button></div><label class="vh" for="wl-c">Callsign</label><input id="wl-c" maxlength="16" autocomplete="off" placeholder="Callsign (optional)"></div>
-   <p class="wl-msg" id="wl-msg" role="status">Only the NULL team can see your email. No spam, just testing news.</p>
-  </form>
-  <a class="lnk" href="#inside">Tour the program →</a>
+  <div class="ey">Now testing</div>
+  <h2>Beta testers<span>wanted.</span></h2>
+  <p class="lead">Play early, break things and tell me what you think.</p>
+  <a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Message @PLAYNULLOS on X</a>
+  <ol class="beta"><li><b>1. Follow</b>Follow @PLAYNULLOS on X.</li><li><b>2. Send BETA</b>Send me the word BETA in a message.</li><li><b>3. Play</b>I'll reply with how to get in. You need a Windows PC.</li></ol>
+  <p>Not on X? Email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a> with the subject BETA.</p>
   <ul class="pledge2">
    <li><b>Free to play</b>Paper trading only</li>
    <li><b>No pay-to-win</b>Same capital, data and rules</li>
@@ -1419,7 +1505,7 @@ td a.who:hover{color:var(--acc)}
  <div class="clandet" id="clandet" aria-live="polite"></div>
 </div></section>
 <section class="band" id="championship" style="padding-top:0"><div class="w">
- <div class="sh"><div class="ey">Compete for real prizes</div><h2>Cups and the Monthly Championship</h2><p class="lead">Clan Cups are knockout tournaments for Supporters. Once a month the official Clan Championship puts a cash prize on the line, and anyone can earn a free place by playing.</p></div>
+ <div class="sh"><div class="ey">Compete for real prizes</div><h2>Cups and the Monthly Championship</h2><p class="lead">Clan Cups are knockout tournaments for Supporters. Coming soon: once a month the official Clan Championship will put a cash prize on the line, and anyone can earn a free place by playing.</p></div>
  <div class="nb-g">
   <div class="nb hl"><span class="k">Monthly · Official</span><b>Clan Championship</b><p>Eight clans, 24-hour rounds, one champion. The prize is set and paid by the NULL team (or a named sponsor), split equally between the winning clan's players. Never funded from entry money.</p></div>
   <div class="nb"><span class="k">Free entry</span><b>Play your way in</b><p>Play 10 online ranked matches in the season to enter free, or enter as a Supporter. Prize entrants must be 18 or older and accept the championship terms.</p></div>
@@ -1548,7 +1634,7 @@ td a.who:hover{color:var(--acc)}
  </div>
  <div class="si-art" aria-hidden="true"><canvas id="si-cv"></canvas><div class="si-glow"></div>
   <div class="si-copy"><div class="si-big"><span>//</span>NULL</div><p>Real markets. Trade together.<br>Compete globally.</p>
-   <div class="si-champ"><div class="ey">Monthly Clan Championship</div><b>Clan vs clan · cash prize</b><span>Free entry route · 18+ · terms apply</span></div></div></div>
+   <div class="si-champ"><div class="ey">Monthly Clan Championship</div><b>Clan vs clan · cash prizes coming</b><span>Free entry route · 18+ · terms apply</span></div></div></div>
  <div class="acc-why">
   <div><b>Play online</b><span>Matchmaking, hosted matches and your Seasonal Bank need an account, so every result belongs to a real player.</span></div>
   <div><b>Keep your progress</b><span>Your online rank and Seasonal Bank belong to your account, so they follow you to any PC you sign in on.</span></div>
@@ -1562,9 +1648,9 @@ td a.who:hover{color:var(--acc)}
 
 <footer>
  <div class="w ft">
-  <div><a class="logo" href="#top"><svg class="mk" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 24 8.5 24 15 2 9.5 2Z"/><path d="M11 24 16.5 24 23 2 17.5 2Z"/></svg><span>NULL<b>//</b>OS</span></a><p class="sm" style="margin-top:12px">Real markets. Trade together. Compete globally.</p></div>
+  <div><a class="logo" href="#top"><svg class="mk" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 24 8.5 24 15 2 9.5 2Z"/><path d="M11 24 16.5 24 23 2 17.5 2Z"/></svg><span>NULL<b>//</b>OS</span></a><p class="sm" style="margin-top:12px">The competitive trading game.</p><p style="margin-top:12px"><a class="lnk" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener">@PLAYNULLOS on X</a></p><p style="margin-top:10px"><a class="em" href="mailto:playnull@gmail.com">playnull@gmail.com</a></p></div>
   <div><b>Play</b><a href="#inside">Inside the program</a><br><a href="#modes">Modes</a><br><a href="#bosses">Boss Battles</a><br><a href="#ranks">Ranks</a><br><a href="#clans">Clans</a></div>
-  <div><b>About this prototype</b>V46 design prototype, updated for program build 0.3.14. Market data, players, clans and results on this site are illustrative. NULL is not an exchange, casino or investment service, and it is not yet an operational multiplayer platform.</div>
+  <div><b>About this prototype</b>Website V47, for program build 0.3.54. The leaderboards, players and clans shown on this site are made-up examples. All trading in NULL uses play money, and nothing here is financial advice. NULL is not an exchange, casino or investment service. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div>
  </div>
 </footer>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -1837,8 +1923,8 @@ var ART=(function(){
   kevin:'<rect x="30" y="26" width="60" height="58" rx="14" fill="none" stroke="'+c+'" stroke-width="5"/><circle cx="48" cy="50" r="4.5" fill="'+c+'"/><circle cx="72" cy="50" r="4.5" fill="'+c+'"/><path d="M47 68H73" stroke="'+c+'" stroke-width="4" stroke-linecap="round"/><path d="M60 84l-6 8 6 12 6-12z" fill="'+c+'"/>'};
   return '<svg class="sig" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="'+c+'" stroke-opacity=".35" stroke-width="1.5"/><circle cx="60" cy="60" r="47" fill="none" stroke="'+c+'" stroke-opacity=".12" stroke-width="8"/>'+G[k]+'</svg>'}
  $('#b-list').innerHTML=B.map(function(b){var pp='';for(var i=0;i<5;i++)pp+='<i class="'+(i<b.lv?'on':'')+'"></i>';
-  return '<article class="boss'+(b.s==='kevin'?' plain':'')+'" id="boss-'+b.s+'" style="--bc:'+b.c+'"><div class="scene">'+ART.bossScene(b.s)+'</div><div class="bt">'+b.t+'</div><h3>'+b.n+'</h3><p>'+b.d+'</p><svg class="sc" viewBox="0 0 300 76" preserveAspectRatio="none" aria-hidden="true">'+(b.y?'<path d="'+b.y+'" stroke="'+b.c+'" stroke-opacity=".4" style="stroke-dasharray:4 4"/>':'')+(b.x?'<path d="'+b.x+'" stroke="#E6F0E8" stroke-opacity=".4" style="stroke-dasharray:4 4"/>':'')+'<path class="m" pathLength="1" d="'+b.m+'" stroke="'+b.c+'"/></svg><div class="meta"><div>Difficulty<div class="pips" aria-label="'+b.lv+' of 5">'+pp+'</div></div><div style="text-align:right">Trophy<b>'+b.tr+'</b></div></div></article>'}).join('');
- var hb=$('#hb-row');if(hb)hb.innerHTML=B.map(function(b){return '<a class="hbc'+(b.s==='kevin'?' plain':'')+'" href="#bosses" style="--bc:'+b.c+'"><span class="hb-art">'+ART.bossScene(b.s)+'</span><span class="hb-t"><em>'+b.t+'</em><b>'+b.n+'</b></span></a>'}).join('');
+  return '<article class="boss'+(b.s==='kevin'?' plain':'')+'" id="boss-'+b.s+'" style="--bc:'+b.c+'"><div class="scene"><img src="site/b-'+b.s+'.webp" alt="" loading="lazy" width="720" height="477"></div><div class="bt">'+b.t+'</div><h3>'+b.n+'</h3><p>'+b.d+'</p><svg class="sc" viewBox="0 0 300 76" preserveAspectRatio="none" aria-hidden="true">'+(b.y?'<path d="'+b.y+'" stroke="'+b.c+'" stroke-opacity=".4" style="stroke-dasharray:4 4"/>':'')+(b.x?'<path d="'+b.x+'" stroke="#E6F0E8" stroke-opacity=".4" style="stroke-dasharray:4 4"/>':'')+'<path class="m" pathLength="1" d="'+b.m+'" stroke="'+b.c+'"/></svg><div class="meta"><div>Difficulty<div class="pips" aria-label="'+b.lv+' of 5">'+pp+'</div></div><div style="text-align:right">Trophy<b>'+b.tr+'</b></div></div></article>'}).join('');
+ var hb=$('#hb-row');if(hb)hb.innerHTML=B.map(function(b){return '<a class="hbc'+(b.s==='kevin'?' plain':'')+'" href="#bosses" style="--bc:'+b.c+'"><span class="hb-art"><img src="site/b-'+b.s+'.webp" alt="" loading="lazy" width="720" height="477"></span><span class="hb-t"><em>'+b.t+'</em><b>'+b.n+'</b></span></a>'}).join('');
 
  var l=$('#b-list');function step(d){var c=$('.boss',l),w=c?c.getBoundingClientRect().width+14:300;l.scrollTo({left:l.scrollLeft+d*w,behavior:RM?'auto':'smooth'})}
  $('#b-prev').addEventListener('click',function(){step(-1)});$('#b-next').addEventListener('click',function(){step(1)});
@@ -2094,30 +2180,6 @@ window.NULLROUTE();
  var EX=[['#clans','Clans','Fifty members, ten on the field, one banner.','<span class="ex-cr">'+crest(CLANS[0])+crest(CLANS[1])+crest(CLANS[2])+'</span>'],['#workshop','Workshop','Build strategies without code. Backtest, share, remix.',ico('ws')],['#academy','Academy','Twelve lessons on when to buy and sell, chart drills and a Coach.',ico('ac')],['#intel','Intelligence','Twelve departments. Evidence, never predictions.',ico('in')]];
  $('#exg').innerHTML=EX.map(function(e){return '<a class="exc" href="'+e[0]+'"><span class="ex-art">'+e[3]+'</span><b>'+e[1]+'</b><span>'+e[2]+'</span><em>Explore →</em></a>'}).join('');
 })();
-/* ================= waitlist (db capability) ================= */
-(function(){
- var f=$('#wl');if(!f)return;var msg=$('#wl-msg'),play='solo',db=null,uid=null,ready=false,failed=false,busy=false;
- seg($('#wl-p'),function(i,b){play=b.dataset.v});
- function say(t,c){msg.textContent=t;msg.style.color=c||''}
- function done(e){f.classList.add('ok');say('You’re on the list'+(e?' as '+e:'')+'. We’ll email you when testing opens.','var(--acc)');$('#wl-go').textContent='On the list'}
- var tmo=setTimeout(function(){if(!ready)failed=true},10000);
- (async function(){try{
-   if(!window.claude||!window.claude.use){failed=true;return}
-   db=await window.claude.use('db');var user=await window.claude.use('user');
-   if(!db||!user){failed=true;return}
-   uid=await user.id();ready=true;clearTimeout(tmo);
-   var snap=await db.doc('waitlist/'+uid).get();if(snap.exists){var d=snap.data();$('#wl-e').value=d.email||'';done(d.email)}
-  }catch(e){failed=true}})();
- f.addEventListener('submit',async function(e){e.preventDefault();if(busy)return;
-  var em=$('#wl-e').value.trim(),cs=$('#wl-c').value.replace(/[^\w .'\-]/g,'').trim().slice(0,16);
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){say('Enter a valid email address, like name@example.com.','var(--crim)');$('#wl-e').focus();return}
-  if(!ready){say(failed?'Sign-ups aren’t open to you in this view yet. Ask the NULL team for tester access, then try again.':'Still connecting. Try again in a moment.','var(--crim)');return}
-  busy=true;$('#wl-go').disabled=true;say('Saving…');
-  try{await db.doc('waitlist/'+uid).set({email:em.slice(0,120),play:play,callsign:cs,joined:new Date().toISOString()});sfx('ready');done(em)}
-  catch(err){say(/perm|denied|forbid/i.test(String(err&&err.message))?'Sign-ups are open to invited testers only for now. Ask the NULL team for access.':'That didn’t save. Check your connection and try again.','var(--crim)')}
-  busy=false;$('#wl-go').disabled=false});
-})();
-
 /* ================= account centre (V44) ================= */
 (function(){
  var q=new URLSearchParams(location.search).get('api');

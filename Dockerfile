@@ -15,6 +15,7 @@ ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0 DATA_DIR=/data SITE_FILE=/app/sit
 COPY --from=build /app/server-dist/null-server.mjs ./null-server.mjs
 # 0.3.14: the website, served at / for browsers (the game and health checks still get JSON there).
 COPY website/index.html ./site.html
+COPY website/site ./site
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8787

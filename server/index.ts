@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
 /**
  * NULL online match server.
  *   npm run server            (development, runs TypeScript directly)
@@ -23,7 +24,8 @@ export async function startServer(env: Record<string, string | undefined> = proc
   const historical = cfg.packsDir ? new HistoricalSource(cfg.packsDir, cfg.maxOnlineAssets) : null;
   if (historical) { const packs = await historical.refresh(); log(`historical packs: ${packs.length} in ${cfg.packsDir}`); }
   const hub = new Hub(cfg, historical, log);
-  const site = loadSite(cfg.siteFile, log);
+  const site = loadSite(cfg.siteFile, cfg.billing.publicUrl, log);
+  const siteImages = loadSiteImages(cfg.siteFile, log);
   const http = createServer((req, res) => {
     if (handleApi(hub, req, res, cfg.corsOrigin)) return;
     if (handleUpdates(cfg.dataDir, req, res)) return; // 0.3.15 PC auto-updates
@@ -36,9 +38,16 @@ export async function startServer(env: Record<string, string | undefined> = proc
     }
     // 0.3.14: optional website on the same address (SITE_FILE), so one host serves the site, the API and sign-in.
     // Browsers asking for a page get the site; the game and health checks still get JSON.
-    if (site && (req.url === '/' || req.url?.startsWith('/?')) && /text\/html/.test(req.headers.accept ?? '')) {
+    if (site && (req.url === '/' || req.url?.startsWith('/?')) && (/text\/html/.test(req.headers.accept ?? '') || LINK_PREVIEW.test(req.headers['user-agent'] ?? ''))) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin' });
       res.end(site);
+      return;
+    }
+    // The website's pictures (V47): only files read at startup are ever served.
+    const image = req.method === 'GET' || req.method === 'HEAD' ? siteImages.get((req.url ?? '').split('?')[0]) : undefined;
+    if (image) {
+      res.writeHead(200, { 'content-type': image.type, 'content-length': image.body.length, 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' });
+      res.end(req.method === 'HEAD' ? undefined : image.body);
       return;
     }
     if (req.url === '/privacy' || req.url === '/terms') {
@@ -74,12 +83,30 @@ export async function startServer(env: Record<string, string | undefined> = proc
 }
 
 
+/** Services that fetch a page to draw its link preview. Several don't ask for text/html, so they are known by name. */
+const LINK_PREVIEW = /twitterbot|facebookexternalhit|discordbot|slackbot|telegrambot|whatsapp|linkedinbot|redditbot/i;
+const IMAGE_TYPES: Record<string, string> = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png' };
+
+/** The pictures in the `site` folder beside the website file, by address (/site/<name>). */
+function loadSiteImages(file: string, log: (m: string) => void): Map<string, { type: string; body: Buffer }> {
+  const out = new Map<string, { type: string; body: Buffer }>();
+  if (!file) return out;
+  const dir = join(dirname(file), 'site');
+  try {
+    for (const name of readdirSync(dir)) {
+      const type = IMAGE_TYPES[extname(name)];
+      if (type) out.set(`/site/${name}`, { type, body: readFileSync(join(dir, name)) });
+    }
+  } catch (e) { log(`Website pictures in ${dir} could not be read: ${(e as Error).message}`); }
+  return out;
+}
+
 /** Reads the website file once at startup and tells it to use this server as its account API. */
-function loadSite(file: string, log: (m: string) => void): string | null {
+function loadSite(file: string, publicUrl: string, log: (m: string) => void): string | null {
   if (!file) return null;
   try {
     const html = readFileSync(file, 'utf8');
     log(`Serving the website from ${file} at /`);
-    return html.replace('</head>', '<script>window.NULL_API=location.origin</script></head>');
+    return html.replaceAll('__SITE_URL__', publicUrl.replace(/\/$/, '')).replace('</head>', '<script>window.NULL_API=location.origin</script></head>');
   } catch (e) { log(`SITE_FILE ${file} could not be read: ${(e as Error).message}`); return null; }
 }
