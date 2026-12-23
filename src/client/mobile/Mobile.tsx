@@ -466,11 +466,11 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
   return (
     <div className="m-sheet-back" onClick={props.onClose}>
       <div className="m-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="m-sheet-side">
+        {!(props.onDown && !props.canSell) && <div className="m-sheet-side">
           <button className={buy ? 'on buy' : ''} onClick={() => props.onSide('buy')}>{props.words.buy.split(' ')[0]}</button>
           <button className={!buy ? 'on sell' : ''} disabled={!props.canSell} onClick={() => props.onSide('sell')}>{props.words.sell}</button>
-        </div>
-        <h2>{buy ? props.words.buy : props.words.sell} {props.symbol}{buy && props.size > 1 ? ` · ${props.size}x` : ''}</h2>
+        </div>}
+        <h2>{props.onDown && buy ? 'Trade' : buy ? props.words.buy : props.words.sell} {props.symbol}{buy && props.size > 1 ? ` · ${props.size}x` : ''}</h2>
         <div className="m-amt">{usd(amt, 0)}</div>
         <input type="range" min={0} max={Math.max(1, Math.floor(props.max))} step={10} value={Math.floor(amt)} onChange={(e) => setAmt(Number(e.target.value))} aria-label="Amount in dollars" />
         <div className="m-steps">
