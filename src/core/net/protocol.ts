@@ -7,7 +7,7 @@
  * MarketSession's reveal-only API on the server, so future prices never leave it.
  * Shared by server/ and src/client/net/. Pure TypeScript, no DOM, no Node APIs.
  */
-import type { MatchConfig } from '../config';
+import type { MatchConfig, TradeRules } from '../config';
 import type { Asset } from '../market/assets';
 import type { Headline, RevealedEvent } from '../market/types';
 import type { DataProvenance } from '../data/types';
@@ -127,6 +127,8 @@ export type MatchStart = {
   readyIds: string[];
   /** 0.3.10: true when this client watches the match (read-only; seatId is the watched seat). */
   spectator?: boolean;
+  /** 0.3.40: shorts and boosts in this match. Absent = a server that knows neither these nor trailing stops. */
+  rules?: TradeRules;
   /** 0.3.18: absent = ranked. */
   mode?: QueueMode;
   /** 0.3.18 Casual: this seat's Autopilot and its recent thinking (resync after reconnect). */

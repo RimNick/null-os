@@ -7,7 +7,7 @@
  * revealed quote) and then replaced by the server's account state when it arrives.
  */
 import { FORMATS, type Competitor, type MatchFormat, type MatchPhase, type MatchResult, type MatchSetup } from '../../core/match/match';
-import type { MatchConfig } from '../../core/config';
+import { SPOT_RULES, type MatchConfig, type TradeRules } from '../../core/config';
 import type { Headline } from '../../core/market/types';
 import { PaperAccount, type AccountState } from '../../core/trading/account';
 import type { ExecutionConfig } from '../../core/config';
@@ -21,7 +21,7 @@ import type { NetClient } from './connection';
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
 class SeatAccount extends PaperAccount {
   remoteEquity: number | null = null;
-  constructor(id: string, cap: number, m: MarketView, cfg: ExecutionConfig, private mine: boolean) { super(id, cap, m, cfg); }
+  constructor(id: string, cap: number, m: MarketView, cfg: ExecutionConfig, private mine: boolean, rules: TradeRules) { super(id, cap, m, cfg, rules); }
   override equity(): number { return this.mine || this.remoteEquity === null ? super.equity() : this.remoteEquity; }
 }
 
@@ -41,6 +41,9 @@ export class RemoteMatch {
   readonly player: RemoteCompetitor;
   readonly actions: never[] = [];
   readonly teamNames: string[];
+  /** 0.3.40: from the server. A server that sends none is older: no shorts, boosts or trailing stops. */
+  readonly rules: TradeRules;
+  readonly trailing: boolean;
   phase: MatchPhase;
   prepElapsedMs = 0;
   liveElapsedMs: number;
@@ -73,6 +76,8 @@ export class RemoteMatch {
     this.market.setHeadlines(start.headlines, start.events);
     this.market.onNeedHistory = (symbol) => { this.net.send({ t: 'history', symbol }); };
     const cfg = start.config;
+    this.rules = start.rules ?? SPOT_RULES;
+    this.trailing = !!start.rules;
     this.competitors = start.seats.map((s) => this.makeCompetitor(s, cfg, s.id === start.seatId));
     this.player = this.competitors.find((c) => c.id === start.seatId)!;
     this.phase = start.phase;
@@ -99,7 +104,7 @@ export class RemoteMatch {
   }
 
   private makeCompetitor(s: Seat, cfg: MatchConfig, mine: boolean): RemoteCompetitor {
-    const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine);
+    const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine, this.rules);
     return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, avatar: s.avatar, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
   }
 

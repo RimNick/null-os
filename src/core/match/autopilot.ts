@@ -203,7 +203,7 @@ export function workshopStrategy(spec: StrategySpec): BotStrategy {
       symbols ??= spec.universe.kind === 'top'
         ? [...m.assets].filter((x) => !x.assetClass).sort((x, y) => x.tier - y.tier || m.stats(y.symbol).marketCap - m.stats(x.symbol).marketCap).slice(0, spec.universe.count).map((x) => x.symbol)
         : spec.universe.symbols.filter((x) => m.hasAsset(x));
-      for (const s of [...opened.keys()]) if (!a.position(s)) opened.delete(s);
+      for (const s of [...opened.keys()]) { const p = a.position(s); if (!p || p.base !== undefined) opened.delete(s); }
       if (spec.maxHoldMinutes !== null) {
         for (const [s, t] of opened) {
           if (m.sessionTick - t < spec.maxHoldMinutes * tpm) continue;

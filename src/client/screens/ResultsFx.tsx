@@ -1,3 +1,4 @@
+import { positionTag } from '../match/tradeWords';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar, avatarOf } from '../components/Avatar';
 import type { MatchResult } from '../../core/match/match';
@@ -160,8 +161,8 @@ export function EquityStory({ result, review, still }: { result: MatchResult; re
       {hover && hv !== null && (
         <div className={`eq-tip ${(hover.i / n) > 0.7 ? 'left' : ''}`} style={{ left: `${(x(hover.i) / W) * 100}%`, top: `${(y(hv) / H) * 100}%` }}>
           {hover.trade ? <>
-            <b>{hover.trade.symbol}</b> <span className={hover.trade.netPnl > 0 ? 'up' : hover.trade.netPnl < 0 ? 'down' : ''}>{signedUsd(hover.trade.netPnl)} ({upDown(hover.trade.netReturn, 1)})</span>
-            <div className="faint">Bought {fmtPrice(hover.trade.avgEntryPrice)} at {simTime(hover.trade.openedTime)}, sold {fmtPrice(hover.trade.avgExitPrice)} at {simTime(hover.trade.closedTime)}</div>
+            <b>{hover.trade.symbol} {positionTag(hover.trade)}</b> <span className={hover.trade.netPnl > 0 ? 'up' : hover.trade.netPnl < 0 ? 'down' : ''}>{signedUsd(hover.trade.netPnl)} ({upDown(hover.trade.netReturn, 1)})</span>
+            <div className="faint">Opened {fmtPrice(hover.trade.avgEntryPrice)} at {simTime(hover.trade.openedTime)}, closed {fmtPrice(hover.trade.avgExitPrice)} at {simTime(hover.trade.closedTime)}</div>
           </> : <>
             <b className="mono">{usd(hv)}</b> <span className={hv > start ? 'up' : hv < start ? 'down' : ''}>{upDown(hv / start - 1)}</span>
             {sampleMs > 0 && <div className="faint mono">{simTime(open + hover.i * sampleMs)}</div>}

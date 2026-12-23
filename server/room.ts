@@ -14,7 +14,7 @@ import { historicalFactory } from './markets';
 
 /** How many tick bars a (re)joining client gets for every asset; older bars are fetched per symbol on demand. */
 export const START_BARS = 800;
-const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit']);
+const ORDER_TYPES = new Set(['market', 'limit', 'stop_loss', 'take_profit', 'trailing_stop']);
 
 export type Sender = (msg: ServerMsg) => void;
 export type HumanEntry = { playerId: string; name: string; rank?: string; seasonBank: number; /** 0.3.34 */ avatar?: string; /** 0.3.38 */ finish?: FinishPair; /** 0.3.11: fixed seat (parties). */ seatId?: string };
@@ -233,6 +233,7 @@ export class Room {
       equityFrom: curveStart, equity: m.competitors.map((c) => c.equityCurve.slice(curveStart)),
       readyIds: [...this.seats.values()].filter((s) => s.ready).map((s) => s.seatId),
       spectator: spectator || undefined,
+      rules: m.rules,
       ...(this.mode === 'casual' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
     };
   }
@@ -469,8 +470,9 @@ export function checkOrderShape(req: unknown): string | null {
   if (r.side !== 'buy' && r.side !== 'sell') return 'Side must be buy or sell.';
   if (typeof r.type !== 'string' || !ORDER_TYPES.has(r.type)) return 'Unknown order type.';
   if (typeof r.quantity !== 'number' || !Number.isFinite(r.quantity) || r.quantity <= 0) return 'Quantity must be a positive number.';
-  for (const k of ['limitPrice', 'triggerPrice']) if (r[k] !== undefined && (typeof r[k] !== 'number' || !Number.isFinite(r[k] as number))) return 'Prices must be numbers.';
-  const allowed = new Set(['clientOrderId', 'symbol', 'side', 'type', 'quantity', 'limitPrice', 'triggerPrice']);
+  for (const k of ['limitPrice', 'triggerPrice', 'trailPct', 'boost']) if (r[k] !== undefined && (typeof r[k] !== 'number' || !Number.isFinite(r[k] as number))) return 'Prices must be numbers.';
+  if (r.short !== undefined && r.short !== true) return 'Malformed order.';
+  const allowed = new Set(['clientOrderId', 'symbol', 'side', 'type', 'quantity', 'limitPrice', 'triggerPrice', 'trailPct', 'short', 'boost']);
   for (const k of Object.keys(r)) if (!allowed.has(k)) return `Unexpected field ${k}.`;
   return null;
 }

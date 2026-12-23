@@ -18,6 +18,26 @@ export type ExecutionConfig = {
   minOrderNotional: number;
 };
 
+/**
+ * 0.3.40 TRADE RULES: which ways of trading a match offers. Every player and bot in a match has the same rules
+ * (AGENTS.md rule 6). PROPOSED values.
+ */
+export type TradeRules = {
+  /** Betting on a fall. */
+  short: boolean;
+  /** Boosts on offer (empty = none). */
+  boosts: readonly number[];
+  /** Most of an account that may be staked in boosted trades at once, as a fraction of equity. */
+  boostShare: number;
+  /** A trade cannot open when buying and selling back at once would already cost more than this share of the stake. */
+  maxOpenCost: number;
+};
+/** Ranked and Boss Battles: buy and sell only, as before. */
+export const SPOT_RULES: TradeRules = { short: false, boosts: [], boostShare: 0, maxOpenCost: 1 };
+/** Everywhere else: Casual, custom lobbies, matches against bots and Personal Trading. */
+export const FULL_RULES: TradeRules = { short: true, boosts: [2, 5, 10], boostShare: 0.25, maxOpenCost: 0.3 };
+export const tradeRulesFor = (mode: string): TradeRules => (mode === 'ranked' || mode === 'boss' ? SPOT_RULES : FULL_RULES);
+
 export type MarketConfig = {
   /** Market seconds represented by a single tick. */
   tickSeconds: number;
@@ -31,6 +51,8 @@ export type MarketConfig = {
   expectedEvents: number;
   /** 0.3.7: number of Market Events per live session (synthetic only; 0/undefined = none). */
   majorEvents?: number;
+  /** Big moves per live session: explosions, fake-outs, crashes and market waves (synthetic only; 0/undefined = none). See market/moves.ts. */
+  bigMoves?: number;
 };
 
 export type MatchConfig = {
@@ -41,8 +63,6 @@ export type MatchConfig = {
   /** Market acceleration (market seconds per real second). */
   acceleration: number;
   finalPhaseSeconds: number;
-  allowLeverage: false;
-  allowShortSelling: false;
   market: MarketConfig;
   execution: ExecutionConfig;
 };
@@ -71,8 +91,6 @@ export const DEFAULT_MATCH: MatchConfig = {
   matchSeconds: 15 * 60,
   acceleration: 8,
   finalPhaseSeconds: 60,
-  allowLeverage: false,
-  allowShortSelling: false,
   market: DEFAULT_MARKET,
   execution: DEFAULT_EXECUTION,
 };
@@ -161,6 +179,8 @@ export type MatchLengthPresetDef = {
   eventsPerHour?: number;
   /** Synthetic market only (0.3.7): Market Events per match. */
   majorEvents?: number;
+  /** Synthetic market only: big moves per match (market/moves.ts). */
+  bigMoves?: number;
 };
 
 /** 0.3.7 Market Events: balancing numbers (synthetic sessions only). Moves are fractions; durations are ticks. */
@@ -175,10 +195,10 @@ export const MAJOR_EVENT_RULES = {
 };
 
 export const MATCH_LENGTH_PRESETS = {
-  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true, majorEvents: 1 },
-  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2 },
-  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1 },
-  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1 },
+  standard: { label: 'Standard 15:00 (8×)', short: 'Standard', matchSeconds: 900, acceleration: 8, prepSeconds: 60, playerFacing: true, majorEvents: 1, bigMoves: 7 },
+  blitz: { label: 'Blitz 5:00 (48×)', short: 'Blitz', matchSeconds: 300, acceleration: 48, prepSeconds: 20, playerFacing: true, volatilityMult: 1.25, eventsPerHour: 6, majorEvents: 2, bigMoves: 7 },
+  short: { label: 'Dev test 5:00 (24×)', short: '5 minutes', matchSeconds: 300, acceleration: 24, prepSeconds: 20, playerFacing: false, majorEvents: 1, bigMoves: 6 },
+  quick: { label: 'Dev test 2:00 (60×)', short: '2 minutes', matchSeconds: 120, acceleration: 60, prepSeconds: 10, playerFacing: false, majorEvents: 1, bigMoves: 6 },
 } as const satisfies Record<string, MatchLengthPresetDef>;
 export type MatchLengthPreset = keyof typeof MATCH_LENGTH_PRESETS;
 export const presetDef = (p: MatchLengthPreset): MatchLengthPresetDef => MATCH_LENGTH_PRESETS[p] ?? MATCH_LENGTH_PRESETS.standard;
@@ -202,6 +222,7 @@ export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
       intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (p.volatilityMult ?? 1),
       expectedEvents: p.eventsPerHour === undefined ? DEFAULT_MARKET.expectedEvents : Math.round((p.eventsPerHour ?? baseRate) * (sessionSeconds / 3600)),
       majorEvents: p.majorEvents ?? 0,
+      bigMoves: p.bigMoves ?? 0,
     },
   };
 }
@@ -211,14 +232,14 @@ export function historicalMatchConfigFor(preset: MatchLengthPreset, data: Histor
   const base = matchConfigFor(preset);
   return {
     ...base,
-    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0 },
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0, bigMoves: 0 },
     execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }
 
 /**
  * Custom lobbies (0.3.6): unranked local matches with your own rules. Never affects LP, rank or the Seasonal Bank.
- * Spot only, as everywhere in NULL: leverage and short selling are not offered (AGENTS.md; product decision pending).
+ * Shorting and boosts are on (0.3.40, see tradeRulesFor).
  */
 export type CustomRules = {
   startingCapital: number;
@@ -253,6 +274,8 @@ export function customMatchConfig(r: CustomRules): MatchConfig {
       intradayVolBoost: DEFAULT_MARKET.intradayVolBoost * (r.volatility === 'calm' ? 0.6 : r.volatility === 'wild' ? 1.6 : 1),
       expectedEvents: r.news === 'off' ? 0 : Math.round(rate * hours * (r.news === 'busy' ? 2.5 : 1)),
       majorEvents: r.news === 'off' ? 0 : r.news === 'busy' ? 2 : 1,
+      // About one every two real minutes (one a minute when busy), so long and short lobbies feel equally alive.
+      bigMoves: r.news === 'off' ? 0 : Math.min(12, Math.max(3, Math.round(minutes * (r.news === 'busy' ? 1 : 0.5)))),
     },
   };
 }
@@ -266,7 +289,7 @@ export function customHistoricalMatchConfig(r: CustomRules, data: HistoricalData
   const base = customMatchConfig(r);
   return {
     ...base,
-    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0 },
+    market: { ...base.market, tickSeconds: data.tickSeconds, historySeconds: data.historySeconds, expectedEvents: 0, majorEvents: 0, bigMoves: 0 },
     execution: { ...base.execution, ...HISTORICAL_FEES },
   };
 }

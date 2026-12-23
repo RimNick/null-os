@@ -62,7 +62,6 @@ describe('Custom lobbies (0.3.6)', () => {
     expect(c.market.sessionSeconds).toBe(3 * 3600);
     expect(c.acceleration).toBeCloseTo(45);
     expect(c.market.expectedEvents).toBe(0);
-    expect(c.allowLeverage).toBe(false);
     const clamped = customMatchConfig({ ...DEFAULT_CUSTOM_RULES, startingCapital: 1e12, minutes: 999 });
     expect(clamped.startingCapital).toBe(1_000_000);
     expect(clamped.matchSeconds).toBe(30 * 60);
