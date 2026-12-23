@@ -1,0 +1,84 @@
+/* Emotes (match/Emotes.tsx) and live rivalry (match/Rivalry.tsx). */
+.tone-gold { --et: var(--gold); } .tone-up { --et: var(--up); } .tone-down { --et: var(--down); } .tone-info { --et: var(--historical); }
+
+/* The face: the avatar in a tile, with pixel props that may leave it. */
+.emo-face { position: relative; flex: none; display: block; }
+.emo-pic { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; background: var(--surface); }
+.emo-pic .avatar { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.emo-prop { position: absolute; display: block; pointer-events: none; } .emo-prop svg { display: block; width: 100%; height: auto; }
+
+/* A card over a leaderboard row: it keeps the place number and the profit in view and moves with the row. */
+.lb-emote { position: absolute; left: 34px; right: 74px; top: 0; height: var(--lb-h); z-index: 5; display: flex; align-items: center; pointer-events: none; transition: transform 0.45s var(--ease); }
+.lb-emote .emo-card { width: 100%; }
+.lb-emote.first { top: 11px; } .lb-emote.last { top: -9px; }
+.lb.still .lb-emote { transition: none; }
+.emo-card { min-width: 0; max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px 0 0; border-radius: 8px; border: 1px solid var(--et); background: color-mix(in srgb, var(--et) 13%, var(--surface-2)); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); animation: emo-fade var(--show) linear both; }
+.emo-card .emo-pic { box-shadow: 0 0 0 1px var(--et); }
+.emo-card .emo-face { margin: 0 0 0 -4px; }
+.emo-say { min-width: 0; display: grid; line-height: 1.15; } .emo-say small { font-size: 11.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .emo-say b { font-size: 15px; font-weight: 700; color: var(--et); white-space: nowrap; }
+@keyframes emo-fade { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
+.emo-card.play { transform-origin: 10% 50%; animation: emo-in var(--show) var(--ease) both; }
+@keyframes emo-in { 0% { opacity: 0; transform: scale(0.4); } 8% { opacity: 1; transform: scale(1.07); } 13%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.92); } }
+
+/* What each one does. Steps keep the movement in the pixel-art style of the avatar. */
+.play.emo-face .emo-pic { animation: 0.5s var(--ease) 0.15s 4 both; } .play.emo-face .emo-prop { animation-duration: 0.8s; animation-timing-function: ease-out; animation-iteration-count: 3; animation-fill-mode: both; }
+.play.laugh .emo-pic { animation-name: emo-bob; animation-duration: 0.3s; animation-iteration-count: 7; } @keyframes emo-bob { 50% { transform: translateY(calc(var(--px) * -2.5)) rotate(-3deg); } }
+.play.easy .emo-pic { animation-name: emo-nod; animation-duration: 0.9s; animation-iteration-count: 2; animation-delay: 0.55s; } @keyframes emo-nod { 30% { transform: rotate(-6deg); } 70% { transform: rotate(5deg); } }
+.play.cheer .emo-pic, .play.cash .emo-pic { animation-name: emo-jump; animation-duration: 0.46s; } @keyframes emo-jump { 0%, 100% { transform: none; } 45% { transform: translateY(calc(var(--px) * -3.5)) scale(1.03, 1.05); } 85% { transform: scale(1.05, 0.94); } }
+.play.shock .emo-pic { animation: emo-shock 0.45s var(--spring) both; } @keyframes emo-shock { 0% { transform: scale(0.8); } 45% { transform: scale(1.18); } }
+.play.panic .emo-pic { animation-name: emo-shake; animation-duration: 0.16s; animation-iteration-count: 12; animation-timing-function: steps(2); } @keyframes emo-shake { 0%, 100% { transform: translateX(calc(var(--px) * -1.4)); } 50% { transform: translateX(calc(var(--px) * 1.4)); } }
+.play.cry .emo-pic { animation-name: emo-sob; animation-duration: 0.7s; animation-iteration-count: 3; } @keyframes emo-sob { 50% { transform: translateY(calc(var(--px) * 1.6)) scaleY(0.97); } }
+.play.respect .emo-pic { animation-name: emo-bow; animation-duration: 0.9s; animation-iteration-count: 1; animation-delay: 0.25s; } @keyframes emo-bow { 45% { transform: translateY(calc(var(--px) * 3)); } }
+.play .fling { animation-name: emo-fling !important; } @keyframes emo-fling { 0% { opacity: 0; transform: scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--dx) * var(--px)), calc(var(--dy) * var(--px))); } }
+.play .burst { animation-name: emo-burst !important; } @keyframes emo-burst { 0% { opacity: 0; transform: translate(calc(var(--dx) * var(--px) * -0.8), calc(var(--dy) * var(--px) * -0.8)); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--dx) * var(--px)), calc(var(--dy) * var(--px) + var(--px) * 7)) rotate(180deg); } }
+.play .rain { animation-name: emo-rain !important; animation-timing-function: ease-in !important; } @keyframes emo-rain { 0% { opacity: 0; transform: translateY(calc(var(--px) * -10)); } 25% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--px) * 12)); } }
+.play .drop { animation: emo-drop 0.55s cubic-bezier(0.4, 0, 0.7, 1) 0.1s 1 both !important; } @keyframes emo-drop { 0% { opacity: 0; transform: translateY(calc(var(--px) * -22)); } 30% { opacity: 1; } 78% { transform: translateY(calc(var(--px) * 1.5)); } 100% { transform: none; } }
+.play .pop { animation: emo-pop 0.4s var(--spring) both !important; } @keyframes emo-pop { from { opacity: 0; transform: scale(0.2) rotate(-20deg); } }
+.play .thumb { animation: emo-thumb 0.5s var(--spring) 0.1s both !important; } @keyframes emo-thumb { from { opacity: 0; transform: translate(40%, 70%) rotate(25deg); } }
+.play .stream { animation-name: emo-stream !important; animation-duration: 0.6s !important; animation-iteration-count: 4 !important; animation-timing-function: steps(5) !important; } @keyframes emo-stream { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* The button in the leaderboard header. */
+.emo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 28px; min-width: 84px; padding: 0 11px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface-3); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.emo-btn svg { flex: none; color: var(--null-green); } .emo-btn:hover, .emo-btn.on { border-color: var(--null-green); } .emo-btn.rest { color: var(--text-dim); } .emo-btn.rest svg { color: inherit; opacity: 0.6; }
+
+/* The panel, over the lower part of the left column. */
+.emo-tray { position: absolute; left: 0; right: 0; bottom: 0; z-index: 35; box-sizing: border-box; padding: 12px; border-radius: var(--radius-lg); border: 1px solid var(--line-strong); background: var(--surface-2); box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.6); animation: emo-tray 0.18s var(--ease) both; }
+.m-left > .emo-tray { animation: emo-tray 0.18s var(--ease) both; }
+@keyframes emo-tray { from { opacity: 0; transform: translateY(12px); } }
+.reduced-motion .emo-tray { animation: none !important; }
+.emo-tray header { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 8px; padding: 0 2px 0 4px; } .emo-tray header b { font-family: var(--font-display); font-size: 16px; }
+.emo-tray header button { height: 28px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; color: var(--text-dim); font: inherit; font-size: 12.5px; cursor: pointer; } .emo-tray header button:hover { color: var(--text); border-color: var(--text-faint); }
+.emo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.emo-grid button { position: relative; min-width: 0; display: grid; justify-items: center; gap: 6px; padding: 10px 2px 7px; border-radius: var(--radius); border: 1px solid transparent; background: var(--surface-3); color: var(--text-dim); font: inherit; font-size: 11.5px; line-height: 14px; cursor: pointer; transition: border-color 0.12s, background 0.12s, color 0.12s; }
+.emo-grid button > span:not(.emo-face) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emo-grid button:hover:not(:disabled), .emo-grid button:focus-visible { border-color: var(--et); color: var(--text); background: color-mix(in srgb, var(--et) 12%, var(--surface-3)); outline: none; }
+.emo-grid button:disabled { opacity: 0.38; cursor: default; }
+.emo-grid button:not(:hover) .emo-face * { animation: none !important; }
+.emo-grid kbd { position: absolute; left: 4px; top: 4px; z-index: 1; min-width: 14px; height: 14px; padding: 0 2px; box-sizing: border-box; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--text); font: 600 10px/14px var(--font-ui); text-align: center; }
+.emo-note { margin: 9px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
+.emo-mutes { display: grid; max-height: 236px; overflow-y: auto; } .emo-mutes label { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 6px; font-size: 13.5px; cursor: pointer; border-radius: 6px; } .emo-mutes label:hover { background: var(--surface-3); } .emo-mutes label > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .emo-mutes input { width: 16px; height: 16px; margin: 0; accent-color: var(--null-green); color-scheme: dark; cursor: pointer; } .emo-mutes .all { font-weight: 650; border-bottom: 1px solid var(--line); border-radius: 0; } .emo-mutes .off { opacity: 0.45; }
+
+/* Your nearest rival, on top of the leaderboard. */
+.rv-strip { position: relative; flex: none; height: 54px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.rv-line { height: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 16px; } .rv-line .avatar { border-radius: 5px; }
+.rv-who { flex: 1; min-width: 0; display: grid; line-height: 1.2; } .rv-who small, .rv-gap small { font-size: 12px; color: var(--text-dim); } .rv-who b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-gap { flex: none; display: grid; justify-items: end; line-height: 1.2; } .rv-gap b { font-size: 18px; font-weight: 700; } .rv-gap .roll-num { color: inherit; } .rv-line.close .rv-gap b { color: var(--gold); }
+.rv-call { position: absolute; inset: 0; z-index: 2; box-sizing: border-box; display: flex; align-items: center; gap: 11px; padding: 0 14px 0 11px; border-left: 3px solid var(--et); background: color-mix(in srgb, var(--et) 17%, var(--surface-2)); animation: emo-fade 3s linear both; }
+.rv-call .avatar { flex: none; border-radius: 6px; box-shadow: 0 0 0 1px var(--et); } .rv-call > span { min-width: 0; display: grid; line-height: 1.2; } .rv-call b { font-size: 14.5px; font-weight: 700; color: var(--et); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rv-call small { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-full .rv-call.play { animation: rv-in 3s var(--ease) both; } @keyframes rv-in { 0% { transform: translateX(-100%); } 9%, 91% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+.fx-full .rv-call.play .avatar { animation: emo-pop 0.45s var(--spring) 0.22s both; }
+
+/* Simple mode has no leaderboard: the strip, the button and one emote at a time. */
+.standings.slim { flex: none; position: relative; } .standings.slim .panel-h { border-bottom: 0; } .standings.slim .rv-strip { border-top: 1px solid var(--line); border-bottom: 0; }
+.emo-float { position: absolute; left: 8px; top: 0; z-index: 6; pointer-events: none; }
+
+@media (max-height: 820px) { .match .rv-strip { height: 44px; } .match .rv-line .avatar { width: 28px; height: 28px; } .match .rv-call .avatar { width: 34px; height: 34px; } .match .rv-call b { font-size: 13.5px; line-height: 15px; } .match .rv-call small { font-size: 12px; } }
+
+/* Phone. */
+.mm-tabs.with-emote { grid-template-columns: repeat(3, 1fr) auto; align-items: center; } .mm-tabs .emo-btn { min-width: 40px; height: 26px; padding: 0 8px; margin-left: 4px; color: #eef5ea; border: 1px solid #2b4031 !important; background: #131d16 !important; } .mm-tabs .emo-btn:not(.rest) span { display: none; } .mm-tabs .emo-btn.on { box-shadow: none; border-color: #b6f36b !important; }
+.mm-call { position: absolute; left: 0; right: 0; top: 0; height: 36px; z-index: 4; overflow: hidden; border-radius: 9px; pointer-events: none; } .mm-call .rv-call { gap: 9px; padding: 0 10px 0 7px; } .mm-call .rv-call .avatar { width: 28px; height: 28px; } .mm-call .rv-call b { display: block; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; line-height: 15px; } .mm-call .rv-call small { font-size: 11px; line-height: 13px; }
+.mm-emote { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 4; pointer-events: none; display: flex; justify-content: flex-end; } .mm-emote .emo-card { height: 40px; }
+.mm .emo-tray { top: 0; bottom: 0; padding: 6px; border-radius: 10px; box-shadow: none; overflow: hidden; display: flex; flex-direction: column; } .mm .emo-tray header { min-height: 24px; margin-bottom: 4px; } .mm .emo-tray header b { font-size: 13px; } .mm .emo-tray header button { border: 1px solid #2b4031; padding: 0 10px; height: 24px; font-size: 11.5px; }
+.mm .emo-grid { flex: 1; min-height: 0; gap: 4px; } .mm .emo-grid button { align-content: center; gap: 3px; padding: 3px 1px; background: #1a2b20; font-size: 10px; line-height: 12px; } .mm .emo-grid .emo-face { width: 34px !important; height: 34px !important; --px: 0.85px !important; } .mm .emo-note { display: none; } .mm .emo-mutes { flex: 1; max-height: none; min-height: 0; }
+.mm-panel .rv-strip { height: 34px; margin: 4px 0; border-radius: 9px; background: #131d16; border: 0; } .mm-panel .rv-line { padding: 0 10px; } .mm-panel .rv-line .avatar { width: 22px; height: 22px; } .mm-panel .rv-who, .mm-panel .rv-gap { display: flex; align-items: baseline; gap: 6px; } .mm-panel .rv-who small { flex: none; } .mm-panel .rv-gap b { font-size: 14px; } .mm-panel .rv-who small, .mm-panel .rv-gap small { font-size: 10.5px; } .mm-panel .rv-who b { font-size: 12.5px; }
+@media (max-height: 382px), (max-width: 760px) { .mm .emo-tray { padding: 4px 5px; } .mm .emo-tray header { min-height: 20px; margin-bottom: 3px; } .mm .emo-tray header button { height: 20px; } .mm .emo-grid button { gap: 1px; padding: 2px 0 1px; font-size: 9px; line-height: 10px; } .mm .emo-grid .emo-face { width: 28px !important; height: 28px !important; --px: 0.7px !important; } }

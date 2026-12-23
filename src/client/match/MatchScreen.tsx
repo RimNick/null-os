@@ -39,6 +39,8 @@ import { hasLeft, onlineLeave } from './leave';
 import { boardOrder, onTheLine } from './board';
 import { BountyBar, BountyShow, BountyStar, KnockoutStat, OutCard, useKnockouts } from './Standing';
 import type { RemoteMatch } from '../net/RemoteMatch';
+import { EmoteButton, EmoteCard, EmoteTray, useEmotes } from './Emotes';
+import { RivalStrip, useRivalry } from './Rivalry';
 import '../screens/bosses.css';
 
 type Prefs = { chartStyle: ChartStyle; favorites: string[]; shortcuts: boolean; theme: string; advancedTrade: boolean; walkthroughDone: boolean };
@@ -135,6 +137,9 @@ export function MatchScreen(props: {
     setMenuState(open);
   };
   const overlaysRef = useRef({ chartMenu: false, help: false });
+  const emotes = useEmotes(match, !!props.settings?.muteEmotes, (on) => { if (props.settings) props.setSettings?.({ ...props.settings, muteEmotes: on }); });
+  const [emoteTray, setEmoteTray] = useState(false);
+  const rivalry = useRivalry(match, !personal && !watching);
   const finalAnnounced = useRef(false);
   const toastId = useRef(0);
 
@@ -310,6 +315,7 @@ export function MatchScreen(props: {
       else if (k === 'r' && match.rules.short) go(() => { if (!e.repeat) quick.current.onFlip(cur.symbol); });
       else if (k === 'f') go(() => setWatch((w) => (w.includes(cur.symbol) ? w.filter((x) => x !== cur.symbol) : [...w, cur.symbol])));
       else if (k === 'c') go(() => setChartStyle(chartStyleRef.current === 'candles' ? 'line' : 'candles'));
+      else if (k === 't' && emotes.on) go(() => setEmoteTray(true));
       else if (k === '/') go(() => searchRef.current?.focus());
       else if (k === '1' || k === '2' || k === '3') go(() => setTf({ '1': 60, '2': 300, '3': 900 }[k]));
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') go(() => {
@@ -383,8 +389,7 @@ export function MatchScreen(props: {
     if (prev === null || prev === standings.place || out) return;
     if (standings.place === 1 && boldRef.current && !ledOnce.current && match.liveElapsedMs > match.config.matchSeconds * 250) { ledOnce.current = true; emitAudio('moment.lead'); setHit((h) => h ?? { id: Date.now(), look: 'lead', title: '1st place', sub: 'You have taken the lead' }); }
     else if (standings.place === 1) { emitAudio('moment.lead'); pushMoment({ kind: 'rank', title: "You're in the lead!", sub: `1st of ${match.competitors.length}`, tone: 'gold', icon: '♛' }, 5000); }
-    else if (standings.place < prev) { emitAudio('moment.rank_up'); pushMoment({ kind: 'rank', title: `Up to ${ordinal(standings.place)}`, sub: `Passed ${prev - standings.place === 1 ? 'one player' : `${prev - standings.place} players`}`, tone: 'up', icon: '↑' }, 6000); }
-    else if (prev === 1) { emitAudio('moment.rank_down'); pushMoment({ kind: 'rank', title: 'Lost the lead', sub: `Now ${ordinal(standings.place)}`, tone: 'down', icon: '↓' }, 6000); }
+    // Every other change of places is a call-out on the leaderboard, with the name of the player (Rivalry.tsx).
   }, [standings]); // eslint-disable-line react-hooks/exhaustive-deps
   // Close finish: the gap to the player just above or below is tiny in the final minute.
   const closeRace = useMemo(() => {
@@ -573,7 +578,7 @@ export function MatchScreen(props: {
             ? <div className="m-stat big" style={{ ['--bc' as string]: boss.color }}><span className="caps">Boss Battle</span><span className="m-boss">{boss.name} <span className="m-sub">no LP</span></span></div>
             : personal
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
-            : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`}><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
+            : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`} data-place><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
               <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
           {!watching && <KnockoutStat match={match} />}
@@ -632,14 +637,19 @@ export function MatchScreen(props: {
         </section>
         {boss && <BossGoal match={match} />}
         <BountyBar match={match} />
-        {mode !== 'focus' && !personal && !(boss && match.competitors.length === 1) && (
-          <section className="panel standings" data-tour="leaderboard">
-            <div className="panel-h"><h3>{fmt.teamSize === 1 ? 'Leaderboard' : 'Team leaderboard'}</h3><span className="faint">by profit</span></div>
-            <div className="stand-list">
-              <Leaderboard rows={standings.lbRows} reducedMotion={props.reducedMotion} onPick={watching && 'matchId' in match ? (id) => online.spectate(String(match.matchId), id) : undefined} />
-            </div>
+        {!personal && !(boss && match.competitors.length === 1) && (
+          <section className={`panel standings ${mode === 'focus' ? 'slim' : ''}`} data-tour="leaderboard">
+            <div className="panel-h"><h3>{mode === 'focus' ? 'Rivals' : fmt.teamSize === 1 ? 'Leaderboard' : 'Teams'}</h3>{emotes.on && match.phase !== 'settled' ? <EmoteButton emotes={emotes} open={emoteTray} setOpen={setEmoteTray} hint={prefs.shortcuts ? 'T' : undefined} /> : <span className="faint">by profit</span>}</div>
+            <RivalStrip match={match} rivalry={rivalry} play={!props.reducedMotion} />
+            {mode === 'focus'
+              ? emotes.shown.length > 0 && <div className="emo-float" key={emotes.shown[emotes.shown.length - 1].key}><EmoteCard match={match} shown={emotes.shown[emotes.shown.length - 1]} play={!!props.bold && !props.reducedMotion} /></div>
+              : <div className="stand-list">
+                  <Leaderboard rows={standings.lbRows} reducedMotion={props.reducedMotion} onPick={watching && 'matchId' in match ? (id) => online.spectate(String(match.matchId), id) : undefined}
+                    emotes={emotes.shown.map((x) => ({ key: x.key, row: standings.lbRows.some((r) => r.id === x.id) ? x.id : `team-${match.competitors.find((c) => c.id === x.id)?.teamId}`, card: <EmoteCard match={match} shown={x} size={48} play={!!props.bold && !props.reducedMotion} /> }))} />
+                </div>}
           </section>
         )}
+        {emoteTray && emotes.on && match.phase !== 'settled' && <EmoteTray match={match} emotes={emotes} onClose={() => setEmoteTray(false)} keys={prefs.shortcuts} play={!!props.bold && !props.reducedMotion} />}
       </aside>
 
       <main className="m-center panel" data-tour="chart">

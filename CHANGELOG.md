@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Emotes and live rivalry
+
+- **Emotes:** press Emote on the leaderboard (or T, then 1 to 8) and your own avatar reacts for everyone in the match: laugh, too easy, celebrate, payday, shocked, panic, cry or respect. Your avatar keeps its look and changes its expression. On the PC the reaction shows on your leaderboard row; on the phone, under the trade buttons.
+- **In every match with opponents**, Ranked included, on this device and online. For show only: emotes never change money, trades or results.
+- **Bots** use them too, when they pass someone, lose the lead, win or lose big, or answer a rival's emote.
+- **Limit:** 2.5 seconds between two, and at most 4 in 20 seconds. The online server checks it as well.
+- **Mute** one player for the match from the Emotes panel, or everyone for good there or in Settings.
+- **Live rivalry:** the leaderboard always shows your nearest rival and the money between you, with a score of how often you passed each other. Call-outs name names: "Alex just passed you", "You took first from Alex", "$40 off first", "Alex is closing in".
+- Call-outs wait for big news, bounty cards and win animations, ignore flickers, and stay off the chart and the trade buttons. They replace the "Up to 3rd" and "Lost the lead" banners that covered the chart.
+- **Sounds:** one short, soft sound per emote. Other players' play quieter.
+- Calm effects and reduced motion show the same reactions without the movement.
+- The admin panel can switch online emotes off. Online emotes need the updated match server; with an older one the button stays hidden.
+- Tests: the limit, identical results with and without emotes, leaving, an online room, and every rule of the call-outs.
+
 ## 0.3.40 (2026-12-23): Last Trader Standing, Casual scenarios, bounties, boosts and bots
 
 ### Casual scenarios
