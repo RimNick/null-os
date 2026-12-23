@@ -503,7 +503,7 @@ export function App() {
             {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
         )}
-        {screen.name === 'match' && <MobileMatch key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
+        {screen.name === 'match' && <MobileMatch key={screen.match.setup.seed} match={screen.match} calm={!bold} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
         {screen.name === 'results' && <MobileResults result={screen.result} finish={myFinish(profile)} emblem={profile.emblem} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} onDone={() => setScreen({ name: 'nav', target: 'play' })} />}
         {queue && <MobileQueue stage={queue.stage} format={format} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
         {recovery && screen.name === 'nav' && !queue && (
@@ -622,7 +622,7 @@ function QueueSwitch({ mode, setMode }: { mode: 'ranked' | 'casual'; setMode: (m
         <button role="radio" aria-checked={mode === 'ranked'} className={mode === 'ranked' ? 'on' : ''} onClick={() => setMode('ranked')} data-testid="queue-ranked">Ranked</button>
         <button role="radio" aria-checked={mode === 'casual'} className={mode === 'casual' ? 'on' : ''} onClick={() => setMode('casual')} data-testid="queue-casual">Casual</button>
       </div>
-      <span className="queue-switch-note faint">{mode === 'casual' ? 'Seasonal Bank counts · no LP · bet on falls, boost trades, use the Autopilot' : 'LP and rank · Seasonal Bank · your own trading only'}</span>
+      <span className="queue-switch-note faint">{mode === 'casual' ? 'A surprise scenario every match · Seasonal Bank counts · no LP · bet on falls, boost trades, use the Autopilot' : 'LP and rank · Seasonal Bank · your own trading only'}</span>
     </div>
   );
 }

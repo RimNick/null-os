@@ -8,13 +8,15 @@ import { add, back, body, bounce, burst, clamp, flame, glow, in3, inOut, mix, mo
  */
 export type Seat = { x: number; y: number; face: Face; name: string; me: boolean };
 export type Crowd = Omit<Stage, 'face'> & { seats: Seat[]; /** The rarity's colour. */ main: string; /** Good or bad: left and right glow. */ tone: [string, string]; /** Bottom of the lowest row of avatars. */ ground: number };
+/** Your own frame, in every scene. */
+export const ME = '#baff86';
 type Draw = (s: Crowd) => void;
 
 const at = (s: Crowd, p: Seat): Stage => ({ c: s.c, w: s.w, h: s.h, t: s.t, x: p.x, y: p.y, S: s.S, face: p.face });
 const mid = (s: Crowd): Stage => at(s, { ...s.seats[0], x: s.x, y: s.y });
 /** Everyone, each in a pose; dx and dy are in avatar sides. */
 function all(s: Crowd, pose: (i: number, p: Seat) => Pose & { dx?: number; dy?: number } = () => ({}), edge = '#b5beb9') {
-  s.seats.forEach((p, i) => { const q = pose(i, p); portrait(at(s, p), { edge: p.me ? '#ffffff' : edge, ...q, x: p.x + (q.dx ?? 0) * s.S, y: p.y + (q.dy ?? 0) * s.S }); });
+  s.seats.forEach((p, i) => { const q = pose(i, p); portrait(at(s, p), { edge, ...q, ...(p.me ? { edge: ME } : {}), x: p.x + (q.dx ?? 0) * s.S, y: p.y + (q.dy ?? 0) * s.S }); });
 }
 const FONT = "'Chakra Petch', 'Segoe UI', sans-serif";
 function text(c: CanvasRenderingContext2D, str: string, x: number, y: number, size: number, color: string, a = 1, align: CanvasTextAlign = 'center') {
@@ -38,9 +40,16 @@ function candles(s: Crowd, dir: 1 | -1, color: string, a: number, speed: number)
 const NEWS = ['MARKETS ON EDGE', 'EXPERTS BAFFLED', 'COIN DOES THING', 'ANALYST SEEN RUNNING', 'SOURCES SAY "MAYBE"', 'MORE NEWS AFTER THIS NEWS', 'RUMOUR DENIES RUMOUR', 'CHART GOES SIDEWAYS, THEN NOT'];
 const LIES: Array<[string, string]> = [['COIN TO TRIPLE', 'COIN TO TRIPE'], ['BUY NOW', 'BYE NOW'], ['TRUSTED SOURCE', 'SOMEONE\'S COUSIN'], ['CONFIRMED', 'MADE UP'], ['BIG NEWS', 'PIG NEWS'], ['INSIDER REVEALS', 'INSIDER GUESSES']];
 
-const BULL = ['0110000000000110', '0011000000001100', '0001111111111000', '0000111111110000', '0011111111111111', '0111111111111111', '1111111111111110', '1111111111111100', '1011111111111000', '0011101100111000', '0011001100110000', '0110011001100000'];
-function bull(c: CanvasRenderingContext2D, x: number, y: number, u: number, color: string, horn: string) {
-  BULL.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '1') { c.fillStyle = j < 2 ? horn : color; c.fillRect(x + i * u, y + j * u, u + 0.6, u + 0.6); } }));
+/** A charging bull facing right, head down. (x, y) is the ground under its middle, `u` its height. */
+function bull(c: CanvasRenderingContext2D, x: number, y: number, u: number, stride: number, color: string, edge: string) {
+  c.save(); c.translate(x, y); c.scale(u, u); c.lineJoin = 'round'; c.lineCap = 'round';
+  // Legs swing in pairs.
+  c.strokeStyle = color; c.lineWidth = 0.11;
+  for (const [hx, ph] of [[-0.62, 0], [-0.5, 1.9], [0.3, 2.6], [0.42, 0.8]] as const) { const a = Math.sin(stride + ph) * 0.62; c.beginPath(); c.moveTo(hx, -0.45); c.lineTo(hx + Math.sin(a) * 0.24, -0.22); c.lineTo(hx + Math.sin(a) * 0.3 - Math.max(0, Math.cos(stride + ph)) * 0.16, -0.02 - Math.max(0, Math.cos(stride + ph)) * 0.1); c.stroke(); }
+  c.lineWidth = 0.045; c.beginPath(); c.moveTo(-0.78, -0.72); c.quadraticCurveTo(-1.05, -0.95 + Math.sin(stride) * 0.1, -1.18, -0.7); c.stroke();
+  c.beginPath(); c.moveTo(-0.8, -0.7); c.bezierCurveTo(-0.6, -0.86, -0.2, -0.76, 0.05, -0.9); c.bezierCurveTo(0.25, -1.06, 0.5, -1.0, 0.64, -0.8); c.lineTo(0.92, -0.62); c.lineTo(1.0, -0.4); c.lineTo(0.9, -0.3); c.lineTo(0.7, -0.4); c.bezierCurveTo(0.6, -0.22, 0.35, -0.2, 0.2, -0.28); c.bezierCurveTo(-0.1, -0.2, -0.4, -0.3, -0.55, -0.32); c.bezierCurveTo(-0.8, -0.3, -0.88, -0.55, -0.8, -0.7); c.closePath(); c.fillStyle = color; c.fill(); c.strokeStyle = edge; c.lineWidth = 0.022; c.stroke();
+  c.strokeStyle = '#f3ead0'; c.lineWidth = 0.06; c.beginPath(); c.moveTo(0.74, -0.72); c.quadraticCurveTo(0.86, -1.0, 1.14, -0.96); c.stroke(); c.beginPath(); c.moveTo(0.8, -0.68); c.quadraticCurveTo(1.0, -0.86, 1.2, -0.74); c.stroke();
+  c.fillStyle = '#eafff0'; c.beginPath(); c.arc(0.82, -0.56, 0.028, 0, TAU); c.fill(); c.restore();
 }
 /** Whale facing right, centred on (0, 0), about 2 units long. */
 function whale(c: CanvasRenderingContext2D, wag: number) {
@@ -57,7 +66,7 @@ function wing(s: Crowd, x: number, y: number, side: -1 | 1, open: number, reach:
     const k = i / 13, a = mix(1.45, mix(-0.75, 1.2, k), open), len = reach * mix(0.35, 1.05 - k * 0.45, open), wd = reach * 0.085;
     c.save(); c.translate(x + side * k * reach * 0.05, y + k * reach * 0.06); c.scale(side, 1); c.rotate(a);
     c.beginPath(); c.moveTo(0, -wd * 0.6); c.quadraticCurveTo(len * 0.6, -wd * 1.2, len, 0); c.quadraticCurveTo(len * 0.6, wd * 1.1, 0, wd * 0.6); c.closePath();
-    c.fillStyle = i % 2 ? '#060507' : '#0c090d'; c.fill(); c.strokeStyle = rgba(s.tone[0], edge * (0.25 + 0.4 * (1 - k))); c.lineWidth = Math.max(1, s.S * 0.012); c.stroke(); c.restore();
+    c.fillStyle = i % 2 ? '#0b0709' : '#1c0f15'; c.fill(); c.strokeStyle = rgba(s.tone[0], edge * (0.25 + 0.4 * (1 - k))); c.lineWidth = Math.max(1, s.S * 0.012); c.stroke(); c.restore();
   }
 }
 
@@ -146,7 +155,7 @@ export const SCENES: Record<TwistId, Draw> = {
     // Portraits slip sideways in strips, then settle.
     const mess = Math.max(pulse(t, 0.35, 0.5), pulse(t, 1.25, 0.45));
     s.seats.forEach((p, i) => {
-      if (mess < 0.05) { portrait(at(s, p), { edge: p.me ? '#ffffff' : L }); return; }
+      if (mess < 0.05) { portrait(at(s, p), { edge: p.me ? ME : L }); return; }
       for (let k = 0; k < 6; k++) { const dx = (G(i * 6 + k) - 0.5) * S * 0.45 * mess; c.save(); c.beginPath(); c.rect(p.x - S * 1.2, p.y - S * 0.54 + (k * S * 1.08) / 6, S * 2.4, (S * 1.08) / 6 + 0.5); c.clip(); c.translate(p.x + dx, p.y); body(c, p.face, S, { edge: L, tint: k % 2 ? X : L, tintA: 0.22 * mess }); c.restore(); }
     });
     s.seats.forEach((p, i) => { const k = seg(t, 1.5 + i * 0.05, 1.68 + i * 0.05); if (!k) return; c.save(); c.translate(p.x, p.y + S * 0.12); c.rotate(-0.24); c.scale(mix(2.2, 1, out3(k)), mix(2.2, 1, out3(k))); c.globalAlpha = k; c.fillStyle = 'rgba(16,6,8,0.78)'; c.fillRect(-S * 0.42, -S * 0.15, S * 0.84, S * 0.3); c.strokeStyle = X; c.lineWidth = S * 0.03; c.strokeRect(-S * 0.42, -S * 0.15, S * 0.84, S * 0.3); text(c, 'FAKE', 0, S * 0.015, S * 0.24, X); c.restore(); });
@@ -155,11 +164,11 @@ export const SCENES: Record<TwistId, Draw> = {
     const { c, w, h, t, S } = s, G = s.tone[0], run = seg(t, 0.25, 2.3), sh = Math.sin(clamp(run) * Math.PI);
     c.save(); c.translate(0, Math.sin(t * 38) * S * 0.028 * sh);
     ambience(s, 0.55); candles(s, 1, G, 0.22, 1.4);
-    const u = S * 0.085, span = w + S * 9;
-    const herd = (row: number, n: number, y: number, k: number, col: string) => { for (let i = 0; i < n; i++) { const x = -S * 2 - i * S * 1.25 - rnd(i, row) * S * 0.5 + run * span * k, hop = Math.abs(Math.sin(t * 13 + i * 1.7 + row)) * S * 0.16; if (x < -S * 3 || x > w + S) continue; bull(c, x, y - hop - u * 12, u, col, '#f3ead0'); glow(c, x - S * 0.1, y, S * 0.5, '#9fbf9c', 0.22, 0.4); } };
-    herd(1, 7, s.y + S * 0.18, 1.0, '#1d5a38');
+    const span = w + S * 9;
+    const herd = (row: number, n: number, y: number, k: number, col: string, size: number) => { for (let i = 0; i < n; i++) { const x = -S * 2 - i * S * 2.1 - rnd(i, row) * S * 0.5 + run * span * k, hop = Math.abs(Math.sin(t * 11 + i * 1.7 + row)) * S * 0.1; if (x < -S * 3 || x > w + S) continue; bull(c, x, y - hop, S * size, t * 15 + i * 2, col, rgba(G, 0.8)); glow(c, x - S * 0.1, y, S * 0.5, '#9fbf9c', 0.22, 0.4); } };
+    herd(1, 5, s.y + S * 0.2, 1, '#123a25', 1.15);
     all(s, (i, p) => { const near = clamp(1 - Math.abs(-S * 3 + run * span * 0.95 - p.x) / (S * 3)); return { dy: -near * Math.abs(Math.sin(t * 11 + i)) * 0.42, rot: Math.sin(t * 15 + i * 2) * 0.13 * near, edge: s.main }; });
-    herd(2, 6, Math.min(h * 0.98, s.ground + S * 0.75), 1.12, '#2f8a55');
+    herd(2, 5, Math.min(h * 0.99, s.ground + S * 0.95), 1.14, '#1c6a40', 1.2);
     motes(mid(s), 50, '#c9e8c4', { up: 0.1, a: 0.5 * sh + 0.1, size: 0.016 });
     c.restore();
   },
@@ -171,7 +180,6 @@ export const SCENES: Record<TwistId, Draw> = {
     add(c, () => { for (let i = 0; i < 60; i++) { const x = ((rnd(i, 1) + t * 0.07) % 1) * w, y = rnd(i, 2) * h; c.fillStyle = rgba(P[i % 4], 0.28 * on); c.beginPath(); c.ellipse(x, y, S * 0.09, S * 0.05, 0.3, 0, TAU); c.fill(); } });
     all(s, (i) => { const b = Math.sin(t * 6 + (i % 2) * Math.PI); return { dy: -Math.max(0, b) * 0.2 * on, rot: b * 0.12 * on, sy: 1 + b * 0.05 * on, sx: 1 - b * 0.05 * on, edge: P[i % 4], tint: P[i % 4], tintA: 0.14 * beat * on }; });
     ['2x', '5x', '10x', '20x'].forEach((x, i) => { const a = 0.5 + i * 0.35, k = back(seg(t, a, a + 0.25)), last = i === 3; if (t < a) return; text(c, x, s.x + (i - 1.5) * Math.min(w * 0.2, S * 1.7), s.ground + S * 0.62, S * (last ? 0.62 : 0.34) * k * (last ? 1 + beat * 0.08 : 1), last ? '#ffffff' : P[i], last ? 1 : 0.85); });
-    burst(mid(s), 1.55, 70, P, { reach: 4, len: 1.4 });
   },
   falling_sky(s) {
     const { c, w, h, t, S } = s, B = s.main, crack = seg(t, 0.2, 0.7);
@@ -208,7 +216,7 @@ export const SCENES: Record<TwistId, Draw> = {
     const W = ['WOW', 'TO THE MOON', 'MUCH GAIN', 'HODL', 'SO COIN', 'VERY CHART']; W.forEach((x, i) => { const a = 0.4 + i * 0.4, k = seg(t, a, a + 0.25), out = seg(t, a + 1, a + 1.3); text(c, x, w * (0.12 + 0.76 * rnd(i, 1)), h * (0.5 + 0.42 * rnd(i, 2)), S * 0.26 * back(k), P[(i + 1) % 4], k * (1 - out) * 0.9); });
     // Bouncing off the walls, each at its own speed, then back into line.
     const tri = (x: number) => Math.abs((((x % 2) + 2) % 2) - 1);
-    all(s, (i, p) => { const vx = 0.55 + rnd(i, 3) * 0.6, vy = 0.8 + rnd(i, 4) * 0.8, x = mix(S * 0.6, w - S * 0.6, tri(1 + p.x / w + t * vx * (i % 2 ? 1 : -1))), y = mix(h * 0.42, h - S * 0.6, tri(rnd(i, 5) * 2 + t * vy)); return { dx: ((x - p.x) / S) * m, dy: ((y - p.y) / S) * m, rot: Math.sin(t * 3 + i) * 1.1 * m, size: 1 + Math.sin(t * 7 + i * 2) * 0.16 * m, edge: P[i % 4] }; });
+    all(s, (i, p) => { const vx = 0.55 + rnd(i, 3) * 0.6, vy = 0.8 + rnd(i, 4) * 0.8, x = mix(S * 0.6, w - S * 0.6, tri(1 + p.x / w + t * vx * (i % 2 ? 1 : -1))), y = mix(h * 0.52 + S * 0.3, h - S * 0.7, tri(rnd(i, 5) * 2 + t * vy)); return { dx: ((x - p.x) / S) * m, dy: ((y - p.y) / S) * m, rot: Math.sin(t * 3 + i) * 1.1 * m, size: 1 + Math.sin(t * 7 + i * 2) * 0.16 * m, edge: P[i % 4] }; });
     for (let i = 0; i < 5; i++) burst(mid(s), 0.6 + i * 0.5, 34, P, { x: w * (0.15 + 0.7 * rnd(i, 6)), y: h * (0.5 + 0.3 * rnd(i, 7)), reach: 1.8, salt: i * 9 });
   },
   black_swan(s) {
@@ -246,17 +254,16 @@ export const SCENES: Record<TwistId, Draw> = {
     if (t > boom) { ambience(s, 0.5 * k); motes(mid(s), 90, G, { up: -0.05, a: 0.8, size: 0.014, from: boom }); }
   },
   moonshot(s) {
-    const { c, w, h, t, S } = s, lift = 1.0, up = in3(seg(t, lift, 2.1)), apex = 2.75, down = seg(t, apex, 3.75), far = h * 1.15 + S * 2, rainbow = (k: number) => [s.main, s.tone[0], '#fff3cf', s.tone[1]][k % 4], rush = seg(t, 1.2, 1.8) * (1 - seg(t, 2.6, 3.1));
+    const { c, w, h, t, S } = s, lift = 1.0, up = in3(seg(t, lift, 2.1)), apex = 2.75, down = seg(t, apex, 3.75), far = h * 1.15 + S * 2, hue = (k: number) => [s.main, s.tone[0], '#fff3cf', s.tone[1]][k % 4], rush = seg(t, 1.2, 1.8) * (1 - seg(t, 2.6, 3.1));
     sky(s, [[0, 'rgba(8,7,20,0.95)'], [1, 'rgba(38,30,24,0.85)']]); ambience(s, 0.5);
     // The sky streams past while they climb.
-    add(c, () => { for (let i = 0; i < 90; i++) { const v = 1.2 + rnd(i, 2) * 2, y = ((rnd(i, 3) + t * v * 0.9) % 1.2) * h * 1.2 - h * 0.15; c.fillStyle = rgba(rainbow(i), 0.55 * rush); c.fillRect(rnd(i, 1) * w, y, S * 0.02, S * (0.4 + rnd(i, 4) * 1.3)); } });
+    add(c, () => { for (let i = 0; i < 90; i++) { const v = 1.2 + rnd(i, 2) * 2, y = ((rnd(i, 3) + t * v * 0.9) % 1.2) * h * 1.2 - h * 0.15; c.fillStyle = rgba(hue(i), 0.55 * rush); c.fillRect(rnd(i, 1) * w, y, S * 0.02, S * (0.4 + rnd(i, 4) * 1.3)); } });
     stars(s, 90, 0.6, 12);
-    for (let i = 0; i < 6; i++) { const r = Math.min(w * 0.44, h * 0.62) - i * S * 0.1; c.strokeStyle = rgba(rainbow(i), 0.5 * seg(t, 3.4 + i * 0.05, 3.8 + i * 0.05)); c.lineWidth = S * 0.09; c.beginPath(); c.arc(s.x, s.ground + S * 0.3, r, Math.PI, TAU); c.stroke(); }
     s.seats.forEach((p, i) => {
       const lag = i * 0.03, u = in3(seg(t, lift + lag, 2.1 + lag)), d = seg(t, apex + lag, 3.75 + lag), y = t < apex + lag ? p.y - u * far : p.y - (1 - bounce(d)) * far, shake = seg(t, 0.35, lift) * (1 - seg(t, lift, 1.4));
-      if (t > 0.45 && t < apex) { const col = rainbow(i); if (u > 0) { const g = c.createLinearGradient(0, y, 0, y + S * 3.4); g.addColorStop(0, rgba(col, 0.75)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(p.x - S * 0.3, y + S * 0.4, S * 0.6, S * 3); } flame(at(s, p), p.x, y + S * 1.05, S * 0.42, S * 0.6, i, seg(t, 0.45, 0.8)); glow(c, p.x, p.y + S * 0.7, S, '#d9d3e6', 0.35 * shake + 0.25 * pulse(t, lift, 1), 0.45); }
-      portrait(at(s, p), { x: p.x + Math.sin(t * 58 + i) * S * 0.03 * shake, y, sy: 1 + 0.18 * up * (1 - down), sx: 1 - 0.1 * up * (1 - down), rot: d > 0 && d < 1 ? Math.sin(d * 9 + i) * 0.35 * (1 - d) : 0, edge: rainbow(i) });
-      if (d > 0) burst(at(s, p), apex + lag + 1 / 2.75, 12, [rainbow(i), '#ffffff'], { y: p.y + S * 0.5, reach: 0.9, from: -Math.PI / 2, spread: 2.6, salt: i * 3, len: 0.7 });
+      if (t > 0.45 && t < apex) { const col = hue(i); if (u > 0) { const g = c.createLinearGradient(0, y, 0, y + S * 3.4); g.addColorStop(0, rgba(col, 0.75)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(p.x - S * 0.3, y + S * 0.4, S * 0.6, S * 3); } flame(at(s, p), p.x, y + S * 1.05, S * 0.42, S * 0.6, i, seg(t, 0.45, 0.8)); glow(c, p.x, p.y + S * 0.7, S, '#d9d3e6', 0.35 * shake + 0.25 * pulse(t, lift, 1), 0.45); }
+      portrait(at(s, p), { x: p.x + Math.sin(t * 58 + i) * S * 0.03 * shake, y, sy: 1 + 0.18 * up * (1 - down), sx: 1 - 0.1 * up * (1 - down), rot: d > 0 && d < 1 ? Math.sin(d * 9 + i) * 0.35 * (1 - d) : 0, edge: p.me ? ME : hue(i) });
+      if (d > 0) burst(at(s, p), apex + lag + 1 / 2.75, 12, [hue(i), '#ffffff'], { y: p.y + S * 0.5, reach: 0.9, from: -Math.PI / 2, spread: 2.6, salt: i * 3, len: 0.7 });
     });
   },
 };

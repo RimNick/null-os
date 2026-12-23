@@ -131,7 +131,7 @@ export const TWISTS: TwistDef[] = [
     id: 'falling_sky', name: 'Falling Sky', rarity: 'rare', mood: 'bad',
     rule: 'The market sinks all match, with short rallies.', tip: 'Bet on falls, and close them before a rally bites.',
     script: (r) => ({
-      baseline: { move: -0.48, vol: 1.15, volume: 1.4 },
+      baseline: { move: -0.55, vol: 1.15, volume: 1.4 },
       beats: Array.from({ length: 4 }, (_, i) => {
         const up = r.range(0.06, 0.11);
         return { at: 0.16 + i * 0.2, jitter: 0.06, target: MARKET, move: up, span: r.range(0.015, 0.03), vol: 1.5, volume: 2.5, type: 'recovery' as const };

@@ -1,3 +1,5 @@
+import { twistById } from '../../core/match/twists';
+import { TwistBadge } from '../twist/TwistIntro';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
 import { Icon } from '../components/Icon';
 import { bossById } from '../../core/boss/bosses';
@@ -127,7 +129,7 @@ export function Results(props: {
           <div className="rh-emblem">{emblem(76)}</div>
           <div>
             <h1>{personal ? (r.forfeited ? 'Session ended early' : 'Session complete') : r.forfeited && !boss ? 'Forfeited' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `Custom lobby · ${FORMATS[r.format].label} · unranked, no LP` : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
+            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `Custom lobby · ${FORMATS[r.format].label} · unranked, no LP` : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
             {r.provenance.kind === 'historical' && (
               <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
             )}

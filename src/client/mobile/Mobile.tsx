@@ -34,6 +34,8 @@ import { AUDIO_FILES } from '../audio/engine';
 import { emitAudio } from '../audio/hooks';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { hasLeft, onlineLeave } from '../match/leave';
+import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
+import { twistById } from '../../core/match/twists';
 import './mobile.css';
 
 /** 0.4.3: online play on the phone. Built by App from the shared online client. */
@@ -259,8 +261,9 @@ export const FRACTIONS: Array<{ label: string; f: number; all?: boolean }> = [
   { label: '10%', f: 0.1 }, { label: '25%', f: 0.25 }, { label: '50%', f: 0.5 }, { label: 'All', f: 1, all: true },
 ];
 
-export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike; onSettled: () => void; onPersist: () => void }) {
+export function MobileMatch({ match, calm = false, onSettled, onPersist }: { match: MatchLike; /** Calm effects or reduced motion. */ calm?: boolean; onSettled: () => void; onPersist: () => void }) {
   const [, setV] = useState(0);
+  const [intro, setIntro] = useState(() => !!match.twist && match.introRemainingMs > 0);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
   const [tab, setTab] = useState<'coins' | 'board' | 'news'>('coins');
@@ -367,6 +370,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
 
   return (
     <div className="mm">
+      {intro && match.twist && <TwistIntro match={match} twist={match.twist} calm={calm} onDone={() => setIntro(false)} />}
       <header className="mm-top">
         <div className={`mm-clock ${match.phase}`}><span>{match.phase === 'prep' ? 'Prep' : match.phase === 'live' ? 'Time' : 'Done'}</span><b>{clock(timeLeft)}</b></div>
         <div><span>Money</span><b>{usd(equity, 0)}</b></div>
@@ -388,6 +392,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
         <section className="mm-chart">
           <div className="mm-quote">
             <b>{symbol}</b><span>{fmtPrice(q.mid)}</span><em className={change(symbol) >= 0 ? 'up' : 'down'}>{signedPct(change(symbol), 2)}</em>
+            {match.twist && <TwistBadge twist={match.twist} />}
             <div className="mm-tf">{[60, 300, 900].map((t) => <button key={t} className={tf === t ? 'on' : ''} onClick={() => setTf(t)}>{t / 60}m</button>)}</div>
           </div>
           <div className="mm-canvas">
@@ -510,6 +515,7 @@ export function MobileResults(props: { result: MatchResult; finish: FinishPair; 
           {r.mode !== 'personal' && r.mode !== 'custom' && <div><span>LP</span><b className={me.lp.total >= 0 ? 'up' : 'down'}>{me.lp.total >= 0 ? '+' : ''}{me.lp.total}</b></div>}
           <div><span>Trades</span><b>{me.metrics.completedTrades}</b></div>
         </div>
+        {twistById(r.twist) && <div className="mr-twist"><TwistBadge twist={twistById(r.twist)!} /></div>}
         <div className="mr-rank">{props.promoted ? 'Promoted to ' : props.demoted ? 'Dropped to ' : 'Rank '}<b>{rankLabel(props.rankAfter)}</b></div>
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}

@@ -24,7 +24,7 @@ export function rollOf(result: TwistDef, seed: string): TwistDef[] {
   return [...out, r.pick(TWISTS.filter((t) => t !== result))]; // one more below the result, so the window never shows a gap
 }
 /** Which name is in the window `k` (0–1) of the way through: fast, then slower and slower, then a soft stop. */
-export const rollAt = (k: number) => ROLL_STEPS * (1 - (1 - Math.min(1, k)) ** 3.1);
+export const rollAt = (k: number) => ROLL_STEPS * (1 - (1 - Math.min(1, k)) ** 2.2);
 
 const colors = (t: TwistDef) => ({ '--tw': RARITIES[t.rarity].color, '--tw-l': MOODS[t.mood].glow[0], '--tw-r': MOODS[t.mood].glow[1] }) as CSSProperties;
 

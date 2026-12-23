@@ -38,3 +38,5 @@
 .tw-crowd { position: absolute; left: 0; right: 0; top: 69%; transform: translateY(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 0 20px; }
 .tw-crowd figure { margin: 0; width: 84px; text-align: center; font-size: 12px; } .tw-crowd img { width: min(72px, 15vh); height: auto; border: 2px solid var(--tw); } .tw-crowd figcaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tw-crowd .me { color: #baff86; }
 @media (orientation: portrait) { .tw-title h1 { font-size: clamp(30px, 10vw, 60px); } .tw-window { --row: 58px; } .tw-reel > div { font-size: 30px; } .tw::before { height: 58px; } }
+.prep-twist { margin-top: 6px; } .prep-banner:has(.prep-twist) { max-width: 640px; text-align: center; }
+.mr-twist { margin-bottom: 8px; }

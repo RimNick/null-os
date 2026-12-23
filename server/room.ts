@@ -201,7 +201,7 @@ export class Room {
     const seat = this.byPlayer.get(playerId);
     if (!seat || this.finished) return null;
     if (this.match.competitors.every((c) => c.id === seat.seatId || this.match.left.has(c.id))) { this.finish(); return null; }
-    const result = this.match.leaveSeat(seat.seatId);
+    const result = { ...this.match.leaveSeat(seat.seatId), seed: this.id }; // the match goes on, so its seed stays secret
     seat.left = true;
     seat.send = null;
     this.byPlayer.delete(playerId);
@@ -222,7 +222,7 @@ export class Room {
     const bars = encodeBars(mk, mk.tickIndex - START_BARS + 1);
     const curveStart = Math.max(0, m.competitors[0].equityCurve.length - 2000);
     return {
-      t: 'matchStart', matchId: this.id, seed: m.setup.seed, format: this.format, preset: this.preset, config: { ...m.config, market: publicMarket(m.config.market) },
+      t: 'matchStart', matchId: this.id, seed: this.id /* never the real seed: it would let a client work out future prices */, format: this.format, preset: this.preset, config: { ...m.config, market: publicMarket(m.config.market) },
       seatId: seat.seatId, seats: this.seatList(seat.playerId),
       teamNames: Array.from({ length: FORMATS[this.format].teams }, (_, t) => m.teamName(t)),
       market: { kind: mk.kind, provenance: mk.provenance, assets: mk.assets, historyTicks: mk.historyTicks, sessionTicks: mk.sessionTicks, totalTicks: mk.totalTicks, sessionOpenTime: mk.sessionOpenTime, marketConfig: publicMarket(mk.config) },

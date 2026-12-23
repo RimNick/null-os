@@ -650,7 +650,7 @@ export class Hub {
     const historical = q.market === 'historical' && this.historical ? await this.historical.pick(() => this.rng.next()) : undefined;
     const room = new Room({
       id, format: q.format, preset: q.preset, mode: q.mode ?? 'ranked', humans, historical, loopMs: this.cfg.tickMs, timeScale: this.cfg.timeScale,
-      seed: `online-${id}`,
+      seed: `online-${id}-${randomBytes(12).toString('hex')}`, // secret: the players only ever see the match id
       onSettled: (r, results) => this.settled(r, results),
       log: this.log,
     });
