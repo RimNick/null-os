@@ -333,15 +333,24 @@ export function CandleChart(props: {
     };
     line(e20, P.gold);
     line(e50, P.amethyst);
-    // event markers (neutral silver, identical for every story)
+    // event markers (neutral, the same for good and bad news): a small diamond, or a flagged line for big news
+    ctx.font = `700 10px ${P.mono}`;
     for (const h of props.headlines) {
       if (h.time < first) continue;
       const i = Math.min(data.length - 1, Math.floor((h.time - first) / tfMs));
-      ctx.strokeStyle = alpha(P.silver, 0.18);
-      ctx.setLineDash([2, 3]);
+      const big = h.major === 'live';
+      ctx.strokeStyle = big ? alpha(P.gold, 0.7) : alpha(P.silver, 0.18);
+      ctx.setLineDash(big ? [] : [2, 3]);
       ctx.beginPath(); ctx.moveTo(x(i), 40); ctx.lineTo(x(i), plotBottom - 12); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = P.silver;
+      if (big) {
+        ctx.fillStyle = P.gold;
+        // The flag points left once the story is close to the live price, so it never covers it.
+        const left = x(i) + 90 > plotW;
+        ctx.beginPath(); ctx.roundRect(left ? x(i) - 38 : x(i), 40, 38, 16, left ? [4, 0, 0, 4] : [0, 4, 4, 0]); ctx.fill();
+        ctx.fillStyle = P.bg; ctx.textBaseline = 'middle'; ctx.fillText('NEWS', x(i) + (left ? -32 : 6), 48.5); ctx.textBaseline = 'alphabetic';
+      }
+      ctx.fillStyle = big ? P.gold : P.silver;
       const dy = plotBottom - 7;
       ctx.beginPath(); ctx.moveTo(x(i), dy - 5); ctx.lineTo(x(i) + 5, dy); ctx.lineTo(x(i), dy + 5); ctx.lineTo(x(i) - 5, dy); ctx.closePath(); ctx.fill();
     }

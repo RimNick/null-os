@@ -46,6 +46,8 @@ export const BIG_MOVES = {
     /** Some crashes win back much of the fall; the rest only twitch. */
     reboundP: 0.5, rebound: [0.5, 0.85] as Range, reboundSpan: [0.04, 0.08] as Range, twitch: [0.05, 0.2] as Range, gap: [0.25, 0.45] as Range,
   },
+  /** How rough the path is: each tick's jolt as a multiple of that stretch's average step, and how much of the last offset carries over. */
+  rough: { jolt: 1.3, carry: 0.8 },
   wave: { size: [0.05, 0.09] as Range, span: [0.03, 0.06] as Range, back: [0.2, 0.7] as Range, backSpan: [0.05, 0.09] as Range },
 };
 
@@ -61,6 +63,8 @@ export type Story = {
   legs: StoryLeg[];
   /** Whole-market stories: how strongly each coin takes part. */
   react?: Float64Array;
+  /** Roughness around the planned path, one log offset per tick (starts and ends near zero, so it never changes how a story ends). */
+  wobble: Float64Array;
   /** The warning reads as confirmed by several desks (true) or as one unverified post. */
   sourced: boolean;
   /** Set when its headline is published. */
@@ -168,10 +172,13 @@ export function planStories(r: Rng, count: number, assets: Asset[], historyTicks
         break;
       }
     }
+    const steps = legs.flatMap((l) => Array<number>(l.n).fill(Math.abs(l.move) / l.n));
+    const wobble = new Float64Array(steps.length);
+    for (let k = 1; k < steps.length - 1; k++) wobble[k] = B.rough.carry * wobble[k - 1] + r.normal() * steps[k] * B.rough.jolt;
     const real = kind === 'explosion' || kind === 'coin_crash' || kind === 'market_wave';
     const sourced = r.next() < B.misleading ? !real : real;
     const last = historyTicks + sessionTicks - 1;
-    return [{ kind, symbol, startTick, headlineTick, endTick: Math.min(last, startTick + legs.reduce((s, l) => s + l.n, 0)), legs, sourced, ...(react ? { react } : {}) }];
+    return [{ kind, symbol, startTick, headlineTick, endTick: Math.min(last, startTick + legs.reduce((s, l) => s + l.n, 0)), legs, wobble, sourced, ...(react ? { react } : {}) }];
   }).sort((a, b) => a.startTick - b.startTick);
 }
 
@@ -179,8 +186,9 @@ export function planStories(r: Rng, count: number, assets: Asset[], historyTicks
 export function storyAt(s: Story, tick: number): StoryNow | null {
   let k = tick - s.startTick;
   if (k < 0) return null;
+  const jolt = (s.wobble[k] ?? 0) - (s.wobble[k - 1] ?? 0);
   for (const l of s.legs) {
-    if (k < l.n) return { drift: l.move / l.n, vol: l.vol, volume: l.volume[0] + ((l.volume[1] - l.volume[0]) * k) / l.n, spread: l.spread, depth: l.depth };
+    if (k < l.n) return { drift: l.move / l.n + jolt, vol: l.vol, volume: l.volume[0] + ((l.volume[1] - l.volume[0]) * k) / l.n, spread: l.spread, depth: l.depth };
     k -= l.n;
   }
   return null;

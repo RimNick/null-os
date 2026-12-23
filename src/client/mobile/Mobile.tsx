@@ -26,6 +26,7 @@ import { view as challengeView, type ChallengeState } from '../state/challenges'
 import { loadAcademy } from '../state/academy';
 import { levelFor, xpIntoLevel, XP_PER_LEVEL, TRACK_LEVELS, SEASON_TRACK } from '../state/progression';
 import { COURSE, type Lesson } from '../academy/course';
+import { coinOf, isBig, plainTitle, runningStories } from '../match/news';
 import { CandleChart, markersFromFills } from '../match/Chart';
 import { clock, ordinal, pct, price as fmtPrice, signedPct, signedUsd, usd } from '../format';
 import { NullMark, SLASH_A, SLASH_B } from '../components/Logo';
@@ -291,7 +292,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
       say(t.closedBy === 'wiped' ? `${t.symbol} ${positionTag(t)} wiped out: ${signedUsd(t.netPnl)}` : `${t.symbol} closed ${signedUsd(t.netPnl)} · ${tier[0].toUpperCase()}${tier.slice(1)} trade`, t.netPnl >= 0 ? 'ok' : 'bad');
       emitAudio(`trade.exit.${tier}` as 'trade.exit.gold');
     };
-    match.onHeadlines = (hs) => { const h = hs[hs.length - 1]; if (h) { setFlash(h); setTimeout(() => setFlash((cur) => (cur === h ? null : cur)), h.major ? 9000 : 5000); } };
+    match.onHeadlines = (hs) => { const big = hs.filter(isBig); const h = big.find((x) => x.major === 'live') ?? big[0]; if (h) { emitAudio('wire.big'); setFlash(h); setTimeout(() => setFlash((cur) => (cur === h ? null : cur)), 9000); } };
     return () => { cancelAnimationFrame(raf); match.player.account.onTradeCompleted = undefined; match.onHeadlines = undefined; };
   }, [match]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -309,6 +310,10 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
     const all = m.assets.map((a) => a.symbol);
     return [...prefer.filter((s) => all.includes(s)), ...all.filter((s) => !prefer.includes(s))].slice(0, 16);
   }, [m]);
+  // Coins in the news go first: many of them are small coins the phone's short list would not show.
+  const stories = runningStories(m.headlines(), 5).filter((h) => h.symbols.length === 1).map((h) => h.symbols[0]);
+  const owned = acct.openPositions().map((p) => p.symbol);
+  const coins = [...new Set([...stories, ...(watch.includes(symbol) ? [] : [symbol]), ...owned.filter((s) => !watch.includes(s)), ...watch])];
   const change = (s: string) => m.stats(s).changeSession;
   const candles = m.candles(symbol, tf, 160);
   const q = m.quote(symbol);
@@ -374,9 +379,9 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
 
       <div className="mm-body">
         <div className="mm-coins" role="tablist">
-          {watch.map((s) => { const ch = change(s); return (
-            <button key={s} className={`coin ${s === symbol ? 'on' : ''}`} onClick={() => setSymbol(s)}>
-              <b>{s}</b><span className={ch >= 0 ? 'up' : 'down'}>{signedPct(ch, 1)}</span>{acct.position(s) && <i />}
+          {coins.map((s) => { const ch = change(s); return (
+            <button key={s} className={`coin ${s === symbol ? 'on' : ''} ${stories.includes(s) ? 'newsy' : ''}`} onClick={() => setSymbol(s)}>
+              {stories.includes(s) && <em>News</em>}<b>{s}</b><span className={ch >= 0 ? 'up' : 'down'}>{signedPct(ch, 1)}</span>{acct.position(s) && <i />}
             </button>); })}
         </div>
 
@@ -386,9 +391,9 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
             <div className="mm-tf">{[60, 300, 900].map((t) => <button key={t} className={tf === t ? 'on' : ''} onClick={() => setTf(t)}>{t / 60}m</button>)}</div>
           </div>
           <div className="mm-canvas">
-            <CandleChart candles={candles} timeframeSec={tf} indicators={{ ema20: true, ema50: false, bollinger: false, volume: true }} markers={markersFromFills(acct.fills, symbol, new Map())} headlines={[]} sessionOpen={m.sessionOpenTime} />
+            <CandleChart candles={candles} timeframeSec={tf} indicators={{ ema20: true, ema50: false, bollinger: false, volume: true }} markers={markersFromFills(acct.fills, symbol, new Map())} headlines={m.headlines().filter((h) => isBig(h) && h.symbols.includes(symbol))} sessionOpen={m.sessionOpenTime} />
           </div>
-          {flash && <div className={`mm-flash ${flash.major ? 'major' : ''}`} onClick={() => setFlash(null)}><span>{flash.major ? 'Market event' : 'Wire'}</span>{flash.title}</div>}
+          {flash && <div className={`mm-flash ${flash.major ? 'major' : ''}`} onClick={() => { const c = coinOf(flash); if (c) setSymbol(c); setFlash(null); }} data-testid="m-news"><span>{flash.major === 'recap' ? 'What it was' : 'Big news'}</span><b>{plainTitle(flash)}</b><small>{flash.body}</small></div>}
         </section>
 
         <aside className="mm-side">
@@ -436,7 +441,7 @@ export function MobileMatch({ match, onSettled, onPersist }: { match: MatchLike;
               ))}</ol>
             )}
             {tab === 'news' && (headlines.length === 0 ? <p className="m-empty">No headlines yet.</p> : (
-              <ul className="mm-news">{headlines.map((h) => <li key={h.id}><b>{h.title}</b><span>{h.body}</span></li>)}</ul>
+              <ul className="mm-news">{headlines.map((h) => <li key={h.id} className={isBig(h) ? 'big' : ''} onClick={() => { const c = coinOf(h); if (c) setSymbol(c); }}><b>{plainTitle(h)}</b>{isBig(h) && <span>{h.body}</span>}</li>)}</ul>
             ))}
           </section>
         </aside>

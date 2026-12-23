@@ -18,7 +18,8 @@ import { Confetti, flyToken, Leaderboard, PnlTicker, pulse, RollNum, ShortcutHel
 import { earnOf, openedAt, type Climb, type Earn, plainReturn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
 import type { OrderCommand } from './OrderEntry';
-import { MarketWire, NewsFlash } from './MarketWire';
+import { BigNews, LiveStories, MarketWire } from './MarketWire';
+import { isBig, runningStories } from './news';
 import { OrderEntry } from './OrderEntry';
 import { DEPARTMENTS, observe } from './intelligence';
 import { clock, compact, ordinal, pct, price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown, usd } from '../format';
@@ -175,7 +176,8 @@ export function MatchScreen(props: {
         setConfetti((k) => ({ n: k.n + 1, colors: card.earn === 'gold' ? [c('--gold'), '#fff3c4', c('--up')] : card.earn === 'purple' ? [c('--amethyst'), '#e9d8ff', c('--up')] : [c('--up'), c('--emerald'), '#ffffff'] }));
       }
     };
-    match.onHeadlines = () => emitAudio('wire.headline');
+    // Small stories arrive silently; only big news makes a sound (the same one whether it is good or bad).
+    match.onHeadlines = (hs) => { if (hs.some(isBig)) emitAudio('wire.big'); };
     return () => { match.player.account.onTradeCompleted = undefined; match.onHeadlines = undefined; };
   }, [match, notify, pushMoment]);
 
@@ -462,18 +464,17 @@ export function MatchScreen(props: {
 
   const unrealised = acct.unrealizedPnl();
   const profit = equity - acct.startingCapital;
-  const newsNew = Math.max(0, headlines.length - newsSeen);
+  const newsNew = headlines.slice(newsSeen).filter(isBig).length;
   useEffect(() => { if (bottomTab === 'news') setNewsSeen(headlines.length); }, [bottomTab, headlines.length]);
   const [flashNews, setFlashNews] = useState<string | null>(null);
   const flashCount = useRef(headlines.length);
   useEffect(() => {
-    const h = headlines[headlines.length - 1];
-    // Market Events (0.3.7) flash even in focus mode and stay a little longer.
-    if (headlines.length > flashCount.current && h && (mode !== 'focus' || h.major)) {
+    // 0.3.39: only big news interrupts. If a new story and an old one's recap land together, the new story wins.
+    const added = headlines.slice(flashCount.current).filter(isBig);
+    const h = [...added].reverse().find((x) => x.major === 'live') ?? added[added.length - 1];
+    if (h) {
       setFlashNews(h.id);
-      const t = window.setTimeout(() => setFlashNews((x) => (x === h.id ? null : x)), h.major ? 12000 : 7000);
-      flashCount.current = headlines.length;
-      return () => clearTimeout(t);
+      window.setTimeout(() => setFlashNews((x) => (x === h.id ? null : x)), h.major === 'live' ? 8000 : 6000);
     }
     flashCount.current = headlines.length;
   }, [headlines.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -488,6 +489,8 @@ export function MatchScreen(props: {
   };
   quick.current = actions;
   const showWireRight = mode === 'advanced';
+  const stories = runningStories(headlines);
+  const storyOf = new Map(stories.filter((h) => h.symbols.length === 1).map((h) => [h.symbols[0], h]));
   const moveSince = (h: { tickIndex: number }, sym: string) => {
     if (!m.hasAsset(sym)) return null;
     const back = m.tickIndex - h.tickIndex + 1;
@@ -495,6 +498,15 @@ export function MatchScreen(props: {
     const px = m.recentPrices(sym, back);
     return px.length ? m.quote(sym).mid / px[0] - 1 : null;
   };
+
+  const coinRow = ({ a, s }: (typeof market)[number], pinned = false) => (
+    <div key={a.symbol} data-flip={pinned ? undefined : a.symbol} className={`asset-row ${a.symbol === symbol ? 'on' : ''} ${acct.position(a.symbol) ? 'held' : ''} ${storyOf.has(a.symbol) ? 'newsy' : ''}`} onClick={() => setSymbol(a.symbol)}>
+      <button className={`star ${watch.includes(a.symbol) ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); setWatch((w) => (w.includes(a.symbol) ? w.filter((x) => x !== a.symbol) : [...w, a.symbol])); }} aria-label={`Toggle ${a.symbol} favourite`}>★</button>
+      <div className="asset-id"><b>{search ? <Hl text={a.symbol} q={search} /> : a.symbol}</b><span className="faint">{sort === 'mcap' ? capLabel(s.marketCap) : sort === 'volume' ? compact(s.volume24h) : sort === 'spread' ? `${(s.halfSpreadBps * 2).toFixed(1)}bp${historical ? ' est.' : ''}` : sort === 'age' ? (Number.isFinite(a.listingAgeDays) ? `${a.listingAgeDays}d` : '—') : sort === 'volatility' ? `σ ${pct(s.volatility1h, 1)}` : a.name}</span></div>
+      <div className="asset-px mono">{fmtPrice(s.price)}</div>
+      <div className={`asset-ch mono ${s.changeSession > 0 ? 'up' : s.changeSession < 0 ? 'down' : ''}`}>{signedPct(s.changeSession)}</div>
+    </div>
+  );
 
   // What "leave" means here (see LocalMatch.forfeit): ranked and custom count as last place; Personal Trading ends the
   // session; a boss fight is lost. Online the server takes the player out and the match goes on without them (onlineLeave).
@@ -525,7 +537,6 @@ export function MatchScreen(props: {
           onClose={() => setMenu(false)} settings={props.settings} setSettings={props.setSettings}
           displayMode={mode} setDisplayMode={props.setMode} onHowToPlay={() => setTour(true)} leave={leave} quitNote={quitNote} />
       )}
-      {flashHeadline && <NewsFlash headline={flashHeadline} onSymbol={(s) => { setSymbol(s); setFlashNews(null); }} onClose={() => setFlashNews(null)} />}
       <header className="m-top">
         <div className="m-brand"><NullMark size={24} />
           {historical
@@ -598,14 +609,8 @@ export function MatchScreen(props: {
             </div>
           </div>
           <div className="asset-list" ref={assetList}>
-            {market.slice(0, 120).map(({ a, s }) => (
-              <div key={a.symbol} data-flip={a.symbol} className={`asset-row ${a.symbol === symbol ? 'on' : ''} ${acct.position(a.symbol) ? 'held' : ''}`} onClick={() => setSymbol(a.symbol)}>
-                <button className={`star ${watch.includes(a.symbol) ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); setWatch((w) => (w.includes(a.symbol) ? w.filter((x) => x !== a.symbol) : [...w, a.symbol])); }} aria-label={`Toggle ${a.symbol} favourite`}>★</button>
-                <div className="asset-id"><b>{search ? <Hl text={a.symbol} q={search} /> : a.symbol}</b><span className="faint">{sort === 'mcap' ? capLabel(s.marketCap) : sort === 'volume' ? compact(s.volume24h) : sort === 'spread' ? `${(s.halfSpreadBps * 2).toFixed(1)}bp${historical ? ' est.' : ''}` : sort === 'age' ? (Number.isFinite(a.listingAgeDays) ? `${a.listingAgeDays}d` : '—') : sort === 'volatility' ? `σ ${pct(s.volatility1h, 1)}` : a.name}</span></div>
-                <div className="asset-px mono">{fmtPrice(s.price)}</div>
-                <div className={`asset-ch mono ${s.changeSession > 0 ? 'up' : s.changeSession < 0 ? 'down' : ''}`}>{signedPct(s.changeSession)}</div>
-              </div>
-            ))}
+            {!search && storyOf.size > 0 && <div className="in-news"><span className="in-news-h">In the news</span>{[...storyOf.keys()].filter((x) => m.hasAsset(x)).map((x) => coinRow({ a: m.assets.find((y) => y.symbol === x)!, s: m.stats(x) }, true))}</div>}
+            {market.slice(0, 120).map((x) => coinRow(x))}
             {market.length === 0 && <div className="faint pad">{search ? `No coins match “${search}”.` : sort === 'watch' ? 'No favourites yet. Star a coin (or press F) to pin it here.' : 'No coins match.'}</div>}
             {market.length > 120 && <div className="faint pad small-note">Showing 120 of {market.length}. Search to narrow.</div>}
           </div>
@@ -649,6 +654,8 @@ export function MatchScreen(props: {
           {mode === 'advanced' && <div className="mono faint chart-adv"><Term k="spread">Spread</Term> {(st.halfSpreadBps * 2).toFixed(1)}bp{historical ? ' (est.)' : ''} · <Term k="volatility">σ1h</Term> {pct(st.volatility1h, 2)} · Vol {compact(st.volume24h)}{historical && st.marketCap > 0 ? ` · Cap ${capLabel(st.marketCap)}` : ''} · {asset.sector}</div>}
         </div>
         {mode === 'advanced' && <PnlTicker match={match} onSymbol={setSymbol} reducedMotion={props.reducedMotion} />}
+        {!historical && <LiveStories stories={stories} viewing={symbol} moveSince={moveSince} onSymbol={setSymbol} />}
+        {flashHeadline && <div className="big-news-at"><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
         <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} flash={props.reducedMotion ? null : flash}
           style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} />
       </main>
