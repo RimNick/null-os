@@ -5,7 +5,7 @@ import type { CosmeticItem } from './types';
  * Everything that only comes from chests (0.3.44). The rules are in src/core/loot/loot.ts, the banner art in
  * src/client/loot/banners.ts, the avatar parts in src/core/avatar/parts-loot.ts, the animations in src/client/finish.
  */
-export type LootRarity = TwistRarity;
+export type LootRarity = Exclude<TwistRarity, 'mythic'>;
 export type LootBannerId =
   | 'slate' | 'firstchart' | 'blueprint' | 'dunes' | 'contour' | 'monolith' | 'skyline' | 'marble' | 'pines' | 'tape' | 'nightrain'
   | 'glass' | 'summit' | 'vaultdoor' | 'tide' | 'forge' | 'fireflies' | 'gilded' | 'crystal' | 'northern' | 'thunder' | 'warp' | 'molten' | 'horizon' | 'nullcore' | 'liquidgold';

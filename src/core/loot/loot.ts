@@ -10,7 +10,8 @@ import { RARITIES, type TwistRarity } from '../match/twists';
  * Pure rules, shared by the server (online: it rolls and keeps the book) and the client (offline: this device does).
  * `roll` is a number from 0 up to 1. Every number here is a balancing proposal (rule 9).
  */
-export type Rarity = TwistRarity;
+/** Scenarios also have a Mythic rarity (0.3.43); chests stop at Legendary. */
+export type Rarity = Exclude<TwistRarity, 'mythic'>;
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 export const RARITY = RARITIES;
 export type Roll = () => number;

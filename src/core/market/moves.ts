@@ -79,6 +79,12 @@ export type StoryMix = {
   gain?: Range;
   /** How long an explosion climbs, instead of BIG_MOVES.explosion.launch. */
   launch?: Range;
+  /** When every explosion's warning begins, as a fraction of the live session, instead of its slot. */
+  explodeAt?: Range;
+  /** The climb comes in this many legs with a scary pullback after each, instead of one pullback. */
+  pulls?: number;
+  /** Chance that an explosion keeps its gains. Otherwise it crashes near the top, losing this share of the gain (in log terms) in one go. */
+  holds?: { p: number; crash: Range };
 };
 export type StoryNow = { drift: number; vol: number; volume: number; spread: number; depth: number };
 
@@ -116,7 +122,8 @@ export function planStories(r: Rng, count: number, assets: Asset[], historyTicks
   const kinds = deck(r, n, mix);
 
   return kinds.flatMap((kind, i): Story[] => {
-    const startTick = historyTicks + Math.round((B.window[0] + (free[i] + r.range(0.1, 0.9)) * width) * sessionTicks);
+    const slotted = B.window[0] + (free[i] + r.range(0.1, 0.9)) * width;
+    const startTick = historyTicks + Math.round((kind === 'explosion' && mix?.explodeAt ? r.range(...mix.explodeAt) : slotted) * sessionTicks);
     const symbol = kind === 'market_wave' ? null : takeSymbol();
     if (kind !== 'market_wave' && !symbol) return [];
     const legs: StoryLeg[] = [];
@@ -143,11 +150,26 @@ export function planStories(r: Rng, count: number, assets: Asset[], historyTicks
         }
         const L = span(mix?.launch ?? E.launch), back = Math.log(1 - r.range(...E.pullback)), first = r.range(0.35, 0.55);
         const a = Math.round(L * 0.4), b = Math.max(2, Math.round(L * 0.15));
-        legs.push({ n: a, move: top * first, volume: [8, 14], ...boom });
-        legs.push({ n: b, move: back, volume: [10, 8], ...boom });
-        legs.push({ n: Math.max(2, L - a - b), move: top * (1 - first) - back, volume: [10, 18], ...boom });
+        if (mix?.pulls) {
+          // Uneven legs, each giving some of it back, so the top is never obvious.
+          const cuts = Array.from({ length: mix.pulls }, () => r.range(0.7, 1.3)), sum = cuts.reduce((x, y) => x + y, 0);
+          cuts.forEach((cut, k) => {
+            const dip = k === cuts.length - 1 ? 0 : Math.log(1 - r.range(...E.pullback)), n = Math.max(4, Math.round((L * cut) / sum));
+            legs.push({ n: Math.round(n * 0.78), move: (top * cut) / sum - dip, volume: [8, 12 + k * 2], ...boom });
+            if (dip) legs.push({ n: Math.max(2, Math.round(n * 0.22)), move: dip, volume: [12, 8], ...boom });
+          });
+        } else {
+          legs.push({ n: a, move: top * first, volume: [8, 14], ...boom });
+          legs.push({ n: b, move: back, volume: [10, 8], ...boom });
+          legs.push({ n: Math.max(2, L - a - b), move: top * (1 - first) - back, volume: [10, 18], ...boom });
+        }
         legs.push({ n: Math.max(3, Math.round(sessionTicks * 0.008)), move: 0, volume: [14, 10], ...boom });
-        legs.push({ n: span(E.fadeSpan), move: -top * r.range(...E.fade), volume: [9, 3], vol: 2, spread: 1.5, depth: 3 });
+        if (mix?.holds) {
+          const keep = r.next() < mix.holds.p;
+          legs.push({ n: span([0.02, 0.05]), move: Math.log(1 - r.range(0.05, 0.12)), volume: [12, 8], ...boom });
+          if (keep) legs.push({ n: span([0.1, 0.15]), move: Math.log(1 + r.range(-0.05, 0.12)), volume: [8, 4], ...boom, vol: 1.8 });
+          else legs.push({ n: span([0.015, 0.03]), move: -top * r.range(...mix.holds.crash), volume: [18, 14], vol: 2.4, spread: 2, depth: 3 }, { n: span([0.05, 0.08]), move: Math.log(1 + r.range(-0.15, 0.2)), volume: [10, 4], vol: 2, spread: 1.5, depth: 3 });
+        } else legs.push({ n: span(E.fadeSpan), move: -top * r.range(...E.fade), volume: [9, 3], vol: 2, spread: 1.5, depth: 3 });
         break;
       }
       case 'fakeout': {
