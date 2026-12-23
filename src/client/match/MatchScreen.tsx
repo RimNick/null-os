@@ -22,6 +22,8 @@ import { NullMark } from '../components/Logo';
 import { AutopilotCard, AutopilotPanel, hasAutopilot } from './Autopilot';
 import type { StrategySpec } from '../../core/workshop/strategy';
 import { BossGoal } from './BossGoal';
+import { hasLeft, onlineLeave } from './leave';
+import type { RemoteMatch } from '../net/RemoteMatch';
 import '../screens/bosses.css';
 
 type Prefs = { chartStyle: ChartStyle; favorites: string[]; shortcuts: boolean; theme: string; advancedTrade: boolean; walkthroughDone: boolean };
@@ -250,16 +252,16 @@ export function MatchScreen(props: {
 
   // Live standings (placement by current return). Re-ranked at most every 0.75 s so the slide animation stays readable.
   const standings = useMemo(() => {
-    const rows = match.competitors.map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })).sort((a, b) => b.r - a.r || a.c.id.localeCompare(b.c.id));
+    const rows = match.competitors.map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })).sort((a, b) => Number(hasLeft(a.c)) - Number(hasLeft(b.c)) || b.r - a.r || a.c.id.localeCompare(b.c.id)); // players who left finish last
     const teams = Array.from({ length: match.mode === 'personal' ? 1 : match.mode === 'boss' ? new Set(match.competitors.map((c) => c.teamId)).size : fmt.teams }, (_, t) => {
       const mem = rows.filter((x) => x.c.teamId === t);
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
     }).sort((a, b) => b.r - a.r || a.t - b.t);
     const lbRows = fmt.teamSize === 1
-      ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: x.c.isBot ? 'Bot' : undefined }))
+      ? rows.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: hasLeft(x.c) ? 'Left' : x.c.isBot ? 'Bot' : undefined }))
       : teams.flatMap((t) => [
           { id: `team-${t.t}`, name: t.name, r: t.r, isPlayer: t.t === 0 },
-          ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true })) : []),
+          ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, tag: hasLeft(x.c) ? 'Left' : x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true })) : []),
         ]);
     return { rows, teams, lbRows, place: rows.findIndex((x) => x.c.isPlayer) + 1, teamPlace: teams.findIndex((x) => x.t === 0) + 1 };
   }, [Math.floor(match.liveElapsedMs / 750), match.phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -387,14 +389,14 @@ export function MatchScreen(props: {
   };
 
   // What "leave" means here (see LocalMatch.forfeit): ranked and custom count as last place; Personal Trading ends the
-  // session; a boss fight is lost. Online seats are kept by the server, so an online match can't be left from here.
+  // session; a boss fight is lost. Online the server takes the player out and the match goes on without them (onlineLeave).
   const local = 'forfeit' in match;
   const bossName = match.mode === 'boss' ? match.setup.boss?.name ?? 'the boss' : '';
   const leaveNow = () => { if ('forfeit' in match) (match as unknown as { forfeit: () => void }).forfeit(); };
   const leave: MenuLeave = watching
     ? { label: 'Stop watching', confirmTitle: 'Stop watching?', confirmText: 'You go back to the lobby. The match carries on without you watching.', confirmLabel: 'Stop watching', onConfirm: () => props.onStopWatching?.() }
-    : !local
-      ? { label: 'Leave match', disabled: "Online matches can't be left: your seat and positions stay yours until the match ends." }
+    : 'lastStanding' in match
+      ? onlineLeave(match as unknown as RemoteMatch)
       : match.mode === 'personal'
         ? { label: 'End session', confirmTitle: 'End this session?', confirmText: <p>Your open orders are cancelled and your coins are sold at today's prices. The session is saved to your journal as it stands.</p>, confirmLabel: 'End session', onConfirm: leaveNow }
         : match.mode === 'boss'

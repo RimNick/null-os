@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from 'ws';
-import { FORMATS, type MatchFormat, type MatchResult } from '../src/core/match/match';
+import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
 import { createRng } from '../src/core/rng';
 import { PROTOCOL_VERSION, queueKey, type ClientMsg, type LiveMatch, type LobbyPlayer, type PartyInfo, type QueueMode, type Seat, type ServerMsg } from '../src/core/net/protocol';
@@ -10,7 +10,7 @@ import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './s
 import { CupStore } from './cups';
 import { AuditLog } from './admin';
 import { OAuthService } from './oauth';
-import { Room, seatPlan, type HumanEntry } from './room';
+import { Room, seatPlan, type HumanEntry, type SeatResult } from './room';
 import type { HistoricalSource } from './markets';
 
 export const SERVER_VERSION = '0.1.0';
@@ -257,7 +257,7 @@ export class Hub {
     const fail = (message: string) => this.send(c, { t: 'error', code: 'spectate', message });
     if (this.inRoom.has(p.id)) return fail('Finish your own match first.');
     const live = [...this.rooms.values()].filter((r) => !r.finished);
-    const room = matchId ? this.rooms.get(String(matchId)) : live.sort((a, b) => b.seats.size - a.seats.size || a.startedAt - b.startedAt)[0];
+    const room = matchId ? this.rooms.get(String(matchId)) : live.sort((a, b) => b.byPlayer.size - a.byPlayer.size || a.startedAt - b.startedAt)[0];
     if (!room || room.finished) return fail(matchId ? 'That match has ended.' : 'No online matches are running right now.');
     this.leaveQueue(p.id);
     if (this.watching.get(p.id) !== room.id) this.stopWatching(p.id, false);
@@ -279,7 +279,7 @@ export class Hub {
 
   liveMatches(): LiveMatch[] {
     return [...this.rooms.values()].filter((r) => !r.finished).map((r) => ({
-      matchId: r.id, format: r.format, preset: r.preset, humans: [...r.seats.values()].map((s) => s.name),
+      matchId: r.id, format: r.format, preset: r.preset, humans: [...r.seats.values()].filter((s) => !s.left).map((s) => s.name),
       phase: r.match.phase, spectators: r.spectators.size, startedAt: r.startedAt,
     })).sort((a, b) => b.humans.length - a.humans.length || a.startedAt - b.startedAt).slice(0, 12);
   }
@@ -305,7 +305,8 @@ export class Hub {
       case 'partyAccept': case 'partyDecline': return this.partyAnswer(c, msg.partyId, msg.t === 'partyAccept');
       case 'partyLeave': this.leaveParty(p.id); this.lobbyDirty = true; return;
       case 'autopilot': { if (!room) return this.send(c, { t: 'autopilot', model: null, thoughts: [], error: 'You are not in a match.' }); const err = room.autopilot(p.id, (msg as { choice?: unknown }).choice ?? null); if (err) room.autopilotError(p.id, err); return; }
-      case 'leave': return; // Seats are kept: positions stay open and the player may rejoin until settlement.
+      // 0.3.30: leaving is a choice and is final. A dropped connection still keeps the seat (see disconnect).
+      case 'leave': { if (!room) return; const r = room.leave(p.id); if (r) this.payOut(room, r, true); this.lobbyDirty = true; return; }
     }
   }
 
@@ -505,18 +506,22 @@ export class Hub {
     return room;
   }
 
-  private settled(room: Room, results: Array<{ playerId: string; result: MatchResult; profit: number; curves: Record<string, number[]> }>) {
-    for (const r of results) {
-      const pm = r.result.player;
-      // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
-      const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode === 'casual' ? { mode: 'casual' } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
-      // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
-      if (room.mode !== 'casual') this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
-      const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
-      this.inRoom.delete(r.playerId);
-      if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
-      else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
-    }
+  /** Bank a player's result and send it (or hold it until they reconnect). Frees them for the next match. */
+  private payOut(room: Room, r: SeatResult, left = false) {
+    const pm = r.result.player;
+    // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
+    const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode === 'casual' ? { mode: 'casual' } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+    // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
+    // 0.3.30: leaving never adds to a tally, but a loss still counts.
+    if (room.mode !== 'casual' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
+    const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit };
+    this.inRoom.delete(r.playerId);
+    if (this.online.has(r.playerId)) this.sendTo(r.playerId, msg);
+    else this.held.set(r.playerId, { msg, until: Date.now() + this.cfg.resultHoldMinutes * 60_000 });
+  }
+
+  private settled(room: Room, results: SeatResult[]) {
+    for (const r of results) this.payOut(room, r);
     for (const [pid, rid] of this.watching) if (rid === room.id) this.watching.delete(pid);
     this.rooms.delete(room.id);
     for (const [k, h] of this.held) if (h.until < Date.now()) this.held.delete(k);

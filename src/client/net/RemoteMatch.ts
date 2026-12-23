@@ -25,7 +25,7 @@ class SeatAccount extends PaperAccount {
   override equity(): number { return this.mine || this.remoteEquity === null ? super.equity() : this.remoteEquity; }
 }
 
-export type RemoteCompetitor = Competitor & { human: boolean; connected?: boolean; rank?: string; seasonBank?: number };
+export type RemoteCompetitor = Competitor & { human: boolean; connected?: boolean; left?: boolean; rank?: string; seasonBank?: number };
 
 export class RemoteMatch {
   readonly online = true as const;
@@ -90,7 +90,7 @@ export class RemoteMatch {
       net.on('spectateEnd', (m) => { if (m.matchId === this.matchId && this.spectating) { this.spectateEnd = m; this.phase = 'settled'; this.onTick?.(); } }),
       net.on('autopilot', (m) => this.onAutopilot(m)),
       net.on('orderAck', (m) => { if (!m.ok && m.error) this.onNotice?.(`Server rejected the order: ${m.error}`, 'error'); }),
-      net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) c.connected = m.connected; if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
+      net.on('seat', (m) => { const c = this.competitors.find((x) => x.id === m.seatId); if (c) { c.connected = m.connected; c.left = m.left; } if (c && c !== this.player && m.left) this.onNotice?.(`${c.name} left the match and finishes last.${this.lastStanding ? ' Nobody is left against you: play on, or end the match from the menu.' : ''}`, 'info'); else if (c && c !== this.player) this.onNotice?.(`${c.name} ${m.connected ? 'reconnected' : 'lost connection (their positions stay open)'}.`, 'info'); }),
     );
     const offStatus = net.onStatus((s) => {
       if (s === 'reconnecting') this.onNotice?.('Connection lost. Reconnecting… the match keeps running on the server.', 'error');
@@ -100,7 +100,7 @@ export class RemoteMatch {
 
   private makeCompetitor(s: Seat, cfg: MatchConfig, mine: boolean): RemoteCompetitor {
     const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine);
-    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, rank: s.rank, seasonBank: s.seasonBank, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
+    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
   }
 
   /** Full state from the server: first join, or resync after a reconnect. */
@@ -116,6 +116,7 @@ export class RemoteMatch {
       const c = this.competitors.find((x) => x.id === seat.id);
       if (!c) return;
       c.connected = seat.connected;
+      c.left = seat.left;
       const eq = s.equity[i] ?? [];
       if (s.equityFrom === 0 && eq.length) c.equityCurve.splice(0, c.equityCurve.length, ...eq);
       else if (eq.length) c.equityCurve.splice(s.equityFrom, c.equityCurve.length, ...eq);
@@ -241,10 +242,23 @@ export class RemoteMatch {
     return ok;
   }
 
+  /** 0.3.30: every other player has left, so ending the match now is not a forfeit. */
+  get lastStanding() { return this.competitors.every((c) => c === this.player || !!c.left); }
+
+  /** 0.3.30: leave for good. The server sells everything and answers with this player's result. */
+  leave() {
+    if (this.spectating || this.phase === 'settled') return;
+    if (!this.net.online) { this.onNotice?.('Not connected to the match server, so you cannot leave yet. Reconnecting…', 'error'); return; }
+    this.net.send({ t: 'leave' });
+    if (this.leaveTimer) clearTimeout(this.leaveTimer);
+    this.leaveTimer = setTimeout(() => { if (!this.result) this.onNotice?.('The server did not let you leave. It may be running an older version.', 'error'); }, 6000);
+  }
+  private leaveTimer: ReturnType<typeof setTimeout> | null = null;
+
   settle(): MatchResult {
     if (!this.result) throw new Error('The server has not sent the result yet.');
     return this.result;
   }
 
-  dispose() { for (const o of this.offs) o(); this.offs = []; }
+  dispose() { if (this.leaveTimer) clearTimeout(this.leaveTimer); for (const o of this.offs) o(); this.offs = []; }
 }

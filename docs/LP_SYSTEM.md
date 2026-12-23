@@ -20,6 +20,8 @@ Implementation: `src/core/scoring/lp.ts` (`calculateLp`, `DEFAULT_LP_CONFIG`). T
 | team | team | Linear by team placement (team formats only) | +10 (1st) … −10 (last) |
 | clamp | — | Match total | [−40, +45] |
 | netloss | personal | **A match that ends at a net loss cannot gain LP**: the total is capped at `netLossMaxTotal` (shown as "Net loss cap") | max 0 |
+| left | personal | 0.3.30: leaving early keeps only penalties, with placement and team both last | −16 (solo formats), −26 (teams), or worse |
+| shorthanded | team | 0.3.30: a teammate left, you stayed, your team lost: the LP loss shrinks by `shortHanded.lossReduction` | 50% |
 
 Example reproduced by test: 1st of 8 (+32), 0.5% drawdown (+6), one oversized loss (−2), team last (−10) = **+26**.
 

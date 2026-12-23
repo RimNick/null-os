@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.30 (2026-12-23): leave an online match
+
+- **Leave match works online** (Escape menu on the PC, a Leave button on the phone). The server cancels your orders, sells your coins, sends your result straight away and frees you to queue again; the match goes on for everyone else, who see a "Left" tag on you. Leaving is final. A dropped connection still keeps your seat with no penalty.
+- **Ranked penalty:** leaving is a defeat in last place, for you and for the team part of your LP, whatever your team does afterwards: at least 16 LP in Solo and 1v1, at least 26 LP in team formats. Nothing you had earned counts for LP. Leaving a local ranked team match now uses the same rule. Casual still never changes LP.
+- **Short-handed teams lose less:** in ranked team modes (any match length), if a teammate leaves and your team loses, the LP you lose is halved (`LpConfig.shortHanded`, a proposed number). The player who left gets no relief.
+- If everyone else has left, ending the match early is not a forfeit.
+- A match you left gives no XP or achievements, and does not count towards free Championship entry. A profit from it is not added to cup tallies; a loss is.
+- Needs the updated match server. On an older server the game says that it could not leave.
+- Tests: leaving in Solo, team, 1v1 and Casual rooms, a full leave over a real connection, the LP rules.
+
 ## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
 
 - **Nothing shrill any more, still game-like:** every effect was re-rendered so the harsh 3 to 6 kHz edge is gone (energy up there is 15 to 30 dB lower than before) while the cues keep roughly their old loudness. Chimes use rounder bells (no clangy inharmonic overtones) and no chime plays above C6. The key cues gain a short, punchy low hit for weight, so they feel like a game rather than a notification ping.
