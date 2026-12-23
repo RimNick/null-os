@@ -9,6 +9,8 @@
 /* the tabs on the live price: pull one off to set an exit */
 .xg .xg-tab { position: absolute; left: 0; top: 0; width: calc(var(--axis) - 7px); height: 24px; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--xc) 55%, transparent); background: color-mix(in srgb, var(--xc) 14%, var(--bg)); color: var(--xc); font: 600 12.5px / 1 var(--font-display); display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s, color 0.15s, opacity 0.15s; }
 .xg .xg-tab.up { top: -25px; border-radius: 5px 5px 0 0; } .xg .xg-tab.dn { top: 1px; border-radius: 0 0 5px 5px; }
+/* easier to catch while the price moves */
+.xg .xg-tab::after { content: ''; position: absolute; inset: -14px -6px 0; } .xg .xg-tab.dn::after { inset: 0 -6px -14px; }
 .xg-tab i { width: 6px; height: 6px; border-left: 2px solid; border-top: 2px solid; }
 .xg-tab.up i { transform: translateY(2px) rotate(45deg); } .xg-tab.dn i { transform: translateY(-2px) rotate(225deg); }
 .xg .xg-tab:hover, .xg .xg-tab:focus-visible { background: var(--xc); color: var(--bg); }
