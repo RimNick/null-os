@@ -10,7 +10,9 @@ import { FORMATS } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import { ACHIEVEMENTS, type EmblemId } from '../state/profile';
 import { Emblem } from '../components/art';
-import { Avatar, avatarOf } from '../components/Avatar';
+import { Avatar, avatarFigureUrl, avatarOf } from '../components/Avatar';
+import { Coin } from '../components/Coin';
+import { Empty } from '../components/Empty';
 import { emitAudio } from '../audio/hooks';
 import { ordinal, pct, signedPct, signedUsd, simTime, upDown, usd, price as fmtPrice } from '../format';
 import { CoachPanel, type CoachData } from '../academy/CoachPanel';
@@ -43,7 +45,7 @@ function useReveal(result: MatchResult): Reveal {
 
 function SessionSource({ result, reveal }: { result: MatchResult; reveal: Reveal }) {
   const p = result.provenance;
-  if (p.kind !== 'historical') return <span className="tag sim">Synthetic practice</span>;
+  if (p.kind !== 'historical') return <span title="Prices and news were made by a simulator, not taken from history. No real money.">practice market</span>;
   return (
     <span className="session-source">
       <span className="tag hist">Historical market</span>{' '}
@@ -113,7 +115,6 @@ export function Results(props: {
   // With the reveal, the outcome cue waits until the outcome itself is on screen.
   useEffect(() => { if (stage === 'details') sayOutcome(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const emblem = (size: number) => <Emblem id={props.emblem} tier={r.victory ? 'Gold' : 'Grandmaster'} size={size} />;
   if (stage === 'sequence') {
     return (
       <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
@@ -123,6 +124,7 @@ export function Results(props: {
 
   const m = pl.metrics;
   const profit = m.finalEquity - m.startingCapital;
+  const tradeSum = pl.trades.reduce((a, t) => a + t.netPnl, 0);
   const order: Tab[] = (solo ? ['overview', 'coach', 'recap', 'trades'] : custom || casual ? ['overview', 'coach', 'recap', 'trades', 'highlights'] : ['overview', 'coach', 'recap', 'lp', 'trades', 'highlights']).filter((t) => t !== 'coach' || !!props.coach) as Tab[];
   const dir = order.indexOf(tab) >= order.indexOf(prevTab) ? 'fwd' : 'back';
   const go = (t: Tab) => { setPrevTab(tab); setTab(t); };
@@ -131,10 +133,10 @@ export function Results(props: {
     <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
         <div className="rh-title">
-          <div className="rh-emblem">{emblem(76)}</div>
+          <img className="rh-figure" src={avatarFigureUrl(avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }))} alt="" draggable={false} />
           <div>
             <h1>{personal ? (r.forfeited ? 'Session ended early' : 'Session complete') : r.forfeited && !boss ? 'Forfeited' : boss ? (boss.won ? `${boss.name} defeated` : `${boss.name} wins`) : r.victory ? 'Victory' : 'Defeat'}</h1>
-            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} /> <span className="tag">Paper trading</span>{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
+            <div className="dim rh-sub">{personal ? 'Personal Trading · practice only, no LP' : boss ? 'Boss Battle · no LP' : custom ? `${bots ? 'Against bots' : 'Custom lobby'} · ${FORMATS[r.format].label} · unranked, no LP` : standing ? 'Last Trader Standing · no LP' : casual ? `Casual · ${FORMATS[r.format].label} · no LP` : FORMATS[r.format].label} · <SessionSource result={r} reveal={reveal} />{twistById(r.twist) ? <> <TwistBadge twist={twistById(r.twist)!} /></> : null}{r.autopilot?.length ? <> <span className="tag" title="A trading model traded for you in this match (casual modes only)">Autopilot: {r.autopilot.join(', ')}</span></> : null}</div>
             {r.provenance.kind === 'historical' && (
               <div className="faint small-note">{r.provenance.attribution}. Prices and volumes are genuine; fills, spreads and slippage were estimated (no historical order book).</div>
             )}
@@ -150,7 +152,7 @@ export function Results(props: {
         <div className="rh-stats stagger">
           <HeroStat i={0} label={<Term k="placement" side="bottom">Place</Term>} value={ordinal(pl.placement)} sub={`of ${r.competitors.length}${pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)} of ${r.teams.length}` : ''}`} />
           <HeroStat i={1} label={<Term k="return" side="bottom">Profit</Term>} value={signedUsd(profit)} cls={profit > 0 ? 'up' : profit < 0 ? 'down' : ''} sub={upDown(m.netReturn)} count={profit} still={still} />
-          {custom || casual ? <HeroStat i={2} label="League Points" value={casual ? 'No LP' : 'Unranked'} sub={casual ? 'Seasonal Bank only' : bots ? 'against bots: no LP' : 'custom lobby: no LP'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />}
+          {custom || casual ? <HeroStat i={2} label="Trades won" value={m.completedTrades ? `${Math.round((m.winRate ?? 0) * m.completedTrades)} of ${m.completedTrades}` : 'None'} sub={m.completedTrades ? `${pct(m.winRate ?? 0, 0)} of your trades` : 'no trades this match'} /> : <HeroStat i={2} label={<Term k="lp" side="bottom">League Points</Term>} value={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(pl.lp.total)} LP`} cls={pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'} sub={pl.lp.total >= 0 ? 'added to your rank' : 'taken from your rank'} />}
           {props.bankAfter !== undefined && !custom && <HeroStat i={3} label={<span title="Seasonal Bank: net earnings this season beyond the $10,000 each match starts with">Season bank</span>} value={signedUsd(props.bankAfter)} cls={props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''} sub={`was ${signedUsd(props.bankBefore ?? 0)}`} count={props.bankAfter} countFrom={props.bankBefore} still={still} />}
         </div>
         )}
@@ -178,7 +180,7 @@ export function Results(props: {
         {tab === 'overview' && (
           <div className="ov2">
             <section className="panel ov-story">
-              <div className="panel-h"><h3>Your match</h3><span className="faint">Your money over time · dots are trades (green won, red lost, size = how much) · hover for details</span></div>
+              <div className="panel-h"><h3>Your match</h3><span className="faint">Each dot is a trade. Bigger dot, bigger trade.</span></div>
               <EquityStory result={r} review={review} still={still} />
             </section>
             <section className="panel ov-race">
@@ -215,19 +217,20 @@ export function Results(props: {
         {tab === 'recap' && <Recap entries={props.recap ?? []} theme={props.theme} chartStyle={props.chartStyle} />}
         {tab === 'lp' && <LpBreakdown {...props} />}
         {tab === 'trades' && (
+          pl.trades.length === 0 ? <div className="panel res-nil"><Empty icon="chart" title="No trades this match">You held cash from start to finish. Next time, one small trade is enough to get going.</Empty></div> :
           <div className="panel">
           <table className="grid trades-table">
             <thead><tr><th>Tier</th><th>Coin</th><th>Opened</th><th>Closed</th><th>Closed at</th><th>Result</th><th><Term k="drawdown">Worst point</Term></th><th>Share of money</th><th>How it closed</th></tr></thead>
             <tbody>
               {pl.trades.map((t, i) => (
                 <tr key={t.id} className="row-in" style={{ ['--i' as string]: i }}>
-                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
+                  <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><span className="cell-coin"><Coin symbol={t.symbol} size={26} /><b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
                   <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({positionTag(t) ? signedPct(t.netReturn, 1) : upDown(t.netReturn, 1)})</td>
                   <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{CLOSED_BY[t.closedBy]}</td>
                 </tr>
               ))}
-              {pl.trades.length === 0 && <tr><td colSpan={9} className="faint">No trades this match.</td></tr>}
             </tbody>
+            <tfoot><tr><td colSpan={5}>{pl.trades.length} trade{pl.trades.length === 1 ? '' : 's'}, {pl.trades.filter((t) => t.netPnl > 0).length} won</td><td className={`mono ${tradeSum > 0 ? 'up' : tradeSum < 0 ? 'down' : ''}`}>{signedUsd(tradeSum)}</td><td colSpan={3} className="faint">after fees</td></tr></tfoot>
           </table>
           </div>
         )}
@@ -287,27 +290,29 @@ function LpBreakdown(props: { result: MatchResult; rankBefore: Rank; rankAfter: 
   }, [shown, done, props.promoted]);
   return (
     <div className="lp">
-      <div className="lp-list">
-        {lp.modifiers.slice(0, shown).map((x) => (
-          <div key={x.key} className={`lp-row ${x.points >= 0 ? 'pos' : 'neg'}`}>
-            <div><div>{x.label}</div><div className="faint">{x.detail}</div></div>
-            <div className={`mono lp-pts ${x.points >= 0 ? 'lp-pos' : 'lp-neg'}`}>{x.points >= 0 ? '+' : ''}{x.points} LP</div>
-          </div>
-        ))}
-        {!done && <button className="btn small" onClick={() => setShown(lp.modifiers.length)}>Skip</button>}
-        {done && (
-          <div className="lp-row lp-total">
-            <div>Total{lp.clamped && <span className="faint"> (clamped to match limits)</span>}</div>
-            <div className={`mono lp-pts ${lp.total >= 0 ? 'lp-pos' : 'lp-neg'}`}>{lp.total >= 0 ? '+' : ''}{lp.total} LP</div>
-          </div>
-        )}
-      </div>
+      <section className="panel lp-sheet">
+        <div className="panel-h"><h3>How your LP was worked out</h3>{!done && <button className="btn small" onClick={() => setShown(lp.modifiers.length)}>Skip</button>}</div>
+        <div className="lp-list">
+          {lp.modifiers.slice(0, shown).map((x) => (
+            <div key={x.key} className={`lp-row ${x.points >= 0 ? 'pos' : 'neg'}`}>
+              <div><b>{x.label}</b><div className="faint">{x.detail}</div></div>
+              <div className={`mono lp-pts ${x.points >= 0 ? 'lp-pos' : 'lp-neg'}`}>{x.points >= 0 ? '+' : ''}{x.points} LP</div>
+            </div>
+          ))}
+          {done && (
+            <div className="lp-row lp-total">
+              <div><b>Total</b>{lp.clamped && <div className="faint">Kept within the limits for one match</div>}</div>
+              <div className={`mono lp-pts ${lp.total >= 0 ? 'lp-pos' : 'lp-neg'}`}>{lp.total >= 0 ? '+' : ''}{lp.total} LP</div>
+            </div>
+          )}
+        </div>
+      </section>
       {done && (
         <div className="panel rank-prog">
-          <div className="caps faint">Rank progression</div>
-          <div className="rank-line faint">{rankLabel(props.rankBefore)} · {props.rankBefore.lp} LP → <b>{rankLabel(props.rankAfter)} · {props.rankAfter.lp} LP</b></div>
+          <div className="rank-from">Before this match: {rankLabel(props.rankBefore)}, {props.rankBefore.lp} LP</div>
+          <b className="rank-now">{rankLabel(props.rankAfter)}</b>
           <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={props.reducedMotion} />
-          <p className="faint">Trade tiers do not award LP. LP from local matches is stored on this device only; online matches get their LP from the server.</p>
+          <p className="faint">LP comes from where you finish, not from single trades. Matches on this PC are saved on this PC; online matches get their LP from the server.</p>
         </div>
       )}
     </div>
@@ -320,36 +325,30 @@ function Highlights({ result, newAchievements }: { result: MatchResult; newAchie
   const worst = [...t].sort((a, b) => a.netPnl - b.netPnl)[0];
   const biggest = [...t].sort((a, b) => b.entryCost - a.entryCost)[0];
   const protectedExits = t.filter((x) => x.usedProtectiveOrder).length;
+  const events = result.provenance.kind === 'historical' ? [] : result.events.filter((e) => e.type !== 'noise');
   return (
     <div className="hl">
-      <div className="panel hl-col">
-        <div className="panel-h"><h3>Important decisions</h3></div>
-        <div className="hl-list">
-          {best && best.netPnl > 0 && <div className="hl-item"><b>Best trade</b> {best.symbol} {signedUsd(best.netPnl)} <span className={`tier-chip tier-${best.tier}`}>{best.tier}</span></div>}
-          {worst && worst.netPnl < 0 && <div className="hl-item"><b>Largest loss</b> {worst.symbol} {signedUsd(worst.netPnl)}</div>}
-          {biggest && <div className="hl-item"><b>Largest position</b> {biggest.symbol} {usd(biggest.entryCost)} ({pct(biggest.peakExposure, 0)} of equity)</div>}
-          <div className="hl-item"><b>Protective exits</b> {protectedExits} of {t.length} trades closed by stop-loss or take-profit</div>
-          {t.length === 0 && <div className="faint">No trades were made this match.</div>}
-        </div>
-      </div>
-      <div className="panel hl-col">
-        <div className="panel-h"><h3>Significant market events</h3><span className="faint">Revealed after settlement</span></div>
-        <div className="hl-list">
-          {result.provenance.kind === 'historical' && <div className="faint">This match replayed genuine historical market data. Moves were real market behaviour, not generated events, and no news was shown.</div>}
-          {result.events.filter((e) => e.type !== 'noise').map((e) => (
-            <div key={e.id} className="hl-item"><span className="mono faint">{simTime(e.time)}</span> <b>{EVENT_LABEL[e.type]}</b> <span className="dim">“{e.title}”</span></div>
-          ))}
-          {result.events.length === 0 && result.provenance.kind !== 'historical' && <div className="faint">No events this session.</div>}
-        </div>
-      </div>
-      {newAchievements.length > 0 && (
-        <div className="panel hl-col">
-          <div className="panel-h"><h3>Achievements earned</h3></div>
-          <div className="hl-list">
-            {newAchievements.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <div key={id} className="hl-item"><b>{a.name}</b> <span className="dim">{a.description}</span></div>; })}
-          </div>
-        </div>
-      )}
+      <section className="panel hl-col">
+        <div className="panel-h"><h3>Your trades</h3></div>
+        {t.length === 0 ? <Empty icon="chart" title="No trades this match" /> : <ul className="hl-list">
+          {best && best.netPnl > 0 && <li><Coin symbol={best.symbol} size={34} /><div><b>Best trade</b><span>{best.symbol} {positionTag(best)}</span></div><strong className="mono up">{signedUsd(best.netPnl)}</strong></li>}
+          {worst && worst.netPnl < 0 && <li><Coin symbol={worst.symbol} size={34} /><div><b>Biggest loss</b><span>{worst.symbol} {positionTag(worst)}</span></div><strong className="mono down">{signedUsd(worst.netPnl)}</strong></li>}
+          {biggest && <li><Coin symbol={biggest.symbol} size={34} /><div><b>Biggest position</b><span>{biggest.symbol}, {pct(biggest.peakExposure, 0)} of your money</span></div><strong className="mono">{usd(biggest.entryCost, 0)}</strong></li>}
+          <li><span className="hl-ic"><Icon name="target" size={20} /></span><div><b>Closed by a stop or target</b><span>Set before the price got there</span></div><strong className="mono">{protectedExits} of {t.length}</strong></li>
+        </ul>}
+      </section>
+      <section className="panel hl-col hl-events">
+        <div className="panel-h"><h3>What moved the market</h3>{events.length > 0 && <span className="faint">{events.length} events, now it is over</span>}</div>
+        {result.provenance.kind === 'historical'
+          ? <Empty icon="chart" title="Real market history">This match replayed genuine prices, so the moves were the market's own. No news was shown.</Empty>
+          : events.length === 0 ? <Empty icon="chart" title="A quiet session">Nothing out of the ordinary happened.</Empty>
+          : <ol className="hl-list">{events.map((e) => <li key={e.id}><time className="mono">{simTime(e.time).slice(0, 5)}</time><div><b>{EVENT_LABEL[e.type]}</b><span>{e.title.replace(/^Market event · /, '')}</span></div></li>)}</ol>}
+      </section>
+      <section className="panel hl-col">
+        <div className="panel-h"><h3>Achievements</h3></div>
+        {newAchievements.length === 0 ? <Empty icon="trophy" title="No new ones this time">The full list is on your Profile, under Badges.</Empty>
+          : <ul className="hl-list">{newAchievements.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <li key={id} className="won"><span className="hl-ic"><Icon name="trophy" size={20} /></span><div><b>{a.name}</b><span>{a.description}</span></div></li>; })}</ul>}
+      </section>
     </div>
   );
 }
@@ -358,13 +357,13 @@ const IND = { ema20: true, ema50: false, bollinger: false, volume: true };
 
 /** Best and worst trade of the match, each on its asset's chart with entries/exits and the holding period shaded. */
 function Recap({ entries, theme, chartStyle }: { entries: RecapEntry[]; theme?: string; chartStyle?: ChartStyle }) {
-  if (!entries.length) return <div className="panel pad faint" data-testid="recap-empty">No completed trades this match, so there is nothing to recap. Your next trades will appear here with their entries and exits on the chart.</div>;
+  if (!entries.length) return <div className="panel res-nil" data-testid="recap-empty"><Empty icon="chart" title="No finished trades to show">Your best and worst trade appear here on the chart, with where you got in and out.</Empty></div>;
   return (
     <div className="recap" data-testid="recap">
       {entries.map((e) => (
         <section key={e.kind} className={`panel recap-card ${e.kind}`}>
           <div className="panel-h">
-            <h3>{recapTitle(e)} · {e.trade.symbol} {positionTag(e.trade)}</h3>
+            <h3><Coin symbol={e.trade.symbol} size={28} />{recapTitle(e)}: {e.trade.symbol} {positionTag(e.trade)}</h3>
             <span><span className={`tier-chip tier-${e.trade.tier}`}>{e.trade.tier}</span> <b className={`mono ${e.trade.netPnl > 0 ? 'up' : e.trade.netPnl < 0 ? 'down' : ''}`}>{signedUsd(e.trade.netPnl)} ({signedPct(e.trade.netReturn)})</b></span>
           </div>
           <div className="recap-chart">

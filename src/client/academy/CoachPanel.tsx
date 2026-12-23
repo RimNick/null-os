@@ -1,3 +1,4 @@
+import { Coin } from '../components/Coin';
 import { useMemo, useState } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import type { Candle } from '../../core/market/types';
@@ -36,8 +37,8 @@ export function CoachPanel({ data, onLesson, onDrills }: { data: CoachData; onLe
       <section className="panel pad coach-head">
         <div className={`coach-grade g-${r.grade}`}>{r.grade}</div>
         <div>
-          <div className="caps faint">Coach · rule-based review of your trades</div>
           <h2>{r.headline}</h2>
+          <p className="dim">The Coach checks every trade against the same fixed rules. No guesses about the future.</p>
         </div>
       </section>
       <div className="coach-cols">
@@ -65,7 +66,7 @@ export function CoachPanel({ data, onLesson, onDrills }: { data: CoachData; onLe
               {r.trades.map((t) => (
                 <button key={t.trade.id} className={`coach-trow ${sel === t ? 'on' : ''}`} onClick={() => setSel(t)}>
                   <span className={`coach-q q-${t.quality}`}>{t.quality === 'strong' ? 'Good entry' : t.quality === 'weak' ? 'Weak entry' : 'OK entry'}</span>
-                  <b>{t.trade.symbol}</b>
+                  <span className="cell-coin"><Coin symbol={t.trade.symbol} size={24} /><b>{t.trade.symbol}</b></span>
                   {t === r.best && <span className="tag">Best</span>}{t === r.worst && <span className="tag">Worst</span>}
                   <span className={`mono ${t.trade.netPnl >= 0 ? 'up' : 'down'}`}>{t.trade.netPnl >= 0 ? '+' : '−'}${Math.abs(t.trade.netPnl).toFixed(2)}</span>
                 </button>
