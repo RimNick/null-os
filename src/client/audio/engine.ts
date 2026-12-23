@@ -68,6 +68,7 @@ export const AUDIO_FILES: AudioEvent[] = [
   'results.victory', 'results.defeat', 'results.lp.modifier', 'results.lp.total', 'results.promotion',
   'moment.streak', 'moment.high', 'moment.stop', 'moment.target', 'moment.rank_up', 'moment.lead', 'moment.rank_down', 'moment.close',
   'ui.hover', 'ui.tab', 'ui.panel.open', 'ui.panel.close', 'ui.toggle.on', 'ui.toggle.off',
+  'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect',
   'social.message', 'social.invite', 'clan.action', 'queue.cancel', 'cosmetic.equip', 'cosmetic.unlock', 'profile.level_up',
 ];
 /** Music loops (0.3.6). Played by setMusic(); one track at a time with a short crossfade. */
@@ -129,10 +130,11 @@ function covered(e: AudioEvent): boolean {
   return now - (lastPlayed.get(by) ?? -Infinity) < SUPERSEDE_MS;
 }
 
-function play(e: AudioEvent) {
+/** `payload.gain` (0 to 1) plays a cue quieter, for example another player's emote. */
+function play(e: AudioEvent, payload?: unknown) {
   if (!settings.enabled || covered(e) || tooSoon(e)) return;
   // Hovers never count toward (or get ducked by) the stack, so moving the mouse can't quieten a real click.
-  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * (e === 'ui.hover' ? 1 : stackGain());
+  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * (e === 'ui.hover' ? 1 : stackGain()) * Math.min(1, (payload as { gain?: number } | undefined)?.gain ?? 1);
   if (vol <= 0) return;
   if (tryFile(e, vol)) return;
   const tone = TONES[e];
@@ -162,7 +164,7 @@ let unsub: (() => void) | null = null;
 export function configureAudio(s: { enabled: boolean; master: number; wire: number; music?: boolean; musicVolume?: number }) {
   settings = { enabled: s.enabled, master: s.master, wire: s.wire };
   musicCfg = { on: s.music ?? true, vol: s.musicVolume ?? 0.35 };
-  unsub ??= onAudio((e) => play(e)) as () => void;
+  unsub ??= onAudio((e, payload) => play(e, payload)) as () => void;
   installAutoCues();
   applyMusic();
 }

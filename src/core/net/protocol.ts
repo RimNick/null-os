@@ -21,6 +21,7 @@ import type { GameSnapshot, QueuedOp } from '../remote/remote';
 import type { Out } from '../match/standing';
 import type { BountyView } from '../match/bounty';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
+import type { EmoteId } from '../match/emotes';
 
 /** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
 export type QueueMode = 'ranked' | 'casual' | 'standing';
@@ -141,6 +142,8 @@ export type MatchStart = {
   extras?: MatchExtras;
   /** 0.3.18: absent = ranked. */
   mode?: QueueMode;
+  /** This server passes emotes on. Absent = an older server, or they are switched off. */
+  emotes?: true;
   /** 0.3.18 Casual: this seat's Autopilot and its recent thinking (resync after reconnect). */
   autopilot?: AutopilotInfo | null;
   thoughts?: Thought[];
@@ -167,6 +170,8 @@ export type ServerMsg =
   | { t: 'account'; state: AccountState; tickIndex: number }
   /** Incremental account update: fills/trades are append-only, orders are upserted by id. */
   | { t: 'accountDelta'; delta: AccountDelta; tickIndex: number }
+  /** Someone in the match used an emote (also sent back to the sender). */
+  | { t: 'emote'; seatId: string; emote: EmoteId }
   | { t: 'orderAck'; clientOrderId: string; ok: boolean; error?: string }
   | { t: 'cancelAck'; orderId: string; ok: boolean }
   | { t: 'history'; symbol: string; barsFrom: number; bars: string }
@@ -204,6 +209,8 @@ export type ClientMsg =
   | { t: 'order'; req: OrderRequest }
   | { t: 'cancel'; orderId: string }
   | { t: 'history'; symbol: string }
+  /** Use an emote. Too many too fast are dropped without an answer. */
+  | { t: 'emote'; emote: EmoteId }
   /** 0.3.30: leave the running match for good. The server answers with this player's `result` (last place, forfeited). */
   | { t: 'leave' }
   /** Answer the rematch offer of a finished match. */
