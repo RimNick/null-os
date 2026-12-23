@@ -185,7 +185,7 @@ function Camp({ side, name, tag, score, note, crest, faces }: { side: 'a' | 'b';
   );
 }
 
-/** The war room (0.3.50): this week's war fills the hall, with your side against theirs; the clan's own progress runs along the bottom. */
+/** The war room (0.3.52): this week's war fills the hall, with your side against theirs; the clan's own progress runs along the bottom. */
 function Overview({ profile, clan, onPlay, go }: { profile: Profile; clan: Clan; onPlay: () => void; go: (t: Tab) => void }) {
   const { totals, level, into, need } = useTotals(profile, clan);
   const w = useMemo(() => warOf(profile, clan), [profile, clan]);

@@ -22,6 +22,7 @@ import { THOUGHT_LIMIT, type AutopilotChoice, type Thought } from '../../core/ma
 import { twistById, type TwistDef } from '../../core/match/twists';
 import type { SpinOutcome } from '../../core/loot/loot';
 import { EmoteLimiter, emoteById, type EmoteId } from '../../core/match/emotes';
+import type { SeenTrade } from '../../core/match/rivalTrades';
 import type { NetClient } from './connection';
 
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
@@ -56,6 +57,8 @@ export class RemoteMatch {
   outs: Out[] = [];
   sittingOut: string[] = [];
   bounty: BountyView | null = null;
+  /** 0.3.51: the others' trades, as the server lets them be seen. Empty on an older server. */
+  seenTrades: SeenTrade[] = [];
   phase: MatchPhase;
   prepElapsedMs = 0;
   liveElapsedMs: number;
@@ -157,6 +160,7 @@ export class RemoteMatch {
     this.readyIds = new Set(s.readyIds);
     this.importAccount(s.account, first);
     this.applyExtras(s.extras);
+    this.seenTrades = s.trades ?? [];
     if (this.mode !== 'ranked') {
       this.autopilot = s.autopilot ? { model: s.autopilot } : null;
       this.thoughts.splice(0, this.thoughts.length, ...(s.thoughts ?? []));
@@ -204,6 +208,7 @@ export class RemoteMatch {
       c.exposureCurve.push(c === this.player && mineEq > 0 ? c.account.positionValue() / mineEq : 0);
     });
     this.applyExtras(m.extras);
+    if (m.trades) this.seenTrades = [...this.seenTrades, ...m.trades].slice(-400);
     this.phase = m.phase;
     this.serverLiveMs = this.liveElapsedMs = Math.max(this.liveElapsedMs, m.liveElapsedMs);
     this.prepRemaining = m.prepRemainingMs;

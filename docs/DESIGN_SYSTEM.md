@@ -120,7 +120,7 @@ adds them only when the phone interface is not in use.
 Pages stay 1576 to 1760px wide in the middle. From 2300px, pages that hold a stage or a workbench go to 2200px and Loot to 1960px. Text sizes do not scale with the window; pictures and tiles take the room. Words never sit straight on a scene: use a panel of at least 90% opacity or darken the scene behind them.
 
 ## Layout
-Trading grid: left 300px (coins + leaderboard; 330px from 1700px, 420px from 2300px), centre chart + bottom panel (262px), right 380px (order entry; 390px and 440px). Coin and leaderboard text grows at the same steps.
+Trading grid: left 300px (coins + leaderboard; 330px from 1700px, 420px from 2300px), centre chart + bottom panel (262px), right 380px (order entry, with News always under it on windows at least 820px high; 390px and 440px). Coin and leaderboard text grows at the same steps.
 Focus mode narrows sidebars and hides standings/intelligence; Advanced widens and adds analytics. Interface scale 80–130% via `--ui-scale`.
 
 ## Not implemented

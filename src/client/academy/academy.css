@@ -1,4 +1,4 @@
-/* Academy: the climb (0.3.50). The mountain behind is scene `climb`; the camps and the trail are drawn over it. */
+/* Academy: the climb (0.3.52). The mountain behind is scene `climb`; the camps and the trail are drawn over it. */
 .app-body > .page.academy.cl { max-width: 1760px; min-height: calc(100% - 49px); display: grid; grid-template-columns: 330px minmax(0, 1fr) 330px; gap: 28px; align-items: center; padding: 18px 28px 22px; }
 .cl-you, .cl-lesson { display: flex; flex-direction: column; padding: 22px 24px 24px; border-radius: 4px; background: rgba(11, 13, 28, 0.86); border-top: 3px solid var(--gold); animation: rise-in 0.35s var(--ease) both; } .cl-lesson { border-top-color: var(--null-green); }
 .cl-you > img { width: 192px; height: 192px; margin: -96px auto 6px; image-rendering: pixelated; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5)); } .cl span { font-size: 15px; line-height: 20px; color: #b9bbd6; } .cl-you h1, .page.cl .cl-lesson h2 { margin: 2px 0 12px; font: 600 32px / 37px var(--font-display); color: var(--text); } .cl-you h1 { color: var(--gold); } .cl p { margin: 0; font-size: 16px; line-height: 24px; }

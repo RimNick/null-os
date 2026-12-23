@@ -286,3 +286,59 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .loot-page .btn, .loot-act .btn, .season-page .btn { border-radius: 4px; font-family: var(--font-display); font-weight: 600; }
 .results-hero .sb-step-card { padding: 14px 0; border-top-color: var(--edge); }
 @media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest svg { width: 140px; } }
+
+/* The match chart: a dim city behind it that takes the mood of the price. */
+.chart-big { --mood: var(--null-green); }
+.chart-big.mood-calm { --mood: color-mix(in srgb, var(--null-green) 55%, var(--silver)); }
+.chart-big.mood-rocket { --mood: #ffb347; }
+.chart-big:is(.mood-down, .mood-crash) { --mood: var(--down); }
+.chart-scene { position: absolute; inset: 0; color: var(--mood); opacity: 0.3; pointer-events: none; overflow: hidden; transition: color 1.2s, opacity 1.2s; -webkit-mask-image: linear-gradient(180deg, transparent 4%, #000 60%), linear-gradient(90deg, #000 72%, rgba(0, 0, 0, 0.35) 94%); mask-image: linear-gradient(180deg, transparent 4%, #000 60%), linear-gradient(90deg, #000 72%, rgba(0, 0, 0, 0.35) 94%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.chart-scene svg { position: absolute; left: 0; top: 0; width: 100%; height: 137%; } /* the shoreline falls just below the chart, so it is never mistaken for a price */
+.mood-rocket .chart-scene { opacity: 0.34; }
+.chart-dark { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
+.mood-crash .chart-scene { opacity: 0.42; }
+.mood-crash .chart-dark { opacity: 1; background: radial-gradient(ellipse at 88% 70%, transparent 18%, rgba(4, 2, 3, 0.55) 78%), linear-gradient(0deg, rgba(120, 24, 34, 0.24), transparent 60%); }
+.chart-big .climb-edge { box-shadow: none; }
+.chart-big .chart-live { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #fff; box-shadow: 0 0 10px 3px currentColor, 0 0 34px 10px color-mix(in srgb, currentColor 60%, transparent); }
+.chart-wide .climb { --size: 44px; } .chart-wide .climb.earn-teal { --size: 50px; } .chart-wide .climb.earn-purple { --size: 58px; } .chart-wide .climb.earn-gold { --size: 70px; }
+.chart-wide .climb-ret { font-size: 20px; line-height: 28px; padding: 0 10px; }
+.chart-wide .chart-ohlc { font-size: 14px; }
+
+/* News, always on screen under the trade panel. Gold means big, never good or bad. */
+.m-right:has(.news-desk) .order-entry { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.m-right:has(.news-desk) .tp-adv-toggle { margin-top: 0; }
+.news-desk { flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; overflow: hidden; }
+.news-desk .nd-filter { margin-left: auto; margin-right: 12px; } .nd-tag { font-size: 13px; }
+.nd-none { margin: 0; padding: 16px; font-size: 14px; line-height: 20px; }
+.nd-lead { flex: none; margin: 12px 12px 4px; padding: 14px 16px; cursor: pointer; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); border-left: 5px solid var(--gold); background: radial-gradient(120% 120% at 0 0, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold) 5%, transparent) 70%); }
+.nd-lead:hover { border-color: var(--gold); }
+.nd-lead header { display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: var(--text-dim); }
+.nd-live { display: inline-flex; align-items: center; gap: 8px; font: 600 14px / 18px var(--font-display); color: var(--gold); }
+.nd-live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: nd-beat 1.6s ease-in-out infinite; }
+@keyframes nd-beat { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--gold) 22%, transparent); } }
+.nd-head { display: flex; align-items: center; gap: 12px; margin: 10px 0 6px; } .nd-head .wire-thumb { width: 46px; height: 46px; }
+.nd-head h4 { margin: 0; font: 600 20px / 25px var(--font-display); color: var(--text); text-wrap: balance; }
+.nd-lead p { margin: 0; font-size: 14px; line-height: 19px; color: var(--text-dim); }
+.nd-since { position: relative; height: 132px; margin: 12px 0 4px; } .nd-since svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 92px; }
+.nd-area { fill: color-mix(in srgb, var(--gold) 14%, transparent); } .nd-line { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-linejoin: round; }
+.nd-mark { stroke: var(--silver); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.7; }
+.nd-broke { text-shadow: 0 0 4px var(--bg), 0 0 6px var(--bg); position: absolute; bottom: 4px; padding-left: 8px; font-size: 12px; color: var(--silver); }
+.nd-move { position: absolute; left: 0; top: 0; font-size: 28px; line-height: 30px; font-weight: 650; color: var(--text); text-shadow: 0 0 8px var(--bg), 0 0 14px var(--bg); }
+.nd-move small { margin-left: 10px; font: 500 12.5px / 16px var(--font-ui); color: var(--text-dim); }
+.nd-lead footer { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 8px; font-size: 13px; } .nd-px { margin-left: auto; font-size: 15px; }
+.nd-own { padding: 1px 8px; border-radius: 4px; background: var(--null-green); color: var(--bg); font-style: normal; font-weight: 600; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.nd-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 40px; } /* room for the connection badge in the corner */
+.nd-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 16px 10px 12px; text-align: left; border: 0; border-left: 4px solid transparent; border-radius: 0; background: none; color: var(--text); cursor: pointer; }
+.nd-row:hover { background: color-mix(in srgb, var(--null-green) 6%, transparent); } .nd-row + .nd-row { border-top: 1px solid var(--line); }
+.nd-row.big { border-left-color: var(--gold); } .nd-row.recap { border-left-color: var(--silver); } .nd-row.mine { border-left-color: var(--null-green); }
+.nd-row .wire-thumb { width: 34px; height: 34px; }
+.nd-meta { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 18px; color: var(--text-faint); } .nd-meta b { font-weight: 600; color: var(--text-dim); } .nd-row.live .nd-meta b { color: var(--gold); }
+.nd-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14.5px; line-height: 19px; }
+.nd-row .wire-move { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+.nd-lead.fresh { animation: nd-land 0.7s var(--ease), nd-flash 2.4s ease-out; } .nd-row.fresh { animation: nd-land 0.45s var(--ease), nd-flash 2.4s ease-out; }
+@keyframes nd-land { from { transform: translateX(40px); opacity: 0; } }
+@keyframes nd-flash { 0%, 30% { box-shadow: inset 0 0 0 200px color-mix(in srgb, var(--gold) 26%, transparent); } }
+.reduced-motion .news-desk * { animation: none; }
+@media (min-width: 2400px) { .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 300px minmax(0, 1fr) 460px; } }
+@media (max-height: 1220px) { .nd-lead p, .nd-since svg, .nd-broke { display: none; } .nd-since { height: 32px; margin: 6px 0 0; } .nd-move { font-size: 22px; } .nd-lead { padding: 10px 14px; margin-top: 10px; } .nd-head { margin: 6px 0 2px; } .nd-head h4 { font-size: 17px; line-height: 21px; } .nd-lead footer { margin-top: 4px; } }
+@media (max-height: 1000px) { .nd-head :is(.wire-thumb, .cn-badge) { width: 34px; height: 34px; --cs: 34px !important; } .nd-head h4 { font-size: 15.5px; line-height: 19px; } .nd-lead { position: relative; } .nd-since { position: absolute; right: 14px; bottom: 10px; height: 30px; margin: 0; } .nd-move { position: static; font-size: 18px; } .nd-px { display: none; } }
