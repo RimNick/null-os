@@ -11,6 +11,7 @@ import { sanitizeSpec, THOUGHT_LIMIT, type AutopilotChoice, type AutopilotModelK
 import { AUTOPILOT_MODELS, isPremadeChoice, sanitizePremade } from '../src/core/match/autopilot';
 import type { AccountState } from '../src/core/trading/account';
 import { EmoteLimiter, emoteById } from '../src/core/match/emotes';
+import { SEEN_TRADES_KEPT, TradeFeed } from '../src/core/match/rivalTrades';
 import type { HistoricalTape } from '../src/core/data/tape';
 import { historicalFactory } from './markets';
 
@@ -93,6 +94,8 @@ export class Room {
   readonly seats = new Map<string, HumanSeat>();
   readonly byPlayer = new Map<string, HumanSeat>();
   readonly spectators = new Map<string, Spectator>();
+  /** Trades the other players may see by now. Only these ever leave the server. */
+  private feed = new TradeFeed();
   private timer: NodeJS.Timeout | null = null;
   private last = 0;
   private pendingHeadlines: Headline[] = [];
@@ -254,6 +257,7 @@ export class Room {
       spectator: spectator || undefined,
       ...(this.emotesOn ? { emotes: true as const } : {}),
       rules: m.rules,
+      trades: this.feed.shown.slice(-SEEN_TRADES_KEPT),
       ...(m.twist ? { twist: m.twist.id } : {}),
       ...(this.extras() ? { extras: this.extras() } : {}),
       ...(this.mode !== 'ranked' ? { mode: this.mode, autopilot: spectator ? null : this.pilotInfo(seat.seatId), thoughts: spectator ? [] : this.match.thoughtsOf(seat.seatId) } : {}),
@@ -310,11 +314,12 @@ export class Room {
     const events = m.market.revealedEvents();
     const newEvents = events.length > this.lastEvents ? events.slice(this.lastEvents) : undefined;
     this.lastEvents = events.length;
+    const trades = this.feed.release(m.competitors, m.market.now, m.config.acceleration);
     const msg: ServerMsg = {
       t: 'tick', tickIndex: m.market.tickIndex, frame: encodeFrameB64(m.market),
       headlines: this.pendingHeadlines.length ? this.pendingHeadlines : undefined, events: newEvents as RevealedEvent[] | undefined,
       equity: m.competitors.map((c) => c.equityCurve[c.equityCurve.length - 1]),
-      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs, extras: this.extras(),
+      phase: m.phase, liveElapsedMs: m.liveElapsedMs, prepRemainingMs: m.prepRemainingMs, extras: this.extras(), ...(trades.length ? { trades } : {}),
     };
     this.pendingHeadlines = [];
     this.toHumans(msg);

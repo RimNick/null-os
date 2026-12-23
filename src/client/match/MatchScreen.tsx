@@ -13,6 +13,8 @@ import { SECTORS, type Sector } from '../../core/market/assets';
 import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
+import type { RivalMark } from './chartScene';
+import { TradeFeed } from '../../core/match/rivalTrades';
 import { BigHit, type Hit } from './BigHit';
 import { coins, sparks } from '../components/sparks';
 import { Avatar, avatarOf } from '../components/Avatar';
@@ -22,6 +24,7 @@ import { earnOf, openedAt, type Climb, type Earn, plainReturn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
 import type { OrderCommand } from './OrderEntry';
 import { BigNews, LiveStories, MarketWire } from './MarketWire';
+import { NewsDesk, useNewsDesk } from './NewsDesk';
 import { isBig, runningStories } from './news';
 import { OrderEntry } from './OrderEntry';
 import { DEPARTMENTS, observe } from './intelligence';
@@ -122,6 +125,7 @@ export function MatchScreen(props: {
   // 0.3.16: Autopilot exists only in casual local modes (Personal Trading, custom lobbies); never ranked or online.
   const ap = !watching && hasAutopilot(match) ? match : null;
   const [newsSeen, setNewsSeen] = useState(0);
+  const newsDesk = useNewsDesk();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [flash, setFlash] = useState<{ time: number; tier: TradeTier } | null>(null);
   const [settling, setSettling] = useState(false);
@@ -449,6 +453,18 @@ export function MatchScreen(props: {
   const candles = useMemo(() => m.candles(symbol, tf, 400), [version, symbol, tf]); // eslint-disable-line react-hooks/exhaustive-deps
   const tierByExit = useMemo(() => new Map(acct.trades.filter((t) => t.symbol === symbol).map((t) => [t.closedTime, classifyTrade(t)])), [version, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const markers = useMemo(() => markersFromFills(acct.fills, symbol, tierByExit), [version, symbol, tierByExit]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Other players' trades on this coin, shown a few seconds late so nobody can copy them. The latest few only. */
+  const feed = useRef(new TradeFeed());
+  const rivalMarks = useMemo<RivalMark[]>(() => {
+    if (!match.seenTrades) feed.current.release(match.competitors, m.now, match.config.acceleration);
+    const seen = match.seenTrades ?? feed.current.shown, count = new Map<string, number>();
+    const out: RivalMark[] = [];
+    for (let i = seen.length - 1; i >= 0 && out.length < 6; i--) {
+      const t = seen[i], n = count.get(t.by) ?? 0, c = t.symbol === symbol && t.by !== match.player.id && n < 2 && match.competitors.find((x) => x.id === t.by);
+      if (c) { count.set(t.by, n + 1); out.push({ id: t.id, name: c.name, avatar: avatarOf(c), time: t.time, price: t.price, buy: t.buy }); }
+    }
+    return out;
+  }, [version, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const headlines = m.headlines();
   const symbolHeadlines = useMemo(() => headlines.filter((h) => h.symbols.includes(symbol)), [headlines.length, symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const intel = useMemo(() => (bottomTab === 'intel' && mode !== 'focus' ? observe(match, symbol) : []), [Math.floor(version / 8), bottomTab, symbol, mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -507,7 +523,7 @@ export function MatchScreen(props: {
     all: () => told(closeEverything(match)),
   };
   quick.current = actions;
-  const showWireRight = mode === 'advanced';
+  const showWireRight = newsDesk;
   const stories = runningStories(headlines);
   const storyOf = new Map(stories.filter((h) => h.symbols.length === 1).map((h) => [h.symbols[0], h]));
   const moveSince = (h: { tickIndex: number }, sym: string) => {
@@ -697,7 +713,7 @@ export function MatchScreen(props: {
         </div>
         {flashHeadline && <div className="big-news-at"><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
         <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} flash={props.reducedMotion ? null : flash}
-          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} />
+          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big effects={!!props.bold} headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} />
       </main>
 
       <aside className="m-right">
@@ -706,7 +722,7 @@ export function MatchScreen(props: {
           : out ? <div className="panel spectate-panel"><span className="caps faint">You are out</span><b>{ordinal(standings.place)} place</b><p className="dim">Your trades are closed and your money is locked in. The rest play on until one is left.</p></div>
           : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} onSent={() => { sentAt.current = performance.now(); }} reducedMotion={props.reducedMotion} advanced={advanced} setAdvanced={setAdvanced} />}
         {ap && !out && <AutopilotCard match={ap} onOpen={() => setBottomTab('autopilot')} />}
-        {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
+        {showWireRight && <NewsDesk headlines={headlines} running={stories} now={m.now} acceleration={match.config.acceleration} viewing={symbol} held={(s) => !!acct.position(s)} historical={historical} moveSince={moveSince} candles={(s) => m.candles(s, 60, 400)} onSymbol={setSymbol} />}
       </aside>
 
       <section className="m-bottom panel" data-tour="positions">
