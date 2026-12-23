@@ -5,15 +5,16 @@ import { isMobileDevice } from './mobile/Mobile';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
-import './styles/lobby.css';
 import './styles/avatar.css';
 import './styles/coin.css';
 import './styles/loading.css';
+import './styles/collection.css';
 import './finish/finish.css';
 import desktopLayout from './styles/clean.css?inline';
 import desktopMotion from './styles/motion.css?inline';
 import desktopBold from './styles/bold.css?inline';
 import desktopClient from './styles/client.css?inline';
+import desktopPlay from './styles/play.css?inline';
 import desktopPolish from './styles/polish.css?inline';
 import '@fontsource/chakra-petch/latin-500.css';
 import '@fontsource/chakra-petch/latin-600.css';
@@ -55,7 +56,7 @@ if (isMobileDevice()) document.documentElement.classList.add('mobile');
 else {
   // 0.3.29: the desktop layout and motion rules restyle shared classes (.seg, .btn), so phones never load them.
   const desktop = document.createElement('style');
-  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPolish;
+  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish;
   document.head.append(desktop);
   fitStage();
   window.addEventListener('resize', fitStage);

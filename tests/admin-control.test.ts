@@ -45,15 +45,15 @@ describe('admin panel: full control (0.3.32)', () => {
 
   it('unlocks one item, everything, takes away, and tells the game at once', async () => {
     const a = await player('ItemsA'); await a.online();
-    expect((await req('admin/player/items', { playerId: a.id, change: 'grant', items: ['emblem:apex'] })).status).toBe(200);
-    await until(() => a.last('cosmetics')!.cosmetics.granted.includes('emblem:apex'));
-    expect((await req(`admin/player?id=${a.id}`)).json.items).toMatchObject({ 'emblem:apex': 'given', 'emblem:orbit': 'locked', 'emblem:monolith': 'own' });
+    expect((await req('admin/player/items', { playerId: a.id, change: 'grant', items: ['banner:ember'] })).status).toBe(200);
+    await until(() => a.last('cosmetics')!.cosmetics.granted.includes('banner:ember'));
+    expect((await req(`admin/player?id=${a.id}`)).json.items).toMatchObject({ 'banner:ember': 'given', 'banner:aurora': 'locked', 'banner:verdant': 'own' });
     await req('admin/player/items', { playerId: a.id, change: 'grant', items: 'all' });
     await req('admin/player/items', { playerId: a.id, change: 'block', items: ['title:duelist'] });
     await until(() => a.last('cosmetics')!.cosmetics.blocked.length === 1);
     expect(ownsItem('banner:aurora', a.last('cosmetics')!.cosmetics)).toBe(true);
     expect(ownsItem('title:duelist', a.last('cosmetics')!.cosmetics, true)).toBe(false);
-    expect((await req('admin/player/items', { playerId: a.id, change: 'grant', items: ['emblem:nope'] })).status).toBe(400);
+    expect((await req('admin/player/items', { playerId: a.id, change: 'grant', items: ['banner:nope'] })).status).toBe(400);
     expect((await req('admin/player/items', { all: true, change: 'grant', items: 'all' })).status).toBe(400); // needs EVERYONE
     const b = await player('ItemsB');
     expect((await req('admin/player/items', { all: true, confirm: 'EVERYONE', change: 'grant', items: ['title:*'] })).json.players).toBeGreaterThanOrEqual(2);
@@ -163,7 +163,7 @@ describe('changes applied by the game (0.3.32)', () => {
     s = run(s, { op: 'xp', xp: 3000 }); expect(s.profile.season.xp).toBe(3000);
     s = run(s, { op: 'achievement', id: 'all', on: true }); expect(Object.keys(s.profile.achievements)).toHaveLength(16);
     s = run({ ...s, profile: { ...s.profile, featured: ['victory'] } }, { op: 'achievement', id: 'victory', on: false }); expect(s.profile.featured).toEqual([]);
-    s = run(s, { op: 'equip', key: 'emblem:apex' }); expect(s.profile.emblem).toBe('apex');
+    s = run(s, { op: 'equip', key: 'banner:ember' }); expect(s.profile.banner).toBe('ember');
     s = run(s, { op: 'stat', field: 'stats.bestStreak', value: 7 }); expect(s.profile.stats!.bestStreak).toBe(7);
     s = run(s, { op: 'stat', field: 'lifetime.trades', value: 9 }); expect(s.profile.lifetime.trades).toBe(9);
     s = run(s, { op: 'challenges', period: 'both', done: true }); expect(claimable(s.challenges, s.academy)).toBe(6);

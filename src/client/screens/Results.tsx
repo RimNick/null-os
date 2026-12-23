@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
-import { ACHIEVEMENTS, type EmblemId } from '../state/profile';
-import { Emblem } from '../components/art';
+import { ACHIEVEMENTS } from '../state/profile';
+import { RankMark } from '../components/art';
 import { Avatar, avatarFigureUrl, avatarOf } from '../components/Avatar';
 import { Coin } from '../components/Coin';
 import { Empty } from '../components/Empty';
@@ -62,7 +62,6 @@ const EVENT_LABEL: Record<string, string> = {
 
 export function Results(props: {
   result: MatchResult;
-  emblem: EmblemId;
   /** 0.3.38: the player's win and loss animations. */
   finish?: FinishPair;
   rankBefore: Rank;
@@ -117,7 +116,7 @@ export function Results(props: {
 
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <Emblem id={props.emblem} tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
+      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <RankMark tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
         bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
     );
   }
