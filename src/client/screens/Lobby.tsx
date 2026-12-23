@@ -79,7 +79,7 @@ export function Lobby(props: {
   const [inviting, setInviting] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [chat, setChat] = useState<ChatMsg[]>([{ from: 'NULL', text: 'Party chat is local in this build. Friends shown are simulated demo players.', system: true }]);
+  const [chat, setChat] = useState<ChatMsg[]>([{ from: 'NULL', text: 'Party chat stays on this PC. The friends shown are simulated demo players.', system: true }]);
   const [draft, setDraft] = useState('');
   const chatRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -150,7 +150,7 @@ export function Lobby(props: {
         <header className="lobby-top">
           <div className="lobby-title">
             {props.queueSwitch && <div className="lobby-queue-switch">{props.queueSwitch}</div>}
-            <span className="caps season-kicker">{CURRENT_SEASON.name} · {CURRENT_SEASON.note}</span>
+            <span className="caps season-kicker">{CURRENT_SEASON.name}</span>
             <h1>{props.queueMode === 'casual' ? 'Casual' : 'Ranked Arena'}</h1>
             <p className="dim">Real markets. Trade together. Compete globally.</p>
           </div>
@@ -328,13 +328,14 @@ function SeasonArt() {
       </defs>
       <rect width="1600" height="900" fill="#090e0b" />
       <rect width="1600" height="900" fill="url(#sa-glow)" />
-      <g opacity="0.06" transform="translate(560 120) scale(4.2)">
+      <g opacity="0.06" transform="translate(511.7 130) scale(4.6)">
         <path d="M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z" fill="#baff86" />
       </g>
-      {[[120, 260, 90], [260, 340, 70], [1300, 240, 110], [1440, 330, 80], [980, 380, 60], [480, 400, 56]].map(([x, y, w], i) => (
-        <rect key={i} x={x} y={y} width={w} height={900 - y} fill="url(#sa-mono)" opacity={0.85 - i * 0.08} />
-      ))}
-      <path d="M0 640 L1600 600" stroke="#baff86" strokeOpacity="0.08" />
+      {/* Mirrored around the middle, so the party banners stand in a clear avenue. */}
+      {[[60, 300, 110], [236, 390, 84], [386, 470, 62]].flatMap(([x, y, w], i) => [x, 1600 - x - w].map((xx) => (
+        <rect key={`${i}-${xx}`} x={xx} y={y} width={w} height={900 - y} fill="url(#sa-mono)" opacity={0.6 - i * 0.14} />
+      )))}
+      <path d="M0 640 H1600" stroke="#baff86" strokeOpacity="0.08" />
       <rect width="1600" height="900" fill="url(#sa-fade)" />
     </svg>
   );

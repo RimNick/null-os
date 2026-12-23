@@ -70,7 +70,7 @@ export function OnlineModals() {
       <div className="modal-back"><div className="modal panel queue found online-found" data-testid="online-match-found">
         <div className="caps faint">Online · {s.found.mode === 'casual' ? 'Casual · ' : ''}{FORMATS[s.found.format].label} · {s.found.market === 'historical' ? 'Historical market' : 'Synthetic market'}</div>
         <h2>Match found</h2>
-        <div className="accept-ring mono">{left}</div>
+        <div className="accept-ring mono" style={{ ['--p' as string]: Math.min(1, left / 10) }}>{left}</div>
         <div className="of-seats">
           {Array.from({ length: teams }, (_, t) => (
             <div key={t} className="of-team">{s.found!.seats.filter((x) => x.teamId === t).map((x) => (

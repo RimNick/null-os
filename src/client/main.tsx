@@ -6,6 +6,8 @@ import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
 import './styles/lobby.css';
+import desktopLayout from './styles/clean.css?inline';
+import desktopMotion from './styles/motion.css?inline';
 
 /** Last-resort error boundary: the match itself is recoverable from local storage after a reload. */
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -42,6 +44,10 @@ function fitStage() {
 // 0.4.0: phones get the real mobile interface instead of the scaled desktop stage.
 if (isMobileDevice()) document.documentElement.classList.add('mobile');
 else {
+  // 0.3.29: the desktop layout and motion rules restyle shared classes (.seg, .btn), so phones never load them.
+  const desktop = document.createElement('style');
+  desktop.textContent = desktopLayout + desktopMotion;
+  document.head.append(desktop);
   fitStage();
   window.addEventListener('resize', fitStage);
   window.visualViewport?.addEventListener('resize', fitStage);

@@ -11,7 +11,15 @@ particles are not rendered, and cinematic sequences are replaced by static state
 | Lobby | Particles (rising slowly), banners slide in on party change and re-centre via flex | 0.45 s | n/a |
 | Queue | Spinner, accept countdown ring, loading bar | 1.7 s / 10 s / 2.2 s | Cancel / Decline |
 | Market Wire | New items slide/fade in at top; if the reader has scrolled, position is preserved and a "N new stories" pill appears | 0.5 s | n/a |
-| Trade feedback | Tier-coloured inner glow flash on chart + tier toast; entry/exit triangles on chart | 1.2 s | non-blocking |
+| Chart price | The drawn view (scale, live candle, volume) is chased towards the real values each frame; the loop stops when settled | 90 ms time constant | n/a |
+| Chart change | New candle slides in; a new coin or timeframe wipes in from the left | 0.42 s | non-blocking |
+| Order button | Shows "Bought BTC" or "Not placed" on the button itself | 0.26 s in | non-blocking |
+| Fill | Beam, two rings, 8 sparks and a label at the fill; amount token flies button to position card (buy) or card to money (sell) | 0.6 to 1.8 s | non-blocking |
+| Position sold | Card shows the result in its tier colour, then folds away; the others slide over | 1.3 s | non-blocking |
+| Numbers | `RollNum` rolls to the new value; colour is kept for profit and loss | 0.38 s | n/a |
+| Reordering | `useFlip` slides coin, leaderboard and position rows to their new place | 0.45 s | n/a |
+| Tabs, switches, navigation | One marker slides to the active item (CSS anchor positioning; plain highlight where unsupported) | 0.28 to 0.38 s | n/a |
+| Match entry | Top bar, sides and bottom panel move in around the chart | 0.42 s | non-blocking |
 | Final minute | Timer grows and brightens; slow atmospheric inset vignette pulse | continuous | n/a |
 | Settlement | Overlay | 1.6 s | n/a |
 | Victory | Gold radial light, rising gold sparks, emblem reveal (scale + brightness), title, LP | 3.6 s auto | Click / any key |

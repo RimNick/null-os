@@ -51,7 +51,7 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
       </section>
       </>}
       <section className="panel pad">
-        <div className="caps faint">Record by format (since 0.3.6)</div>
+        <div className="caps faint">Record by format</div>
         <div className="pf-formats">
           {formats.map(({ f, m, w }) => (
             <div key={f} className="pf-format"><span>{FORMATS[f].label}</span><span className="pf-fbar"><i style={{ width: m ? `${(w / m) * 100}%` : '0%' }} /></span><b className="mono">{w}-{m - w}</b></div>

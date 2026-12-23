@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { bossById } from '../../core/boss/bosses';
 import './bosses.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -147,7 +148,7 @@ export function Results(props: {
         </div>
         {boss && (
           <div className="res-boss" style={{ ['--bc' as string]: bossById(boss.id)?.color }} data-testid="res-boss">
-            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b>{boss.won ? `🏆 ${boss.trophy}` : `🔒 ${boss.trophy}`}</b></div>
+            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b><Icon name={boss.won ? 'trophy' : 'lock'} /> {boss.trophy}</b></div>
             <ul>{boss.checks.map((c) => <li key={c.label}><span className={c.met ? 'ok' : 'no'}>{c.met ? '✓' : '✗'}</span> {c.label}: <b className="mono">{c.value}</b> <span className="faint">(needed {c.target})</span></li>)}</ul>
           </div>
         )}
@@ -288,7 +289,7 @@ function LpBreakdown(props: { result: MatchResult; rankBefore: Rank; rankAfter: 
           <div className="caps faint">Rank progression</div>
           <div className="rank-line faint">{rankLabel(props.rankBefore)} · {props.rankBefore.lp} LP → <b>{rankLabel(props.rankAfter)} · {props.rankAfter.lp} LP</b></div>
           <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={props.reducedMotion} />
-          <p className="faint">Proposed balancing values. Trade tiers do not award LP. Local practice LP is stored on this device only; ranked LP will come from verified server results.</p>
+          <p className="faint">Trade tiers do not award LP. LP from local matches is stored on this device only; online matches get their LP from the server.</p>
         </div>
       )}
     </div>

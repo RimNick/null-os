@@ -4,6 +4,7 @@ import type { OrderType, Side } from '../../core/trading/types';
 import { price as fmtPrice, qty as fmtQty, signedUsd, upDown, usd } from '../format';
 import { emitAudio } from '../audio/hooks';
 import { Term } from '../components/Term';
+import { RollNum } from './fx';
 
 const newIntent = () => `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -17,9 +18,9 @@ const TYPE_LABEL: Record<OrderType, string> = { market: 'Now (market)', limit: '
  * detailed estimate. Every order type stays available to every player (equal tool access).
  * Duplicate protection: one idempotency key per order "intent"; the button is locked while submitting.
  */
-export function OrderEntry({ match, symbol, version, notify, command, advanced, setAdvanced }: {
+export function OrderEntry({ match, symbol, version, notify, command, onSent, reducedMotion, advanced, setAdvanced }: {
   match: MatchView; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void;
-  command?: OrderCommand | null; advanced: boolean; setAdvanced: (v: boolean) => void;
+  command?: OrderCommand | null; /** The player just sent an order from this panel. */ onSent?: () => void; reducedMotion?: boolean; advanced: boolean; setAdvanced: (v: boolean) => void;
 }) {
   const acct = match.player.account;
   const [side, setSide] = useState<Side>('buy');
@@ -31,6 +32,15 @@ export function OrderEntry({ match, symbol, version, notify, command, advanced, 
   const [attachTp, setAttachTp] = useState(false);
   const [tpPct, setTpPct] = useState('4');
   const [busy, setBusy] = useState(false);
+  /** What the big button shows right after a press: a confirmation or a refusal. */
+  const [said, setSaid] = useState<{ n: number; ok: boolean; side: Side; text: string } | null>(null);
+  const saidTimer = useRef(0);
+  useEffect(() => () => clearTimeout(saidTimer.current), []);
+  const say = (ok: boolean, text: string) => {
+    setSaid((x) => ({ n: (x?.n ?? 0) + 1, ok, side: effSide, text }));
+    clearTimeout(saidTimer.current);
+    saidTimer.current = window.setTimeout(() => setSaid(null), 900);
+  };
   const intent = useRef(newIntent());
   const amountRef = useRef<HTMLInputElement>(null);
   const lastBuy = useRef<string | null>(null); // remembers the dollar amount across Buy/Sell switches
@@ -73,7 +83,7 @@ export function OrderEntry({ match, symbol, version, notify, command, advanced, 
   };
 
   const submit = () => {
-    if (busy) return;
+    if (busy || quantity <= 0 || overCash) return;
     setBusy(true);
     const all = effSide === 'sell' && pos && quantity >= pos.quantity * 0.99999;
     const req = {
@@ -82,17 +92,22 @@ export function OrderEntry({ match, symbol, version, notify, command, advanced, 
       limitPrice: effType === 'limit' ? priceNum : undefined,
       triggerPrice: protective ? priceNum : undefined,
     };
+    onSent?.();
     const res = match.submitOrder(req);
     if (!res.ok) {
       emitAudio('order.rejected');
       notify(res.error, 'error');
+      say(false, 'Not placed');
     } else {
       emitAudio(res.fills.length ? 'order.filled' : 'order.submitted');
       const f = res.order;
       const msg = res.fills.length
         ? `${f.side === 'buy' ? 'Bought' : 'Sold'} ${fmtQty(f.filledQty)} ${symbol} at ${fmtPrice(f.avgFillPrice)}${f.status === 'partially_filled' ? ' (only part could fill)' : ''}`
         : effType === 'limit' ? `Limit order placed: ${effSide} ${symbol} at ${fmtPrice(priceNum)}` : `${effType === 'stop_loss' ? 'Stop-loss' : 'Take profit'} set for ${symbol} at ${fmtPrice(priceNum)}`;
-      notify(msg + (f.reason && f.status === 'partially_filled' ? `. ${f.reason}` : ''));
+      say(true, res.fills.length ? (f.side === 'buy' ? `Bought ${symbol}` : `Sold ${symbol}`) : effType === 'market' ? 'Order sent' : 'Order placed');
+      // One message is enough: a full buy is labelled on the chart, and selling everything shows the finished trade's result.
+      const told = f.side === 'buy' ? !reducedMotion && f.status === 'filled' : !acct.position(symbol);
+      if (!res.fills.length || !told) notify(msg + (f.reason && f.status === 'partially_filled' ? `. ${f.reason}` : ''));
       if (effSide === 'buy' && effType === 'market' && res.fills.length) {
         emitAudio('trade.entry');
         // Keep the remembered amount spendable for the next buy.
@@ -165,12 +180,12 @@ export function OrderEntry({ match, symbol, version, notify, command, advanced, 
     <section className="panel order-entry trade-panel" aria-label="Trade" data-tour="trade">
       <div className="tp-head">
         <div><div className="tp-sym">{symbol} <span className="faint">{asset?.name}</span></div>
-          <div className="tp-px mono">{fmtPrice(q.mid)}</div></div>
+          <RollNum key={symbol} value={q.mid} format={fmtPrice} disabled={reducedMotion} className="tp-px mono" /></div>
         <div className="tp-hold faint">{pos ? <>You own <b className="mono">{fmtQty(pos.quantity)}</b></> : <>You own none</>}<br /><Term k="cash">Cash</Term> <b className="mono">{usd(acct.cash)}</b></div>
       </div>
 
       <div className="tp-body">
-        <div className="tp-side">
+        <div className={`tp-side ${effSide}`}>
           <button className={`tp-buy ${effSide === 'buy' ? 'on' : ''}`} onClick={() => { setSide('buy'); if (protective) setType('market'); }}>Buy</button>
           <button className={`tp-sell ${effSide === 'sell' ? 'on' : ''}`} onClick={() => setSide('sell')} disabled={!pos} title={pos ? '' : `You don't own any ${symbol} yet`}>Sell</button>
         </div>
@@ -239,7 +254,11 @@ export function OrderEntry({ match, symbol, version, notify, command, advanced, 
           </div>
         )}
 
-        <button className={`btn oe-submit tp-submit ${effSide}`} onClick={submit} disabled={!live || busy || quantity <= 0 || overCash} data-testid="submit-order">{cta}</button>
+        <button className={`btn oe-submit tp-submit ${said ? said.side : effSide} ${said ? (said.ok ? 'said-ok' : 'said-no') : ''}`} onClick={submit} disabled={!live || (!said && (quantity <= 0 || overCash))} data-testid="submit-order">
+          {said
+            ? <span className="tp-said" key={said.n}><i aria-hidden>{said.ok ? '✓' : '!'}</i>{said.text}</span>
+            : <span className="tp-cta">{cta}</span>}
+        </button>
 
         <button className="tp-adv-toggle" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced} data-testid="advanced-toggle">
           {advanced ? '▾ Hide advanced options' : '▸ Advanced options'} <span className="faint">limit price, stop-loss, take profit, details</span>

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.29 (2026-12-23): a cleaner look, and motion that shows what your trades do
+
+- **One layout for every screen:** the same gaps, padding, corners, button heights and headings everywhere. Pages share one column, cards in a row match, labels and numbers line up, and small grey text is brighter and easier to read. Colours are unchanged.
+- **The chart moves smoothly:** prices glide instead of jumping, a new candle slides in, and switching coin or timeframe draws the chart in. The price scale uses round numbers, the time scale uses whole times, and the latest candle has clear space beside it.
+- **Buying and selling:** the order button confirms with "Bought BTC". The amount flies from the button into a new position card, and from the card to your money when you sell. The chart marks your fill with a beam, rings and sparks, and a sold card shows its result before it folds away. The floating profit numbers and repeated sale messages are gone.
+- **Numbers roll** to their new value, and rows in the coin list and leaderboard slide when the order changes.
+- **Everywhere else:** the highlight slides between tabs, menus and switches; the match screen assembles around the chart; the accept countdown ring runs down with the time left; windows, menus and pages open the same way.
+- **Fixed:** the startup logo glow and the chart's live dot used the wrong animation, leaderboard place badges never went away, the order button greyed out after each press, and the top bar wrapped in Advanced.
+- Reduced motion still turns all of this off. Sounds and when they play are unchanged. The phone app keeps its own layout and gets the smoother chart.
+
 ## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
 
 - **Nothing shrill any more, still game-like:** every effect was re-rendered so the harsh 3 to 6 kHz edge is gone (energy up there is 15 to 30 dB lower than before) while the cues keep roughly their old loudness. Chimes use rounder bells (no clangy inharmonic overtones) and no chime plays above C6. The key cues gain a short, punchy low hit for weight, so they feel like a game rather than a notification ping.

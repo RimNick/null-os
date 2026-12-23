@@ -33,6 +33,18 @@ for titles, numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular 
 - Trading screen: chart is the largest region; sidebars are dense but quiet.
 - Avoid: SaaS dashboards, heavy neon, casino imagery, avatars/mascots, military terms.
 
+## Spacing, corners and controls (0.3.29)
+`styles/clean.css` holds the layout rules and loads after the feature styles; `styles/motion.css` holds the animations. Both are desktop only: `main.tsx`
+adds them only when the phone interface is not in use.
+
+| Token | Value | Use |
+|---|---|---|
+| `--gap`, `--pad` | 16px | Between panels, inside panels |
+| `--radius`, `--radius-lg` | 8px, 12px | Controls, panels |
+| `--ctl`, `--ctl-s` | 36px, 30px | Button and field heights |
+| `--page` | 1440px | Widest page column |
+| `--ease`, `--spring` | | Movement, small arrivals |
+
 ## Components
 | Component | File | Notes |
 |---|---|---|

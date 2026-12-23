@@ -5,7 +5,7 @@ import type { CoinSet } from '../../core/market/assets';
 export type DisplayMode = 'focus' | 'essential' | 'advanced';
 export type Theme = 'null' | 'neon' | 'dark' | 'colorblind';
 export const THEMES: Array<{ id: Theme; label: string; note: string }> = [
-  { id: 'null', label: 'NULL (default)', note: 'Approved palette: signature green on dark green-black.' },
+  { id: 'null', label: 'NULL (default)', note: 'Signature green on dark green-black.' },
   { id: 'neon', label: 'Neon', note: 'Brighter, higher-contrast accents on near-black.' },
   { id: 'dark', label: 'Dark (OLED)', note: 'Pure black surfaces, softer accents.' },
   { id: 'colorblind', label: 'Colourblind-safe', note: 'Blue for up and buy, orange for down and sell.' },

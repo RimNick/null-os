@@ -508,7 +508,7 @@ export function App() {
         <div className="modal-back"><div className="modal panel queue found" data-testid="match-found">
           <div className="caps faint">{queueMode === 'casual' ? 'Casual' : 'Ranked Arena'} · {FORMATS[format].label}</div>
           <h2>Match found</h2>
-          <div className="accept-ring mono">{Math.max(0, Math.ceil((queue.deadline - now) / 1000))}</div>
+          <div className="accept-ring mono" style={{ ['--p' as string]: Math.max(0, (queue.deadline - now) / 10_000) }}>{Math.max(0, Math.ceil((queue.deadline - now) / 1000))}</div>
           <div className="queue-btns">
             <button className="btn primary" onClick={() => void accept()} data-testid="accept-match">Accept</button>
             <button className="btn" onClick={() => setQueue(null)}>Decline</button>

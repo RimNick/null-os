@@ -2,9 +2,9 @@
 .cups { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
 .cups-head h2 { margin: 2px 0 0; }
 .cups-err { color: var(--down); margin: 0; }
-.cups-sup { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .02); }
+.cups-sup { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255, 255, 255, .02); }
 .cups-sup > span:nth-child(2) { flex: 1; min-width: 220px; }
-.cups-champ { border: 1px solid rgba(237, 202, 119, .45); border-radius: 12px; padding: 16px; background: radial-gradient(90% 120% at 100% 0%, rgba(237, 202, 119, .12), transparent 60%), rgba(255, 255, 255, .02); display: flex; flex-direction: column; gap: 10px; }
+.cups-champ { border: 1px solid rgba(237, 202, 119, .45); border-radius: var(--radius-lg); padding: 16px; background: radial-gradient(90% 120% at 100% 0%, rgba(237, 202, 119, .12), transparent 60%), rgba(255, 255, 255, .02); display: flex; flex-direction: column; gap: 10px; }
 .cups-champ-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .cups-champ h3 { margin: 4px 0; font-size: 1.4em; }
 .cups-gold { color: var(--gold); }
@@ -13,12 +13,12 @@
 .cups-how { margin: 0; color: var(--text-dim); }
 .cups-in { display: flex; gap: 8px; align-items: center; }
 .cups-enter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.cups-enter input:not([type]), .cups-host input { background: var(--bg-2, #0d0f12); border: 1px solid var(--line-strong); color: var(--text); border-radius: 6px; padding: 6px 9px; }
+.cups-enter input:not([type]), .cups-host input { background: var(--bg-2, #0d0f12); border: 1px solid var(--line-strong); color: var(--text); border-radius: var(--radius); padding: 6px 9px; }
 .cups-enter input.mono { width: 70px; }
 .cups-check { display: inline-flex; gap: 6px; align-items: center; color: var(--text-dim); }
 .cups-h2 { display: flex; align-items: baseline; gap: 12px; } .cups-h2 h3 { margin: 0; }
 .cups-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
-.cups-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.cups-card { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .cups-card.running { border-color: color-mix(in srgb, var(--null-green) 45%, transparent); }
 .cups-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .cups-clans { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -27,7 +27,7 @@
 .cups-clan.empty { color: var(--text-faint, #777); border-style: dashed; border-color: var(--line); }
 .cups-bracket { display: flex; gap: 14px; overflow-x: auto; padding-top: 4px; }
 .cups-round { display: flex; flex-direction: column; gap: 6px; min-width: 170px; justify-content: space-around; }
-.cups-pair { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.cups-pair { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .cups-side { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; font-size: .9em; }
 .cups-side + .cups-side { border-top: 1px solid var(--line); }
 .cups-side.win { background: color-mix(in srgb, var(--null-green) 10%, transparent); font-weight: 650; }

@@ -14,7 +14,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra }:
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   return (
     <div className="page settings-page">
-      <PageHead eyebrow="Settings" title="Settings" sub="Display, sound and market data. Changes save straight away on this device." />
+      <PageHead eyebrow="This device" title="Settings" sub="Display, sound and market data. Changes save straight away on this device." />
       <div className="settings-grid">
         {extra}
         <section className="panel pad">
@@ -67,12 +67,12 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra }:
             <input type="range" min={0} max={1} step={0.05} value={settings.wireVolume} onChange={(e) => set('wireVolume', Number(e.target.value))} /></label>
         </section>
         <section className="panel pad">
-          <h3 className="caps faint">Local match (development)</h3>
+          <h3 className="caps faint">Local match</h3>
           <label className="set-row"><span>Match length</span>
             <select value={settings.matchLength} onChange={(e) => set('matchLength', e.target.value as MatchLengthPreset)} data-testid="match-length">
               {(Object.keys(MATCH_LENGTH_PRESETS) as MatchLengthPreset[]).map((k) => <option key={k} value={k}>{MATCH_LENGTH_PRESETS[k].label}</option>)}
             </select></label>
-          <p className="faint">Standard replays 2 hours of market in 15:00 (8×). Blitz replays 4 hours in 5:00 (48×) with livelier synthetic prices; you can also pick it in the lobby. The dev presets keep 2 hours of market and are for internal testing.</p>
+          <p className="faint">Standard replays 2 hours of market in 15:00 (8×). Blitz replays 4 hours in 5:00 (48×) with livelier synthetic prices; you can also pick it in the lobby. The shorter test lengths squeeze the same 2 hours of market into less time.</p>
         </section>
         <MarketDataPanel settings={settings} setSettings={setSettings} />
         <section className="panel pad">
