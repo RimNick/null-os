@@ -205,12 +205,12 @@ export function MobilePlay(props: {
             <button className={!on.enabled ? 'on' : ''} onClick={() => on.setEnabled(false)} data-testid="m-local"><b>Local</b><span>offline · simulated</span></button>
             <button className={on.enabled ? 'on' : ''} onClick={() => on.setEnabled(true)} data-testid="m-online"><b>Online</b><span>{on.enabled ? on.status : 'real players'}</span></button>
           </div>
-          {on.enabled && (on.callsign
-            ? <div className="seg mp-mode">
-                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')}><b>Ranked</b><span>LP and Seasonal Bank</span></button>
-                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')}><b>Casual</b><span>Bank counts · no LP</span></button>
-              </div>
-            : <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>)}
+          {on.enabled && !on.callsign
+            ? <button className="m-find mp-signin" onClick={on.onSignIn} data-testid="m-signin">Sign in to play online</button>
+            : <div className="seg mp-mode">
+                <button className={on.mode === 'ranked' ? 'on' : ''} onClick={() => on.setMode('ranked')} data-testid="m-ranked"><b>Ranked</b><span>LP and Seasonal Bank</span></button>
+                <button className={on.mode === 'casual' ? 'on' : ''} onClick={() => on.setMode('casual')} data-testid="m-casual"><b>Casual</b><span>Down and boosts · no LP</span></button>
+              </div>}
         </>}
         <h2 className="m-h2">Format</h2>
         <div className="chips" role="radiogroup">
@@ -229,7 +229,7 @@ export function MobilePlay(props: {
           ))}
         </div>
         <div className="mp-go">
-          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on?.enabled ? `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
+          <button className="m-find" onClick={props.onFind} disabled={!!on?.enabled && !on.callsign} data-testid="m-find">{on ? `Find ${on.mode === 'casual' ? 'casual' : 'ranked'} match` : 'Find match'}</button>
           <button className="m-ghost" onClick={props.onPersonal}>Personal Trading <span>practise alone</span></button>
         </div>
       </div>

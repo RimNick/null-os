@@ -30,7 +30,7 @@ export function openedAt(fills: Fill[], symbol: string): number | null {
 }
 
 /** What the chart needs to draw a climb. */
-export type Climb = { id: string; from: number; avg: number; pnl: number; ret: number; earn: Earn; ended: boolean };
+export type Climb = { id: string; from: number; avg: number; pnl: number; ret: number; earn: Earn; ended: boolean; /** Shorts and boosted trades: "Down 5x". */ tag?: string };
 
 /**
  * How big a finished trade's win is, for the celebration only. It needs both a good return and real money behind it

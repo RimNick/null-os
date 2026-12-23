@@ -212,7 +212,7 @@ export function Results(props: {
               {pl.trades.map((t, i) => (
                 <tr key={t.id} className="row-in" style={{ ['--i' as string]: i }}>
                   <td><span className={`tier-chip tier-${t.tier}`}>{t.tier}</span></td><td><b>{t.symbol}</b> <span className="faint">{positionTag(t)}</span></td><td className="mono">{simTime(t.openedTime)}</td><td className="mono">{simTime(t.closedTime)}</td>
-                  <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({upDown(t.netReturn, 1)})</td>
+                  <td className="mono">{fmtPrice(t.avgExitPrice)}</td><td className={`mono ${t.netPnl > 0 ? 'up' : t.netPnl < 0 ? 'down' : ''}`}>{signedUsd(t.netPnl)} ({positionTag(t) ? signedPct(t.netReturn, 1) : upDown(t.netReturn, 1)})</td>
                   <td className="mono">{pct(t.maxAdverse)}</td><td className="mono">{pct(t.peakExposure, 0)}</td><td>{CLOSED_BY[t.closedBy]}</td>
                 </tr>
               ))}

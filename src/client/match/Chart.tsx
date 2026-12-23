@@ -561,7 +561,7 @@ function ClimbRead({ at, climb, still }: { at: RefObject<HTMLDivElement>; climb:
         {!still && won && <span className="climb-burst" aria-hidden>{Array.from({ length: 20 }, (_, k) => <i key={k} style={{ ['--a' as string]: `${k * 18 + (k % 3) * 5}deg`, ['--d' as string]: `${70 + (k % 4) * 26}px` }} />)}</span>}
         <div className="climb-read" key={`${climb.id}:${steps}:${climb.ended}`}>
           <RollNum value={climb.pnl} format={signedUsd} disabled={still} className="climb-usd mono" />
-          <span className="climb-ret mono">{climb.ended ? 'Closed · ' : ''}{upDown(climb.ret, 2)}</span>
+          <span className="climb-ret mono">{climb.ended ? 'Closed · ' : ''}{climb.tag ? signedPct(climb.ret, 1) : upDown(climb.ret, 2)}</span>
         </div>
       </div>
     </>

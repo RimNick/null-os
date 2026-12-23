@@ -204,7 +204,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
     const part = pos ? est.fillableQty / pos.quantity : 0;
     const cost = pos ? pos.costBasis * part : 0;
     const pnl = est.total - cost;
-    if (pos?.base !== undefined) return `Closes ${part > 0.9999 ? 'your whole' : `${Math.round(part * 100)}% of your`} ${symbol} trade. You get back about ${usd(est.total)} after a ${usd(est.fee)} fee. That's ${signedUsd(pnl)} (${upDown(cost ? pnl / cost : 0, 1)}) on what you put in.`;
+    if (pos?.base !== undefined) return `Closes ${part > 0.9999 ? 'your whole' : `${Math.round(part * 100)}% of your`} ${symbol} trade. You get back about ${usd(est.total)} after a ${usd(est.fee)} fee. That's ${signedUsd(pnl)} (${signedPct(cost ? pnl / cost : 0, 1)}) on what you put in.`;
     return `You'll sell ${qtyTxt}${part > 0.9999 ? ' (all of it)' : ''} for about ${usd(est.total)} after a ${usd(est.fee)} fee. That's ${signedUsd(pnl)} (${upDown(cost ? pnl / cost : 0, 1)}) on what you paid.`;
   })();
 

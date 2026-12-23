@@ -1133,5 +1133,5 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .pc-acts { display: flex; gap: 6px; }
 .pc-acts .btn { flex: 1; margin-top: 0; min-height: 30px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
 .pc-flip { background: transparent; border-color: var(--line-strong); }
-.tabs-all { margin-left: auto; color: var(--sell); }
+.tabs .tabs-all { margin-left: auto; align-self: center; flex: none; color: var(--sell); border: 1px solid color-mix(in srgb, var(--sell) 45%, transparent); border-radius: 5px; min-height: 28px; padding: 0 10px; font-size: 13px; position: sticky; right: 8px; background: var(--surface); }
 .tabs-all + .tabs-meta { margin-left: 12px; }

@@ -9,7 +9,7 @@ import { ORDER_NAME, positionTag } from './tradeWords';
 import { Term } from '../components/Term';
 
 /** A position that has just closed. Its card shows the result for a moment before it folds away. */
-export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier; earn: Earn; avg: number; from: number | null; wiped?: boolean };
+export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier; earn: Earn; avg: number; from: number | null; wiped?: boolean; tag?: string };
 
 /** One-tap trades offered on each card (see actions.ts). */
 export type CardActions = { onShare: (s: string, share: number) => void; onFlip: (s: string) => void; onTrail: (s: string, pct: number | null) => void };
@@ -41,7 +41,7 @@ export function PositionCards({ match, symbol, sold, earning, watching, reducedM
             <div key={`sold-${c.sold.id}`} data-flip={c.key} data-card={c.key} className={`pos-card sold earn-${c.sold.earn}`} data-testid="sold-card">
               <div className="pc-top"><b>{c.key}</b><span className="faint pc-name">{c.sold.wiped ? 'Wiped out' : 'Closed'}</span></div>
               <div className="pc-big mono earn-text">{signedUsd(c.sold.pnl)}</div>
-              <div className="pc-soldret">{upDown(c.sold.ret)}</div>
+              <div className="pc-soldret">{c.sold.tag ? `${c.sold.tag} · ${signedPct(c.sold.ret, 1)}` : upDown(c.sold.ret)}</div>
             </div>
           );
         }
@@ -56,15 +56,15 @@ export function PositionCards({ match, symbol, sold, earning, watching, reducedM
         const name = m.assets.find((a) => a.symbol === p.symbol)?.name ?? '';
         return (
           <div key={p.symbol} data-flip={p.symbol} data-card={p.symbol} className={`pos-card earn-${earning.get(p.symbol) ?? 'even'} ${tone ? `is-${tone}` : ''} ${p.symbol === symbol ? 'on' : ''}`} onClick={() => onPick(p.symbol)} data-testid="position-card">
-            <div className="pc-top"><b>{p.symbol}</b>{tag ? <span className={`pc-tag ${p.short ? 'down' : 'up'}`} data-testid="position-tag">{tag}</span> : null}<span className="faint pc-name">{tag ? '' : name}</span><span className={`chg-pill ${tone}`}>{upDown(r, 2)}</span></div>
+            <div className="pc-top"><b>{p.symbol}</b>{tag ? <span className={`pc-tag ${p.short ? 'down' : 'up'}`} data-testid="position-tag">{tag}</span> : null}<span className="faint pc-name">{tag ? '' : name}</span><span className={`chg-pill ${tone}`}>{tag ? signedPct(r, 1) : upDown(r, 2)}</span></div>
             <RollNum value={u} format={signedUsd} disabled={reducedMotion} className="pc-big mono earn-text" />
-            <div className="pc-rows">
-              {!tag && <><span className="faint">You hold</span><span className="mono">{fmtQty(p.quantity)}</span></>}
-              <span className="faint">You {tag ? 'put in' : 'paid'}</span><span className="mono">{usd(p.costBasis)}</span>
-              <span className="faint">Worth now</span><RollNum value={v} format={usd} disabled={reducedMotion} className="mono" />
-              {wipe !== null && <><span className="faint"><Term k="wiped">Wiped out at</Term></span><span className={`mono ${Math.abs(wipe / px - 1) < 0.03 ? 'down' : ''}`}>{fmtPrice(wipe)} ({signedPct(wipe / px - 1)})</span></>}
-            </div>
-            {prot.length > 0 && <div className="pc-prot faint">{prot.map((o) => `${ORDER_NAME[o.type]} at ${fmtPrice(o.triggerPrice!)}`).join(' · ')}</div>}
+            {!watching && (
+              <div className="pc-acts" onClick={(e) => e.stopPropagation()}>
+                <button className="btn pc-close" disabled={match.phase !== 'live'} onClick={() => actions.onShare(p.symbol, 1)} title={`Close your whole ${p.symbol} trade now (X)`} data-testid="card-close">{tag ? 'Close all' : 'Sell all'}</button>
+                <button className="btn pc-close" disabled={match.phase !== 'live'} onClick={() => actions.onShare(p.symbol, 0.5)} title="Close half of it now (H)" data-testid="card-half">Half</button>
+                {match.rules.short && <button className="btn pc-flip" disabled={match.phase !== 'live'} onClick={() => actions.onFlip(p.symbol)} title={`Close it and bet on a ${p.short ? 'rise' : 'fall'} instead (R)`} data-testid="card-flip">Flip {p.short ? '↑' : '↓'}</button>}
+              </div>
+            )}
             {!watching && match.trailing && (
               <div className="pc-trail" onClick={(e) => e.stopPropagation()}>
                 <span className="faint"><Term k="trail">Trail</Term></span>
@@ -74,13 +74,13 @@ export function PositionCards({ match, symbol, sold, earning, watching, reducedM
                 </div>
               </div>
             )}
-            {!watching && (
-              <div className="pc-acts" onClick={(e) => e.stopPropagation()}>
-                <button className="btn pc-close" disabled={match.phase !== 'live'} onClick={() => actions.onShare(p.symbol, 1)} title={`Close your whole ${p.symbol} trade now (X)`} data-testid="card-close">{tag ? 'Close all' : 'Sell all'}</button>
-                <button className="btn pc-close" disabled={match.phase !== 'live'} onClick={() => actions.onShare(p.symbol, 0.5)} title="Close half of it now (H)" data-testid="card-half">Half</button>
-                {match.rules.short && <button className="btn pc-flip" disabled={match.phase !== 'live'} onClick={() => actions.onFlip(p.symbol)} title={`Close it and bet on a ${p.short ? 'rise' : 'fall'} instead (R)`} data-testid="card-flip">Flip {p.short ? '↑' : '↓'}</button>}
-              </div>
-            )}
+            <div className="pc-rows">
+              {!tag && <><span className="faint">You hold</span><span className="mono">{fmtQty(p.quantity)}</span></>}
+              <span className="faint">You {tag ? 'put in' : 'paid'}</span><span className="mono">{usd(p.costBasis)}</span>
+              <span className="faint">Worth now</span><RollNum value={v} format={usd} disabled={reducedMotion} className="mono" />
+              {wipe !== null && <><span className="faint"><Term k="wiped">Wiped out at</Term></span><span className={`mono ${Math.abs(wipe / px - 1) < 0.03 ? 'down' : ''}`}>{fmtPrice(wipe)} ({signedPct(wipe / px - 1)})</span></>}
+            </div>
+            {prot.length > 0 && <div className="pc-prot faint">{prot.map((o) => `${ORDER_NAME[o.type]} at ${fmtPrice(o.triggerPrice!)}`).join(' · ')}</div>}
           </div>
         );
       })}
