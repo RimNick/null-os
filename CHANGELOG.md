@@ -11,6 +11,15 @@
 - **Fixed:** the startup logo glow and the chart's live dot used the wrong animation, leaderboard place badges never went away, the order button greyed out after each press, and the top bar wrapped in Advanced.
 - Reduced motion still turns all of this off. Sounds and when they play are unchanged. The phone app keeps its own layout and gets the smoother chart.
 
+## 0.3.28 (2026-12-23): new "Mallet" sound set
+
+The owner compared four styles by ear (arcade, sci-fi, mallet, cinematic) and picked Mallet. Every sound effect is new.
+- **Mallet sounds:** warm wooden marimba hits and runs, bright and lively but rounded, so nothing rings shrilly. Better trades get richer runs (silver one note, emerald two, amethyst four, gold a six-note run over a low hit and a ringing chord); crimson is a short muted knock. Play, Ready, Accept, match start and the big sales keep a low punch.
+- **Even loudness:** every effect is matched by how loud it *sounds* (K-weighted, loudest 100 ms) instead of by its peak sample, in three tiers: quiet (menu clicks, order ticks, countdown, LP ticks, Market Wire), normal, and big (match found/start/end, amethyst and gold sales, victory, defeat, promotion). Overall about as loud as 0.3.27, but nothing jumps out. A soft limiter rounds off peaks.
+- **Not harsh, not dull:** a 7.5 kHz roll-off and a mild 3 dB dip around 3 kHz (where sounds feel "sharp"), instead of 0.3.27's 4.5 kHz roll-off that dulled everything.
+- **Repeats:** the same cue fired again within 90 ms (fast menu clicking, a burst of fills) plays once. Cues landing together are still ducked (0.3.26).
+- Market Wire keeps one neutral cue (two soft equal knocks) for every headline. Music files are unchanged from 0.3.27.
+
 ## 0.3.27 (2026-12-21): punchy, not piercing: reworked music and sound effects
 
 - **Nothing shrill any more, still game-like:** every effect was re-rendered so the harsh 3 to 6 kHz edge is gone (energy up there is 15 to 30 dB lower than before) while the cues keep roughly their old loudness. Chimes use rounder bells (no clangy inharmonic overtones) and no chime plays above C6. The key cues gain a short, punchy low hit for weight, so they feel like a game rather than a notification ping.
