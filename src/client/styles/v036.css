@@ -164,15 +164,7 @@
 .title-name { font-style: italic; color: var(--gold); }
 .accent-pick .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-strong); }
 
-/* News flash (neutral, like the Market Wire) */
-.news-flash { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; max-width: min(1000px, 80vw);
-  padding: 10px 14px 10px 16px; border-radius: var(--radius-lg); border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-2) 94%, transparent);
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5); backdrop-filter: blur(6px); animation: nf-in 0.45s var(--ease) both; }
-@keyframes nf-in { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
-.reduced-motion .news-flash { animation: none; }
-.nf-kicker { font-size: 10.5px; color: var(--text-dim); white-space: nowrap; border-right: 1px solid var(--line-strong); padding-right: 12px; }
-.nf-title { font-weight: 600; font-size: 14px; }
-.nf-assets { display: flex; gap: 4px; }
+/* News banner close button */
 .nf-x { background: transparent; border: 0; color: var(--text-faint); font-size: 18px; padding: 0 4px; }
 .wire-move { color: var(--text-dim); font-size: 0.9em; }
 .match { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; } /* 0.3.14: fill the window; without a height the grid grew with the chart (tall charts on big screens) */
@@ -203,9 +195,6 @@
 @media (max-width: 1100px) { .v36-strip { grid-template-columns: repeat(2, 1fr); } }
 
 /* 0.3.7 Market Events: neutral emphasis only (white/grey, never green or red) */
-.news-flash.major { border-color: rgba(255,255,255,0.45); box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 14px 48px rgba(0,0,0,0.6); }
-.news-flash.major .nf-kicker { color: #fff; font-weight: 700; letter-spacing: 0.14em; }
-.nf-body { display: block; font-weight: 400; font-size: 12.5px; margin-top: 3px; }
 .me-recaps { margin-top: 16px; }
 .me-list { display: grid; gap: 10px; }
 .me-item { border-left: 2px solid var(--line-strong, #2a3a30); padding: 4px 0 4px 12px; }

@@ -1,3 +1,5 @@
+import type { StoryKind } from './moves';
+
 export type Quote = {
   symbol: string;
   mid: number;
@@ -57,7 +59,9 @@ export type MarketEventType =
   | 'economic_announcement'
   | 'exchange_development'
   | 'volume_surge'
-  | 'noise';
+  | 'noise'
+  /** Big moves (see moves.ts). */
+  | StoryKind;
 
 /** Public record of an event: only exposed once revealed (i.e. its headline is public). */
 export type RevealedEvent = {
