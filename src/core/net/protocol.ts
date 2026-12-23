@@ -159,7 +159,10 @@ export type ServerMsg =
   | { t: 'cancelAck'; orderId: string; ok: boolean }
   | { t: 'history'; symbol: string; barsFrom: number; bars: string }
   | { t: 'seat'; seatId: string; connected: boolean; /** 0.3.30: left for good (no reconnect). */ left?: boolean }
-  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number }
+  | { t: 'result'; result: MatchResult; curves: Record<string, number[]>; bank: SeasonBank; profit: number; /** A rematch is on offer; `others` = other real players who could join it. */ rematch?: { matchId: string; others: number } }
+  /** Rematch: who wants one and when it starts, or that the offer is over. */
+  | { t: 'rematch'; matchId: string; state: 'open'; ready: string[]; startsInMs: number }
+  | { t: 'rematch'; matchId: string; state: 'closed'; reason: string }
   | { t: 'pong'; c: number; s: number }
   /** 0.3.11 parties: your party (null when you are in none). Members are on one team whenever the format has room. */
   | { t: 'party'; party: PartyInfo | null }
@@ -191,6 +194,8 @@ export type ClientMsg =
   | { t: 'history'; symbol: string }
   /** 0.3.30: leave the running match for good. The server answers with this player's `result` (last place, forfeited). */
   | { t: 'leave' }
+  /** Answer the rematch offer of a finished match. */
+  | { t: 'rematch'; matchId: string; want: boolean }
   /** 0.3.10: watch a live match read-only (no matchId: the busiest one). */
   | { t: 'spectate'; matchId?: string; /** Follow this seat (default: the best-placed human). */ seatId?: string }
   | { t: 'unspectate' }

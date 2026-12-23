@@ -187,6 +187,9 @@ export const presetMarketSeconds = (p: MatchLengthPreset) => presetDef(p).matchS
 /** Longest market span any preset needs: historical packs are prepared to cover it. */
 export const MAX_PRESET_MARKET_SECONDS = Math.max(...Object.values(MATCH_LENGTH_PRESETS).map((d) => d.matchSeconds * d.acceleration));
 
+/** Matches against bots only start at once: a short loading screen and a short look around, which Ready skips. Proposed values. */
+export const BOT_MATCH = { loadingMs: 1_500, prepSeconds: 10 };
+
 export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
   const p = presetDef(preset);
   const sessionSeconds = p.matchSeconds * p.acceleration;

@@ -1118,3 +1118,10 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 @keyframes climb-burst { from { transform: rotate(var(--a)) translateX(14px); opacity: 1; } to { transform: rotate(var(--a)) translateX(calc(var(--d) + 14px)) scale(0.3); opacity: 0; } }
 .climb.earn-green ~ .chart-fill-fx.sell { --fx: var(--up); } .climb.earn-teal ~ .chart-fill-fx.sell { --fx: var(--emerald); }
 .climb.earn-purple ~ .chart-fill-fx.sell { --fx: var(--amethyst); } .climb.earn-gold ~ .chart-fill-fx.sell { --fx: var(--gold); }
+
+/* Rematch beside "Return to lobby" on the results screen. */
+.rh-go { display: flex; align-items: flex-start; justify-content: flex-end; gap: 10px; }
+.rh-go .rh-lobby { align-self: flex-start; }
+.rematch { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rematch > .btn { padding: 10px 18px; font-size: 14px; }
+.rematch-note { font-size: 12px; max-width: 220px; text-align: center; }

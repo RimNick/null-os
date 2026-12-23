@@ -80,7 +80,7 @@ export function AutopilotPanel({ match, strategies = [] }: { match: AutopilotMat
         </div>
         <p className="dim ap-blurb">{match.autopilot ? match.autopilot.model.blurb : 'Pick a model or one of your strategies to trade your account for you. Hover a model to see how it trades.'}</p>
         <p className="faint ap-note">
-          Paper trading. Casual, Personal Trading and custom lobbies only, never ranked. It trades your account with the same fees, spreads and data as you and never sees the future.
+          Paper trading. Casual, Personal Trading, custom lobbies and bot matches only, never ranked. It trades your account with the same fees, spreads and data as you and never sees the future.
           You can still trade yourself. Turning it off leaves its coins and orders with you.
         </p>
       </div>
