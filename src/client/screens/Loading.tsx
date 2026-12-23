@@ -1,6 +1,6 @@
 import { LOOT_BANNERS } from '../../core/cosmetics/loot-items';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Backdrop } from '../components/Backdrop';
+import { Scene } from '../art/scenes';
 import { avatarUrl, avatarOf } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
@@ -63,7 +63,7 @@ export function LoadingView({ groups, title, subtitle, reducedMotion }: { groups
   let k = 0;
   return (
     <div className={`loading-screen lu ${rows.length > 1 ? 'two' : 'one'} ${reducedMotion ? 'still' : ''}`} style={{ ['--per' as string]: perRow }} data-testid="loading">
-      <Backdrop target="play" />
+      <Scene id="stadium" quiet={false} />
       <header className="lu-head"><h2>{title}</h2><p>{subtitle}</p></header>
       <div className="lu-rows">
         {rows.map((row, ri) => (

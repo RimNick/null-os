@@ -7,6 +7,8 @@ import { Icon } from '../components/Icon';
 import { bossById, type BossId } from '../../core/boss/bosses';
 import { BossTrophy } from '../boss/BossFigure';
 import './bosses.css';
+import { Scene } from '../art/scenes';
+import './results.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
@@ -144,6 +146,8 @@ export function Results(props: {
   const go = (t: Tab) => { setPrevTab(tab); setTab(t); };
   const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', coach: 'Coach', recap: 'Trades on the chart', lp: 'LP breakdown', trades: 'All trades', highlights: 'Highlights' };
   return (
+    <>
+    <Scene id="stadium" quiet={false} tint={personal ? 'var(--historical)' : r.victory ? 'var(--gold)' : '#d9959d'} />
     <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
         <div className="rh-title">
@@ -254,6 +258,7 @@ export function Results(props: {
         {tab === 'highlights' && <Highlights result={r} newAchievements={props.newAchievements} />}
       </div>
     </div>
+    </>
   );
 }
 
