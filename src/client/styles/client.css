@@ -295,6 +295,9 @@ button.me-pillar { transition: background-color 0.15s; } button.me-pillar:hover 
 .col-avatar { display: flex; align-items: center; gap: 48px; min-height: 460px; } .col-avatar .avatar { image-rendering: pixelated; border: 2px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 6px; } .col-avatar h1 { font-size: 40px; line-height: 46px; margin: 0; } .col-avatar p { font-size: 16px; color: var(--text-dim); margin: 6px 0 24px; } .col-prog { margin-bottom: 28px; color: var(--text-dim); } .col-prog .ss-bar { width: 340px; height: 8px; border-radius: 1px; margin-bottom: 8px; }
 .col-name { max-width: 620px; } .col-name form { display: grid; grid-template-columns: 1fr 110px; gap: 12px; align-items: end; margin-bottom: 20px; } .col-name .btn { min-height: 46px; } .col-name p { color: var(--text-dim); }
 
+/* ---------- sign in: same headings as the client ---------- */
+.si-panel .si-form h1, .si-panel .si-wait h1, .si-art-copy.si-art-copy h2 { font-family: var(--font-display); font-weight: 600; } .si-panel .si-form h1 { font-size: 30px; }
+
 /* ---------- settings ---------- */
 .set-layout { display: grid; grid-template-columns: 240px minmax(0, 860px); gap: 64px; align-items: start; }
 .set-nav { position: sticky; top: 28px; display: flex; flex-direction: column; } .set-nav h1 { font-size: 32px; line-height: 38px; margin: 0 0 18px; }

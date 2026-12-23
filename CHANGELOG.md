@@ -13,6 +13,7 @@
 - **Settings:** six sections with one line of explanation for each choice. Resetting your profile asks on the page instead of in a system window.
 - **New display font** for names, titles and menus: Chakra Petch (SIL Open Font License), bundled with the app. Reading text and numbers are unchanged. The phone keeps its own screens.
 - The menu sounds from 0.3.33 play on section tabs, menus, clan actions, equipped and unlocked items, and party invites.
+- The sign-in page uses the same headings.
 - Test: clan XP, levels and medals.
 
 ## 0.3.34 (2026-12-23): your own avatar
