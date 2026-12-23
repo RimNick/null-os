@@ -7,7 +7,7 @@ import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown
 import { RollNum } from './fx';
 import { earnRank, type Climb, type Earn } from './climb';
 import { CityScene } from '../components/lobbyArt';
-import { cracks, embers, face, flames, heatOf, moodOf, type RivalMark } from './chartScene';
+import { Drama, face, heatOf, moodOf, shattered, type Player, type RivalMark } from './chartScene';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
 export type ChartStyle = 'candles' | 'line';
@@ -129,6 +129,7 @@ export function CandleChart(props: {
   /** When each marker and price level first appeared (0 = was already there, so no entrance). */
   const born = useRef(new Map<string, number>());
   const raf = useRef(0);
+  const drama = useRef<Drama | null>(null);
   const lastFrame = useRef(0);
   const liveDot = useRef<HTMLSpanElement>(null);
   const climbEl = useRef<HTMLDivElement>(null);
@@ -230,7 +231,7 @@ export function CandleChart(props: {
     const newest = props.candles[props.candles.length - 1];
     if (!animate || restart) {
       view.current = { ...target };
-      if (restart) { born.current.clear(); revealAt.current = animate ? performance.now() : 0; }
+      if (restart) { drama.current?.clear(); born.current.clear(); revealAt.current = animate ? performance.now() : 0; }
     } else if (b === 0 && newest.time > was!.time) {
       const added = Math.round((newest.time - was!.time) / tfMs);
       // The window only slides once the plot is full; before that a new candle just appears on the right.
@@ -258,8 +259,10 @@ export function CandleChart(props: {
     const y = (p: number) => TOP + (1 - (p - V.lo) / (V.hi - V.lo)) * priceH;
     const x = (i: number) => i * effW + Math.floor(effW / 2) + 0.5 + V.shift;
     const shown = data.slice(0, -1).concat({ ...real, close: V.close, high: Math.max(V.high, V.close, real.open), low: Math.min(V.low, V.close, real.open), volume: V.vol });
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size.w, size.h);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    const [jx, jy] = big && animate && drama.current ? drama.current.shake() : [0, 0];
+    ctx.setTransform(dpr, 0, 0, dpr, jx * dpr, jy * dpr);
     ctx.globalAlpha = 1;
 
     // highlights (behind everything)
@@ -363,7 +366,7 @@ export function CandleChart(props: {
       trace();
       ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 1;
     } else if (big) {
-      const n = shown.length - 1, floor = plotBottom, t = sec();
+      const n = shown.length - 1, floor = plotBottom;
       const seedOf = (time: number) => Math.round(time / tfMs) % 997;
       const hot = Math.max(0, heat), cold = Math.max(0, -heat);
       // The ground: the price as a mountain range, brightest under the newest candles.
@@ -379,32 +382,39 @@ export function CandleChart(props: {
       const down = ctx.createLinearGradient(0, peak, 0, floor);
       down.addColorStop(0, alpha(tone, 0.34)); down.addColorStop(0.55, alpha(tone, 0.13)); down.addColorStop(1, alpha(tone, 0.02));
       ridge(0); ctx.lineTo(end, floor); ctx.closePath(); ctx.fillStyle = down; ctx.fill(); trail(x(n), y(V.close), floor);
+      ridge(0); ctx.strokeStyle = alpha(tone, 0.3); ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
       ridge(46); ctx.lineTo(end, floor); ctx.closePath(); ctx.fillStyle = alpha(P.bg, 0.34); ctx.fill(); trail(x(n), y(V.close), floor);
       const lx = x(n), ly = y(V.close);
+      // Which candles burn or break, and how strongly. The effects ease in and out by themselves.
+      const fx = animate ? (drama.current ??= new Drama()) : null;
+      const cast = (rise: boolean): Player[] => shown.slice(-16).map((d, k, near) => {
+        const age = near.length - 1 - k, i = n - age, up = d.close >= d.open, move = Math.abs(d.close / d.open - 1);
+        const on = up === rise && move >= 0.008 && age < 14 ? Math.max(0, ((rise ? hot : cold) - 0.55) / 0.45) * (1 - age * 0.05) : 0;
+        return { key: seedOf(d.time) * 2 + (rise ? 0 : 1), x: x(i), top: y(Math.max(d.open, d.close)), w: bodyW, h: Math.abs(y(d.open) - y(d.close)), move, power: Math.min(1, on) };
+      });
+      fx?.step(performance.now(), cast(true), cast(false), heat, { x: lx, y: ly }, bodyW, floor);
+      fx?.back(ctx);
       shown.forEach((d, i) => {
         const up = d.close >= d.open, col = up ? P.up : P.down, live = i === n;
         const w = live ? bodyW + Math.max(4, Math.round(bodyW * 0.34)) : bodyW;
         const top = y(Math.max(d.open, d.close)), h = Math.max(live ? 5 : 3, Math.abs(y(d.open) - y(d.close)));
-        const move = Math.abs(d.close / d.open - 1), age = n - i;
-        const big1 = move >= 0.008 && age < 14;
+        const act = i > n - 16 && fx ? fx.of(seedOf(d.time) * 2 + (up ? 0 : 1)) : 0;
+        ctx.globalAlpha = 1;
         ctx.fillStyle = P.bg; ctx.beginPath(); ctx.roundRect(x(i) - w / 2, top, w, h, Math.min(5, h / 2, w / 3)); ctx.fill();
         ctx.globalAlpha = fade(i);
-        // Flames sit behind the candle they rise from.
-        if (hot > 0.6 && up && big1) flames(ctx, x(i), top + 4, bodyW * 1.5, Math.min(110, 26 + move * 1900) * (1 - age * 0.045) * hot, seedOf(d.time), t);
-        if (live || big1) { ctx.shadowColor = col; ctx.shadowBlur = (live ? 26 : 12) * dpr; }
-        ctx.fillStyle = alpha(col, 0.8);
+        if (live || act > 0.02) { ctx.shadowColor = up ? mix(col, '#ff9a3c', act) : col; ctx.shadowBlur = (live ? 26 : 22 * act) * dpr; }
+        ctx.fillStyle = alpha(up ? mix(col, P.gold, act) : col, 0.8);
         const ww = live ? 4 : Math.max(2, Math.round(bodyW / 7));
         ctx.beginPath(); ctx.roundRect(x(i) - ww / 2, y(d.high), ww, Math.max(1, y(d.low) - y(d.high)), ww / 2); ctx.fill();
+        if (!up && act > 0.25 && h > 12) { ctx.shadowBlur = 0; shattered(ctx, x(i), top, w, h, seedOf(d.time), act, mix(col, '#ffffff', 0.18), mix(col, P.bg, 0.45), sec()); return; }
         const g = ctx.createLinearGradient(0, up ? top : top + h, 0, up ? top + h : top);
-        const fire = hot > 0.6 && up && big1;
-        g.addColorStop(0, live ? '#ffffff' : fire ? '#ffe9ae' : col); g.addColorStop(Math.min(1, live ? 0.3 : 0.45), fire ? P.gold : col); g.addColorStop(1, fire ? '#e8752c' : up ? `color-mix(in srgb, ${col} 62%, ${P.bg})` : `color-mix(in srgb, ${col} 60%, ${P.bg})`);
+        g.addColorStop(0, live ? '#ffffff' : up ? mix(col, '#fff0c4', act) : col); g.addColorStop(live ? 0.3 : 0.4, up ? mix(col, '#ffc65c', act) : col); g.addColorStop(1, up ? mix(mix(col, P.bg, 0.38), '#e2621f', act) : mix(col, P.bg, 0.4));
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.roundRect(x(i) - w / 2, top, w, h, Math.min(5, h / 2, w / 3)); ctx.fill();
         ctx.shadowBlur = 0;
-        if (cold > 0.6 && !up && big1) cracks(ctx, x(i), top, w, h, seedOf(d.time), P.bg, t, bodyW * 3);
       });
       ctx.globalAlpha = 1;
-      if (hot > 0.6) embers(ctx, lx, ly, Math.min(420, priceH * 0.5), 60, t);
+      fx?.front(ctx);
     } else {
       shown.forEach((d, i) => {
         const col = d.close >= d.open ? P.up : P.down;
@@ -620,10 +630,10 @@ export function CandleChart(props: {
       draw(now);
       raf.current = 0;
       // Fire and falling pieces keep moving while the big move lasts.
-      if (!done || (animate && Math.abs(heat) > 0.6)) raf.current = requestAnimationFrame(frame);
+      if (!done || (animate && big && (Math.abs(heat) > 0.55 || drama.current?.busy))) raf.current = requestAnimationFrame(frame);
     };
     const now = performance.now();
-    if (animate && (!settled(now) || Math.abs(heat) > 0.6)) {
+    if (animate && (!settled(now) || (big && (Math.abs(heat) > 0.55 || drama.current?.busy)))) {
       // Coming out of rest: do not count the idle time as animation time.
       if (now - lastFrame.current > 100) lastFrame.current = now;
       draw(now);

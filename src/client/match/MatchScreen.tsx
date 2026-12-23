@@ -23,6 +23,7 @@ import { earnOf, openedAt, type Climb, type Earn, plainReturn } from './climb';
 import { PositionCards, type SoldCard } from './PositionCards';
 import type { OrderCommand } from './OrderEntry';
 import { BigNews, LiveStories, MarketWire } from './MarketWire';
+import { NewsDesk, useNewsDesk } from './NewsDesk';
 import { isBig, runningStories } from './news';
 import { OrderEntry } from './OrderEntry';
 import { DEPARTMENTS, observe } from './intelligence';
@@ -125,6 +126,7 @@ export function MatchScreen(props: {
   // 0.3.16: Autopilot exists only in casual local modes (Personal Trading, custom lobbies); never ranked or online.
   const ap = !watching && hasAutopilot(match) ? match : null;
   const [newsSeen, setNewsSeen] = useState(0);
+  const newsDesk = useNewsDesk();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [flash, setFlash] = useState<{ time: number; tier: TradeTier } | null>(null);
   const [settling, setSettling] = useState(false);
@@ -518,7 +520,7 @@ export function MatchScreen(props: {
     all: () => told(closeEverything(match)),
   };
   quick.current = actions;
-  const showWireRight = mode === 'advanced';
+  const showWireRight = newsDesk;
   const stories = runningStories(headlines);
   const storyOf = new Map(stories.filter((h) => h.symbols.length === 1).map((h) => [h.symbols[0], h]));
   const moveSince = (h: { tickIndex: number }, sym: string) => {
@@ -717,7 +719,7 @@ export function MatchScreen(props: {
           : out ? <div className="panel spectate-panel"><span className="caps faint">You are out</span><b>{ordinal(standings.place)} place</b><p className="dim">Your trades are closed and your money is locked in. The rest play on until one is left.</p></div>
           : <OrderEntry match={match} symbol={symbol} version={version} notify={notify} command={cmd} onSent={() => { sentAt.current = performance.now(); }} reducedMotion={props.reducedMotion} advanced={advanced} setAdvanced={setAdvanced} />}
         {ap && !out && <AutopilotCard match={ap} onOpen={() => setBottomTab('autopilot')} />}
-        {showWireRight && <MarketWire headlines={headlines} compact={false} onSymbol={setSymbol} historical={historical} moveSince={moveSince} />}
+        {showWireRight && <NewsDesk headlines={headlines} running={stories} now={m.now} acceleration={match.config.acceleration} viewing={symbol} held={(s) => !!acct.position(s)} historical={historical} moveSince={moveSince} candles={(s) => m.candles(s, 60, 400)} onSymbol={setSymbol} />}
       </aside>
 
       <section className="m-bottom panel" data-tour="positions">
