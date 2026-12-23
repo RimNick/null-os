@@ -4,7 +4,6 @@
 .bb-pips { display: inline-flex; gap: 3px; }
 .bb-pips i { width: 14px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--bc) 18%, transparent); }
 .bb-pips i.on { background: var(--bc); }
-.boss-line { width: 100%; height: 64px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--bc) 45%, transparent)); }
 
 /* In the match: the boss's objective, live */
 .m-boss { color: var(--bc, var(--text)); font-weight: 600; }

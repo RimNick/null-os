@@ -38,7 +38,7 @@
 .bot-fig .bot-flame { transform-origin: 120px 262px; animation: bot-flame 0.24s ease-in-out infinite alternate; }
 @keyframes bot-line { 0% { stroke-dashoffset: 1; } 45%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes bot-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } } @keyframes bot-idle { 50% { transform: translateY(3px); } } @keyframes bot-flame { from { transform: scaleY(0.72); } }
-.ws-item .bot-fig *, .shop-mine .bot-fig *, .motion-calm .bot-fig * { animation: none; } @media (prefers-reduced-motion: reduce) { .bot-fig * { animation: none; } }
+.ws-item .bot-fig *, .shop-mine .bot-fig *, .reduced-motion .bot-fig, .reduced-motion .bot-fig *, .app:not(.fx-full) .bot-fig, .app:not(.fx-full) .bot-fig * { animation: none; } @media (prefers-reduced-motion: reduce) { .bot-fig * { animation: none; } }
 .bot-stand { display: grid; place-items: end center; height: 250px; margin: -20px -20px 14px; padding: 18px 0 0; background: radial-gradient(60% 70% at 50% 60%, rgba(255, 200, 121, 0.2), transparent), linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.1)); border-bottom: 10px solid #6b4a24; }
 .bot-stand .bot-fig { height: 226px; margin-bottom: -7px; transition: transform 0.22s var(--ease); } .bot-kinds.big button:hover .bot-stand .bot-fig { transform: translateY(-6px) scale(1.03); }
 .workshop .bot-kinds.big button, .workshop .bot-allin { background-color: rgba(9, 14, 11, 0.94); } .bot-kinds.big button { min-height: 0; overflow: hidden; }
@@ -61,3 +61,4 @@ html:not(.mobile) .workshop .ws-grid > .panel { background: rgba(9, 14, 11, 0.95
 /* the lamps and gears stay at the sides: nothing bright behind the words */
 .app:has(.workshop) .scene.quiet::after { background: linear-gradient(90deg, transparent, rgba(6, 8, 6, 0.9) 24%, rgba(6, 8, 6, 0.9) 76%, transparent), linear-gradient(180deg, transparent 70%, rgba(6, 8, 6, 0.6)); }
 @media (min-width: 2300px) { .app:has(.workshop) .scene.quiet::after { background: linear-gradient(90deg, transparent 12%, rgba(6, 8, 6, 0.88) 20%, rgba(6, 8, 6, 0.88) 80%, transparent 88%); } }
+@media (max-width: 1799px) { .app:has(.workshop) .scene.quiet::after { background: rgba(6, 8, 6, 0.78); } }

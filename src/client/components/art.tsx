@@ -120,29 +120,3 @@ export function WireThumb({ kind }: { kind: string }) {
   );
 }
 
-/**
- * Boss Battles: each boss's signature price line, the same shapes as the website's boss cards.
- * `m` is the main line, `x`/`y` are extra lines (a resistance level, a second asset, Kevin's benchmark).
- */
-const BOSS_LINES: Record<string, { m: string; x?: string; y?: string }> = {
-  bear: { m: 'M0 12 30 20 50 16 80 34 100 28 130 46 150 40 180 58 200 52 230 66 260 62 300 72' },
-  bull: { m: 'M0 70 30 60 50 64 80 46 100 52 130 34 150 40 170 22 200 30 230 14 260 18 300 4' },
-  whale: { m: 'M0 44 40 44 60 42 70 8 80 44 130 46 150 44 160 72 170 46 220 44 250 40 260 16 270 42 300 44' },
-  phantom: { m: 'M0 56 40 48 80 40 110 30 130 30 150 8 165 30 190 52 220 60 260 64 300 70', x: 'M0 30H300' },
-  mirage: { m: 'M0 40 40 36 80 42 120 30 160 40 200 24 240 36 300 22', x: 'M0 40 40 44 80 38 120 48 160 40 200 54 240 44 300 58' },
-  hydra: { m: 'M0 20 80 22 100 50 150 54 300 58', x: 'M0 30 120 32 150 62 200 66 300 70', y: 'M0 12 170 14 200 42 300 48' },
-  swan: { m: 'M0 22 40 20 80 24 120 20 160 22 180 20 186 72 200 64 230 60 260 66 300 62' },
-  kevin: { m: 'M0 66 300 14', x: 'M0 66 30 58 60 62 90 44 120 50 150 36 180 42 210 24 240 30 270 18 300 10' },
-};
-
-export function BossLine({ id, color }: { id: string; color: string }) {
-  const l = BOSS_LINES[id];
-  if (!l) return null;
-  return (
-    <svg className="boss-line" viewBox="-4 0 308 80" preserveAspectRatio="none" aria-hidden>
-      {l.x && <path d={l.x} fill="none" stroke={color} strokeOpacity={0.4} strokeWidth={1.6} strokeDasharray={id === 'phantom' ? '4 4' : undefined} />}
-      {l.y && <path d={l.y} fill="none" stroke={color} strokeOpacity={0.4} strokeWidth={1.6} />}
-      <path d={l.m} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
-}

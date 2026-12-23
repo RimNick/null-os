@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.
+- **Boss Battles rebuilt.** Each boss is a sculpted character in its own arena, with an entrance before the fight and a trophy on the shelf when you beat it.
+- **Personal Trading:** a desk with two monitors and a journal with your numbers beside it.
+- **Academy:** the lessons are a climb up a mountain, with the avatar rewards you earn on the way.
+- **Clans:** a war room with your camp, your members and your cup podium. The Manage page has a full-size crest.
+- **Season:** the next reward hangs in the gate. Challenges, badges and the leaderboard are easier to read.
+- **Profile:** you stand in the arch with your rank and season bank, with your best moments and recent matches.
+- **Results and the line-up** take place in the arena.
+- **Workshop:** your bot stands on the bench as a machine built from its own rules. What it buys sets its legs and colour, and how greedy it is sets its lamps and what it carries. The test results are larger.
+- **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
+- **In a match,** the coin list and the leaderboard are larger on big windows.
+
 ## 0.3.49 (2026-12-24): Making a bot is simple
 
 - **The Workshop asks three questions:** what your bot should buy, which coins, and how greedy it is. Each answer changes the bot straight away, and the page says in plain words what it will do.
