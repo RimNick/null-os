@@ -319,7 +319,8 @@ export function edgeStrategy(base: EdgeConfig, memory: ModelMemory = emptyMemory
       const name = cfg.label;
 
       // Forget positions that closed elsewhere (stop order filled, player sold by hand).
-      for (const s of [...held.keys()]) if (!a.position(s)) held.delete(s);
+      // 0.3.40: or that the player turned into a short or a boosted trade, which is theirs to manage.
+      for (const s of [...held.keys()]) { const p = a.position(s); if (!p || p.base !== undefined) held.delete(s); }
 
       const sellAll = (s: string, why: string) => {
         const p = a.position(s);
