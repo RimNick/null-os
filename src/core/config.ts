@@ -18,6 +18,26 @@ export type ExecutionConfig = {
   minOrderNotional: number;
 };
 
+/**
+ * 0.3.40 TRADE RULES: which ways of trading a match offers. Every player and bot in a match has the same rules
+ * (AGENTS.md rule 6). PROPOSED values.
+ */
+export type TradeRules = {
+  /** Betting on a fall. */
+  short: boolean;
+  /** Boosts on offer (empty = none). */
+  boosts: readonly number[];
+  /** Most of an account that may be staked in boosted trades at once, as a fraction of equity. */
+  boostShare: number;
+  /** A trade cannot open when buying and selling back at once would already cost more than this share of the stake. */
+  maxOpenCost: number;
+};
+/** Ranked and Boss Battles: buy and sell only, as before. */
+export const SPOT_RULES: TradeRules = { short: false, boosts: [], boostShare: 0, maxOpenCost: 1 };
+/** Casual, custom lobbies and Personal Trading. */
+export const FULL_RULES: TradeRules = { short: true, boosts: [2, 5, 10], boostShare: 0.25, maxOpenCost: 0.3 };
+export const tradeRulesFor = (mode: string): TradeRules => (mode === 'casual' || mode === 'custom' || mode === 'personal' ? FULL_RULES : SPOT_RULES);
+
 export type MarketConfig = {
   /** Market seconds represented by a single tick. */
   tickSeconds: number;
@@ -41,8 +61,6 @@ export type MatchConfig = {
   /** Market acceleration (market seconds per real second). */
   acceleration: number;
   finalPhaseSeconds: number;
-  allowLeverage: false;
-  allowShortSelling: false;
   market: MarketConfig;
   execution: ExecutionConfig;
 };
@@ -71,8 +89,6 @@ export const DEFAULT_MATCH: MatchConfig = {
   matchSeconds: 15 * 60,
   acceleration: 8,
   finalPhaseSeconds: 60,
-  allowLeverage: false,
-  allowShortSelling: false,
   market: DEFAULT_MARKET,
   execution: DEFAULT_EXECUTION,
 };
@@ -218,7 +234,7 @@ export function historicalMatchConfigFor(preset: MatchLengthPreset, data: Histor
 
 /**
  * Custom lobbies (0.3.6): unranked local matches with your own rules. Never affects LP, rank or the Seasonal Bank.
- * Spot only, as everywhere in NULL: leverage and short selling are not offered (AGENTS.md; product decision pending).
+ * Shorting and boosts are on (0.3.40, see tradeRulesFor).
  */
 export type CustomRules = {
   startingCapital: number;

@@ -10,7 +10,7 @@ const newIntent = () => `ui-${Date.now().toString(36)}-${Math.random().toString(
 
 export type OrderCommand = { n: number; action: 'buy' | 'sell' | 'submit' | 'portion'; f?: number };
 
-const TYPE_LABEL: Record<OrderType, string> = { market: 'Now (market)', limit: 'At my price (limit)', stop_loss: 'Stop-loss', take_profit: 'Take profit' };
+const TYPE_LABEL: Record<OrderType, string> = { market: 'Now (market)', limit: 'At my price (limit)', stop_loss: 'Stop-loss', take_profit: 'Take profit', trailing_stop: 'Trailing stop' };
 
 /**
  * Trade panel. Simple by default: Buy or Sell, how much, a plain-language preview and one big button.
