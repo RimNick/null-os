@@ -99,6 +99,15 @@ export class Hub {
     return live;
   }
 
+  /**
+   * 0.3.32: the one place that runs after a player's cosmetics change (admin grant or block, or something earned).
+   * Sends the new record to the player if they are online.
+   */
+  cosmeticsChanged(playerId: string) {
+    this.sendTo(playerId, { t: 'cosmetics', cosmetics: this.store.cosmeticsOf(playerId) });
+    this.lobbyDirty = true;
+  }
+
   private deliverInbox(p: PlayerRecord) {
     const c = this.online.get(p.id);
     if (!c || !p.inbox?.some((m) => !m.delivered)) return;
@@ -355,6 +364,7 @@ export class Hub {
     if (room && !room.finished) room.attach(player.id, (m) => this.sendTo(player!.id, m));
     const held = this.held.get(player.id);
     if (held) { this.send(c, held.msg); this.held.delete(player.id); }
+    this.cosmeticsChanged(player.id);
     this.deliverInbox(player);
     this.lobbyDirty = true;
     this.broadcastLobby();

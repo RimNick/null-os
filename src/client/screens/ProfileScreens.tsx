@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { online, useOnline } from '../net/online';
-import { ACCENTS, PATTERNS, TITLES, unlocked, titleName, type TitleCtx, EMPTY_STATS } from '../state/progression';
-import { seasonLevel } from '../state/profile';
-import { drillAccuracy, loadAcademy } from '../state/academy';
+import { ACCENTS, BADGES, PATTERNS, TITLES, titleName } from '../state/progression';
+import { badgesOf, owns } from '../state/cosmetics';
 import { Badge } from './Season';
 import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
-import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, isUnlocked, seasonBank, type Profile } from '../state/profile';
+import { ACHIEVEMENTS, BANNERS, CURRENT_SEASON, EMBLEMS, seasonBank, type Profile } from '../state/profile';
 import { PageHead, Spark } from '../components/Spark';
-import { rankIndex, rankLabel, RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
+import { rankLabel, RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
 import { myBanner, PlayerBanner } from '../components/Banner';
 import { AchievementIcon, BannerArt, Emblem } from '../components/art';
 import { pct, signedPct, signedUsd } from '../format';
@@ -17,15 +16,10 @@ export function effectiveBorder(p: Profile): RankTier {
   return p.border === 'auto' ? p.rank.tier : p.border;
 }
 
-export function titleCtx(profile: Profile): TitleCtx {
-  const a = loadAcademy();
-  return { achievements: profile.achievements, stats: { ...EMPTY_STATS, ...(profile.stats ?? {}) }, level: seasonLevel(profile), bank: seasonBank(profile), lessonsDone: Object.keys(a.lessons).length,
-    drills: { played: a.drills.played, sound: Math.round((drillAccuracy(a) ?? 0) * a.drills.played) }, lifetimeTrades: profile.lifetime.trades, badges: profile.badges ?? [] };
-}
-
 export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: Profile; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season') => void }) {
   const [card, setCard] = useState(false);
   const s = profile.season, l = profile.lifetime;
+  const badges = badgesOf(profile, Object.keys(BADGES));
   const bank = seasonBank(profile);
   // Seasonal Bank over the season's recorded matches (oldest first). History keeps the last 25 matches.
   const seasonHist = [...profile.history].reverse().filter((h) => h.profit !== undefined && h.season === CURRENT_SEASON.id);
@@ -45,7 +39,7 @@ export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: P
           <button className="btn" onClick={() => setCard(true)} data-testid="open-card">Profile card</button>
         </div>
         {profile.motto && <div className="pf-motto faint">“{profile.motto}”</div>}
-        {(profile.badges ?? []).length > 0 && <div className="badge-row">{profile.badges!.map((b) => <Badge key={b} id={b} />)}</div>}
+        {badges.length > 0 && <div className="badge-row">{badges.map((b) => <Badge key={b} id={b} />)}</div>}
         <div className="dim rise" style={{ ['--i' as string]: 1 }}>{rankLabel(profile.rank)} · {profile.rank.lp} LP · Highest: {rankLabel(profile.highestRank)} · Clan: {clanName ? <b>{clanName} [{clanTag}]</b> : <span className="faint">none yet</span>}</div>
         <div className="pf-hero rise" style={{ ['--i' as string]: 2 }}>
           <div className="pf-bank panel">
@@ -138,10 +132,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
     const n = name.trim().slice(0, 24); if (n) setProfile({ ...profile, name: n });
   };
   const [motto, setMotto] = useState(profile.motto ?? '');
-  const ctx = titleCtx(profile);
-  const un = unlocked(seasonLevel(profile), profile.kept);
   const accentColor = ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color;
-  const earnedTiers = RANK_TIERS.filter((t) => RANK_TIERS.indexOf(t) <= RANK_TIERS.indexOf(profile.highestRank.tier) && rankIndex(profile.highestRank) >= 0);
   const toggleFeatured = (id: string) => {
     const f = profile.featured.includes(id) ? profile.featured.filter((x) => x !== id) : profile.featured.length < 3 ? [...profile.featured, id] : profile.featured;
     setProfile({ ...profile, featured: f });
@@ -165,7 +156,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         </div>
         <Picker title="Title">
           {TITLES.map((t) => {
-            const ok = t.earned(ctx);
+            const ok = owns(profile, `title:${t.id}`);
             return (
               <button key={t.id} className={`pick title-pick ${(profile.title ?? 'trader') === t.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, title: t.id })} title={t.how}>
                 <span className="title-name">{t.name}</span>
@@ -176,7 +167,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         </Picker>
         <Picker title="Banner pattern">
           {PATTERNS.map((pt) => {
-            const ok = un.patterns.has(pt.id);
+            const ok = owns(profile, `pattern:${pt.id}`);
             return (
               <button key={pt.id} className={`pick banner-pick ${(profile.pattern ?? 'default') === pt.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, pattern: pt.id })} title={ok ? pt.name : 'Unlock on the Season Track'}>
                 <div className="mini-banner"><BannerArt id={profile.banner} uid={`pp-${pt.id}`} pattern={pt.id} accent={accentColor} /></div>
@@ -188,7 +179,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         </Picker>
         <Picker title="Accent colour">
           {ACCENTS.map((a) => {
-            const ok = un.accents.has(a.id);
+            const ok = owns(profile, `accent:${a.id}`);
             return (
               <button key={a.id} className={`pick accent-pick ${(profile.accent ?? 'default') === a.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, accent: a.id })} title={ok ? a.name : 'Unlock on the Season Track'}>
                 <span className="swatch" style={{ background: a.id === 'default' ? 'linear-gradient(135deg, #1a2b20, #090e0b)' : a.color }} />
@@ -207,7 +198,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         </div>
         <Picker title="Emblem">
           {EMBLEMS.map((e) => {
-            const ok = isUnlocked(profile, e.unlock);
+            const ok = owns(profile, `emblem:${e.id}`);
             return (
               <button key={e.id} className={`pick ${profile.emblem === e.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, emblem: e.id })} title={ok ? e.name : `Locked: ${ACHIEVEMENTS.find((a) => a.id === e.unlock)?.name}`}>
                 <Emblem id={e.id} tier={effectiveBorder(profile)} size={44} />
@@ -219,7 +210,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         </Picker>
         <Picker title="Banner">
           {BANNERS.map((b) => {
-            const ok = isUnlocked(profile, b.unlock);
+            const ok = owns(profile, `banner:${b.id}`);
             return (
               <button key={b.id} className={`pick banner-pick ${profile.banner === b.id ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, banner: b.id })}>
                 <div className="mini-banner"><BannerArt id={b.id} uid={`pick-${b.id}`} /></div>
@@ -232,7 +223,7 @@ export function CollectionScreen({ profile, setProfile }: { profile: Profile; se
         <Picker title="Rank border">
           <button className={`pick ${profile.border === 'auto' ? 'on' : ''}`} onClick={() => setProfile({ ...profile, border: 'auto' })}><span>Current rank</span></button>
           {RANK_TIERS.map((t) => {
-            const ok = earnedTiers.includes(t);
+            const ok = owns(profile, `border:${t}`);
             return (
               <button key={t} className={`pick ${profile.border === t ? 'on' : ''}`} disabled={!ok} onClick={() => setProfile({ ...profile, border: t })} title={ok ? t : 'Reach this rank to unlock'}>
                 <Emblem id="twin-slash" tier={t} size={30} /><span>{t}</span>

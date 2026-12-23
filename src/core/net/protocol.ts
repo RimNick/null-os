@@ -15,6 +15,7 @@ import type { AccountState } from '../trading/account';
 import type { OrderRequest } from '../trading/types';
 import type { MatchFormat, MatchResult } from '../match/match';
 import type { MatchLengthPreset } from '../config';
+import type { CosmeticsRecord } from '../cosmetics/types';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
 
 /** 0.3.18: online queues. Casual pays into the Seasonal Bank but never changes LP, and allows the Autopilot. */
@@ -160,6 +161,8 @@ export type ServerMsg =
   /** 0.3.11 parties: your party (null when you are in none). Members are on one team whenever the format has room. */
   | { t: 'party'; party: PartyInfo | null }
   | { t: 'partyInvite'; partyId: string; from: string }
+  /** 0.3.32: which cosmetics the server recorded, granted or blocked for you (after welcome and on every change). */
+  | { t: 'cosmetics'; cosmetics: CosmeticsRecord }
   | { t: 'error'; code: string; message: string }
   /** 0.3.14: a message from the NULL team (developer panel): to one player or everyone. Delivered on next login if offline. */
   | { t: 'announce'; id: string; text: string; from: string; at: string; broadcast: boolean };

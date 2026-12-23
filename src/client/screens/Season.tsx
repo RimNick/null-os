@@ -8,6 +8,7 @@ import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
 import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
+import { badgesOf } from '../state/cosmetics';
 
 /**
  * Season (0.3.6): the free Season Track, season countdown, badges and past-season recaps.
@@ -15,6 +16,7 @@ import { loadAcademy } from '../state/academy';
  */
 export function SeasonScreen({ profile, onRecap, challenges, onClaim }: { profile: Profile; onRecap: (r: SeasonRecap) => void; challenges?: ChallengeState; onClaim?: (id: string) => void }) {
   const xp = seasonXp(profile);
+  const badges = badgesOf(profile, Object.keys(BADGES));
   const level = seasonLevel(profile);
   const into = xpIntoLevel(xp);
   const daysLeft = Math.max(0, Math.ceil((Date.parse(CURRENT_SEASON.endsAt) - Date.now()) / 86_400_000));
@@ -58,8 +60,8 @@ export function SeasonScreen({ profile, onRecap, challenges, onClaim }: { profil
         <section className="panel pad">
           <h3 className="caps faint">Your badges</h3>
           <div className="badge-row">
-            {(profile.badges ?? []).length === 0 && <span className="faint">Season badges arrive at levels 10, 20 and 30, and when a season you played in ends.</span>}
-            {(profile.badges ?? []).map((b) => <Badge key={b} id={b} />)}
+            {badges.length === 0 && <span className="faint">Season badges arrive at levels 10, 20 and 30, and when a season you played in ends.</span>}
+            {badges.map((b) => <Badge key={b} id={b} />)}
           </div>
         </section>
         <section className="panel pad">

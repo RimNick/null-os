@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SeasonBank } from '../src/core/net/protocol';
+import { cosmetic } from '../src/core/cosmetics/catalog';
+import { changeItems, emptyCosmetics, type CosmeticsRecord, type ItemChange } from '../src/core/cosmetics/ownership';
 
 /**
  * Player records and the authoritative Seasonal Bank.
@@ -27,6 +29,8 @@ export type PlayerRecord = {
   banned?: { reason: string; at: string; until: string | null };
   inbox?: InboxMessage[];
   adjustments?: Array<{ at: string; delta: number; reason: string }>;
+  /** 0.3.32: cosmetics earned, and granted or blocked by the admin panel. */
+  cosmetics?: CosmeticsRecord;
 };
 export type InboxMessage = { id: string; text: string; from: string; at: string; broadcast: boolean; delivered: boolean };
 export const INBOX_MAX = 50;
@@ -129,6 +133,30 @@ export class PlayerStore {
   }
 
   all() { return [...this.byId.values()]; }
+
+  // ---------------------------------------------------------------- 0.3.32 cosmetics
+  cosmeticsOf(id: string): CosmeticsRecord { return this.byId.get(id)?.cosmetics ?? emptyCosmetics(); }
+
+  /** Admin panel only. Throws on an unknown item. Call hub.cosmeticsChanged(id) afterwards. */
+  changeItems(id: string, change: ItemChange, what: 'all' | string[]): CosmeticsRecord | null {
+    const p = this.byId.get(id);
+    if (!p) return null;
+    p.cosmetics = changeItems(p.cosmetics, change, what);
+    this.save();
+    return p.cosmetics;
+  }
+
+  /** Record items a player earned by completing a task. Unknown keys are ignored. Returns whether anything changed. */
+  markEarned(id: string, keys: string[]): boolean {
+    const p = this.byId.get(id);
+    if (!p) return false;
+    const c = p.cosmetics ?? emptyCosmetics();
+    const fresh = [...new Set(keys)].filter((k) => cosmetic(k) && !c.earned.includes(k));
+    if (!fresh.length) return false;
+    p.cosmetics = { ...c, earned: [...c.earned, ...fresh] };
+    this.save();
+    return true;
+  }
 
   addInbox(id: string, m: InboxMessage) {
     const p = this.byId.get(id);
