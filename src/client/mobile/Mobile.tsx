@@ -40,6 +40,7 @@ import { clock, ordinal, pct, price as fmtPrice, signedPct, signedUsd, usd } fro
 import { NullMark, SLASH_A, SLASH_B } from '../components/Logo';
 import { AUDIO_FILES } from '../audio/engine';
 import { emitAudio } from '../audio/hooks';
+import { useMatchMusic } from '../audio/matchMusic';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { hasLeft, onlineLeave } from '../match/leave';
 import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
@@ -294,6 +295,7 @@ export const FRACTIONS: Array<{ label: string; f: number; all?: boolean }> = [
 export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmotes, onMuteEmotes }: { match: MatchLike; /** The saved "mute everyone's emotes" setting. */ muteEmotes: boolean; onMuteEmotes: (on: boolean) => void; /** Full effects. */ bold?: boolean; onSettled: () => void; onPersist: () => void }) {
   const [, setV] = useState(0);
   const [intro, setIntro] = useState(() => !!match.twist && match.introRemainingMs > 0);
+  useMatchMusic(match);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
   const [tab, setTab] = useState<'coins' | 'board' | 'news'>('coins');

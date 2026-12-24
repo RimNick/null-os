@@ -36,6 +36,7 @@ import { MomentLayer, useMoments } from './moments';
 import type { DisplayMode, Settings } from '../state/settings';
 import { GameMenu, type MenuLeave } from '../components/GameMenu';
 import { emitAudio } from '../audio/hooks';
+import { useMatchMusic } from '../audio/matchMusic';
 import { NullMark } from '../components/Logo';
 import { AutopilotCard, AutopilotPanel, hasAutopilot } from './Autopilot';
 import type { StrategySpec } from '../../core/workshop/strategy';
@@ -89,6 +90,7 @@ export function MatchScreen(props: {
   const endTour = () => { setTour(false); props.setPrefs?.({ walkthroughDone: true }); };
   const [chartMenu, setChartMenu] = useState(false);
   const personal = match.mode === 'personal';
+  useMatchMusic(match);
   const boss = match.mode === 'boss' ? match.setup.boss : undefined;
   /** 0.3.40 Last Trader Standing: you were knocked out and only watch now. */
   const out = match.isOut(match.player.id);
