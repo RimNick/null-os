@@ -13,13 +13,14 @@ import { avatarUrl } from '../components/Avatar';
 import { AchievementIcon, BannerArt, RankAura, RankFrame, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
 import './profile.css';
+import { BestTrades } from '../replay/BestTrades';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 
 export function effectiveBorder(p: Profile): RankTier {
   return p.border === 'auto' ? p.rank.tier : p.border;
 }
 
-type ProfileTab = 'overview' | 'matches' | 'stats' | 'achievements';
+type ProfileTab = 'overview' | 'best' | 'matches' | 'stats' | 'achievements';
 const formatLabel = (f: string) => FORMATS[f as MatchFormat]?.label ?? f;
 const tone = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : '');
 const ago = (iso: string) => {
@@ -28,17 +29,18 @@ const ago = (iso: string) => {
 };
 
 /** Profile (hub layout, 0.3.35): who you are on the left, then overview, match history, stats and achievements. */
-export function ProfileScreen({ profile, clanName, clanTag, onGo }: { profile: Profile; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season' | 'avatar') => void }) {
+export function ProfileScreen({ profile, still, clanName, clanTag, onGo }: { profile: Profile; still?: boolean; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season' | 'avatar') => void }) {
   const [card, setCard] = useState(false);
   const [tab, setTab] = useState<ProfileTab>('overview');
   return (
     <>
-      <SubNav label="Profile" active={tab} onPick={setTab} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Match history' }, { id: 'stats', label: 'Stats' }, { id: 'achievements', label: 'Achievements' }]}>
+      <SubNav label="Profile" active={tab} onPick={setTab} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'best', label: 'Best trades' }, { id: 'matches', label: 'Match history' }, { id: 'stats', label: 'Stats' }, { id: 'achievements', label: 'Achievements' }]}>
         <button onClick={() => onGo?.('avatar')} data-testid="edit-avatar">Edit avatar</button>
         <button onClick={() => setCard(true)} data-testid="open-card">Profile card</button>
       </SubNav>
       <div className="page me-page" key={tab}>
         {tab === 'overview' && <ProfileOverview profile={profile} clanName={clanName} clanTag={clanTag} onGo={onGo} go={setTab} />}
+        {tab === 'best' && <><header className="section-head"><div><h1>Best trades</h1><p>Your 12 best on this device, ranked by how much of your starting money each one made. Paper money only.</p></div></header><BestTrades profile={profile} still={still} onPlay={() => onGo?.('play')} /></>}
         {tab === 'matches' && <MatchHistory profile={profile} onPlay={() => onGo?.('play')} />}
         {tab === 'stats' && <ProfileStats profile={profile} onGo={onGo} />}
         {tab === 'achievements' && <Achievements profile={profile} />}

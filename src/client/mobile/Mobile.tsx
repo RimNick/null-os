@@ -3,6 +3,8 @@
  * in a match the coin list sits under the left thumb, the chart in the middle and the trade panel under the right thumb. Every rule, price, bot and result comes from the same core
  * engine and the same App flows as the desktop build; only the presentation differs.
  */
+import type { ReplayClip } from '../../core/scoring/replay';
+import { BestTrades, ReplayButton } from '../replay/BestTrades';
 import type { SeasonStep } from '../../core/season/season';
 import { BankTab, BoardTab, SeasonStepCard } from '../season/SeasonBank';
 import { closeEverything, closeShare, flip, setTrail, trailOf, trailSteps, type Outcome } from '../match/actions';
@@ -577,7 +579,7 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
+export function MobileResults(props: { /** 0.3.57: the match's best trade as a clip. */ replay?: ReplayClip | null; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
@@ -614,7 +616,7 @@ export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. 
         <ol className="mm-board">{[...r.competitors].sort((a, b) => a.placement - b.placement).map((c) => (
           <li key={c.id} className={c.id === me.id ? 'me' : ''}><b>{c.placement}</b><span><Avatar code={avatarOf(c)} size={24} />{c.name}</span><span className={c.metrics.netReturn >= 0 ? 'up' : 'down'}>{signedPct(c.metrics.netReturn)}</span></li>
         ))}</ol>
-        <div className="mr-go">{props.rematch}<button className={props.rematch ? 'm-ghost' : 'm-find'} onClick={props.onDone} data-testid="m-done">Continue</button></div>
+        <div className="mr-go">{props.replay && <ReplayButton clip={props.replay} profile={props.profile} still={props.still} phone className="m-ghost rp-wide" />}{props.rematch}<button className={props.rematch ? 'm-ghost' : 'm-find'} onClick={props.onDone} data-testid="m-done">Continue</button></div>
       </div>
     </div>
   );
@@ -697,7 +699,7 @@ function MobileTrack({ profile, challenges, onClaim }: { profile: Profile; chall
 }
 
 // ---------------------------------------------------------------- profile
-export function MobileProfile({ profile, still, onAvatar, onSwapBadge, onFinish }: { profile: Profile; still?: boolean; /** Rank badge or avatar on your card. */ onSwapBadge: () => void; onAvatar: () => void; onFinish: () => void }) {
+export function MobileProfile({ profile, still, calm, onAvatar, onSwapBadge, onFinish }: { profile: Profile; still?: boolean; /** Reduced motion: clips wait for Play. */ calm?: boolean; /** Rank badge or avatar on your card. */ onSwapBadge: () => void; onAvatar: () => void; onFinish: () => void }) {
   const l = profile.lifetime;
   const winRate = l.matches ? l.wins / l.matches : 0;
   const tradeRate = l.trades ? l.profitableTrades / l.trades : 0;
@@ -717,6 +719,8 @@ export function MobileProfile({ profile, still, onAvatar, onSwapBadge, onFinish 
         <div><span>Best match</span><b className={l.bestReturn !== null && l.bestReturn > 0 ? 'up' : ''}>{l.bestReturn === null ? 'None yet' : signedPct(l.bestReturn)}</b></div>
         <div><span>Achievements</span><b>{Object.keys(profile.achievements).length}</b></div>
       </div>
+      <h2 className="m-h2">Best trades</h2>
+      <BestTrades profile={profile} still={calm} phone />
       <h2 className="m-h2">Match history</h2>
       {profile.history.length === 0 ? <p className="m-empty">Play a match to start your history.</p> : (
         <ul className="m-list">{profile.history.slice(0, 20).map((h) => (
