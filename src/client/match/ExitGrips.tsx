@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { price as fmtPrice, signedPct, signedUsd, usd } from '../format';
 import { fitPrice, isAbove, type ExitKind } from './exits';
+import { setText } from './setText';
 import './hands.css';
 
 /** What the chart needs to let you set exits by hand. Prices are closing prices. */
@@ -59,7 +60,7 @@ export function ExitGrips({ exits, scale, follow, wrap, still, onPull }: {
       row.style.transform = `translateY(${at}px)`;
       // The tag on the scale steps aside for the live price.
       const near = s.tagH / 2 + 15, push = Math.abs(at - s.tagY) < near ? (up ? s.tagY - near : s.tagY + near) - at : 0;
-      const text = (k: string, t: string) => { const n = els.current.get(`${kind}-${k}`); if (n && n.textContent !== t) n.textContent = t; };
+      const text = (k: string, t: string) => { const n = els.current.get(`${kind}-${k}`); if (n) setText(n, t); };
       const tag = els.current.get(`${kind}-tag`);
       if (tag) tag.style.transform = `translateY(${push}px)`;
       text('tag', fmtPrice(price));

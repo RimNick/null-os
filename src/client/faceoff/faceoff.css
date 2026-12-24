@@ -5,7 +5,7 @@
 .fo.pack .fo-stage { --seam: 37cqw; --clash: 25cqh; }
 .fo-stage { --clash: 50cqh; --spread: 1; --u: min(1cqh, calc(var(--seam) / 62)); position: absolute; inset: 0; animation: fo-shake 0.5s linear var(--t-versus) backwards; }
 .fo-side { position: absolute; inset: 0; }
-.fo-place { position: absolute; inset: 0; } .fo-place svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fo-place { position: absolute; inset: 0; will-change: transform; } .fo-place svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fo-place::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 8, 6, 0.55), transparent 24% 52%, rgba(4, 8, 6, 0.82) 88%); }
 
 .fo.duel .fo-stage { --spread: 1.1; }
@@ -22,14 +22,16 @@
 .duel .theirs .fo-squad { width: var(--seam); transform: skewX(var(--lean)); }
 
 .fo-lead { position: relative; width: calc(var(--u) * 62); height: calc(var(--u) * 100); color: #f2f7f2; }
-.fo-card { position: absolute; left: 50%; top: calc(var(--u) * 12); width: calc(var(--u) * 36); height: calc(var(--u) * 66); margin-left: calc(var(--u) * -18); filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(0, 0, 0, 0.6)); animation: fo-card 0.5s var(--hard) calc(var(--t-card) - 0.16s) both; }
+.fo-card { position: absolute; left: 50%; top: calc(var(--u) * 12); width: calc(var(--u) * 36); height: calc(var(--u) * 66); margin-left: calc(var(--u) * -18); animation: fo-card 0.5s var(--hard) calc(var(--t-card) - 0.16s) both; }
+.fo-card::before { content: ''; position: absolute; inset: 3% 3% 9%; box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 5) calc(var(--u) * 1) rgba(0, 0, 0, 0.6); }
 .fo-card .rf-top { animation: fo-fade 0.35s var(--ease) calc(var(--t-slash) + 0.25s) backwards; } @keyframes fo-fade { from { opacity: 0; } } /* rises once the card has moved out from under the title */
 .fo-card .fo-art { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 91.5%, 50% 99.5%, 0 91.5%); } .fo-card .fo-art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--lit) 34%, transparent), transparent 62%); }
 .mine { --lit: var(--null-green); } .theirs { --lit: #ff7d74; }
 .fo-art > svg, .fo-art > canvas, .fo-frame { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: none; }
 .fo-face img, .fo-mate img { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border: 0; border-radius: 0; background: none; }
 .fo-lead > .fo-face { position: absolute; z-index: 2; left: 50%; top: calc(var(--u) * 17); width: calc(var(--u) * 54); margin-left: calc(var(--u) * -27); mask-image: linear-gradient(#000 86%, transparent 99%); animation: fo-slam 0.42s var(--hard) calc(var(--t-card) - 0.12s) both; }
-.fo-lead > .fo-face img { filter: drop-shadow(0 0 calc(var(--u) * 1.6) color-mix(in srgb, var(--lit) 45%, transparent)); animation: fo-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.fo-lead > .fo-face::before { content: ''; position: absolute; inset: 0 4%; background: radial-gradient(closest-side, color-mix(in srgb, var(--lit) 34%, transparent), transparent); } .fo-strip .fo-face::before { content: ''; position: absolute; inset: 4% 6% 0; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5) 60%, transparent); }
+.fo-lead > .fo-face img { position: relative; will-change: transform; animation: fo-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
 .fo-who { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--u) * 66); display: flex; flex-direction: column; align-items: center; animation: fo-up 0.4s var(--ease) calc(var(--t-card) + 0.12s) both; }
 .fo-who::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -3) calc(var(--u) * -4) calc(var(--u) * -4); background: radial-gradient(closest-side, rgba(3, 7, 5, 0.92), rgba(3, 7, 5, 0.7) 55%, transparent); }
 .fo-name { font: 600 min(calc(var(--u) * 8), calc(var(--u) * 100 / var(--len))) / 1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; text-shadow: 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.7), 0 0 calc(var(--u) * 4) color-mix(in srgb, var(--lit) 45%, transparent); }
@@ -52,7 +54,7 @@
 .fo-lamp { position: absolute; inset: 0; background: radial-gradient(ellipse 95% 46% at 50% 52%, color-mix(in srgb, var(--lamp) 62%, transparent), transparent), linear-gradient(180deg, color-mix(in srgb, var(--lamp) 26%, transparent), transparent 45%); }
 .fo-strip::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; box-shadow: inset 0 0 0 2px var(--lamp); animation: fo-flash 0.4s ease-out var(--at) backwards; }
 .fo-strip .fo-face { --w: min(44cqh, calc((100cqw - var(--seam)) / 4.1)); position: absolute; left: 50%; top: calc(75cqh - var(--w) / 2); width: var(--w); margin: calc(var(--w) * -0.5) 0 0 calc(var(--w) * -0.5); transform: skewX(var(--lean)); }
-.fo-strip .fo-face { mask-image: linear-gradient(#000 82%, transparent 99%); } .fo-strip .fo-face img { filter: drop-shadow(0 0.6cqh 1.4cqh rgba(0, 0, 0, 0.65)); animation: fo-breathe 3.6s ease-in-out calc(var(--i) * -0.7s) infinite; transform-origin: 50% 100%; }
+.fo-strip .fo-face { mask-image: linear-gradient(#000 82%, transparent 99%); } .fo-strip .fo-face img { position: relative; will-change: transform; animation: fo-breathe 3.6s ease-in-out calc(var(--i) * -0.7s) infinite; transform-origin: 50% 100%; }
 /* The last strip runs on past the edge of the window, because the edge does not lean. */
 .fo-strip:last-of-type { flex-basis: var(--cut); } .fo-strip:last-of-type .fo-face { left: calc(50% - var(--cut) / 2); } .fo-strip:last-of-type .fo-tag { right: var(--cut); }
 .fo-tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 14cqh 4px 11cqh; background: linear-gradient(transparent, rgba(4, 7, 6, 0.9) 46%); } .fo-tag > div { display: grid; justify-items: center; gap: 0.3cqh; transform: skewX(var(--lean)); text-align: center; }
@@ -63,7 +65,8 @@
 /* The seam, the light on it and the clash. */
 .fo-seam { position: absolute; top: 0; bottom: 0; left: var(--seam); width: 0; transform: skewX(calc(var(--lean) * -1)); animation: fo-appear 0.1s linear var(--t-slash) backwards; } .fo-seam i { position: absolute; top: 0; bottom: 0; left: -3px; width: 6px; background: linear-gradient(180deg, #f3d488, #fffbe8 50%, #f3d488); box-shadow: 0 0 1.6cqh #ffd98a, 0 0 5cqh rgba(255, 190, 90, 0.7); }
 .fo-sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.fo-vs { position: absolute; left: calc(var(--seam) + (50cqh - var(--clash)) * 0.1228); top: var(--clash); width: 34cqh; transform: translate(-50%, -50%); animation: fo-vs 0.34s cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--t-versus) - 0.26s) backwards; } .fo-vs svg { display: block; width: 100%; filter: drop-shadow(0 1cqh 2cqh rgba(0, 0, 0, 0.7)); animation: fo-hold 3s ease-out var(--t-versus) both; }
+.fo-vs { position: absolute; left: calc(var(--seam) + (50cqh - var(--clash)) * 0.1228); top: var(--clash); width: 34cqh; transform: translate(-50%, -50%); animation: fo-vs 0.34s cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--t-versus) - 0.26s) backwards; } .fo-vs { will-change: transform; } .fo-vs::before { content: ''; position: absolute; inset: -22% -14%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.34) 55%, transparent); } /* its shade is a soft patch, not a drop-shadow: that was blurred again at every size it flies through */
+.fo-vs svg { position: relative; display: block; width: 100%; animation: fo-hold 3s ease-out var(--t-versus) both; }
 /* Beside rows of teams it stands on your side, clear of their names. */
 .fo.teams .fo-vs { width: 25cqh; margin-left: -4.6cqh; }
 

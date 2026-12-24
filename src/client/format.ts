@@ -1,5 +1,13 @@
-export const usd = (v: number, digits = 2) =>
-  (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const grouped = new Map<string, Intl.NumberFormat>();
+/** "1,234.50", the same as toLocaleString('en-US') with these digits. That call sets up a new formatter every time, and matches show rolling numbers on every frame. */
+function group(v: number, min: number, max = min) {
+  const key = `${min}:${max}`;
+  let f = grouped.get(key);
+  if (!f) grouped.set(key, (f = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max })));
+  return f.format(v);
+}
+
+export const usd = (v: number, digits = 2) => (v < 0 ? '-' : '') + '$' + group(Math.abs(v), digits);
 
 export const signedUsd = (v: number) => (v > 0 ? '+' : '') + usd(v);
 export const pct = (v: number, digits = 2) => `${(v * 100).toFixed(digits)}%`;
@@ -7,14 +15,14 @@ export const signedPct = (v: number, digits = 2) => (v > 0 ? '+' : '') + pct(v, 
 
 export function price(v: number) {
   if (!Number.isFinite(v)) return '—';
-  if (v >= 1000) return v.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  if (v >= 1000) return group(v, 2);
   if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4);
   if (v >= 0.01) return v.toFixed(5);
   return v.toPrecision(4);
 }
 
 export function qty(v: number) {
-  if (v >= 1000) return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  if (v >= 1000) return group(v, 0);
   if (v >= 1) return v.toFixed(3);
   return v.toPrecision(4);
 }

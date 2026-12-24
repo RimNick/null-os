@@ -108,14 +108,30 @@ export class SimulatedMarketSession implements MarketSession {
 
   private readonly sectors: Sector[];
   /** Boss Battles: a scripted scenario (private schedule; players only ever see its prices and public headlines). */
-  private readonly scenario?: MarketScenario;
+  private scenario?: MarketScenario;
   private scenarioRng?: Rng;
   private scenarioBeats: Array<{ tick: number; beat: ScenarioBeat }> = [];
   /** Big scenario news still waiting for its recap. */
   /** Moves and news the NULL team added to this match from the admin panel. They start on the next tick. */
   private added: ScenarioBeat[] = [];
   private scenarioRecaps: Array<{ from: number; at: number; headline: Headline; recap: { title: string; body: string } }> = [];
-  constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig, scenario?: MarketScenario) {
+  /**
+   * The same market as `new SimulatedMarketSession(...)`, made in short pieces with a pause between them. Hours of price history for every
+   * asset take a good part of a second, and in one go the whole game stands still for it.
+   */
+  static async inPieces(pause: () => Promise<void>, seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig, scenario?: MarketScenario, pieceMs = 3): Promise<SimulatedMarketSession> {
+    const m = new SimulatedMarketSession(seed, assets, config, execution, scenario, true);
+    for (let i = 0; i < m.historyTicks;) {
+      const end = performance.now() + pieceMs;
+      do m.step(); while (++i < m.historyTicks && performance.now() < end);
+      await pause();
+    }
+    m.openSession(scenario);
+    return m;
+  }
+
+  /** `unfinished` is for `inPieces` only: the history and the plan of the session are still to be made. */
+  constructor(seed: string, assets: Asset[], config: MarketConfig, execution: ExecutionConfig, scenario?: MarketScenario, unfinished = false) {
     this.seed = seed;
     this.assets = assets;
     this.config = config;
@@ -151,11 +167,17 @@ export class SimulatedMarketSession implements MarketSession {
       this.bySymbol.set(asset.symbol, s);
       return s;
     });
+    if (unfinished) return;
     // Generate visible pre-session history (in the past relative to session open).
     for (let i = 0; i < this.historyTicks; i++) this.step();
+    this.openSession(scenario);
+  }
+
+  /** The history is there: note the opening prices and plan what happens during the session. */
+  private openSession(scenario?: MarketScenario) {
     for (const s of this.states) this.sessionOpenPrice.set(s.asset.symbol, Math.exp(s.logPrice));
     this.scheduleMajors();
-    this.stories = planStories(this.storyRng, config.bigMoves ?? 0, assets, this.historyTicks, this.sessionTicks, config.stories);
+    this.stories = planStories(this.storyRng, this.config.bigMoves ?? 0, this.assets, this.historyTicks, this.sessionTicks, this.config.stories);
     this.scenario = scenario;
     if (scenario) this.scheduleScenario(scenario);
   }

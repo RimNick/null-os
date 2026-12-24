@@ -211,22 +211,35 @@ export class LocalMatch {
   /** 0.3.16 Autopilot, per seat (0.3.18: the online server runs one for each human who turns it on). */
   private pilots = new Map<string, { runner: AutopilotRunner | null; thoughts: Thought[]; added: number; used: Set<string>; seq: number; rng: ReturnType<typeof createRng> | null; learned: Map<string, ModelMemory> }>();
 
-  constructor(setup: MatchSetup) {
-    this.setup = setup;
+  /** The twist and the final rules a setup leads to. */
+  private static plan(setup: MatchSetup) {
     // Real price history is never altered, so scenarios need the practice market.
-    this.twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed, setup.tuning?.twistsOff);
-    const base = this.twist?.config?.(setup.config) ?? setup.config;
+    const twist = setup.mode !== 'casual' || setup.marketFactory || setup.twist === null ? null : twistById(setup.twist) ?? drawTwist(setup.seed, setup.tuning?.twistsOff);
+    const base = twist?.config?.(setup.config) ?? setup.config;
     // Winner Takes All: the stake is the money everyone trades with.
-    const cfg = (this.config = setup.mode === 'winner' && setup.stake ? { ...base, startingCapital: setup.stake } : base);
+    return { twist, config: setup.mode === 'winner' && setup.stake ? { ...base, startingCapital: setup.stake } : base };
+  }
+  /** What the practice market of a setup is made from. */
+  private static marketParts(setup: MatchSetup) {
+    const { twist, config } = LocalMatch.plan(setup), universe = setup.universe ?? buildUniverse();
+    return [setup.seed, universe, config.market, config.execution, setup.boss?.scenario ?? (twist ? twistScript(twist, setup.seed, universe, config.matchSeconds) : undefined)] as const;
+  }
+  /** The same match as `new LocalMatch(setup)`, but the screen keeps moving while its market is made. `pause` lets the screen draw. */
+  static async prepare(setup: MatchSetup, pause: () => Promise<void>): Promise<LocalMatch> {
+    return new LocalMatch(setup, setup.marketFactory ? undefined : await SimulatedMarketSession.inPieces(pause, ...LocalMatch.marketParts(setup)));
+  }
+
+  /** `market` is for `prepare` only: the practice market of this same setup, already made. */
+  constructor(setup: MatchSetup, market?: MarketSession) {
+    this.setup = setup;
+    const { twist, config: cfg } = LocalMatch.plan(setup);
+    this.twist = twist;
+    this.config = cfg;
     this.prepElapsedMs = -introMsOf(this.twist);
     this.botEmoter = new BotEmoter(setup.seed, cfg.startingCapital);
     const rules = this.twist?.rules ?? tradeRulesFor(setup.mode ?? 'ranked');
     this.rules = setup.tuning ? tuneRules(rules, setup.tuning) : rules;
-    if (setup.marketFactory) this.market = setup.marketFactory(cfg);
-    else {
-      const universe = setup.universe ?? buildUniverse();
-      this.market = new SimulatedMarketSession(setup.seed, universe, cfg.market, cfg.execution, setup.boss?.scenario ?? (this.twist ? twistScript(this.twist, setup.seed, universe, cfg.matchSeconds) : undefined));
-    }
+    this.market = setup.marketFactory ? setup.marketFactory(cfg) : market ?? new SimulatedMarketSession(...LocalMatch.marketParts(setup));
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
     this.bounties = cfg.bounty ? new BountyTracker(cfg, this.market.sessionTicks) : null;
     const fmt = FORMATS[setup.format];
