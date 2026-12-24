@@ -16,16 +16,16 @@
 .rf-side { top: 50%; width: 26%; } .rf-side.l { left: 0; transform: translate(-50%, -50%); } .rf-side.r { right: 0; transform: translate(50%, -50%); }
 .rf-glow { position: absolute; inset: -7% -14%; z-index: -1; background: radial-gradient(closest-side, var(--rf-light) 30%, transparent); opacity: calc(var(--rf-glow) * 0.55); }
 
-/* the stage behind your avatar hangs just under the bar, with no room for a crest */
+/* the stage behind your avatar hangs just under the bar, with no room for a skyline */
 .stage-set .stage-cloth { margin-top: 30px; } .stage-cloth .rf-top { display: none; } .stage-cloth .rf-corner { width: 30%; }
 
-/* the profile hall: the rank's frame around the arch, its wings behind you */
+/* the profile hall: the rank's frame around the arch, its skyline behind you */
 .hf-frame { position: absolute; inset: 44px 9% 40px; border: 5px solid var(--metal); border-bottom: 0; box-shadow: inset 0 0 0 5px rgba(4, 8, 6, 0.75), inset 0 0 0 6px color-mix(in srgb, var(--metal) 50%, transparent); }
 .hf-frame .rf-corner { width: 21%; } .hf-frame .rf-top { display: none; } .hf-frame .rf-side { width: 15%; top: 40%; } .hf-frame .rf-glow { display: none; }
 .hf .hf-arch { inset: 44px 9% 40px; }
-.hf-you .rank-aura { position: absolute; left: 50%; bottom: 64px; width: 74%; aspect-ratio: 1; transform: translateX(-50%); opacity: 0.88; } .rank-aura svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hf-you .rank-aura { position: absolute; left: calc(9% + 5px); right: calc(9% + 5px); bottom: 96px; aspect-ratio: 1; clip-path: inset(-40% 0 0 0); } .rank-aura svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ra-glow { position: absolute; inset: -12%; background: radial-gradient(closest-side, var(--ra-light), transparent); opacity: var(--ra-glow); }
-.fx-full .ra-halo { animation: ra-turn 90s linear infinite; transform-origin: 50% 50.96%; will-change: transform; } @keyframes ra-turn { to { transform: rotate(360deg); } }
+.fx-full .ra-halo { animation: ra-turn 90s linear infinite; will-change: transform; } @keyframes ra-turn { to { transform: rotate(360deg); } }
 .fx-full .ra-lit { animation: rk-breathe 4s ease-in-out infinite; } .fx-full .ra-drift { animation: ra-drift 5s ease-in-out infinite; } @keyframes ra-drift { 50% { transform: translateY(-2.4%); } }
 .hf .hf-plate.rank { border-top-color: var(--rank); background: radial-gradient(60% 130% at 18% 50%, color-mix(in srgb, var(--rank) 20%, transparent), transparent), rgba(9, 15, 12, 0.9); } .hf .hf-plate.rank h2 { color: color-mix(in srgb, var(--rank) 72%, white); } .hf .hf-plate.rank .ss-bar i { background: var(--rank); }
 .hf .hf-plate.rank .rank-mark { width: 150px; height: 150px; margin: -10px -8px -10px -16px; } .page .hf .hf-plate.rank h2 { font-size: 32px; line-height: 40px; white-space: nowrap; }

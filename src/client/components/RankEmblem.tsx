@@ -1,21 +1,21 @@
 import { memo, useId, type CSSProperties } from 'react';
-import { RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
-import { divisionStones, rankEmblem, rankFrame, RANK_LOOK, type Shape } from '../art/rankEmblems';
+import type { RankTier } from '../../core/scoring/ranks';
+import { divisionBars, rankAura, rankEmblem, rankFrame, RANK_LOOK, type Shape } from '../art/rankEmblems';
 import '../styles/rank.css';
 
-const draw = (list: Shape[], id: string) => list.map((s, i) => <path key={i} d={s.d} fill={s.fill === 'url(#face)' ? `url(#${id}f)` : s.fill} opacity={s.op} stroke={s.stroke} strokeWidth={s.sw} strokeLinejoin="round" />);
+const draw = (list: Shape[], id: string) => list.map((s, i) => <path key={i} d={s.d} fill={s.fill === 'url(#face)' ? `url(#${id}f)` : s.fill} opacity={s.op} stroke={s.stroke} strokeWidth={s.sw} strokeLinejoin="miter" />);
 
-/** The first emblems have little around the plate, so they are drawn a little larger. */
-const ZOOM: Partial<Record<RankTier, number>> = { Iron: 1.28, Bronze: 1.24, Silver: 1.14 };
+/** The first emblems have little around the card, so they are drawn a little larger. */
+const ZOOM: Partial<Record<RankTier, number>> = { Iron: 1.22, Bronze: 1.22, Silver: 1.12 };
 
 /**
  * The emblem of a rank (art/rankEmblems.ts). Shows a rank; players themselves are shown by their avatar.
- * Below 36 pixels only the plate and its mark are drawn, so it stays readable. `live` lets light run over it.
+ * Below 36 pixels only the card and its mark are drawn, so it stays readable. `live` lets light run over it.
  */
 export const RankMark = memo(function RankMark({ tier = 'NULL', size = 64, division = null, live = false, plain = size < 36 }: { tier?: RankTier; size?: number; division?: number | null; live?: boolean; plain?: boolean }) {
-  const id = `rk${useId().replace(/\W/g, '')}`, e = rankEmblem(tier), L = RANK_LOOK[tier], half = 104 / (ZOOM[tier] ?? 1), top = division !== null ? 100 - half * 2 : -half - (tier === 'Iron' || tier === 'Bronze' ? -4 : 2);
+  const id = `rk${useId().replace(/\W/g, '')}`, e = rankEmblem(tier), L = RANK_LOOK[tier], half = 104 / (ZOOM[tier] ?? 1), top = division !== null ? 100 - half * 2 : 4 - half;
   return (
-    <svg className={`rank-mark ${live ? 'live' : ''}`} width={size} height={size} viewBox={plain ? '-64 -62 128 128' : `${-half} ${top} ${half * 2} ${half * 2}`} aria-hidden>
+    <svg className={`rank-mark ${live ? 'live' : ''}`} width={size} height={size} viewBox={plain ? '-60 -56 120 120' : `${-half} ${top} ${half * 2} ${half * 2}`} aria-hidden>
       <defs>
         <linearGradient id={`${id}f`} x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stopColor={L.face[2]} /><stop offset="0.5" stopColor={L.face[1]} /><stop offset="1" stopColor={L.face[0]} /></linearGradient>
         {e.glow > 0 && <radialGradient id={`${id}g`}><stop offset="0.2" stopColor={L.light} stopOpacity={e.glow} /><stop offset="0.6" stopColor={L.light} stopOpacity={e.glow * 0.28} /><stop offset="1" stopColor={L.light} stopOpacity="0" /></radialGradient>}
@@ -25,20 +25,22 @@ export const RankMark = memo(function RankMark({ tier = 'NULL', size = 64, divis
       {!plain && <>
         {e.glow > 0 && <circle className="rk-glow" r="103" fill={`url(#${id}g)`} />}
         {e.halo.length > 0 && <g className="rk-halo">{draw(e.halo, id)}</g>}
-        {draw(e.wings, id)}
+        {draw(e.city, id)}
         {e.lit.length > 0 && <g className="rk-lit">{draw(e.lit, id)}</g>}
       </>}
-      {draw(e.body, id)}
-      {live && <g clipPath={`url(#${id}c)`}><path className="rk-sheen" d="M-24 -80H10L-16 80H-50Z" fill={`url(#${id}s)`} /></g>}
+      <g transform={plain ? undefined : `scale(${e.size})`}>
+        {draw(e.body, id)}
+        {live && <g clipPath={`url(#${id}c)`}><path className="rk-sheen" d="M-24 -80H10L-16 80H-50Z" fill={`url(#${id}s)`} /></g>}
+      </g>
       {!plain && e.drift.length > 0 && <g className="rk-drift">{draw(e.drift, id)}</g>}
-      {!plain && division !== null && draw(divisionStones(tier, division), id)}
+      {!plain && division !== null && draw(divisionBars(tier, division), id)}
     </svg>
   );
 });
 
 /**
- * What the rank adds to a card's outline: brackets, a crest and a glow that grow with the tier. Lies over a box whose
- * outline is already drawn; `--rf` sets the size of the metalwork (the width of the crest).
+ * What the rank adds to a card's outline: brackets, a small skyline, a price scale and a glow that grow with the tier. Lies over a box whose
+ * outline is already drawn.
  */
 export const RankFrame = memo(function RankFrame({ tier, className = '' }: { tier: RankTier; className?: string }) {
   const f = rankFrame(tier), id = 'rf';
@@ -52,17 +54,13 @@ export const RankFrame = memo(function RankFrame({ tier, className = '' }: { tie
   );
 });
 
-/**
- * The wings and halo of a rank on their own, to stand behind the player. Below Gold there is only light: short fins would
- * look like ears. Each moving part is its own layer, so turning the halo never redraws the wings.
- */
+/** The skyline of a rank, standing behind the player on the profile. Moving parts are layers of their own, so nothing else is redrawn. */
 export const RankAura = memo(function RankAura({ tier }: { tier: RankTier }) {
-  const e = rankEmblem(tier), bare = RANK_TIERS.indexOf(tier) < RANK_TIERS.indexOf('Gold');
-  const layer = (cls: string, list: Shape[]) => list.length > 0 && <svg className={cls} viewBox="-104 -106 208 208">{draw(list, '')}</svg>;
+  const a = rankAura(tier);
+  const layer = (cls: string, list: Shape[]) => list.length > 0 && <svg className={cls} viewBox="-104 -104 208 208">{draw(list, '')}</svg>;
   return (
-    <span className="rank-aura" style={{ '--ra-light': RANK_LOOK[tier].light, '--ra-glow': 0.12 + e.glow * 0.6 } as CSSProperties} aria-hidden>
-      <i className="ra-glow" />
-      {!bare && <>{layer('ra-halo', e.halo)}{layer('', e.wings)}{layer('ra-lit', e.lit)}{layer('ra-drift', e.drift)}</>}
+    <span className="rank-aura" style={{ '--ra-light': RANK_LOOK[tier].light, '--ra-glow': a.glow } as CSSProperties} aria-hidden>
+      <i className="ra-glow" />{layer('ra-halo', a.halo)}{layer('', a.far)}{layer('', a.near)}{layer('ra-lit', a.lit)}{layer('ra-drift', a.drift)}
     </span>
   );
 });
