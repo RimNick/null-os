@@ -1,45 +1,51 @@
-/** The bars of the match chart. Flat shapes only: no blur, which is slow at ultrawide sizes. */
-export type BarStyle = 'solid' | 'neon' | 'pixel' | 'blocks';
-export type BarColors = { up: string; down: string; bg: string };
+export type BarColors = { up: string; down: string };
 export type Bar = { x: number; w: number; open: number; close: number; high: number; low: number; up: boolean };
 
-const mixIn = (a: string, b: string, t: number) => {
-  if (![a, b].every((c) => /^#[0-9a-f]{6}$/i.test(c))) return t < 0.5 ? a : b;
-  const at = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16);
-  return `#${[1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
-};
+/** One bar of the match chart: solid and square, green going up, red going down. `open`, `close`, `high` and `low` are heights on the canvas. */
+export function drawBar(ctx: CanvasRenderingContext2D, b: Bar, c: BarColors) {
+  const top = Math.min(b.open, b.close), h = Math.max(2.5, Math.abs(b.open - b.close)), wick = Math.max(1.5, Math.round(b.w / 7));
+  ctx.fillStyle = b.up ? c.up : c.down;
+  ctx.fillRect(b.x - wick / 2, b.high, wick, Math.max(0, top - b.high));
+  ctx.fillRect(b.x - wick / 2, top + h, wick, Math.max(0, b.low - top - h));
+  ctx.fillRect(b.x - b.w / 2, top, b.w, h);
+}
 
-/** One bar, in pixels: `open`, `close`, `high` and `low` are heights on the canvas. */
-export function drawBar(ctx: CanvasRenderingContext2D, b: Bar, c: BarColors, style: BarStyle) {
-  const col = b.up ? c.up : c.down, top = Math.min(b.open, b.close), h = Math.max(2.5, Math.abs(b.open - b.close)), end = top + h;
-  const box = (x: number, y: number, w: number, hh: number, r: number, f: string) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, hh, Math.min(r, w / 2, hh / 2)); ctx.fill(); };
-  const wick = (w: number, f: string) => { ctx.fillStyle = f; ctx.fillRect(b.x - w / 2, b.high, w, Math.max(0, top - b.high)); ctx.fillRect(b.x - w / 2, end, w, Math.max(0, b.low - end)); };
-  if (style === 'solid') {
-    wick(Math.max(1.5, Math.round(b.w / 7)), col);
-    box(b.x - b.w / 2, top, b.w, h, 3, col);
-  } else if (style === 'neon') {
-    const w = Math.max(3, b.w * 0.62), a0 = ctx.globalAlpha;
-    for (const [g, a] of [[0.55, 0.07], [0.35, 0.09], [0.17, 0.14]]) { ctx.globalAlpha = a0 * a; box(b.x - w / 2 - w * g, top - w * g, w * (1 + 2 * g), h + 2 * w * g, w * 2, col); }
-    ctx.globalAlpha = a0;
-    wick(Math.max(1.2, b.w / 9), col);
-    box(b.x - w / 2, top, w, h, w, col);
-    if (h > w * 0.7) box(b.x - w * 0.22, top + w * 0.28, w * 0.44, h - w * 0.56, w, mixIn(col, '#ffffff', 0.74));
-  } else if (style === 'pixel') {
-    const u = Math.max(1, Math.round(b.w / 5)), x0 = Math.round(b.x - u * 2.5), t = Math.round(top), hh = Math.max(u * 2, Math.round(h));
-    ctx.fillStyle = mixIn(col, c.bg, 0.45); ctx.fillRect(x0 + u * 2, Math.round(b.high), u, t - Math.round(b.high)); ctx.fillRect(x0 + u * 2, t + hh, u, Math.max(0, Math.round(b.low) - t - hh));
-    ctx.fillStyle = col; ctx.fillRect(x0, t, u * 5, hh);
-    ctx.fillStyle = mixIn(col, c.bg, 0.42); ctx.fillRect(x0 + u * 4, t, u, hh); ctx.fillRect(x0, t + hh - u, u * 5, u);
-    ctx.fillStyle = mixIn(col, '#ffffff', 0.62); ctx.fillRect(x0, t, u, hh - u); ctx.fillRect(x0, t, u * 4, u);
-  } else {
-    wick(Math.max(1, b.w / 9), mixIn(col, c.bg, 0.35));
-    // The body is exact; the gaps between its lights sit on one grid shared by every bar.
-    const step = Math.max(4, Math.round(b.w * 0.5)), gap = Math.max(1, Math.round(b.w / 8));
-    const x0 = b.x - b.w / 2;
-    for (let y0 = Math.floor(top / step) * step; y0 < end; y0 += step) {
-      const a = Math.max(top, y0), z = Math.min(end, y0 + step - gap);
-      if (z - a < 0.8 && h > step) continue;
-      const k = Math.abs((a + z) / 2 - b.open) / Math.max(1, h); // brightest where the price ended up
-      box(x0, a, b.w, Math.max(1.5, z - a), 1, mixIn(mixIn(col, c.bg, 0.45), mixIn(col, '#ffffff', 0.25), h > step * 2 ? k : 0.7));
-    }
+const STROKES = [[9, 0, 0.14], [4, 0, 1], [1.6, 0.75, 1]];
+
+/** One colour along the tube: where (0 at its start, 1 at the live price) and how strong. `color` gets how much white to mix in. */
+export type TubeStop = { at: number; color: (white: number) => string };
+/**
+ * The neon tube lying on the tops of the bars, ending at the live price. `tops` are the heights of the bars' upper ends.
+ * One path in three strokes and no blur, so it costs next to nothing.
+ */
+export function drawTube(ctx: CanvasRenderingContext2D, xs: number[], tops: number[], end: { x: number; y: number }, barW: number, stops: TubeStop[], size: number) {
+  const n = tops.length - 1;
+  if (n < 1) return;
+  // Flat along the top of each bar, and an even bend from one bar to the next.
+  const path = new Path2D(), half = barW / 2, up = 1.5 * size;
+  path.moveTo(xs[0] - half, tops[0] - up);
+  for (let k = 0; k < n; k++) {
+    const last = k === n - 1, a = xs[k] + half * 0.5, b = last ? end.x : xs[k + 1] - half * 0.5, ya = tops[k] - up, yb = last ? end.y : tops[k + 1] - up, mid = (a + b) / 2;
+    path.lineTo(a, ya); path.bezierCurveTo(mid, ya, mid, yb, b, yb);
   }
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = 'round';
+  const alpha = ctx.globalAlpha;
+  for (const [w, white, strength] of STROKES) {
+    const g = ctx.createLinearGradient(xs[0], 0, end.x, 0);
+    for (const s of stops) g.addColorStop(Math.max(0, Math.min(1, s.at)), s.color(white));
+    ctx.globalAlpha = alpha * strength; ctx.lineWidth = w * size; ctx.strokeStyle = g; ctx.stroke(path);
+  }
+  ctx.restore();
+}
+
+/** The live price: a bright neon edge lying across the moving bar, with a little of its light falling on the bar. */
+export function drawEdge(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, color: (white: number, a: number) => string, size: number) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const [w, white, strength] of [[17, 0, 0.1], ...STROKES.map(([a, b, c]) => [a * 1.35, b && 1, c * (c < 1 ? 1.6 : 1)])]) {
+    ctx.lineWidth = w * size; ctx.strokeStyle = color(white, strength);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  }
+  ctx.restore();
 }

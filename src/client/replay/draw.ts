@@ -3,17 +3,18 @@ import { beats, playhead, pnlAt, priceAt, samples, type ReplayClip } from '../..
 import { SLASH_A, SLASH_B } from '../components/Logo';
 import { coinTint } from '../components/Coin';
 import { price as fmtPrice, signedPct, signedUsd } from '../format';
+import { drawBar, drawEdge, drawTube } from '../match/bars';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
 
 /**
  * One frame of a trade replay, `t` seconds in. The picture depends on nothing but the clip and `t`, so the player, its
- * slider and the saved video all show the same thing, at any frame rate. It has the look of the match chart: solid and
- * hollow candles on an empty ground, one glow at the live price and a neon number.
+ * slider and the saved video all show the same thing, at any frame rate. It has the look of the match chart: solid green
+ * and red bars on an empty ground, a neon tube over their tops and a neon number.
  */
 export const VIEW = { w: 1920, h: 1080 };
 export type Who = { name: string; portrait: CanvasImageSource | null };
-export type Look = { up: string; hot: string; down: string; bg: string; text: string; dim: string };
-export const LOOK: Look = { up: '#baff86', hot: '#ffe23d', down: '#bd737b', bg: '#060a08', text: '#e6ece8', dim: '#8b988f' };
+export type Look = { up: string; hot: string; down: string; barDown: string; bg: string; text: string; dim: string };
+export const LOOK: Look = { up: '#baff86', hot: '#ffe23d', down: '#bd737b', barDown: '#ff4757', bg: '#060a08', text: '#e6ece8', dim: '#8b988f' };
 const FONT = '"Chakra Petch", "Segoe UI", system-ui, sans-serif';
 /** Ready before the first frame, or the numbers would be drawn in a stand-in font. */
 export const fontsReady = () => Promise.all(['500 40px "Chakra Petch"', '600 40px "Chakra Petch"'].map((f) => document.fonts.load(f))).then(() => undefined, () => undefined);
@@ -71,6 +72,13 @@ function heat(c: ReplayClip, t: number) {
 }
 const heatNow = (c: ReplayClip, t: number) => { let s = 0; for (let k = 0; k < 8; k++) s += heat(c, t - k * 0.06); return s / 8; };
 
+/** Colour of the live price `t` seconds in: light green, bright yellow while it races, red under the price paid. */
+function toneAt(c: ReplayClip, t: number, look: Look) {
+  const b = beats(c), sold = t >= b.sell, h = sold ? 1 : heatNow(c, t);
+  const red = t >= b.buy && !sold ? smooth(0.5 - (pnlAt(c, playhead(c, t, b)) / c.pnl) * 60) : 0;
+  return mix(mix(look.up, look.hot, smooth((h - 0.5) / 0.38)), look.barDown, red);
+}
+
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   for (const [at, k] of [[0, 0.8], [0.08, 0.58], [0.18, 0.37], [0.3, 0.21], [0.45, 0.1], [0.62, 0.04], [0.8, 0.01], [1, 0]]) g.addColorStop(at, alpha(color, k * a));
@@ -97,16 +105,13 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
   const S = glide(c, t), H = PLOT.bottom - PLOT.top;
   const y = (p: number) => PLOT.top + (1 - (p - S.lo) / (S.hi - S.lo)) * H;
   const x = (at: number) => HEAD + ((at - u) / per) * GAP;
-  const h = sold ? 1 : heatNow(c, t), hot = smooth((h - 0.5) / 0.38);
-  const red = open && !sold ? smooth(0.5 - (pnl / c.pnl) * 60) : 0;
-  const tone = mix(mix(look.up, look.hot, hot), look.down, red);
+  const tone = toneAt(c, t, look);
   const card = out((t - b.card) / 0.5);
 
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.setLineDash([]); ctx.lineJoin = 'round';
   ctx.fillStyle = look.bg; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   const headY = y(now);
-  if (open) glow(ctx, HEAD, headY, 620 * (0.66 + 0.34 * h), tone, (0.34 + 0.5 * h) * smooth((t - b.buy) / 0.4));
 
   // price scale
   ctx.font = `500 26px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -121,12 +126,13 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
   const base = y(c.entry);
   if (open) {
     const end = Math.min(u, sellU), g = ctx.createLinearGradient(0, base, 0, headY === base ? base + 1 : headY);
-    g.addColorStop(0, alpha(tone, 0.03)); g.addColorStop(1, alpha(tone, 0.32));
+    g.addColorStop(0, alpha(tone, 0.01)); g.addColorStop(1, alpha(tone, 0.12));
     ctx.beginPath(); ctx.moveTo(x(buyU), base); ctx.lineTo(x(buyU), y(priceAt(c, buyU)));
     for (let k = Math.ceil(buyU); k < end; k++) ctx.lineTo(x(k), y(c.bars[k * 4 + 3]));
     ctx.lineTo(x(end), y(priceAt(c, end))); ctx.lineTo(x(end), base); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   }
   // candles: the newest one is drawn by the price itself, so its right edge is always at the live price
+  const tubeX: number[] = [], tubeTop: number[] = [];
   const n = samples(c), g0 = Math.max(0, Math.floor((u - (CANDLES + 1) * per) / per));
   for (let k = g0; k * per - 1 < u; k++) {
     const a = k * per, z = Math.min(a + per - 1, n - 1), done = Math.min(z, Math.floor(u)), live = u < z;
@@ -136,15 +142,19 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
     const o = c.bars[a * 4], cl = live ? now : c.bars[z * 4 + 3];
     hi = Math.max(hi, cl, o); lo = Math.min(lo, cl, o);
     const x0 = x(a - 1) + GAP * 0.12, x1 = Math.max(x0 + 3, Math.min(x(z) - GAP * 0.12, HEAD)), w = x1 - x0, mid = (x0 + x1) / 2;
-    const up = cl >= o, col = up ? look.up : look.down, top = y(Math.max(o, cl)), bh = Math.max(4, Math.abs(y(o) - y(cl)));
     ctx.globalAlpha = (open && z < buyU ? 0.5 + 0.5 * (1 - smooth((t - b.buy) / 0.5)) : 1) * smooth((x0 - PLOT.x + GAP) / (GAP * 5));
-    ctx.fillStyle = ctx.strokeStyle = col;
-    ctx.fillRect(mid - 1.75, y(hi), 3.5, Math.max(0, top - y(hi))); ctx.fillRect(mid - 1.75, top + bh, 3.5, Math.max(0, y(lo) - top - bh));
-    ctx.beginPath();
-    if (up || bh < 8 || w < 8) { ctx.roundRect(x0, top, w, bh, Math.min(4, bh / 2, w / 3)); ctx.fill(); }
-    else { ctx.lineWidth = 3; ctx.roundRect(x0 + 1.5, top + 1.5, w - 3, bh - 3, Math.min(4, w / 3)); ctx.stroke(); }
+    drawBar(ctx, { x: mid, w, open: y(o), close: y(cl), high: y(hi), low: y(lo), up: cl >= o }, { up: look.up, down: look.barDown });
+    if (open && z >= buyU && a <= sellU) { tubeX.push(mid); tubeTop.push(y(Math.max(o, cl))); }
   }
   ctx.globalAlpha = 1;
+  if (tubeX.length > 1) {
+    // Each point of the tube keeps the colour the price had when it was there.
+    const end = Math.min(u, sellU), x0 = tubeX[0], x1 = Math.max(x(end), x0 + 1), until = Math.min(t, b.sell - 0.01), stops = 24;
+    drawTube(ctx, tubeX, tubeTop, { x: x1 - (sold ? 0 : GAP * 0.88), y: y(priceAt(c, end)) }, GAP * 0.76, Array.from({ length: stops + 1 }, (_, i) => {
+      const s = b.go + (Math.max(b.go, until) - b.go) * (i / stops), at = clamp((x(playhead(c, s, b)) - x0) / (x1 - x0)), col = i === stops ? tone : toneAt(c, s, look);
+      return { at, color: (white: number) => alpha(mix(col, '#ffffff', white), clamp(at * 6)) };
+    }), 1.9);
+  }
   if (open) {
     ctx.strokeStyle = alpha(look.text, 0.5); ctx.lineWidth = 2.5; ctx.setLineDash([12, 10]);
     ctx.beginPath(); ctx.moveTo(x(buyU), base); ctx.lineTo(x(buyU) + (PLOT.right - x(buyU)) * out((t - b.buy) / 0.5), base); ctx.stroke(); ctx.setLineDash([]);
@@ -155,8 +165,7 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
   ctx.strokeStyle = alpha(open ? tone : look.up, 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(HEAD, headY); ctx.lineTo(PLOT.right, headY); ctx.stroke();
   ctx.fillStyle = open ? tone : look.up; ctx.beginPath(); ctx.roundRect(PLOT.right + 6, headY - 26, 196, 52, 8); ctx.fill();
   ctx.fillStyle = look.bg; ctx.font = `600 30px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(fmtPrice(now), PLOT.right + 22, headY + 2);
-  ctx.fillStyle = alpha(open ? tone : look.up, 0.5); ctx.beginPath(); ctx.arc(HEAD, headY, 15, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(HEAD, headY, 8, 0, 7); ctx.fill();
+  drawEdge(ctx, HEAD - GAP * 0.88, HEAD, headY, (white, a) => alpha(mix(open ? tone : look.up, '#ffffff', white), a), 1.9);
 
   // your trades: bought below the price, sold above it
   c.fills.forEach((f, i) => {

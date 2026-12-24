@@ -8,7 +8,7 @@ import { RollNum } from './fx';
 import { earnRank, type Climb, type Earn } from './climb';
 import { ExitGrips, type ChartExits, type ChartScale } from './ExitGrips';
 import { isAbove, type ExitKind } from './exits';
-import { drawBar, type BarStyle } from './bars';
+import { drawBar, drawEdge, drawTube } from './bars';
 import { face, paceOf, type RivalMark } from './chartScene';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
@@ -37,6 +37,7 @@ function palette() {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
   return {
+    barUp: v('--bar-up', v('--up', '#baff86')), barDown: v('--bar-down', v('--down', '#ff4757')),
     up: v('--up', '#baff86'), hot: v('--glow-hot', '#ffe23d'), down: v('--down', '#bd737b'), grid: v('--chart-grid', 'rgba(186,255,134,0.05)'),
     axis: v('--text-faint', '#66736b'), text: v('--text', '#e6ece8'), bg: v('--bg', '#090e0b'),
     gold: v('--gold', '#edca77'), amethyst: v('--amethyst', '#bd8aff'), silver: v('--silver', '#b5beb9'), emerald: v('--emerald', '#7fd89c'),
@@ -294,35 +295,24 @@ export function CandleChart(props: {
       if (i < data.length - TRAIL - 1) return P.up;
       const v = paceOf(props.candles.slice(Math.max(0, offset + i - 8), offset + i + 1)) * flip;
       const bad = paid !== undefined && i >= (from ?? 0) ? (d.close - paid) * flip < 0 : v < -0.12;
-      return bad ? P.down : mix(P.up, P.hot, hotness(v));
+      return bad ? P.barDown : mix(P.up, P.hot, hotness(v));
     }) : [];
     const draw = (now: number) => {
     const V = view.current!;
     const TOP = V.top, priceH = layout.priceH + layout.top - TOP;
-    const hot = hotness(V.glow), tone = mix(mix(P.up, P.hot, hot), P.down, V.red);
+    const hot = hotness(V.glow), tone = mix(mix(P.up, P.hot, hot), P.barDown, V.red);
     const age = (key: string, ms: number) => { const t0 = born.current.get(key) ?? 0; return t0 ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1; };
     const reveal = revealAt.current ? Math.min(1, Math.max(0, (now - revealAt.current) / REVEAL_MS)) : 1;
     const y = (p: number) => TOP + (1 - (p - V.lo) / (V.hi - V.lo)) * priceH;
     const x = (i: number) => i * effW + Math.floor(effW / 2) + 0.5 + V.shift;
     const shown = data.slice(0, -1).concat({ ...real, close: V.close, high: Math.max(V.high, V.close, real.open), low: Math.min(V.low, V.close, real.open), volume: V.vol });
-    /** A slim neon tube along the price, from your buy (or the last stretch) to now. One path in three strokes, so it costs next to nothing. */
+    /** The neon runs over the tops of the bars, from your buy (or the last stretch) to now. */
     const neonTrail = (n: number) => {
       const a = Math.max(0, n - TRAIL, Math.min(from ?? 0, n - 2));
       if (n - a < 2) return;
-      const at = (i: number) => y(i === n || i === a ? shown[i].close : (shown[i - 1].close + shown[i].close * 2 + shown[i + 1].close) / 4);
-      const path = new Path2D();
-      path.moveTo(x(a), at(a));
-      for (let i = a + 1; i < n; i++) path.quadraticCurveTo(x(i), at(i), (x(i) + x(i + 1)) / 2, (at(i) + at(i + 1)) / 2);
-      path.lineTo(x(n), at(n));
-      const lit = (white: number, strength: number) => {
-        const g = ctx.createLinearGradient(x(a), 0, x(n), 0);
-        for (let i = a; i <= n; i++) g.addColorStop((i - a) / (n - a), alpha(mix(i === n ? tone : trailTone[i], '#ffffff', white), strength * Math.min(1, (i - a) / 6)));
-        return g;
-      };
-      ctx.lineJoin = ctx.lineCap = 'round';
-      const u = wide ? 1.5 : 1;
-      for (const [w, white, strength] of [[9, 0, 0.14], [4, 0, 1], [1.6, 0.75, 1]]) { ctx.lineWidth = w * u; ctx.strokeStyle = lit(white, strength); ctx.stroke(path); }
-      ctx.lineWidth = 1; ctx.lineCap = 'butt';
+      const part = shown.slice(a, n + 1);
+      drawTube(ctx, part.map((_, k) => x(a + k)), part.map((d) => y(Math.max(d.open, d.close))), { x: x(n) - bodyW / 2, y: y(shown[n].close) }, bodyW,
+        part.map((_, k) => ({ at: k / (n - a), color: (white) => alpha(mix(a + k === n ? tone : trailTone[a + k], '#ffffff', white), Math.min(1, k / 6)) })), wide ? 1.5 : 1);
     };
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
@@ -420,7 +410,7 @@ export function CandleChart(props: {
       if (b === 0) neonTrail(shown.length - 1);
       shown.forEach((d, i) => {
         ctx.globalAlpha = fade(i);
-        drawBar(ctx, { x: x(i), w: bodyW, open: y(d.open), close: y(d.close), high: y(d.high), low: y(d.low), up: d.close >= d.open }, P, ((window as never as { __bar?: BarStyle }).__bar ?? 'solid'));
+        drawBar(ctx, { x: x(i), w: bodyW, open: y(d.open), close: y(d.close), high: y(d.high), low: y(d.low), up: d.close >= d.open }, { up: P.barUp, down: P.barDown });
       });
       ctx.globalAlpha = 1;
     } else {
@@ -525,7 +515,8 @@ export function CandleChart(props: {
         g.addColorStop(0, alpha(col, 0.01)); g.addColorStop(1, alpha(col, 0.12));
         ctx.beginPath(); ctx.moveTo(x(n0), base);
         for (let i = n0; i <= n; i++) ctx.lineTo(x(i), y(shown[i].close));
-        ctx.lineTo(x(n), base); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+        ctx.lineTo(x(n), base); ctx.closePath(); ctx.fillStyle = g;
+        ctx.globalCompositeOperation = 'destination-over'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; // behind the bars
         ctx.strokeStyle = alpha(P.text, 0.55); ctx.lineWidth = 1.5; ctx.setLineDash([7, 6]);
         ctx.beginPath(); ctx.moveTo(x(n0), base); ctx.lineTo(plotW, base); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
         const label = `You paid ${fmtPrice(climb.avg)}`;
@@ -574,7 +565,8 @@ export function CandleChart(props: {
       for (const v of props.rivals ?? []) { const i = at(v.time); if (i >= 0 && i < shown.length) pin(v.avatar, i, v.price, v.buy, false, v.buy); }
     }
     // last price line + tag (the tag glides with the candle)
-    const lastCol = V.close >= real.open ? P.up : P.down;
+    const lastCol = V.close >= real.open ? (big ? P.barUp : P.up) : big ? P.barDown : P.down;
+    if (big && b === 0) drawEdge(ctx, x(data.length - 1) - bodyW / 2, x(data.length - 1) + bodyW / 2, tagY, (white, a) => alpha(mix(tone, '#ffffff', white), a), wide ? 1.5 : 1);
     ctx.strokeStyle = alpha(lastCol, big ? 0.7 : 0.45);
     ctx.setLineDash(big ? [] : [2, 3]);
     ctx.beginPath(); ctx.moveTo(big ? x(data.length - 1) : 0, tagY); ctx.lineTo(plotW, tagY); ctx.stroke();
@@ -614,7 +606,6 @@ export function CandleChart(props: {
       climbEl.current.style.transform = `translate(${Math.min(plotW - 6, x(data.length - 1) + (big ? edge - 8 : 10))}px, ${y(V.over) + (below ? 1 : -1) * ((wide ? 44 : 30) + V.lift)}px)`;
       climbEl.current.classList.toggle('below', below);
     }
-    if (big && liveDot.current) liveDot.current.style.color = tone;
     if (liveDot.current) liveDot.current.style.transform = `translate(${x(data.length - 1)}px, ${tagY}px)`;
     for (const f of freshRef.current) {
       const el = fxEls.current.get(f.id);
