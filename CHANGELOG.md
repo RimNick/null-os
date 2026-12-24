@@ -1,5 +1,11 @@
 # Changelog
 
+## Next PC update
+
+### Smoother
+
+- **The Play screen and the Academy map redraw much less.** The Find match button had a pulsing glow that its own shape cut off, so nobody saw it, yet the bottom bar was painted again on every frame for it. It is gone. The pulse on the Academy map looks nearly the same and no longer repaints the map.
+
 ## 0.3.60 (2026-12-25): Smoother on fast screens
 
 ### Smoother
