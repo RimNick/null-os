@@ -1,27 +1,6 @@
 # Changelog
 
-## 0.3.57 (next PC update)
-
-### Smoother
-
-- **Fixed: the game lagged in the menus and in matches.** Tiny warning lights blinking on the city's towers made the PC blur the whole skyline's reflection again for every frame, both on the home screen and behind the match chart. The city picture is now still, and on the home screen the lights blink on a small layer of their own.
-- **Home screen:** the shadows of your card and avatar and the frosted ticker are no longer worked out again on every frame, and the drifting specks cost much less.
-- **Season and Boss Battles** run smoother too. The faint aurora behind the Season gate now stands still, and a boss's glowing eyes are drawn once.
-- **The match chart** no longer draws the city, fire or breaking candles, and runs much smoother for it.
-
-### Replays of your best trades
-
-- **Watch your best trades again.** Every trade you close in profit can become a clip of about 12 seconds in the look of the match chart: the run-up, your buy, the climb with the neon profit, the sale and a last picture with the result. Your 12 best are on the Profile page under **Best trades**, ranked by how much of your starting money each one made. After a match, **Watch replay** on the Best trade card plays that match's best.
-- **Save video** makes an MP4 (1080p, 60 frames a second) with the game's music and sounds where the PC can encode them. **Post on X** saves it and opens X with the text filled in; you add the video there. On the phone, **Save or share** opens the phone's own share menu with the video in it.
-- Nothing is recorded while you play: a clip is the trade's prices and orders, drawn when you watch it. Clips start with matches played on this version, stay on this device, and leave out Autopilot trades and matches you left early.
-- Every clip and post says it is paper trading without real money, and whether the market was simulated or real past prices.
-
-### A quieter match chart
-
-- **Just the price.** Bigger, cleaner candles on an empty ground: rising ones are solid, falling ones hollow. What came before your trade steps back, and the space between what you paid and the price now fills with colour.
-- **One glow, at the live price.** It is light green, gets brighter the faster the price climbs, and fades to bright yellow when it skyrockets. It dims when the climb slows down and turns red while your trade is losing. On a short it follows the way down instead.
-- **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
-- The average line and the volume bars are off at first. Turn them on under Chart options.
+## Next server update
 
 ### Online server
 
@@ -30,6 +9,44 @@
 ### For development
 
 - **Load test:** `npm run test:load` plays 100 pretend players against a private copy of the server with the size of Render's Starter plan, and reports what slows down or breaks.
+
+## Next PC update
+
+### Replays of your best trades
+
+- **Watch your best trades again.** Every trade you close in profit can become a clip of about 12 seconds in the look of the match chart: the run-up, your buy, the climb with the neon profit, the sale and a last picture with the result. Your 12 best are on the Profile page under **Best trades**, ranked by how much of your starting money each one made. After a match, **Watch replay** on the Best trade card plays that match's best.
+- **Save video** makes an MP4 (1080p, 60 frames a second) with the game's music and sounds where the PC can encode them. **Post on X** saves it and opens X with the text filled in; you add the video there. On the phone, **Save or share** opens the phone's own share menu with the video in it.
+- Nothing is recorded while you play: a clip is the trade's prices and orders, drawn when you watch it. Clips start with matches played on this version, stay on this device, and leave out Autopilot trades and matches you left early.
+- Every clip and post says it is paper trading without real money, and whether the market was simulated or real past prices.
+
+## 0.3.57 (2026-12-24): Smoother, calmer, and in full screen
+
+### Smoother
+
+- **Fixed: the game lagged in the menus and in matches.** Tiny warning lights blinking on the city's towers made the PC blur the whole skyline's reflection again for every frame, both on the home screen and behind the match chart. The city picture is now still, and on the home screen everything that moves is on a layer of its own.
+- **Home screen:** the shadows of your card and avatar and the frosted ticker are no longer worked out again on every frame, and the drifting specks cost much less.
+- **Season and Boss Battles** run smoother too. The faint aurora behind the Season gate now stands still, and a boss's glowing eyes are drawn once.
+- **The match chart** no longer draws the city, fire or breaking candles, and runs much smoother for it.
+
+### A quieter match chart
+
+- **Just the price.** Bigger, cleaner candles on an empty ground: rising ones are solid, falling ones hollow. What came before your trade steps back, and the space between what you paid and the price now fills with colour.
+- **One glow, at the live price.** It is light green, gets brighter the faster the price climbs, and fades to bright yellow when it skyrockets. It dims when the climb slows down and turns red while your trade is losing. On a short it follows the way down instead.
+- **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
+- The average line and the volume bars are off at first. Turn them on under Chart options.
+
+### Full screen
+
+- **NULL now opens in full screen on the PC**, also for players who update.
+- **Prefer a window?** Settings > Display > Screen, the Escape menu's settings, or F11. NULL opens the way you left it, and the window keeps its size and position.
+- Escape still opens the game menu and never leaves full screen. The sign-in page has a **Quit to desktop** link, because full screen has no close button.
+
+### Home screen
+
+- **Your avatar no longer follows the mouse.** It stands still, breathes and blinks, and still reacts when you poke it.
+- **Clothes and effects move instead.** Hair ends, capes, coats, scarves, ties, chains, bobbles and ribbons sway in a light breeze, petals and coins fall, flames flicker, sparkles twinkle, wings beat and glowing parts pulse. Now and then a light passes over the clothes and catches metal and glasses. A poke blows through all of it. Works with every part in the Collection, on PC and phone.
+- **The city is on the move:** a lit train along the shore, ferries on the water, candles of light running over the towers, searchlights, drifting mist and moving light on the water, all in the mode's colour. The picture and the layout are the same.
+- Calm effects and reduced motion keep all of it still.
 
 ## 0.3.56 (2026-12-24): The visuals update
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { THEMES, type DisplayMode, type Settings, type Theme } from '../state/settings';
-import { toggleFullscreen } from '../screens/SettingsScreen';
+import { setFullscreen, useFullscreen } from '../state/fullscreen';
 import { emitAudio, previewPlace } from '../audio/hooks';
 import './gamemenu.css';
 
@@ -33,6 +33,7 @@ export function GameMenu(props: {
   const pageRef = useRef(page);
   pageRef.current = page;
   const canQuit = typeof window !== 'undefined' && !!window.nullDesktop?.quit;
+  const full = useFullscreen();
   const s = props.settings;
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => props.setSettings({ ...s, [k]: v });
   const first = useRef<HTMLButtonElement>(null);
@@ -93,7 +94,8 @@ export function GameMenu(props: {
             <label className="gm-row"><span>Music volume <b className="mono">{Math.round((s.musicVolume ?? 0.35) * 100)}</b></span>
               <input type="range" min={0} max={1} step={0.05} value={s.musicVolume ?? 0.35} onChange={(e) => set('musicVolume', Number(e.target.value))} disabled={s.music === false} /></label>
             <label className="gm-row"><span>Keyboard shortcuts</span><input type="checkbox" checked={s.shortcuts} onChange={(e) => set('shortcuts', e.target.checked)} /></label>
-            <div className="gm-row"><span>Full screen</span><button className="btn small" onClick={toggleFullscreen}>Toggle (F11)</button></div>
+            <label className="gm-row"><span>Screen (F11)</span>
+              <select value={full ? 'full' : 'window'} onChange={(e) => setFullscreen(e.target.value === 'full')} data-testid="gm-screen"><option value="full">Full screen</option><option value="window">Window</option></select></label>
           </div>
           <div className="gm-foot">
             {props.onOpenSettingsPage && <button className="btn ghost small" onClick={() => { props.onClose(); props.onOpenSettingsPage!(); }}>All settings</button>}

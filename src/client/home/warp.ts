@@ -23,9 +23,9 @@ export const PAD = 4, TOP = 8;
 export const OUT = GRID + PAD * 2;
 const MID = 19.5, NECK = 31;
 
-/** Fill `out` (OUT × scale wide, GRID + TOP high) with the bent avatar. `src` holds 40 × 40 packed colours. */
-export function warp(src: Uint32Array, out: Uint32Array, scale: number, b: Bend) {
-  const w = OUT * scale, h = (GRID + TOP) * scale, wide = 1 + (b.tall - 1) * 0.6;
+/** Fill `out` (OUT × scale wide, GRID + TOP high) with the bent avatar. `src` holds 40 × 40 packed colours, or `fine` times as many each way. */
+export function warp(src: Uint32Array, out: Uint32Array, scale: number, b: Bend, fine = 1) {
+  const across = GRID * fine, w = OUT * scale, h = (GRID + TOP) * scale, wide = 1 + (b.tall - 1) * 0.6;
   out.fill(0);
   for (let j = 0; j < h; j++) {
     // The feet stay put while the body squashes, and the chest rises a little with each breath.
@@ -44,7 +44,7 @@ export function warp(src: Uint32Array, out: Uint32Array, scale: number, b: Bend)
         sx -= tx * (0.45 + 0.75 * near); sy -= ty * (0.35 + 0.65 * near);
       }
       sx += 0.5;
-      if (sx >= 0 && sy >= 0 && sx < GRID && sy < GRID) out[k] = src[(sy | 0) * GRID + (sx | 0)];
+      if (sx >= 0 && sy >= 0 && sx < GRID && sy < GRID) out[k] = src[((sy * fine) | 0) * across + ((sx * fine) | 0)];
     }
   }
 }
