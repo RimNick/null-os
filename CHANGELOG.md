@@ -12,6 +12,7 @@
 - **Results and the line-up** take place in the arena.
 - **Workshop:** your bot sits on the bench as a sculpted character, in the same style as the bosses. What it buys picks who it is: a hound for rising coins, a deep diver for dips, a falcon for new highs, a tortoise for slow trends and a rocket pilot for rockets. The greedier it is, the more of its lamps light up. Greedy bots get gold trim, and All in turns the whole bot black and gold. The test results are larger.
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
+- Fixed in the PC app: some buttons with pictures kept their contents to the left instead of filling the button.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
 
 ## Website V47 (2026-12-24): matches the videos on X
