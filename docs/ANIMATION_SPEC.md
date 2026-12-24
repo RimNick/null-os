@@ -104,10 +104,11 @@ Times are in `src/client/faceoff/plan.ts`. The intro music is written to the ful
 
 Code: `src/client/home/`. Everything here waits for the player and never covers Find Match.
 
-- **Avatar:** breathes (3.3 s), blinks every 2 to 6 s, turns up to 2 avatar pixels towards the pointer and glances about when it rests. One drawing is bent (`warp.ts`), so it works with every face, hat and mask. 30 pictures a second.
+- **Avatar:** breathes (3.3 s) and blinks every 2 to 6 s. The body stays put otherwise and never follows the pointer.
+- **Clothes and effects** (`cloth.ts`): what is loose moves in a light breeze, up to about 1 avatar pixel: hair ends, capes, coats, scarves, ties, pendants, bobbles, ribbons, bunny ears. Auras do what they show (petals and coins fall, bubbles rise, fire flickers, sparkles twinkle, wings beat). Parts with their own light swell and fade over 3 s. Every 6.5 s a light passes over the clothes, and metal and glasses catch it most. A poke sends a gust through all of it. 30 pictures a second.
 - **Poke** 1.7 s: a push away from the finger, an emote face with its pixel props, its sound at half volume and one line of text (`pokes.ts`). From the 4th quick poke it has had enough, from the 8th it is dizzy.
 - **Chest** (the opening screen in Loot): the lid follows the hand up to a sixth of the way, with light and shaking, then opens (the usual opening, begun half way). Let go early and it falls shut.
-- **City** (`CityLife.tsx`): windows, traffic, glints and an aircraft on their own layer. The picture shifts up to 10 px against the pointer.
+- **City** (`CityLife.tsx`, `cityShow.ts`): one canvas over the still picture. A train every 15 s, two ferries, candles of light running over the nearest towers (a beat of 0.9 s, no numbers, not the game's market), two searchlights, mist and bands of light on the water; then the small things: windows, traffic, warning lights, an aircraft. Everything takes the mode's colour. The picture shifts up to 10 px against the pointer.
 - **Calm** and reduced motion: all still. The chest's lid still follows the hand.
 
 ## Changing tab or section
