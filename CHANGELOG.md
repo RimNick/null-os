@@ -4,7 +4,9 @@
 
 ### Online server
 
-- **Fixed: the server froze for a second or two when several matches started together.** Everyone's prices and trades waited meanwhile. The price history players get at the start is now prepared once per match and sent without squeezing it (about half as much again to download, once per match), and matches that start together are set up one after another. Prices and results are the same as before. Needs a server deploy.
+- **Fixed: the server froze for a second or two when several matches started together.** Everyone's prices and trades waited meanwhile. The price history players get at the start is now prepared once per match and matches that start together are set up one after another. Prices and results are the same as before. Needs a server deploy.
+- **The server needs about a third of the processor time per player in a match.** It no longer compresses every price update for every player, and the practice market keeps running totals instead of adding up a whole day of volume on every tick. Playing online downloads more for it, about 25 MB instead of 15 for a Blitz match.
+- **100 players need Render's 1 processor, 2 GB plan.** In the load test the Starter plan ran out of memory with everyone in 1v1 at once.
 
 ### For development
 

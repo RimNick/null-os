@@ -39,6 +39,11 @@ type Pending = { id: string; queue: Queue; players: string[]; plan: Map<string, 
 type Rematch = { room: Pick<Room, 'format' | 'preset' | 'mode' | 'rosterSeed'> & { market: 'synthetic' | 'historical' }; seats: Map<string, string>; answers: Map<string, boolean>; startsAt: number | null; timer: NodeJS.Timeout };
 /** Proposed: how long the offer stands, and how long the others get once somebody asks for it. */
 export const REMATCH_RULES = { offerSeconds: 120, answerSeconds: 15 };
+/**
+ * Only messages made of words are compressed. Prices are packed numbers that shrink by a third at best, and squeezing them
+ * for every player on every tick took about two thirds of the processor time of a full server.
+ */
+const COMPRESSED = new Set<ServerMsg['t']>(['lobby', 'result', 'cosmetics']);
 type HeldResult = { msg: ServerMsg; until: number };
 
 const NAME_RE = /[^\p{L}\p{N} _.\-]/gu;
@@ -385,8 +390,7 @@ export class Hub {
   }
 
   private send(c: Conn, msg: ServerMsg) {
-    // The start of a match is 1 to 2 MB of numbers that hardly get smaller. Squeezing it for every player holds up everyone's prices and trades.
-    if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg), { compress: msg.t !== 'matchStart' });
+    if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg), { compress: COMPRESSED.has(msg.t) });
   }
 
   private sendTo(playerId: string, msg: ServerMsg) {

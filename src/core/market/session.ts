@@ -48,6 +48,10 @@ type AssetState = {
   jumpProb: number;
 };
 
+/** Running sums for stats(): log returns over the last hour, volume over the last day. */
+type Roll = { tick: number; sum: number; sum2: number; n: number; dayVol: number };
+const ROLL_AFRESH_TICKS = 256;
+
 /** How much of a coin's move it shares with the whole market and with its sector. Kept low enough that coins tell different stories. */
 const MARKET_WEIGHT = { Major: 0.6, other: 0.36 };
 const SECTOR_WEIGHT = 0.36;
@@ -81,6 +85,7 @@ export class SimulatedMarketSession implements MarketSession {
   readonly simulated = true as const;
 
   private states: AssetState[];
+  private rolls = new Map<number, Roll>();
   private bySymbol = new Map<string, AssetState>();
   private rng: Rng;
   /** Per-coin behaviour has its own seeded stream so the shared market, event and scenario streams keep their sequences. */
@@ -708,6 +713,28 @@ export class SimulatedMarketSession implements MarketSession {
     return out.slice(-limit);
   }
 
+  /**
+   * Sums over the last hour (returns) and day (volume). The online server asks for every coin on every tick, so a tick adds
+   * the newest value and takes out the oldest one. Started afresh now and then, so rounding never builds up.
+   */
+  private rollTo(s: AssetState, t: number, hour: number, day: number): Roll {
+    const ret = (i: number) => Math.log(s.prices[i] / s.prices[i - 1]);
+    let r = this.rolls.get(s.idx);
+    if (r?.tick === t) return r;
+    if (!r || r.tick !== t - 1 || t % ROLL_AFRESH_TICKS === 0) {
+      r = { tick: t, sum: 0, sum2: 0, n: 0, dayVol: 0 };
+      for (let i = Math.max(1, t - hour + 1); i <= t; i++) { const x = ret(i); r.sum += x; r.sum2 += x * x; r.n++; }
+      for (let i = Math.max(0, t - day + 1); i <= t; i++) r.dayVol += s.volumes[i];
+      this.rolls.set(s.idx, r);
+      return r;
+    }
+    const x = ret(t);
+    r.tick = t; r.sum += x; r.sum2 += x * x; r.n++; r.dayVol += s.volumes[t];
+    if (t - hour >= 1) { const y = ret(t - hour); r.sum -= y; r.sum2 -= y * y; r.n--; }
+    if (t - day >= 0) r.dayVol -= s.volumes[t - day];
+    return r;
+  }
+
   stats(symbol: string): AssetStats {
     const s = this.state(symbol);
     const t = this._tick;
@@ -715,14 +742,9 @@ export class SimulatedMarketSession implements MarketSession {
     const open = this.sessionOpenPrice.get(symbol) ?? s.prices[0];
     const hourTicks = Math.round(3600 / this.config.tickSeconds);
     const p1h = s.prices[Math.max(0, t - hourTicks)];
-    let sum = 0, sum2 = 0, n = 0, vol = 0;
-    for (let i = Math.max(1, t - hourTicks + 1); i <= t; i++) {
-      const r = Math.log(s.prices[i] / s.prices[i - 1]);
-      sum += r; sum2 += r * r; n++;
-    }
-    const dayTicks = Math.min(t + 1, Math.round(86400 / this.config.tickSeconds));
-    for (let i = t - dayTicks + 1; i <= t; i++) vol += s.volumes[i];
-    vol *= Math.round(86400 / this.config.tickSeconds) / dayTicks;
+    const day = Math.round(86400 / this.config.tickSeconds), dayTicks = Math.min(t + 1, day);
+    const { sum, sum2, n, dayVol } = this.rollTo(s, t, hourTicks, day);
+    const vol = (dayVol * day) / dayTicks;
     const variance = n > 1 ? sum2 / n - (sum / n) ** 2 : 0;
     return {
       symbol,
