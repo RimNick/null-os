@@ -21,6 +21,6 @@ type NullHostStatus = { running: boolean; port: number | null; addresses: string
 interface Window {
   nullUpdate?: { status(): Promise<NullUpdateStatus>; restart(): Promise<boolean>; onStatus(cb: (s: NullUpdateStatus) => void): () => void };
   nullServer?: { status(): Promise<NullHostStatus>; start(opts: { port?: number; name?: string }): Promise<NullHostStatus>; stop(): Promise<NullHostStatus>; share?(): Promise<NullHostStatus>; unshare?(): Promise<NullHostStatus>; onStatus?(cb: (s: NullHostStatus) => void): () => void; openAdmin?(): Promise<boolean> };
-  nullDesktop?: { platform: string; toggleFullscreen: () => Promise<void>; /** Older desktop builds lack it. */ quit?: () => Promise<boolean> };
+  nullDesktop?: { platform: string; toggleFullscreen: () => Promise<void>; setFullscreen: (on: boolean) => Promise<void>; isFullscreen: () => Promise<boolean>; onFullscreen: (cb: (on: boolean) => void) => () => void; /** Older desktop builds lack it. */ quit?: () => Promise<boolean> };
   nullData?: NullDataBridge;
 }

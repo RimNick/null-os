@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('nullDesktop', {
   platform: process.platform,
   toggleFullscreen: () => ipcRenderer.invoke('null:toggle-fullscreen'),
+  setFullscreen: (on) => ipcRenderer.invoke('null:set-fullscreen', on),
+  isFullscreen: () => ipcRenderer.invoke('null:is-fullscreen'),
+  onFullscreen: (cb) => { const h = (_e, on) => cb(on); ipcRenderer.on('null:fullscreen', h); return () => ipcRenderer.removeListener('null:fullscreen', h); },
   quit: () => ipcRenderer.invoke('null:quit'),
 });
 // Historical market data: download/cache happens in the main process. Paper trading only in this bridge.

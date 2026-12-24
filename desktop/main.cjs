@@ -1,6 +1,6 @@
 /**
  * NULL desktop shell (Electron). Thin wrapper around the NULL Client build.
- * - Resizable window with saved bounds, full-screen (F11), single instance.
+ * - Opens in full screen unless the player chose a window (F11 or Settings); saved window bounds, single instance.
  * - Automatic recovery: if the renderer crashes or hangs it is reloaded; an
  *   in-progress local match resumes from its saved seed + action log.
  * - Strict sandboxing: no Node in the renderer, context isolation on, CSP set.
@@ -21,9 +21,13 @@ const isDev = process.argv.includes('--dev');
 if (process.env.NULL_USER_DATA) app.setPath('userData', process.env.NULL_USER_DATA);
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
 
-function loadBounds() {
+function loadState() {
+  try { return JSON.parse(fs.readFileSync(stateFile(), 'utf8')) ?? {}; } catch { return {}; }
+}
+/** The saved window position, or null when there is none or no connected display shows it. */
+function loadBounds(b) {
   try {
-    const b = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+    if (![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null;
     const visible = screen.getAllDisplays().some((d) => {
       const a = d.workArea;
       return b.x < a.x + a.width && b.x + b.width > a.x && b.y < a.y + a.height && b.y + b.height > a.y;
@@ -34,8 +38,17 @@ function loadBounds() {
   }
 }
 
+/** Full screen or a window, as the player asked for it (F11, Settings, the game menu). Remembered for the next launch. */
+let setScreenMode = () => undefined;
+
 function createWindow() {
-  const saved = loadBounds();
+  const state = loadState();
+  const saved = loadBounds(state);
+  // Full screen unless the player chose a window. Files from older versions have no choice in them.
+  let wantFull = state.fullScreen !== false;
+  // The window behind full screen, for when the player goes back to it. Full screen itself does not report it reliably.
+  let behind = { x: saved?.x, y: saved?.y, width: saved?.width ?? 1600, height: saved?.height ?? 900, maximized: !!saved?.maximized };
+  const current = () => ({ ...win.getNormalBounds(), maximized: win.isMaximized() });
   const win = new BrowserWindow({
     width: saved?.width ?? 1600,
     height: saved?.height ?? 900,
@@ -56,15 +69,27 @@ function createWindow() {
   });
   // maximize() also shows the window, so it waits for the first drawn (black) page too.
   win.once('ready-to-show', () => {
-    if (saved?.maximized) win.maximize();
+    if (wantFull) win.setFullScreen(true);
+    else if (behind.maximized) win.maximize();
     win.show();
   });
   const persist = () => {
     try {
-      fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
+      fs.writeFileSync(stateFile(), JSON.stringify({ ...(win.isFullScreen() ? behind : current()), fullScreen: wantFull }));
     } catch { /* non-fatal */ }
   };
   win.on('close', persist);
+  setScreenMode = (on) => {
+    wantFull = on;
+    if (on !== win.isFullScreen()) {
+      if (on) behind = current();
+      win.setFullScreen(on);
+    }
+    persist();
+  };
+  const tell = (on) => { if (!win.webContents.isDestroyed()) win.webContents.send('null:fullscreen', on); };
+  win.on('enter-full-screen', () => tell(true));
+  win.on('leave-full-screen', () => { if (behind.maximized && !win.isMaximized()) win.maximize(); tell(false); });
   win.webContents.on('render-process-gone', () => setTimeout(() => win.reload(), 500));
   win.on('unresponsive', () => setTimeout(() => { if (!win.isDestroyed()) win.reload(); }, 5000));
   // 0.3.14: only Stripe's hosted Checkout and Customer Portal may open, and only in the system browser.
@@ -328,8 +353,10 @@ if (!app.requestSingleInstanceLock()) {
     require('./updater.cjs').registerUpdater();
     ipcMain.handle('null:toggle-fullscreen', (e) => {
       const w = BrowserWindow.fromWebContents(e.sender);
-      if (w) w.setFullScreen(!w.isFullScreen());
+      if (w) setScreenMode(!w.isFullScreen());
     });
+    ipcMain.handle('null:set-fullscreen', (_e, on) => { setScreenMode(on === true); });
+    ipcMain.handle('null:is-fullscreen', (e) => !!BrowserWindow.fromWebContents(e.sender)?.isFullScreen());
     // In-game menu → Quit to desktop.
     ipcMain.handle('null:quit', () => { app.quit(); return true; });
     const win = createWindow();

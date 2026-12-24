@@ -2,13 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { emitAudio, previewPlace, type AudioPlace } from '../audio/hooks';
 import { glide, glideWay } from '../glide/glide';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
+import { setFullscreen, useFullscreen } from '../state/fullscreen';
 import { LENGTH_CHOICES, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
-
-export function toggleFullscreen() {
-  if (window.nullDesktop) { void window.nullDesktop.toggleFullscreen(); return; }
-  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
-}
 
 export type SettingsSection = 'game' | 'display' | 'audio' | 'online' | 'market' | 'device';
 const SECTIONS: Array<[SettingsSection, string]> = [['game', 'Game'], ['display', 'Display'], ['audio', 'Audio'], ['online', 'Online and account'], ['market', 'Market data'], ['device', 'This device']];
@@ -18,6 +14,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings({ ...settings, [k]: v });
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   const [section, setSection] = useState<SettingsSection>(initial ?? 'game');
+  const full = useFullscreen();
   const [sure, setSure] = useState(false);
   const toggle = (k: 'shortcuts' | 'advancedTrade' | 'sfx', title: string, note: string, id?: string) => (
     <Opt title={title} note={note}><input type="checkbox" checked={settings[k]} onChange={(e) => set(k, e.target.checked)} data-testid={id} /></Opt>
@@ -64,7 +61,10 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, 
               ))}
             </div>
             <Opt title="Interface scale" note="Makes text and panels larger or smaller."><span className="set-slide"><input type="range" min={0.8} max={1.3} step={0.05} value={settings.uiScale} onChange={(e) => set('uiScale', Number(e.target.value))} /><b>{Math.round(settings.uiScale * 100)}%</b></span></Opt>
-            <Opt title="Full screen" note="F11 does the same thing anywhere."><button className="btn" onClick={toggleFullscreen}>Toggle full screen</button></Opt>
+            <Opt title="Screen" note={desktop ? 'NULL opens the way you leave this. F11 switches it from anywhere.' : 'F11 switches it from anywhere.'}>
+              <select value={full ? 'full' : 'window'} onChange={(e) => setFullscreen(e.target.value === 'full')} data-testid="screen-mode">
+                <option value="full">Full screen</option><option value="window">Window</option>
+              </select></Opt>
             <h2>Motion</h2>
             <Opt title="Effects" note="Calm keeps the colours and messages, without the full-screen wins, confetti or pulsing.">
               <select value={settings.effects ?? 'full'} onChange={(e) => set('effects', e.target.value as Settings['effects'])} data-testid="effects">
