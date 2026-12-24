@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { RARITIES, slippageOf, tradeQuality, type Rarity } from '../src/core/scoring/rarity';
 import type { CompletedTrade, Fill } from '../src/core/trading/types';
-import { drawRarityTrail, SPARK_REACH, TRAIL_LOOKS, trailAt, type TrailPath } from '../src/client/match/trailLooks';
+import { drawRarityTrail, SPARK_REACH, TRAIL_LOOKS, trailAt } from '../src/client/match/trailLooks';
+import { drawWall, type WallPath } from '../src/client/match/bars';
 
 const trade = (over: Partial<CompletedTrade> = {}): CompletedTrade => ({
   id: 't', symbol: 'BTC', openedTick: 0, closedTick: 9, openedTime: 0, closedTime: 9000, entryCost: 2000, exitProceeds: 2120, fees: 4, netPnl: 120, netReturn: 0.06,
@@ -56,19 +57,19 @@ describe('trade rarity', () => {
 });
 
 describe('rarity trail', () => {
-  const path: TrailPath = { xs: [10, 30, 50, 70, 90], tops: [100, 80, 90, 60, 40], end: { x: 84, y: 40 }, barW: 13 };
+  const path: WallPath = { xs: [10, 30, 50, 70, 90], tops: [100, 80, 90, 60, 40], barW: 13 };
   /** Just enough of a canvas to see what gets drawn. */
   const pad = () => {
-    const dots: Array<[number, number]> = [], colors: string[] = [];
-    (globalThis as { Path2D?: unknown }).Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} };
-    const ctx = { save() {}, restore() {}, stroke() {}, beginPath() {}, arc() {}, fill() {}, globalAlpha: 1, set fillStyle(c: string) { colors.push(c); },
-      fillRect: (x: number, y: number) => dots.push([x, y]), createLinearGradient: () => ({ addColorStop: (s: number, c: string) => { expect(s).toBeGreaterThanOrEqual(0); expect(s).toBeLessThanOrEqual(1); colors.push(c); } }) };
-    return { ctx: ctx as unknown as CanvasRenderingContext2D, dots, colors };
+    const boxes: Array<[number, number, number, number]> = [], colors: string[] = [];
+    (globalThis as { Path2D?: unknown }).Path2D ??= class { moveTo() {} lineTo() {} };
+    const ctx = { save() {}, restore() {}, stroke() {}, beginPath() {}, arc() {}, fill() {}, globalAlpha: 1, set fillStyle(c: unknown) { if (typeof c === 'string') colors.push(c); },
+      fillRect: (x: number, y: number, w: number, h: number) => boxes.push([x, y, w, h]), createLinearGradient: () => ({ addColorStop: (s: number, c: string) => { expect(s).toBeGreaterThanOrEqual(0); expect(s).toBeLessThanOrEqual(1); colors.push(c); } }) };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, boxes, colors };
   };
 
   it('uses the agreed colours and gets longer, brighter, denser and slower with each rarity', () => {
     expect(RARITIES.map((r) => TRAIL_LOOKS[r].color)).toEqual(['#A0A8B0', '#00FF88', '#00F0FF', '#BD45FF', '#FF9D35', '#FF247C']);
-    for (const k of ['bars', 'light', 'sparks', 'ms', 'size'] as const) for (let i = 1; i < RARITIES.length; i++) expect(TRAIL_LOOKS[RARITIES[i]][k]).toBeGreaterThan(TRAIL_LOOKS[RARITIES[i - 1]][k]);
+    for (const k of ['bars', 'light', 'sparks', 'ms', 'size', 'tall'] as const) for (let i = 1; i < RARITIES.length; i++) expect(TRAIL_LOOKS[RARITIES[i]][k]).toBeGreaterThan(TRAIL_LOOKS[RARITIES[i - 1]][k]);
     expect(RARITIES.filter((r) => TRAIL_LOOKS[r].core === 1)).toEqual(['mythic']);
   });
 
@@ -82,23 +83,42 @@ describe('rarity trail', () => {
     }
   });
 
-  it('draws valid colours and keeps every spark close to the line, inside the box that gets wiped', () => {
+  it('draws valid colours, stays inside the box that gets wiped and never rises far above the bars', () => {
     for (const r of RARITIES) for (let t = 0; t < TRAIL_LOOKS[r].ms; t += 40) {
-      const { ctx, dots, colors } = pad(), [x, y, w, h] = drawRarityTrail(ctx, path, TRAIL_LOOKS[r], t)!;
-      for (const c of colors) expect(c).toMatch(/^#[0-9a-f]{8}$/i);
-      for (const [px, py] of dots) {
-        expect(px).toBeGreaterThanOrEqual(x); expect(px).toBeLessThanOrEqual(x + w);
-        expect(py).toBeGreaterThanOrEqual(y); expect(py).toBeLessThanOrEqual(y + h);
-        expect(py).toBeGreaterThanOrEqual(40 - SPARK_REACH - 3); expect(py).toBeLessThanOrEqual(100 + SPARK_REACH + 3);
+      const { ctx, boxes, colors } = pad(), [x, y, w, h] = drawRarityTrail(ctx, path, TRAIL_LOOKS[r], t)!;
+      expect(colors.filter((c) => !/^#[0-9a-f]{8}$/i.test(c))).toEqual([]);
+      for (const [bx, by, bw, bh] of boxes) {
+        expect(bx >= x && by >= y && bx + bw <= x + w && by + bh <= y + h).toBe(true);
+        expect(by).toBeGreaterThanOrEqual(40 - SPARK_REACH - 10);
       }
     }
   });
 
-  it('has no sparks with calm effects, and nothing moves with reduced motion', () => {
-    const calm = pad(), still = pad();
-    drawRarityTrail(calm.ctx, path, TRAIL_LOOKS.mythic, 900, 1, true);
-    drawRarityTrail(still.ctx, path, TRAIL_LOOKS.mythic, 100, 1, true, true);
-    expect([calm.dots.length, still.dots.length]).toEqual([0, 0]);
+  it('is an upright wall under the tops of the bars, without holes or overlaps', () => {
+    const { ctx, boxes } = pad();
+    drawWall(ctx, path, () => ({ power: 1, color: () => '#ffffffff' }), 1, 20);
+    expect(boxes).toHaveLength(path.xs.length);
+    boxes.forEach(([x, y, w, h], i) => {
+      expect(y).toBe(path.tops[i] - 1.5);
+      if (i) expect(x).toBe(boxes[i - 1][0] + boxes[i - 1][2]);
+      expect(y + h).toBeGreaterThanOrEqual(Math.max(path.tops[i] + 18.5, path.tops[i - 1] ?? 0, path.tops[i + 1] ?? 0) - 1e-9);
+      expect(w).toBeGreaterThan(0);
+    });
+  });
+
+  it('never takes more height than it is given', () => {
+    const { ctx, boxes } = pad(), flat = { ...path, tops: path.tops.map(() => 100) };
+    drawRarityTrail(ctx, flat, TRAIL_LOOKS.mythic, 1500, 1, true, true, 40);
+    for (const b of boxes) expect(b[3]).toBeLessThanOrEqual(40);
+  });
+
+  it('has only the wall with calm effects, and nothing moves with reduced motion', () => {
+    const calm = pad(), a = pad(), b = pad();
+    drawRarityTrail(calm.ctx, path, TRAIL_LOOKS.mythic, 2000, 1, true);
+    expect(calm.boxes.length).toBeLessThanOrEqual(path.xs.length);
+    drawRarityTrail(a.ctx, path, TRAIL_LOOKS.mythic, 100, 1, true, true);
+    drawRarityTrail(b.ctx, path, TRAIL_LOOKS.mythic, 1500, 1, true, true);
+    expect(a.boxes).toEqual(b.boxes);
     expect(drawRarityTrail(pad().ctx, { ...path, xs: [10], tops: [100] }, TRAIL_LOOKS.mythic, 100)).toBeNull();
   });
 });

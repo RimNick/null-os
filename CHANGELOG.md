@@ -2,12 +2,16 @@
 
 ## Unreleased
 
+### A light-cycle trail
+
+- **The live trail is now a wall of light.** The curvy neon line on the bars is gone. The price leaves an upright wall of green light behind it, with a bright square-cornered edge, that fades from its oldest end. It still turns bright yellow in a rocket and red while you are losing. It stands behind the bars, so nothing is hidden. Trade replays and saved videos have it too.
+
 ### Rarity trails
 
-- **How well you traded now shows on the chart.** When you close a trade, energy in the colour of its rarity runs along the neon on the bars up to your sale and burns out: Common silver, Uncommon emerald, Rare cyan, Epic violet, Legendary amber, Mythic crimson-pink with a white-hot core. Rarer trades get a longer, brighter trail with more sparks that lasts longer, from 0.9 to 4.2 seconds. Then the chart is green and red again, as it was underneath all along.
+- **How well you traded now shows on the chart.** When you close a trade, a light cycle in the colour of its rarity races along the bars to your sale and leaves its wall behind, which burns out: Common silver, Uncommon emerald, Rare cyan, Epic violet, Legendary amber, Mythic crimson-pink with a white-hot core. Rarer trades get a longer, taller, brighter wall with more sparks that lasts longer, from 0.9 to 4.2 seconds. The bars stay green and red throughout, and the green trail comes back as it fades.
 - **Rarity is about skill, not size.** It weighs the return against the worst dip, how close you got in and out to the best prices, what fees and slippage cost you, and how much of your account was at risk. Betting more can only lower it, a boost counts as size, and a losing trade is always Common. It gives no points or rewards.
-- The colour stays on the trail and its sparks. The old coloured flash over the whole chart after a sale is gone. After a full-screen win the trail waits until you can see the chart.
-- Calm effects leave out the sparks and waves; with reduced motion the line only fades. PC match chart only.
+- The colour stays on the wall and its sparks. The old coloured flash over the whole chart after a sale is gone. After a full-screen win the trail waits until you can see the chart.
+- Calm effects leave out the sparks and waves; with reduced motion the wall only fades. PC match chart only.
 
 ## 0.3.58 (2026-12-24): Solid bars, neon and trade replays
 

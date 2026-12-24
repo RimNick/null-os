@@ -12,29 +12,49 @@ export function drawBar(ctx: CanvasRenderingContext2D, b: Bar, c: BarColors) {
 
 const STROKES = [[9, 0, 0.14], [4, 0, 1], [1.6, 0.75, 1]];
 
-/** One colour along the tube: where (0 at its start, 1 at the live price) and how strong. `color` gets how much white to mix in. */
-export type TubeStop = { at: number; color: (white: number) => string };
+/** The bars the wall runs along: their middles, the heights of their upper ends, and their width. The last one is the live bar. */
+export type WallPath = { xs: number[]; tops: number[]; barW: number };
+/** The light at one bar: its colour with `white` mixed in, and how strong it is (0 to 1). */
+export type WallLight = { color: (white: number, alpha: number) => string; power: number };
+export const wallEnd = (p: WallPath) => p.xs[p.xs.length - 1] + p.barW / 2;
+/** Height of the wall under its bright edge, before scaling. */
+export const WALL = 104;
+/** The most of the chart's height a wall may take, so small charts are not filled by it. */
+export const WALL_SHARE = 0.3;
+
 /**
- * The neon tube lying on the tops of the bars, ending at the live price. `tops` are the heights of the bars' upper ends.
- * One path in three strokes and no blur, so it costs next to nothing.
+ * The trail of a light cycle: an upright wall of light behind the bars, with a bright square-cornered edge along their tops.
+ * Draw it before the bars, so they stay solid in front of it. No curves and no blur. `until` cuts it off at an x on the way.
  */
-export function drawTube(ctx: CanvasRenderingContext2D, xs: number[], tops: number[], end: { x: number; y: number }, barW: number, stops: TubeStop[], size: number) {
-  const n = tops.length - 1;
-  if (n < 1) return;
-  // Flat along the top of each bar, and an even bend from one bar to the next.
-  const path = new Path2D(), half = barW / 2, up = 1.5 * size;
-  path.moveTo(xs[0] - half, tops[0] - up);
-  for (let k = 0; k < n; k++) {
-    const last = k === n - 1, a = xs[k] + half * 0.5, b = last ? end.x : xs[k + 1] - half * 0.5, ya = tops[k] - up, yb = last ? end.y : tops[k + 1] - up, mid = (a + b) / 2;
-    path.lineTo(a, ya); path.bezierCurveTo(mid, ya, mid, yb, b, yb);
-  }
+export function drawWall(ctx: CanvasRenderingContext2D, p: WallPath, light: (i: number) => WallLight, size: number, height = WALL * size, until = wallEnd(p)) {
+  const n = p.xs.length, end = Math.min(until, wallEnd(p)), up = 1.5 * size;
+  if (n < 2) return;
+  // Whole pixels between the panels, or they would show a seam.
+  const from = (i: number) => Math.round(i === 0 ? p.xs[0] - p.barW / 2 : (p.xs[i - 1] + p.xs[i]) / 2);
+  const x0 = from(0), lights = p.xs.map((_, i) => light(i));
+  if (end <= x0) return;
   ctx.save();
-  ctx.lineJoin = ctx.lineCap = 'round';
-  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < n && from(i) < end; i++) {
+    const a = from(i), b = Math.min(i === n - 1 ? end : from(i + 1), end), top = p.tops[i] - up, { color, power } = lights[i];
+    if (power <= 0.01) continue;
+    // Reaches down to the panel next to it, so a steep climb has no holes.
+    const foot = Math.max(top + height, p.tops[i - 1] ?? 0, p.tops[i + 1] ?? 0);
+    const g = ctx.createLinearGradient(0, top, 0, foot);
+    g.addColorStop(0, color(0.1, 0.55 * power)); g.addColorStop(0.4, color(0, 0.3 * power)); g.addColorStop(1, color(0, 0.08 * power));
+    ctx.fillStyle = g; ctx.fillRect(a, top, b - a, foot - top);
+  }
+  const path = new Path2D();
+  path.moveTo(x0, p.tops[0] - up);
+  for (let i = 1; i < n && from(i) < end; i++) { path.lineTo(from(i), p.tops[i - 1] - up); path.lineTo(from(i), p.tops[i] - up); }
+  let last = 0;
+  while (last < n - 1 && from(last + 1) < end) last++;
+  path.lineTo(end, p.tops[last] - up);
+  ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+  const span = end - x0, base = ctx.globalAlpha;
   for (const [w, white, strength] of STROKES) {
-    const g = ctx.createLinearGradient(xs[0], 0, end.x, 0);
-    for (const s of stops) g.addColorStop(Math.max(0, Math.min(1, s.at)), s.color(white));
-    ctx.globalAlpha = alpha * strength; ctx.lineWidth = w * size; ctx.strokeStyle = g; ctx.stroke(path);
+    const g = ctx.createLinearGradient(x0, 0, end, 0);
+    for (let i = 0; i <= last; i++) g.addColorStop(Math.max(0, Math.min(1, (p.xs[i] - x0) / span)), lights[i].color(white, lights[i].power));
+    ctx.globalAlpha = base * strength; ctx.lineWidth = w * size; ctx.strokeStyle = g; ctx.stroke(path);
   }
   ctx.restore();
 }

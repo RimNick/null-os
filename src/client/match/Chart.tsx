@@ -8,7 +8,7 @@ import { RollNum } from './fx';
 import { earnRank, RARITY_NAME, type Climb, type Earn } from './climb';
 import { ExitGrips, type ChartExits, type ChartScale } from './ExitGrips';
 import { isAbove, type ExitKind } from './exits';
-import { drawBar, drawEdge, drawTube } from './bars';
+import { drawBar, drawEdge, drawWall, WALL, WALL_SHARE } from './bars';
 import { face, paceOf, type RivalMark } from './chartScene';
 import { RarityTrail, type TrailAward, type TrailSource } from './RarityTrail';
 
@@ -74,11 +74,11 @@ function priceStep(range: number, lines: number) {
 }
 
 /** What is on screen right now. It chases the real data, so prices glide between ticks instead of jumping. */
-type View = { lo: number; hi: number; close: number; high: number; low: number; vol: number; shift: number; /** Free space above the prices. */ top: number; /** How bright the glow at the live price is, 0..1. */ glow: number; /** How red it is, 0..1: the trade is losing, or the market is falling. */ red: number; /** Where the live number hangs: see `anchor` and `lift`. */ over: number; lift: number };
+type View = { lo: number; hi: number; close: number; high: number; low: number; vol: number; shift: number; /** Free space above the prices. */ top: number; /** How bright the glow at the live price is, 0..1. */ glow: number; /** How red it is, 0..1: the trade is losing, or the market is falling. */ red: number; /** How strong the live trail is: it steps back while a rarity trail plays. */ wall: number; /** Where the live number hangs: see `anchor` and `lift`. */ over: number; lift: number };
 const SMOOTH_MS = 90;
 /** The glow follows more slowly than the price, so it swells and dims instead of flickering. */
 const GLOW_MS = 420;
-/** Candles the neon trail reaches back. */
+/** Candles the trail of light reaches back. */
 const TRAIL = 60;
 /** From light green to bright yellow: starts on a quick climb and is all the way there when the price skyrockets. */
 const hotness = (glow: number) => { const t = Math.max(0, Math.min(1, (glow - 0.5) / 0.38)); return t * t * (3 - 2 * t); };
@@ -121,7 +121,7 @@ export function CandleChart(props: {
   headroom?: number;
   /** Your portrait, for your own trades (match look only). */
   me?: string;
-  /** The trade you just closed on this coin: its rarity runs along the neon once (match look only). `calm`: without sparks. */
+  /** The trade you just closed on this coin: its rarity runs along the bars once (match look only). `calm`: without sparks. */
   award?: TrailAward | null;
   calm?: boolean;
   onAwardDone?: () => void;
@@ -156,7 +156,7 @@ export function CandleChart(props: {
   const scale = useRef<ChartScale | null>(null);
   const follow = useRef<(() => void) | null>(null);
   const [pull, setPull] = useState<ExitKind | null>(null);
-  /** The neon as it lies right now, for the rarity trail on top of it. */
+  /** The bars as they lie right now, for the rarity trail behind them. */
   const trailPath = useRef<TrailSource | null>(null);
 
   useEffect(() => {
@@ -272,7 +272,7 @@ export function CandleChart(props: {
 
     // ---- where the picture should end up, and where it starts from
     const real = data[data.length - 1];
-    const target: View = { lo: layout.lo, hi: layout.hi, close: real.close, high: real.high, low: real.low, vol: real.volume, shift: 0, top: TOP, glow: speed, red, over: anchor, lift };
+    const target: View = { lo: layout.lo, hi: layout.hi, close: real.close, high: real.high, low: real.low, vol: real.volume, shift: 0, top: TOP, glow: speed, red, wall: props.award ? 0.15 : 1, over: anchor, lift };
     const was = series.current;
     const kept = was && was.tf === props.timeframeSec ? props.candles.find((d) => d.time === was.time) : undefined;
     // A different coin or candle size: start fresh instead of gliding between unrelated prices.
@@ -315,13 +315,13 @@ export function CandleChart(props: {
     const y = (p: number) => TOP + (1 - (p - V.lo) / (V.hi - V.lo)) * priceH;
     const x = (i: number) => i * effW + Math.floor(effW / 2) + 0.5 + V.shift;
     const shown = data.slice(0, -1).concat({ ...real, close: V.close, high: Math.max(V.high, V.close, real.open), low: Math.min(V.low, V.close, real.open), volume: V.vol });
-    /** The neon runs over the tops of the bars, from your buy (or the last stretch) to now. */
-    const neonTrail = (n: number) => {
+    /** A wall of light behind the bars, from your buy (or the last stretch) to now. Its oldest end is the faintest. */
+    const lightTrail = (n: number) => {
       const a = Math.max(0, n - TRAIL, Math.min(from ?? 0, n - 2));
       if (n - a < 2) return;
       const part = shown.slice(a, n + 1);
-      drawTube(ctx, part.map((_, k) => x(a + k)), part.map((d) => y(Math.max(d.open, d.close))), { x: x(n) - bodyW / 2, y: y(shown[n].close) }, bodyW,
-        part.map((_, k) => ({ at: k / (n - a), color: (white) => alpha(mix(a + k === n ? tone : trailTone[a + k], '#ffffff', white), Math.min(1, k / 6)) })), wide ? 1.5 : 1);
+      drawWall(ctx, { xs: part.map((_, k) => x(a + k)), tops: part.map((d) => y(Math.max(d.open, d.close))), barW: bodyW },
+        (k) => ({ power: V.wall * ((k + 1) / part.length) ** 1.3, color: (white, al) => alpha(mix(a + k === n ? tone : trailTone[a + k], '#ffffff', white), al) }), wide ? 1.5 : 1, Math.min(WALL * (wide ? 1.5 : 1), plotBottom * WALL_SHARE));
     };
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
@@ -416,7 +416,7 @@ export function CandleChart(props: {
       trace();
       ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 1;
     } else if (big) {
-      if (b === 0) neonTrail(shown.length - 1);
+      if (b === 0) lightTrail(shown.length - 1);
       shown.forEach((d, i) => {
         ctx.globalAlpha = fade(i);
         drawBar(ctx, { x: x(i), w: bodyW, open: y(d.open), close: y(d.close), high: y(d.high), low: y(d.low), up: d.close >= d.open }, { up: P.barUp, down: P.barDown });
@@ -628,16 +628,16 @@ export function CandleChart(props: {
       if (n - a < 1) return null;
       const y = (p: number) => V.top + (1 - (p - V.lo) / (V.hi - V.lo)) * (priceH + layout.top - V.top);
       const x = (i: number) => i * effW + Math.floor(effW / 2) + 0.5 + V.shift;
-      const barW = barWidth(effW, big), live = n === data.length - 1;
+      const barW = barWidth(effW, big);
       const top = (d: Candle, i: number) => { const close = i === data.length - 1 ? V.close : d.close; return y(style === 'line' ? close : Math.max(d.open, close)); };
-      const part = data.slice(a, n + 1), tops = part.map((d, k) => top(d, a + k));
-      return { xs: part.map((_, k) => x(a + k)), tops, end: { x: x(n) - barW / 2, y: live ? y(V.close) : tops[tops.length - 1] }, barW };
+      const part = data.slice(a, n + 1);
+      return { xs: part.map((_, k) => x(a + k)), tops: part.map((d, k) => top(d, a + k)), barW };
     };
 
     const settled = (now: number) => {
       const V = view.current!, px = priceH / (target.hi - target.lo);
       if (Math.abs(V.lo - target.lo) * px > 0.2 || Math.abs(V.hi - target.hi) * px > 0.2 || Math.abs(V.close - target.close) * px > 0.2
-        || Math.abs(V.high - target.high) * px > 0.2 || Math.abs(V.low - target.low) * px > 0.2 || V.shift > 0.2 || Math.abs(V.top - target.top) > 0.2 || Math.abs(V.glow - target.glow) > 0.01 || Math.abs(V.red - target.red) > 0.01 || Math.abs(V.over - target.over) * px > 0.2 || Math.abs(V.lift - target.lift) > 0.2 || Math.abs(V.vol - target.vol) > vmax * 0.01) return false;
+        || Math.abs(V.high - target.high) * px > 0.2 || Math.abs(V.low - target.low) * px > 0.2 || V.shift > 0.2 || Math.abs(V.top - target.top) > 0.2 || Math.abs(V.glow - target.glow) > 0.01 || Math.abs(V.red - target.red) > 0.01 || Math.abs(V.wall - target.wall) > 0.01 || Math.abs(V.over - target.over) * px > 0.2 || Math.abs(V.lift - target.lift) > 0.2 || Math.abs(V.vol - target.vol) > vmax * 0.01) return false;
       if (revealAt.current && now - revealAt.current < REVEAL_MS) return false;
       for (const t of born.current.values()) if (t && now - t < POP_MS) return false;
       return true;
@@ -646,7 +646,7 @@ export function CandleChart(props: {
       const V = view.current!;
       const dt = Math.min(64, Math.max(0, now - lastFrame.current)), k = 1 - Math.exp(-dt / SMOOTH_MS), slow = 1 - Math.exp(-dt / GLOW_MS);
       lastFrame.current = now;
-      for (const key of Object.keys(target) as Array<keyof View>) V[key] += (target[key] - V[key]) * (key === 'glow' || key === 'red' ? slow : k);
+      for (const key of Object.keys(target) as Array<keyof View>) V[key] += (target[key] - V[key]) * (key === 'glow' || key === 'red' || key === 'wall' ? slow : k);
       const done = settled(now);
       if (done) Object.assign(V, target);
       draw(now);
@@ -660,7 +660,7 @@ export function CandleChart(props: {
       draw(now);
       raf.current = requestAnimationFrame(frame);
     } else { Object.assign(view.current!, target); draw(now); }
-  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, speed, red, anchor, lift, props.headroom, !exits]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, speed, red, anchor, lift, props.headroom, !!props.award, !exits]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hoverCandle = hover !== null ? data[hover.i] : data[data.length - 1];
   const hoverMarker = hover && layout ? props.markers.find((m) => m.time >= layout.first && layout.idxOf(m.time) === hover.i) : undefined;
@@ -688,8 +688,8 @@ export function CandleChart(props: {
       onMouseLeave={() => { setHover(null); drag.current = null; }}
       onDoubleClick={() => setBack(0)}
     >
-      <canvas ref={canvas} style={{ width: size.w, height: size.h }} />
       {big && props.award && <RarityTrail key={props.award.id} award={props.award} path={trailPath} w={plotW} h={size.h - axisH} scale={wide ? 1.5 : 1} calm={!!props.calm} still={!!props.reducedMotion} onDone={props.onAwardDone} />}
+      <canvas ref={canvas} style={{ width: size.w, height: size.h }} />
       {hoverCandle && (!props.staticView || hover) && (
         <div className="chart-ohlc mono">
           <span className="faint">{simTime(hoverCandle.time)}</span> O <b>{fmtPrice(hoverCandle.open)}</b> H <b>{fmtPrice(hoverCandle.high)}</b> L <b>{fmtPrice(hoverCandle.low)}</b> C <b className={hoverCandle.close >= hoverCandle.open ? 'up' : 'down'}>{fmtPrice(hoverCandle.close)}</b>
