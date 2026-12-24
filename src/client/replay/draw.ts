@@ -3,13 +3,13 @@ import { beats, playhead, pnlAt, priceAt, samples, type ReplayClip } from '../..
 import { SLASH_A, SLASH_B } from '../components/Logo';
 import { coinTint } from '../components/Coin';
 import { price as fmtPrice, signedPct, signedUsd } from '../format';
-import { drawBar, drawEdge, drawWall, type Bar } from '../match/bars';
+import { drawBar, drawBlock, drawEchoes, drawThread, type Bar } from '../match/bars';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
 
 /**
  * One frame of a trade replay, `t` seconds in. The picture depends on nothing but the clip and `t`, so the player, its
  * slider and the saved video all show the same thing, at any frame rate. It has the look of the match chart: solid green
- * and red bars on an empty ground, a wall of light behind them and a neon number.
+ * and red bars on an empty ground, a block of light at the price and a neon number.
  */
 export const VIEW = { w: 1920, h: 1080 };
 export type Who = { name: string; portrait: CanvasImageSource | null };
@@ -122,17 +122,9 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
   }
 
   ctx.save(); ctx.beginPath(); ctx.rect(PLOT.x, PLOT.top - 60, PLOT.right - PLOT.x, H + 110); ctx.clip();
-  // what the trade has won or lost, up from the price paid
   const base = y(c.entry);
-  if (open) {
-    const end = Math.min(u, sellU), g = ctx.createLinearGradient(0, base, 0, headY === base ? base + 1 : headY);
-    g.addColorStop(0, alpha(tone, 0.01)); g.addColorStop(1, alpha(tone, 0.12));
-    ctx.beginPath(); ctx.moveTo(x(buyU), base); ctx.lineTo(x(buyU), y(priceAt(c, buyU)));
-    for (let k = Math.ceil(buyU); k < end; k++) ctx.lineTo(x(k), y(c.bars[k * 4 + 3]));
-    ctx.lineTo(x(end), y(priceAt(c, end))); ctx.lineTo(x(end), base); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
-  }
   // candles: the newest one is drawn by the price itself, so its right edge is always at the live price
-  const wallX: number[] = [], wallTop: number[] = [], bars: Array<{ bar: Bar; a: number }> = [];
+  const litX: number[] = [], litTop: number[] = [], litEnd: number[] = [], bars: Array<{ bar: Bar; a: number }> = [];
   const n = samples(c), g0 = Math.max(0, Math.floor((u - (CANDLES + 1) * per) / per));
   for (let k = g0; k * per - 1 < u; k++) {
     const a = k * per, z = Math.min(a + per - 1, n - 1), done = Math.min(z, Math.floor(u)), live = u < z;
@@ -143,17 +135,13 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
     hi = Math.max(hi, cl, o); lo = Math.min(lo, cl, o);
     const x0 = x(a - 1) + GAP * 0.12, x1 = Math.max(x0 + 3, Math.min(x(z) - GAP * 0.12, HEAD)), w = x1 - x0, mid = (x0 + x1) / 2;
     bars.push({ bar: { x: mid, w, open: y(o), close: y(cl), high: y(hi), low: y(lo), up: cl >= o }, a: (open && z < buyU ? 0.5 + 0.5 * (1 - smooth((t - b.buy) / 0.5)) : 1) * smooth((x0 - PLOT.x + GAP) / (GAP * 5)) });
-    if (open && z >= buyU && a <= sellU) { wallX.push(mid); wallTop.push(y(Math.max(o, cl))); }
+    if (open && z >= buyU && a <= sellU) { litX.push(mid); litTop.push(y(Math.max(o, cl))); litEnd.push(y(cl)); }
   }
-  if (wallX.length > 1) {
-    // Each panel of the wall keeps the colour the price had when it was there; the oldest are the faintest.
-    const x0 = wallX[0], span = Math.max(1, wallX[wallX.length - 1] - x0), until = Math.min(t, b.sell - 0.01), stops = 24, cols: Array<{ at: number; col: string }> = [];
-    for (let i = 0; i <= stops; i++) { const s = b.go + (Math.max(b.go, until) - b.go) * (i / stops); cols.push({ at: clamp((x(playhead(c, s, b)) - x0) / span), col: i === stops ? tone : toneAt(c, s, look) }); }
-    drawWall(ctx, { xs: wallX, tops: wallTop, barW: GAP * 0.76 }, (i) => {
-      const s = (wallX[i] - x0) / span, col = (cols.find((v) => v.at >= s) ?? cols[stops]).col;
-      return { power: ((i + 1) / wallX.length) ** 1.3 * smooth((wallX[i] - PLOT.x) / (GAP * 5)), color: (white, a) => alpha(mix(col, '#ffffff', white), a) };
-    }, 1.9);
-  }
+  // The light at the price, what it leaves on the last bars, and a thin line back to the buy: as on the match chart.
+  const lit = open ? tone : look.up, light = (power: number) => ({ power, color: (white: number, a: number) => alpha(mix(lit, '#ffffff', white), a) }), LIGHT = { w: 150, h: 72 };
+  if (open) drawThread(ctx, [...litX.map((v, i): [number, number] => [v, litEnd[i]]), ...(sold ? [] : [[HEAD, headY] as [number, number]])], alpha(tone, 0.32), 3);
+  drawEchoes(ctx, { xs: litX.slice(-9, -1), tops: litTop.slice(-9, -1), barW: GAP * 0.76 }, (i) => light(0.6 * ((i + 1) / 9) ** 1.6 * (1 - card)), LIGHT.h * 0.6);
+  drawBlock(ctx, HEAD, headY, LIGHT.w, LIGHT.h, light(1 - card));
   for (const v of bars) { ctx.globalAlpha = v.a; drawBar(ctx, v.bar, { up: look.up, down: look.barDown }); }
   ctx.globalAlpha = 1;
   if (open) {
@@ -166,7 +154,6 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
   ctx.strokeStyle = alpha(open ? tone : look.up, 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(HEAD, headY); ctx.lineTo(PLOT.right, headY); ctx.stroke();
   ctx.fillStyle = open ? tone : look.up; ctx.beginPath(); ctx.roundRect(PLOT.right + 6, headY - 26, 196, 52, 8); ctx.fill();
   ctx.fillStyle = look.bg; ctx.font = `600 30px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(fmtPrice(now), PLOT.right + 22, headY + 2);
-  drawEdge(ctx, HEAD - GAP * 0.88, HEAD, headY, (white, a) => alpha(mix(open ? tone : look.up, '#ffffff', white), a), 1.9);
 
   // your trades: bought below the price, sold above it
   c.fills.forEach((f, i) => {

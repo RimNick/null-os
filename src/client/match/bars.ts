@@ -10,62 +10,55 @@ export function drawBar(ctx: CanvasRenderingContext2D, b: Bar, c: BarColors) {
   ctx.fillRect(b.x - b.w / 2, top, b.w, h);
 }
 
-const STROKES = [[9, 0, 0.14], [4, 0, 1], [1.6, 0.75, 1]];
+/** A light at one place: its colour with `white` mixed in, and how strong it is (0 to 1). */
+export type Light = { color: (white: number, alpha: number) => string; power: number };
 
-/** The bars the wall runs along: their middles, the heights of their upper ends, and their width. The last one is the live bar. */
-export type WallPath = { xs: number[]; tops: number[]; barW: number };
-/** The light at one bar: its colour with `white` mixed in, and how strong it is (0 to 1). */
-export type WallLight = { color: (white: number, alpha: number) => string; power: number };
-export const wallEnd = (p: WallPath) => p.xs[p.xs.length - 1] + p.barW / 2;
-/** Height of the wall under its bright edge, before scaling. */
-export const WALL = 104;
-/** The most of the chart's height a wall may take, so small charts are not filled by it. */
-export const WALL_SHARE = 0.3;
+/** Strength down the block, from its top edge to its foot, and out from its sides: taken from the owner's reference picture. */
+const BODY = [[0, 1], [0.5, 0.95], [0.66, 0.76], [0.76, 0.56], [0.86, 0.34], [1, 0.03]];
+const HALO = 7;
+/** How far the soft light around a block reaches, for its size. */
+export const haloOf = (h: number) => Math.min(20, h * 0.3);
 
 /**
- * The trail of a light cycle: an upright wall of light behind the bars, with a bright square-cornered edge along their tops.
- * Draw it before the bars, so they stay solid in front of it. No curves and no blur. `until` cuts it off at an x on the way.
+ * The block of light at the price: a white-hot flat top, solid colour under it that is gone a short way down, straight sides and a
+ * tight soft edge. `x` is its left side and `y` its top. The soft edge is a few rounded boxes on top of each other, so there is no blur.
  */
-export function drawWall(ctx: CanvasRenderingContext2D, p: WallPath, light: (i: number) => WallLight, size: number, height = WALL * size, until = wallEnd(p)) {
-  const n = p.xs.length, end = Math.min(until, wallEnd(p)), up = 1.5 * size;
-  if (n < 2) return;
-  // Whole pixels between the panels, or they would show a seam.
-  const from = (i: number) => Math.round(i === 0 ? p.xs[0] - p.barW / 2 : (p.xs[i - 1] + p.xs[i]) / 2);
-  const x0 = from(0), lights = p.xs.map((_, i) => light(i));
-  if (end <= x0) return;
+export function drawBlock(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, { color, power }: Light, body = 0) {
+  if (power <= 0.01 || w <= 0) return;
+  const reach = haloOf(h);
   ctx.save();
-  for (let i = 0; i < n && from(i) < end; i++) {
-    const a = from(i), b = Math.min(i === n - 1 ? end : from(i + 1), end), top = p.tops[i] - up, { color, power } = lights[i];
+  ctx.fillStyle = color(0, 0.075 * power);
+  for (let i = 1; i <= HALO; i++) { const r = (reach * i) / HALO; ctx.beginPath(); ctx.roundRect(x - r, y - r, w + r * 2, h * 0.86 + r * 1.5, r); ctx.fill(); }
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  for (const [at, k] of BODY) g.addColorStop(at, color(body, k * power));
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  const line = Math.max(2, Math.round(h * 0.075));
+  ctx.fillStyle = color(1, Math.min(1, power * 1.25)); ctx.fillRect(x, y - line / 2, w, line);
+  ctx.restore();
+}
+
+/** Where the light has been: the middles of the bars, the heights of their upper ends, and their width. */
+export type LightPath = { xs: number[]; tops: number[]; barW: number };
+
+/** What the block leaves behind as it moves on: on each bar a short, fading piece of itself. Straight pieces, never a line that winds along. */
+export function drawEchoes(ctx: CanvasRenderingContext2D, p: LightPath, light: (i: number) => Light, h: number) {
+  ctx.save();
+  for (let i = 0; i < p.xs.length; i++) {
+    const { color, power } = light(i);
     if (power <= 0.01) continue;
-    // Reaches down to the panel next to it, so a steep climb has no holes.
-    const foot = Math.max(top + height, p.tops[i - 1] ?? 0, p.tops[i + 1] ?? 0);
-    const g = ctx.createLinearGradient(0, top, 0, foot);
-    g.addColorStop(0, color(0.1, 0.55 * power)); g.addColorStop(0.4, color(0, 0.3 * power)); g.addColorStop(1, color(0, 0.08 * power));
-    ctx.fillStyle = g; ctx.fillRect(a, top, b - a, foot - top);
-  }
-  const path = new Path2D();
-  path.moveTo(x0, p.tops[0] - up);
-  for (let i = 1; i < n && from(i) < end; i++) { path.lineTo(from(i), p.tops[i - 1] - up); path.lineTo(from(i), p.tops[i] - up); }
-  let last = 0;
-  while (last < n - 1 && from(last + 1) < end) last++;
-  path.lineTo(end, p.tops[last] - up);
-  ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
-  const span = end - x0, base = ctx.globalAlpha;
-  for (const [w, white, strength] of STROKES) {
-    const g = ctx.createLinearGradient(x0, 0, end, 0);
-    for (let i = 0; i <= last; i++) g.addColorStop(Math.max(0, Math.min(1, (p.xs[i] - x0) / span)), lights[i].color(white, lights[i].power));
-    ctx.globalAlpha = base * strength; ctx.lineWidth = w * size; ctx.strokeStyle = g; ctx.stroke(path);
+    const x = p.xs[i] - p.barW / 2 - 1, w = p.barW + 2, y = p.tops[i], g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, color(0, 0.8 * power)); g.addColorStop(1, color(0, 0));
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = color(0.6, power); ctx.fillRect(x, y - 2, w, 2);
   }
   ctx.restore();
 }
 
-/** The live price: a bright neon edge lying across the moving bar, with a little of its light falling on the bar. */
-export function drawEdge(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, color: (white: number, a: number) => string, size: number) {
+/** The older path: one thin, dim, straight-edged line. */
+export function drawThread(ctx: CanvasRenderingContext2D, points: Array<[number, number]>, color: string, width: number) {
+  if (points.length < 2) return;
   ctx.save();
-  ctx.lineCap = 'round';
-  for (const [w, white, strength] of [[17, 0, 0.1], ...STROKES.map(([a, b, c]) => [a * 1.35, b && 1, c * (c < 1 ? 1.6 : 1)])]) {
-    ctx.lineWidth = w * size; ctx.strokeStyle = color(white, strength);
-    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-  }
+  ctx.lineJoin = 'miter'; ctx.lineWidth = width; ctx.strokeStyle = color;
+  ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
   ctx.restore();
 }
