@@ -25,6 +25,9 @@
   /* Semantic market colours (themes override these; presentation only). */
   --up: var(--null-green);
   --down: var(--crimson);
+  /* Bars of the match chart and the trade replays: a truer red than the muted one text uses. */
+  --bar-up: var(--up);
+  --bar-down: #ff4757;
   --buy: var(--null-green);
   --sell: #e08a93;
   --chart-grid: rgba(186, 255, 134, 0.05);
@@ -69,6 +72,7 @@
   --line-strong: rgba(199, 125, 255, 0.32);
   --up: #3dffb1;
   --down: #ff4d7a;
+  --bar-down: #ff4d7a;
   --buy: #3dffb1;
   --sell: #ff4d7a;
   --chart-grid: rgba(199, 125, 255, 0.07);
@@ -93,6 +97,7 @@
 :root[data-theme='colorblind'] {
   --up: #56b4e9;
   --down: #e69f00;
+  --bar-down: #e69f00;
   --buy: #56b4e9;
   --sell: #e69f00;
   --glow: rgba(86, 180, 233, 0.55);

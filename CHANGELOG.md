@@ -2,6 +2,12 @@
 
 ## Next PC update
 
+### The match chart
+
+- **Solid bars.** Rising bars are solid green and falling bars solid red, with square corners. The hollow red ones are gone, and the red is a stronger, truer red, also for the number while you are losing.
+- **Neon on top of the bars** replaces the big glow. A slim neon tube lies along the tops of the bars from your buy to now, and a bright neon edge sits on the moving bar in place of the white circle. It goes from light green to bright yellow as the price takes off, and red when you are losing. The other themes keep their own colours.
+- Trade replays and saved videos have the same bars and neon.
+
 ### Replays of your best trades
 
 - **Watch your best trades again.** Every trade you close in profit can become a clip of about 12 seconds in the look of the match chart: the run-up, your buy, the climb with the neon profit, the sale and a last picture with the result. Your 12 best are on the Profile page under **Best trades**, ranked by how much of your starting money each one made. After a match, **Watch replay** on the Best trade card plays that match's best.
