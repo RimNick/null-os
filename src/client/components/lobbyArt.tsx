@@ -35,8 +35,14 @@ const all = (l: Tower[]) => l.map(body).join(''), lights = (l: Tower[]) => l.map
 /** Warning lights on the tallest near towers. They pulse slowly, and stay lit under reduced motion. */
 const BEACONS = C_NEAR.filter((t) => t.cap < 0.55).map((t): [number, number] => [t.x + t.w / 2, t.top - 16]);
 
-/** For the layer of small movement on top (home/CityLife.tsx): the picture's frame, and the lit windows no nearer tower hides. */
-export const CITY = { left: -WING, width: FULL, height: H, shore: SHORE, beacons: BEACONS, windows: [...C_NEAR, ...C_MID].flatMap((t, i) => [...t.lit.matchAll(/M(\S+) (\S+)h(\S+)v([\d.]+)/g)].map((q) => ({ x: +q[1], y: +q[2], w: +q[3], h: +q[4] })).filter((q) => i < C_NEAR.length || !C_NEAR.some((n) => q.x > n.x - 6 && q.x < n.x + n.w && q.y > n.top - 2))) };
+const inside = (x: number) => C_NEAR.findIndex((t) => x >= t.x && x < t.x + t.w);
+/** Near towers that carry a wall of light: one each side for a normal window, one more each side for an ultrawide. */
+const WALLS = [120, 1450, -600, 2200].map(inside).filter((i, k, l) => i >= 0 && l.indexOf(i) === k);
+/** Roofs with a searchlight. */
+const LAMPS = [185, 1420].map((x): [number, number] => { const t = C_NEAR[inside(x)]; return [t.x + t.w / 2, t.top + 4]; });
+
+/** For the moving layer on top (home/CityLife.tsx): the picture's frame, its nearest towers, and the lit windows no nearer tower hides. */
+export const CITY = { near: C_NEAR, walls: WALLS, lamps: LAMPS, left: -WING, width: FULL, height: H, shore: SHORE, beacons: BEACONS, windows: [...C_NEAR, ...C_MID].flatMap((t, i) => [...t.lit.matchAll(/M(\S+) (\S+)h(\S+)v([\d.]+)/g)].map((q) => ({ x: +q[1], y: +q[2], w: +q[3], h: +q[4] })).filter((q) => i < C_NEAR.length || !C_NEAR.some((n) => q.x > n.x - 6 && q.x < n.x + n.w && q.y > n.top - 2))) };
 
 /**
  * Nothing in this picture may move: a moving part splits it into window-sized layers and blurs the reflection again on

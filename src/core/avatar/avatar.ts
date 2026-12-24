@@ -100,30 +100,40 @@ export function colorsUsed(slot: PartSlot, id: string): ColorSlot[] {
   return [...(main ? [`${slot}C` as ColorSlot] : []), ...(detail ? [`${slot}D` as ColorSlot] : [])];
 }
 
+/** One drawn sheet of an avatar: which slot it belongs to, whether it hangs behind the body, and its 40 × 40 colours. */
+export type AvatarLayer = { slot: PartSlot; behind: boolean; px: readonly string[] };
+
 /** Draw an avatar. Returns 40 × 40 colours, row by row ('' = transparent, which only happens without a background). */
 export function renderAvatar(a: Avatar, opts: { background?: boolean } = {}): string[] {
+  const out: string[] = new Array(SIZE * SIZE).fill('');
+  for (const { px } of avatarLayers(a, opts)) for (let i = 0; i < px.length; i++) if (px[i]) out[i] = px[i];
+  return out;
+}
+
+/** The same drawing as separate sheets, back to front, for whoever moves clothes and effects on their own. */
+export function avatarLayers(a: Avatar, opts: { background?: boolean } = {}): AvatarLayer[] {
   const dye = (id: string) => ramp(dyeIndex.get(id)?.color ?? '#5f9a4a');
   const skin = skinRamp(skinIndex.get(a.skin)?.color ?? SKINS[0].color);
   const get = (s: PartSlot) => partIndex[s].get(a[s]) ?? PARTS[s][0];
-  const out = new Pen(skin, skin);
-  const layer = (part: Part, fn: ((p: Pen) => void) | undefined, main: Ramp, detail: Ramp, flat = false, prep?: (p: Pen) => void) => {
+  const out: AvatarLayer[] = [];
+  const layer = (slot: PartSlot, part: Part, fn: ((p: Pen) => void) | undefined, main: Ramp, detail: Ramp, flat = false, prep?: (p: Pen) => void) => {
     if (!fn) return;
     const p = new Pen(main, skin, detail);
     fn(p);
     prep?.(p);
     if (!part.raw && !flat) p.shade().outline();
-    out.over(p);
+    out.push({ slot, behind: fn === part.back, px: p.px });
   };
   const hairC = dye(a.hairC), hairD = dye(a.hairD), hatC = dye(a.hatC), hatD = dye(a.hatD), maskC = dye(a.maskC), maskD = dye(a.maskD);
   const face = get('face'), hair = get('hair'), hat = get('hat'), mask = get('mask'), outfit = get('outfit'), aura = get('aura'), glasses = get('glasses');
   const covered = !!hat.full || !!mask.full;
-  if (opts.background !== false) layer({ ...get('bg'), raw: true }, get('bg').d, dye(a.bgC), dye(a.bgC));
-  layer(aura, aura.d, dye(a.auraC), dye(a.auraC));
-  layer(outfit, outfit.back, dye(a.outfitC), dye(a.outfitD));
-  if (!hat.full) layer(hair, hair.back, hairC, hairD);
-  layer(hat, hat.back, hatC, hatD);
+  if (opts.background !== false) layer('bg', { ...get('bg'), raw: true }, get('bg').d, dye(a.bgC), dye(a.bgC));
+  layer('aura', aura, aura.d, dye(a.auraC), dye(a.auraC));
+  layer('outfit', outfit, outfit.back, dye(a.outfitC), dye(a.outfitD));
+  if (!hat.full) layer('hair', hair, hair.back, hairC, hairD);
+  layer('hat', hat, hat.back, hatC, hatD);
   // The body goes behind the head, so a chin or a snout overlaps a collar.
-  layer(outfit, outfit.d, dye(a.outfitC), dye(a.outfitD));
+  layer('outfit', outfit, outfit.d, dye(a.outfitC), dye(a.outfitD));
   if (!hat.full) {
     const head = new Pen(skin, skin);
     face.d?.(head);
@@ -132,21 +142,21 @@ export function renderAvatar(a: Avatar, opts: { background?: boolean } = {}): st
     outfit.d?.(o);
     const chin = 33;
     for (let y = chin; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (a.face !== 'ghost' && o.px[y * SIZE + x]) head.px[y * SIZE + x] = '';
-    out.over(head.outline());
-    const onFace = (part: Part, m: Ramp, d: Ramp, shaded = false) => layer(part, part.d, m, d, true, shaded && !part.raw ? (p) => p.shade() : undefined);
-    if (!covered) onFace(get('mark'), dye(a.markC), dye(a.markC));
-    onFace(get('mouth'), dye(a.markC), dye(a.markC));
-    if (!covered) onFace(get('beard'), hairC, hairD, true);
-    onFace(get('eyes'), dye(a.eyesC), dye(a.eyesC));
+    out.push({ slot: 'face', behind: false, px: head.outline().px });
+    const onFace = (slot: PartSlot, m: Ramp, d: Ramp, shaded = false, part = get(slot)) => layer(slot, part, part.d, m, d, true, shaded && !part.raw ? (p) => p.shade() : undefined);
+    if (!covered) onFace('mark', dye(a.markC), dye(a.markC));
+    onFace('mouth', dye(a.markC), dye(a.markC));
+    if (!covered) onFace('beard', hairC, hairD, true);
+    onFace('eyes', dye(a.eyesC), dye(a.eyesC));
   }
-  layer(get('neck'), get('neck').d, dye(a.neckC), dye(a.neckD));
-  if (!hat.full && !hat.clip) layer(mask, mask.d, maskC, maskD);
-  if (!covered) layer(glasses, glasses.d, dye(a.glassesC), dye(a.glassesD));
-  if (!hat.full && !mask.full) layer(hair, hair.d, hairC, hairD, false, (p) => { if (hat.clip) p.cut(0, 0, SIZE, hat.clip); });
+  layer('neck', get('neck'), get('neck').d, dye(a.neckC), dye(a.neckD));
+  if (!hat.full && !hat.clip) layer('mask', mask, mask.d, maskC, maskD);
+  if (!covered) layer('glasses', glasses, glasses.d, dye(a.glassesC), dye(a.glassesD));
+  if (!hat.full && !mask.full) layer('hair', hair, hair.d, hairC, hairD, false, (p) => { if (hat.clip) p.cut(0, 0, SIZE, hat.clip); });
   // Brows sit on top of a fringe, or most haircuts would hide them.
-  if (!covered) layer(get('brows'), get('brows').d, hairC, hairC, true);
-  if (!hat.full && hat.clip) layer(mask, mask.d, maskC, maskD);
-  layer(hat, hat.d, hatC, hatD);
-  layer(get('frame'), get('frame').d, dye(a.frameC), dye(a.frameC));
-  return out.px;
+  if (!covered) layer('brows', get('brows'), get('brows').d, hairC, hairC, true);
+  if (!hat.full && hat.clip) layer('mask', mask, mask.d, maskC, maskD);
+  layer('hat', hat, hat.d, hatC, hatD);
+  layer('frame', get('frame'), get('frame').d, dye(a.frameC), dye(a.frameC));
+  return out;
 }

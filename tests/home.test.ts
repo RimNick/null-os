@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AVATAR, renderAvatar } from '../src/core/avatar/avatar';
+import { avatarLayers, DEFAULT_AVATAR, PART_SLOTS, PARTS, renderAvatar } from '../src/core/avatar/avatar';
+import { dress, FINE, lookFrom, pack } from '../src/client/home/cloth';
 import { reactionTo, spotAt } from '../src/client/home/pokes';
 import { pulled } from '../src/client/home/pull';
 import { GRID, OUT, PAD, REST, TOP, warp } from '../src/client/home/warp';
@@ -16,6 +17,22 @@ describe('the living avatar', () => {
     const a = bent(), b = bent({ turnX: 2, tilt: 0.1 }), from = (36 + TOP) * OUT;
     expect([...b.slice(from)]).toEqual([...a.slice(from)]);
     expect([...b.slice(0, from)]).not.toEqual([...a.slice(0, from)]);
+  });
+  it('its clothes and effects, held still, are exactly the still picture for every part there is', () => {
+    const side = GRID * FINE, out = new Uint32Array(side * side);
+    for (const slot of PART_SLOTS) for (const { id } of PARTS[slot]) {
+      const a = { ...DEFAULT_AVATAR, frame: 'none', [slot]: id }, still = renderAvatar(a, { background: false });
+      dress(lookFrom(avatarLayers(a, { background: false }), a), out, 0, 0, false);
+      const wrong = out.findIndex((c, i) => c !== (still[Math.floor(i / side / FINE) * GRID + Math.floor((i % side) / FINE)] ? pack(still[Math.floor(i / side / FINE) * GRID + Math.floor((i % side) / FINE)]) : 0));
+      expect(wrong, `${slot} ${id}`).toBe(-1);
+    }
+  });
+  it('moves clothes while the face stays where it is', () => {
+    const a = { ...DEFAULT_AVATAR, frame: 'none', outfit: 'cape', hair: 'long' }, look = lookFrom(avatarLayers(a, { background: false }), a), side = GRID * FINE;
+    const at = (t: number) => { const out = new Uint32Array(side * side); dress(look, out, t); return out; };
+    const p = at(3), q = at(4), face = (o: Uint32Array) => [17, 20, 24].map((y) => [...o.slice((y * side + 14) * FINE, (y * side + 26) * FINE)]);
+    expect([...p]).not.toEqual([...q]);
+    expect(face(p)).toEqual(face(q));
   });
   it('reacts to where it is poked, and gets dizzy when it never stops', () => {
     expect([spotAt(5), spotAt(20), spotAt(38)]).toEqual(['hair', 'face', 'body']);

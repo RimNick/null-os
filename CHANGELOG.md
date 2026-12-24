@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.57 (next PC update)
+## 0.3.57 (test version, not released): smoother, calmer, full screen
 
 ### Smoother
 
@@ -16,13 +16,18 @@
 - **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
 - The average line and the volume bars are off at first. Turn them on under Chart options.
 
-## Next PC update
-
 ### Full screen
 
 - **NULL now opens in full screen on the PC**, also for players who update.
 - **Prefer a window?** Settings > Display > Screen, the Escape menu's settings, or F11. NULL opens the way you left it, and the window keeps its size and position.
 - Escape still opens the game menu and never leaves full screen. The sign-in page has a **Quit to desktop** link, because full screen has no close button.
+
+### Home screen
+
+- **Your avatar no longer follows the mouse.** It stands still, breathes and blinks, and still reacts when you poke it.
+- **Clothes and effects move instead.** Hair ends, capes, coats, scarves, ties, chains, bobbles and ribbons sway in a light breeze, petals and coins fall, flames flicker, sparkles twinkle, wings beat and glowing parts pulse. Now and then a light passes over the clothes and catches metal and glasses. A poke blows through all of it. Works with every part in the Collection, on PC and phone.
+- **The city is on the move:** a lit train along the shore, ferries on the water, candles of light running over the towers, searchlights, drifting mist and moving light on the water, all in the mode's colour. The picture and the layout are the same.
+- Calm effects and reduced motion keep all of it still.
 
 ## 0.3.56 (2026-12-24): The visuals update
 
