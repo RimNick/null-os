@@ -1,0 +1,3 @@
+import { LocalMatch } from '../src/core/match/match'; import { matchConfigFor } from '../src/core/config'; import { BOT_ROSTER } from '../src/core/match/bots';
+const tot:any={}; for(let i=0;i<12;i++){ const m=new LocalMatch({seed:`kt-${i}`,format:'solo',mode:'ranked',config:matchConfigFor('blitz'),playerName:'You',marketSource:{kind:'synthetic'},botSkill:.7} as any); m.skipPrep(); for(let t=0;t<305&&m.phase!=='settled';t++)m.update(1000); for(const c of m.competitors.slice(1)) (tot[c.name]??=[]).push(c.account.trades.length); }
+console.log(Object.entries(tot).map(([n,a]:any)=>[n,(a.reduce((x:number,y:number)=>x+y,0)/a.length).toFixed(1)]).sort((a:any,b:any)=>a[1]-b[1]).join(' | '));
