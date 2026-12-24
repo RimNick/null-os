@@ -4,6 +4,7 @@ import { AccountError, isSupporter, publicAccount, type Account } from './accoun
 import { isBanned, type LootChange, type PlayerRecord } from './store';
 import { publicCup } from './cups';
 import type { Hub } from './hub';
+import { BETA_OPEN_MESSAGE } from './beta';
 import { COSMETICS } from '../src/core/cosmetics/catalog';
 import { ACHIEVEMENTS } from '../src/core/cosmetics/items';
 import { ownsItem, type ItemChange } from '../src/core/cosmetics/ownership';
@@ -128,6 +129,11 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       }
       case 'cups': return ok({ cups: hub.cups.all().map((c) => publicCup(c, (pid) => hub.accounts.byPlayer(pid)?.callsign ?? hub.store.get(pid)?.name ?? pid)) });
       case 'audit': return ok({ audit: audit.recent });
+      case 'beta': {
+        const b = hub.beta, row = (a: Account) => { const p = hub.store.get(a.playerId); return p ? { ...playerRow(hub, p, a), registered: a.createdAt, played: p.game?.at ?? null, version: p.game?.version ?? null } : null; };
+        const testers = b.testers().map(row).flatMap((r, i) => (r ? [{ n: i + 1, ...r }] : [])).reverse();
+        return ok({ on: b.on, ...b.view(), registered: testers.length, openedAt: b.openedAt, testers, team: hub.accounts.all().filter((a) => !b.takesSpot(a)).map(row).filter((r) => !!r) });
+      }
       // 0.3.32
       case 'catalog': return ok({
         items: COSMETICS, worn: WORN_KINDS, achievements: ACHIEVEMENTS.map((x) => ({ id: x.id, name: x.name, description: x.description })), bosses: BOSSES.map((x) => ({ id: x.id, name: x.name })),
@@ -358,11 +364,28 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       audit.add('milestone', p.id, `$${at.toLocaleString('en-US')} ${on ? 'given' : 'can be earned again'}`);
       return ok();
     }
+    case 'beta/open': {
+      if (!hub.beta.on) throw new AccountError('This server has no beta.', 409);
+      const open = b.open === true;
+      if (open !== hub.beta.waiting) throw new AccountError(open ? 'Live matches are open already.' : 'Live matches are closed already.', 409);
+      hub.live.update({ beta: { open } });
+      hub.settingsChanged();
+      const live = open ? hub.message(BETA_OPEN_MESSAGE, 'all') : 0;
+      audit.add(open ? 'beta-open' : 'beta-close', undefined, open ? `live matches opened for ${hub.beta.taken} testers` : 'live matches closed');
+      return ok({ live });
+    }
+    case 'beta/spots': {
+      if (!hub.beta.on) throw new AccountError('This server has no beta.', 409);
+      const before = hub.beta.spots;
+      hub.live.update({ beta: { spots: b.spots } });
+      if (hub.beta.spots !== before) audit.add('beta-spots', undefined, `${before} -> ${hub.beta.spots}`);
+      return ok(hub.beta.view());
+    }
     case 'player/flag': {
       const p = player(b.playerId), flag = b.flag, on = b.on === true;
-      if (flag !== 'hidden' && flag !== 'muted') throw new AccountError('Unknown setting.');
+      if (flag !== 'hidden' && flag !== 'muted' && flag !== 'team') throw new AccountError('Unknown setting.');
       hub.store.setFlag(p.id, flag, on);
-      audit.add(flag === 'hidden' ? (on ? 'leaderboard-hide' : 'leaderboard-show') : on ? 'emotes-off' : 'emotes-on', p.id, reason);
+      audit.add(flag === 'team' ? (on ? 'team-member' : 'beta-tester') : flag === 'hidden' ? (on ? 'leaderboard-hide' : 'leaderboard-show') : on ? 'emotes-off' : 'emotes-on', p.id, reason);
       return ok();
     }
     case 'player/clear-rivals': { const p = player(b.playerId); hub.store.clearRivals(p.id); audit.add('clear-rivals', p.id, 'Winner Takes All: may meet everyone again today'); return ok(); }

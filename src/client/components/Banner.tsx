@@ -1,11 +1,12 @@
 import { ACHIEVEMENTS, type BannerId, type Profile } from '../state/profile';
 import { ACCENTS, titleName } from '../state/progression';
 import { owns } from '../state/cosmetics';
-import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
+import { parseRank, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
+import { LiveFigure } from '../home/LiveFigure';
 import { avatarUrl } from './Avatar';
-import { AchievementIcon, BannerArt, MetalGradient, RankMark } from './art';
+import { AchievementIcon, BannerArt, MetalGradient, RankFrame, RankMark } from './art';
 import { Icon } from './Icon';
 
 export type BannerProps = {
@@ -15,6 +16,10 @@ export type BannerProps = {
   border: RankTier;
   /** Avatar code (0.3.41). */
   avatar: string;
+  /** The player chose to show their rank badge in place of their avatar. Without a known rank the avatar stays. */
+  badge?: boolean;
+  /** Your own card: swap between avatar and badge. */
+  onSwap?: () => void;
   banner: BannerId;
   featured: string[];
   tag?: string;
@@ -33,6 +38,8 @@ export type BannerProps = {
   /** Shown instead of `rank` when only the text is known (online party members). */
   rankText?: string;
   onCustomise?: () => void;
+  /** On the home screen the avatar moves and can be poked. `still` keeps it from moving (calm effects, reduced motion). */
+  live?: 'moves' | 'still';
 };
 
 /** The outline every card shares: straight sides that close in a point. Stretches to any card size. */
@@ -46,21 +53,23 @@ const INNER = 'M9 9H191V379L100 410.5L9 379Z';
 export function PlayerBanner(p: BannerProps) {
   const gid = `frame-${p.uid}`;
   const feats = p.featured.map((id) => ACHIEVEMENTS.find((x) => x.id === id)).filter((a) => !!a).slice(0, 3);
-  const bank = p.seasonBank;
+  const bank = p.seasonBank, badge = p.badge ? (p.rankText !== undefined ? parseRank(p.rankText) : p.rank) : null;
   return (
     <div className={`pbanner ${p.ready ? 'is-ready' : ''} ${bank === undefined ? 'brief' : ''}`} style={{ ['--metal' as string]: `var(--rank-${p.border.toLowerCase()})` }}>
       <div className="pbanner-body">
         {/* Background artwork: whatever draws the banner goes in here and fills it. */}
         <div className="pbanner-art"><BannerArt id={p.banner} uid={p.uid} pattern={p.pattern} accent={p.accent} /></div>
-        <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />
+        {badge ? <RankMark className="pbanner-figure pbanner-badge" tier={badge.tier} size={240} live={p.live === 'moves'} /> : p.live ? <LiveFigure className="pbanner-figure" code={p.avatar} name={p.name} still={p.live === 'still'} /> : <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />}
         <div className="pbanner-shade" />
         <svg className="pbanner-frame" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
           <defs><MetalGradient id={gid} tier={p.border} /></defs>
           <path d={EDGE} fill="none" stroke={`url(#${gid})`} strokeWidth="4" vectorEffect="non-scaling-stroke" />
           <path d={INNER} fill="none" stroke={`url(#${gid})`} strokeOpacity="0.4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         </svg>
+        <RankFrame tier={p.border} live={p.live === 'moves'} />
         {(p.isLeader || p.tag) && <span className="pbanner-flag">{p.isLeader ? 'Party leader' : p.tag}</span>}
         {p.onCustomise && <button className="pbanner-edit" onClick={p.onCustomise} data-testid="customise"><Icon name="edit" size={14} />Customise</button>}
+        {p.onSwap && <button className="pbanner-edit pbanner-swap" onClick={p.onSwap} title={p.badge ? 'Show your avatar on your card' : 'Show your rank badge in place of your avatar'} data-testid="swap-badge"><Icon name={p.badge ? 'user' : 'trophy'} size={14} />{p.badge ? 'Show avatar' : 'Show rank badge'}</button>}
         {p.onRemove && <button className="pbanner-edit pbanner-remove" onClick={p.onRemove}>Remove</button>}
         <div className="pbanner-content">
           <div className="pbanner-name">{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
@@ -78,7 +87,7 @@ export function PlayerBanner(p: BannerProps) {
         </div>
         {p.ready !== undefined && <div className={`pbanner-ready ${p.ready ? 'on' : ''}`}>{p.ready ? 'Ready' : 'Waiting'}</div>}
       </div>
-      <span className="pbanner-crest" aria-hidden><RankMark tier={p.border} size={30} /></span>
+      {!badge && <span className="pbanner-crest" aria-hidden><RankMark tier={p.border} size={64} live={p.onCustomise !== undefined} /></span>}
     </div>
   );
 }
@@ -104,8 +113,8 @@ export function EmptySlot({ onInvite, label = 'Invite', note, inTeam, uid }: { o
 }
 
 /** Banner props for the local player's own profile (title, pattern and accent included). */
-export function myBanner(profile: Profile): Pick<BannerProps, 'name' | 'rank' | 'avatar' | 'banner' | 'featured' | 'title' | 'pattern' | 'accent'> {
+export function myBanner(profile: Profile): Pick<BannerProps, 'name' | 'rank' | 'avatar' | 'badge' | 'banner' | 'featured' | 'title' | 'pattern' | 'accent'> {
   const pattern = profile.pattern && owns(profile, `pattern:${profile.pattern}`) ? profile.pattern : undefined;
   const accent = profile.accent && owns(profile, `accent:${profile.accent}`) ? ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color : undefined;
-  return { name: profile.name, rank: profile.rank, avatar: myAvatar(profile), banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern, accent };
+  return { name: profile.name, rank: profile.rank, avatar: myAvatar(profile), badge: profile.badge, banner: profile.banner, featured: profile.featured, title: titleName(profile.title), pattern, accent };
 }

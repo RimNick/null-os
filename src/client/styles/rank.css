@@ -1,0 +1,59 @@
+/* Rank emblems and frames. Movement only where the emblem is large (`live`) and full effects are on. */
+.rank-mark { display: block; flex: none; overflow: visible; }
+.rk-sheen { transform: translateX(-120px); }
+.fx-full .rank-mark.live .rk-sheen { animation: rk-sheen 5.5s ease-in-out 0.8s infinite; } @keyframes rk-sheen { 0% { transform: translateX(-120px); } 26%, 100% { transform: translateX(150px); } }
+.fx-full .rank-mark.live .rk-glow { animation: rk-breathe 4s ease-in-out infinite; } @keyframes rk-breathe { 50% { opacity: 0.62; } }
+.fx-full .rank-mark.live .rk-halo { animation: rk-turn 60s linear infinite; } @keyframes rk-turn { to { transform: rotate(360deg); } }
+
+/* An emblem that appears builds itself up: the card lands, the candles rise from the horizon, the price runs in, the division strokes light up.
+   After that its market keeps ticking. Every part waits its turn by its number, --i. --t is a fixed scatter from 0 to 1. */
+.rk-run { opacity: 0; }
+.fx-full .rank-mark.live .rk-card { animation: rk-land 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards, rk-float 5s ease-in-out 0.9s infinite; }
+@keyframes rk-land { from { transform: scale(1.5); opacity: 0; } } @keyframes rk-float { 50% { transform: translateY(-2.5px); } }
+.fx-full :is(.rank-mark, .rank-frame).live .rk-bar { animation: rk-rise 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.25s + var(--i) * 0.045s) backwards, rk-tick calc(2.3s + var(--t) * 2.1s) cubic-bezier(0.45, 0, 0.3, 1) calc(1.2s + var(--t) * 1.4s) infinite; }
+@keyframes rk-rise { from { transform: scaleY(0); } }
+@keyframes rk-tick { 0%, 100% { transform: scaleY(1); } 18% { transform: scaleY(1.13); } 34% { transform: scaleY(1.04); } 52% { transform: scaleY(0.84); } 70% { transform: scaleY(0.96); } 84% { transform: scaleY(1.09); } }
+.fx-full .rank-mark.live .rk-water { animation: rk-water 1.9s ease-in-out calc(var(--i) * -0.37s) infinite; } @keyframes rk-water { 50% { opacity: 0.25; transform: translateX(3px); } }
+.fx-full .rank-mark.live .rk-line > path:not(.rk-run) { stroke-dasharray: 100 100; animation: rk-draw 0.9s ease-out 0.55s backwards; } @keyframes rk-draw { from { stroke-dashoffset: 100; } }
+.fx-full .live .rk-run, .fx-full .rank-aura .rk-run { opacity: 1; stroke-dasharray: 9 200; stroke-dashoffset: 10; animation: rk-run 3.2s linear 1.6s infinite; } @keyframes rk-run { 0% { stroke-dashoffset: 10; } 55%, 100% { stroke-dashoffset: -101; } }
+.fx-full .rank-mark.live .rk-cut { animation: rk-show 0.15s linear 0.55s backwards; } .fx-full .rank-mark.live .rk-tip { animation: rk-show 0.2s linear 1.25s backwards; } @keyframes rk-show { from { opacity: 0; } }
+.fx-full .live .rk-dot, .fx-full .rank-aura .rk-dot { animation: rk-show 0.2s linear 1.25s backwards, rk-ping 3.2s ease-out 1.6s infinite; } @keyframes rk-ping { 0%, 52% { transform: scale(1); opacity: 1; } 58% { transform: scale(2.1); opacity: 1; } 90% { transform: scale(3); opacity: 0; } 91% { transform: scale(1); opacity: 0; } }
+.fx-full .rank-mark.live .rk-mark { animation: rk-strike 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.4s + var(--i) * 0.13s) backwards, rk-flash 5.5s linear calc(1.6s + var(--i) * 0.14s) infinite; }
+@keyframes rk-strike { from { transform: translate(22px, -55px); opacity: 0; } } @keyframes rk-flash { 0%, 9%, 100% { opacity: 1; } 2% { opacity: 0.25; } 4% { opacity: 1; } 6% { opacity: 0.45; } }
+.fx-full .rank-mark.live .rk-lock { animation: rk-snap 0.4s ease-out 0.55s backwards, rk-lock 3.4s cubic-bezier(0.5, 0, 0.2, 1) 1.4s infinite; }
+@keyframes rk-snap { from { transform: translate(calc(var(--x) * 6), calc(var(--y) * 6)); opacity: 0; } } @keyframes rk-lock { 0%, 62%, 100% { transform: none; } 78% { transform: translate(var(--x), var(--y)); } 86% { transform: none; } }
+.fx-full .live .rk-bit, .fx-full .rank-aura .rk-bit { animation: rk-bit calc(2.6s + var(--t) * 2.8s) linear calc(var(--i) * -0.83s) infinite; } @keyframes rk-bit { 0% { transform: translateY(16px); opacity: 0; } 25%, 60% { opacity: 1; } 100% { transform: translateY(-26px); opacity: 0; } }
+.fx-full .rank-mark.live .rk-step { animation: rk-step 0.35s ease-out calc(0.8s + var(--i) * 0.13s) backwards; } @keyframes rk-step { from { transform: translateY(12px); opacity: 0; } }
+/* At NULL the mark does not sit still: now and then the signal breaks. */
+.fx-full .rank-mark.live.tier-null .rk-mark { animation: rk-strike 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.4s + var(--i) * 0.13s) backwards, rk-break 4.4s steps(1) calc(1.8s + var(--i) * 0.05s) infinite; }
+@keyframes rk-break { 0%, 14%, 100% { transform: none; opacity: 1; } 2% { transform: translate(-7px, 0) skewX(-9deg); } 4% { transform: translate(5px, -3px); opacity: 0.6; } 6% { transform: none; opacity: 1; } 9% { transform: translate(8px, 0) skewX(7deg); opacity: 0.8; } 11% { transform: translate(-3px, 2px); } }
+.reduced-motion :is(.rank-mark, .rank-frame) * { animation: none !important; }
+
+/* what the rank adds to a card's outline */
+.rank-frame { position: absolute; inset: 0; display: block; pointer-events: none; }
+.rank-frame svg { position: absolute; height: auto; overflow: visible; }
+.rf-corner { top: 0; width: 38%; } .rf-corner.l { left: 0; transform: translate(-50%, -50%); } .rf-corner.r { right: 0; transform: translate(50%, -50%); }
+.rf-top { top: 0; left: 50%; width: 74%; transform: translate(-50%, -75%); }
+.rf-side { top: 50%; width: 26%; } .rf-side.l { left: 0; transform: translate(-50%, -50%); } .rf-side.r { right: 0; transform: translate(50%, -50%); }
+.rf-glow { position: absolute; inset: -7% -14%; z-index: -1; background: radial-gradient(closest-side, var(--rf-light) 30%, transparent); opacity: calc(var(--rf-glow) * 0.55); }
+
+/* the stage behind your avatar hangs just under the bar, with no room for a skyline */
+.stage-set .stage-cloth { margin-top: 30px; } .stage-cloth .rf-top { display: none; } .stage-cloth .rf-corner { width: 30%; }
+
+/* the profile hall: the rank's frame around the arch, its skyline behind you */
+.hf-frame { position: absolute; inset: 44px 9% 40px; border: 5px solid var(--metal); border-bottom: 0; box-shadow: inset 0 0 0 5px rgba(4, 8, 6, 0.75), inset 0 0 0 6px color-mix(in srgb, var(--metal) 50%, transparent); }
+.hf-frame .rf-corner { width: 21%; } .hf-frame .rf-top { display: none; } .hf-frame .rf-side { width: 15%; top: 40%; } .hf-frame .rf-glow { display: none; }
+.hf .hf-arch { inset: 44px 9% 40px; }
+.hf-you .rank-aura { position: absolute; left: calc(9% + 5px); right: calc(9% + 5px); bottom: 96px; aspect-ratio: 1; clip-path: inset(-40% 0 0 0); } .rank-aura svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ra-glow { position: absolute; inset: -12%; background: radial-gradient(closest-side, var(--ra-light), transparent); opacity: var(--ra-glow); }
+.fx-full .ra-halo { animation: ra-turn 90s linear infinite; will-change: transform; } @keyframes ra-turn { to { transform: rotate(360deg); } }
+.fx-full .ra-lit { animation: rk-breathe 4s ease-in-out infinite; } .fx-full .rank-aura .rk-bar { animation: rk-tick calc(3.4s + var(--t) * 3s) cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i) * -0.9s) infinite; }
+.hf .hf-plate.rank { border-top-color: var(--rank); background: radial-gradient(60% 130% at 18% 50%, color-mix(in srgb, var(--rank) 20%, transparent), transparent), rgba(9, 15, 12, 0.9); } .hf .hf-plate.rank h2 { color: color-mix(in srgb, var(--rank) 72%, white); } .hf .hf-plate.rank .ss-bar i { background: var(--rank); }
+.hf .hf-plate.rank .rank-mark { width: 150px; height: 150px; margin: -10px -8px -10px -16px; } .page .hf .hf-plate.rank h2 { font-size: 32px; line-height: 40px; white-space: nowrap; }
+.hf .hf-base { border-top-color: var(--metal); }
+.reduced-motion .rank-aura * { animation: none !important; }
+@media (max-width: 1500px) { .hf .hf-plate.rank .rank-mark { width: 104px; height: 104px; margin: -4px -4px -4px -12px; } .page .hf .hf-plate.rank h2 { font-size: 22px; line-height: 30px; } }
+
+/* phone */
+.ph-emblem { position: absolute; z-index: 1; bottom: 6px; left: 6px; } .mh-rank .rank-mark { align-self: center; margin-right: -2px; }
+.hf .hf-plate.rank p { text-wrap: balance; }

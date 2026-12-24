@@ -131,3 +131,6 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
 html.mobile body .loot-page .subnav, html.mobile body .subnav { border-bottom: 1px solid var(--ml); } html.mobile body .subnav-tabs { gap: 0; } html.mobile body .subnav-tabs button, html.mobile body .subnav-tabs .on { min-height: 44px; padding: 0 14px; border: 0; border-radius: 0; background: none; color: var(--mm); font: 600 14px / 1 var(--font-display); } html.mobile body .subnav-tabs .on { color: var(--ma); box-shadow: inset 0 -2px 0 var(--ma); }
 html.mobile body .loot-page .btn, html.mobile body .loot-full .btn, html.mobile body .loot-page .loot-card, html.mobile body .loot-page .loot-hero, html.mobile body .loot-page .loot-shelf button { border-radius: 4px; } html.mobile body .loot-page .btn { font-family: var(--font-display); font-weight: 600; } .ms-tabs button { font-family: var(--font-display); }
 .m-main .season-card, .m-main .season-page .btn, html.mobile body .sb-callout .btn { border-radius: 4px; }
+
+/* settings: volume rows */
+.mo-vol { cursor: pointer; } .mo-vol > span { flex: 1; white-space: nowrap; } .mo-row.mo-vol input { flex: 0 1 300px; width: auto; min-width: 110px; height: 44px; margin: 0; accent-color: var(--ma); } .mo-vol b { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }

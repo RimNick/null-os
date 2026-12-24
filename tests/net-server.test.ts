@@ -262,6 +262,13 @@ describe('online match server with simulated clients', () => {
     ben.net.send({ t: 'partyAccept', partyId: invite.partyId });
     await until(() => party?.members.length === 2, 3000, 'party of two');
     expect(party.leader).toBe('Ann');
+    // 0.3.56: a rank badge in place of the avatar reaches the party, only a yes or no counts, and older games that send nothing change nothing.
+    const ben2 = () => party.members.find((m: any) => m.name === 'Ben');
+    expect(ben2().badge).toBeUndefined();
+    ben.net.send({ t: 'avatar', badge: 'yes' as never }); ben.net.send({ t: 'avatar', badge: true }); ben.net.send({ t: 'avatar', earned: [] });
+    await until(() => ben2().badge === true, 3000, 'badge shown');
+    ben.net.send({ t: 'avatar', badge: false });
+    await until(() => !ben2().badge, 3000, 'badge off');
     // Only the leader can start the search.
     let benIdle = '';
     ben.net.on('queue', (m) => { if (m.state === 'idle' && m.reason) benIdle = m.reason; });

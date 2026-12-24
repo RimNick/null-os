@@ -13,6 +13,9 @@ export const PLANNED: Partial<Record<NavTarget, string>> = {};
 const LEFT: Array<[NavTarget, string]> = [['season', 'Season'], ['clans', 'Clans'], ['bosses', 'Boss Battles'], ['personal', 'Personal Trading'], ['workshop', 'Workshop'], ['academy', 'Academy']];
 const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'chest' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['loot', 'Loot', 'chest'], ['settings', 'Settings', 'gear']];
 
+/** Every tab in the order it stands on screen, so changing tab moves the right way. The avatar maker is part of Collection. */
+export const NAV_ORDER: readonly NavTarget[] = ['play', ...LEFT.map(([t]) => t), 'dev', 'profile', 'collection', 'avatar', 'loot', 'settings'];
+
 /** The menu bar (0.3.35): Play stands apart on the left, places to go in the middle, everything about you on the right. */
 export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [] }: { /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
   const bank = seasonBank(profile);
@@ -20,13 +23,13 @@ export function TopNav({ active, profile, onNav, clanTag, badges, developer, off
   const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to ${t === 'loot' ? 'open or collect' : 'claim'}`}>{badges[t]}</span>;
   return (
     <header className="topnav">
-      <button className={cls('play', 'nav-play')} onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
+      <button className={cls('play', 'nav-play')} data-nav="play" onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
       <nav className="topnav-main" aria-label="Main">
-        {LEFT.filter(([t]) => !off.includes(t)).map(([t, label]) => <button key={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
+        {LEFT.filter(([t]) => !off.includes(t)).map(([t, label]) => <button key={t} data-nav={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
         {developer && <button className={cls('dev', 'nav-dev')} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
       <nav className="topnav-side" aria-label="You">
-        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
+        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} data-nav={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
       </nav>
       <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, open your profile`}>
         <span className="me-ring"><Avatar code={myAvatar(profile)} size={42} /></span>

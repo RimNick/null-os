@@ -29,13 +29,15 @@ export type LiveShape = {
   tune: Partial<Record<TunedMode, Tuning>>;
   /** 0.3.54 Winner Takes All: stakes that are switched off, and how often the same two players may meet in 24 hours. */
   pot: { stakesOff: number[]; sameRivalPerDay: number };
+  /** Closed beta: when online matches were opened (null = not yet), and the number of spots if the panel changed it. */
+  beta: { openedAt: string | null; spots: number | null };
 };
 const RANGE = { queueWaitSeconds: [0, 300], acceptSeconds: [5, 60], resultHoldMinutes: [1, 1440], maxClients: [1, 5000] } as const;
 
 export class LiveSettings {
   private file: string;
   private defaults: Pick<ServerConfig, Tunable>;
-  data: LiveShape = { maintenance: null, off: [], formatsOff: [], set: {}, scenarios: { force: null, off: [] }, tune: {}, pot: { stakesOff: [], sameRivalPerDay: POT_RULES.sameRivalPerDay } };
+  data: LiveShape = { maintenance: null, off: [], formatsOff: [], set: {}, scenarios: { force: null, off: [] }, tune: {}, pot: { stakesOff: [], sameRivalPerDay: POT_RULES.sameRivalPerDay }, beta: { openedAt: null, spots: null } };
 
   constructor(private cfg: ServerConfig) {
     this.defaults = { name: cfg.name, queueWaitSeconds: cfg.queueWaitSeconds, acceptSeconds: cfg.acceptSeconds, resultHoldMinutes: cfg.resultHoldMinutes, maxClients: cfg.maxClients, presets: cfg.presets, rankedMarket: cfg.rankedMarket };
@@ -101,6 +103,16 @@ export class LiveSettings {
       if (!Array.isArray(p.stakesOff) || p.stakesOff.some((x) => !(STAKES as readonly unknown[]).includes(x))) throw new AccountError('Unknown stake.');
       if (!Number.isInteger(n) || n < 1 || n > 100) throw new AccountError('Meetings a day: a whole number from 1 to 100.');
       next.pot = { stakesOff: [...new Set(p.stakesOff as number[])], sameRivalPerDay: n };
+    }
+    if ('beta' in b) {
+      const x = (b.beta ?? {}) as Record<string, unknown>;
+      next.beta = { ...this.data.beta };
+      if ('open' in x) next.beta.openedAt = x.open === true ? next.beta.openedAt ?? new Date().toISOString() : null;
+      if ('spots' in x) {
+        const n = Number(x.spots);
+        if (!Number.isInteger(n) || n < 1 || n > 100_000) throw new AccountError('Spots: a whole number from 1 to 100,000.');
+        next.beta.spots = n;
+      }
     }
     // A value equal to the server's own default is not an override, so a later change of the default still counts.
     for (const k of Object.keys(next.set) as Tunable[]) if (JSON.stringify(next.set[k]) === JSON.stringify(this.defaults[k])) delete next.set[k];

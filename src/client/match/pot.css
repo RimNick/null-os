@@ -12,4 +12,4 @@
 .deck-set .deck-why { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--text); }
 .mp-how.pot { margin-top: 8px; border-left-color: var(--ember); } .m-find:disabled { opacity: 0.45; }
 /* four stats and a longer note share the results header */
-@media (max-width: 1840px) { .rh-stats.pot { gap: 24px; } .rh-stats.pot .rh-v { font-size: 24px; line-height: 30px; } .rh-stats.pot + .rh-rank { margin-left: 8px; } }
+@media (max-width: 2299px) { .rh-stats.pot { gap: 24px; } .rh-stats.pot .rh-v { font-size: 24px; line-height: 30px; } .rh-stats.pot + .rh-rank { margin-left: 8px; } }

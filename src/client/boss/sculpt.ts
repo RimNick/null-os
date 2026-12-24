@@ -5,7 +5,7 @@
 export type Material = {
   /** Dark to light. */
   ramp: string[];
-  tex?: 'fur' | 'scale' | 'groove' | 'cloth' | 'metal';
+  tex?: 'fur' | 'scale' | 'groove' | 'cloth';
   /** Lit from inside: drawn flat, and again on the glow layer. */
   glow?: boolean;
 };
@@ -38,21 +38,6 @@ export class Sculpt {
     }
     return this;
   }
-  /** A flat armour plate with bevelled edges. `tilt` leans its face (right, down), so neighbouring plates catch different light. */
-  slab(x: number, y: number, z: number, hw: number, hh: number, m: Material, rot = 0, tilt: [number, number] = [0, 0], bevel = 2.5) {
-    const N = this.size; if (this.flip) { x = N - x; rot = -rot; tilt = [-tilt[0], tilt[1]]; }
-    const a = (rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), R = Math.hypot(hw, hh) + 1;
-    for (let py = Math.max(0, Math.floor(y - R)); py <= Math.min(N - 1, Math.ceil(y + R)); py++) for (let px = Math.max(0, Math.floor(x - R)); px <= Math.min(N - 1, Math.ceil(x + R)); px++) {
-      const dx = px + 0.5 - x, dy = py + 0.5 - y, u = dx * c + dy * s, v = -dx * s + dy * c;
-      const qx = Math.max(0, Math.abs(u) - hw + bevel) / bevel, qy = Math.max(0, Math.abs(v) - hh + bevel) / bevel, q = 1 - qx * qx - qy * qy;
-      if (q <= 0) continue;
-      const d = z + Math.sqrt(q) * bevel - (dx * tilt[0] + dy * tilt[1]) * 0.6, i = py * N + px;
-      if (d <= this.z[i]) continue;
-      const nu = Math.sign(u) * qx, nv = Math.sign(v) * qy, X = nu * c - nv * s + tilt[0], Y = nu * s + nv * c + tilt[1], n = Math.hypot(X, Y, Math.sqrt(q));
-      this.z[i] = d; this.nx[i] = X / n; this.ny[i] = Y / n; this.mat[i] = m;
-    }
-    return this;
-  }
   /** A tapering tube through the points. */
   tube(pts: Point[], m: Material, flat = 1) {
     for (let k = 0; k < pts.length - 1; k++) {
@@ -80,7 +65,6 @@ export class Sculpt {
       if (m.tex === 'fur') t += (hash(Math.floor(x + ny * 3), Math.floor(y / 3 + nx * 4)) - 0.5) * 0.24;
       if (m.tex === 'scale') t += ((x + (Math.floor(y / 3) % 2) * 2) % 4 === 0 || y % 3 === 0 ? -0.1 : 0.05);
       if (m.tex === 'groove') t += Math.floor(x + y * 0.35) % 5 === 0 ? -0.24 : 0;
-      if (m.tex === 'metal') { const h = nx * -0.3 + ny * -0.42 + nz * 0.86; t = t * 0.8 + (h > 0.94 ? (h - 0.94) * 4 : 0) + ((x + y) % 41 < 3 ? 0.07 : 0) - (y / N) * 0.08; }
       if (m.tex === 'cloth') t += Math.sin(x * 0.55 + Math.sin(y * 0.09) * 2) * 0.09;
       // Where one shape stands in front of another, the one behind falls into shadow.
       let edge = false, open = false;

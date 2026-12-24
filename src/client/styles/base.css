@@ -11,7 +11,7 @@ body {
   overflow: hidden;
   user-select: none;
 }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; align-items: normal; } /* the Chromium in the PC app (130) starts buttons at flex-start; newer browsers stretch them */
 button:disabled { cursor: not-allowed; }
 input, select { font: inherit; color: inherit; }
 .num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

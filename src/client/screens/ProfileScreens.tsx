@@ -10,7 +10,7 @@ import { SubNav } from '../components/SubNav';
 import { rankLabel, type RankTier } from '../../core/scoring/ranks';
 import { myBanner } from '../components/Banner';
 import { avatarUrl } from '../components/Avatar';
-import { AchievementIcon, BannerArt, RankMark } from '../components/art';
+import { AchievementIcon, BannerArt, RankAura, RankFrame, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
 import './profile.css';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
@@ -62,11 +62,11 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
   const streak = profile.stats?.bestStreak ?? 0, ret = profile.lifetime.bestReturn;
   const latest = ACHIEVEMENTS.filter((a) => profile.achievements[a.id]).sort((x, y) => profile.achievements[y.id].localeCompare(profile.achievements[x.id]))[0];
   return (
-    <div className="hf">
+    <div className="hf" style={{ ['--metal' as string]: `var(--rank-${effectiveBorder(profile).toLowerCase()})`, ['--rank' as string]: `var(--rank-${profile.rank.tier.toLowerCase()})` }}>
       <div className="hf-stage">
         <div className="hf-col">
           <section className="hf-plate rank">
-            <RankMark tier={profile.rank.tier} size={120} />
+            <RankMark tier={profile.rank.tier} division={profile.rank.division} size={168} live />
             <div><span>Rank</span><h2>{rankLabel(profile.rank)}</h2>
               <div className="ss-bar"><i style={{ width: `${profile.rank.division === null ? 100 : Math.min(100, profile.rank.lp)}%` }} /></div>
               <p>{profile.rank.division !== null ? `${profile.rank.lp} of 100 LP` : `${profile.rank.lp} LP`}, best {rankLabel(profile.highestRank)}</p></div>
@@ -80,6 +80,8 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
 
         <div className="hf-you">
           <div className="hf-arch"><BannerArt id={look.banner} uid="hall" pattern={look.pattern} accent={look.accent} /></div>
+          <div className="hf-frame"><RankFrame tier={effectiveBorder(profile)} /></div>
+          <RankAura tier={effectiveBorder(profile)} />
           <img src={avatarUrl(look.avatar, true)} alt="" draggable={false} />
           <div className="hf-base">
             <h1>{clanTag && <span className="mono">[{clanTag}]</span>}{profile.name}</h1>

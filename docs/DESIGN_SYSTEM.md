@@ -46,6 +46,8 @@ Size (owner found the first version too large): the five cards take about 78% of
 
 Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
+The space beside the five cards stays free: no trophies and no chest on the home screen (owner, 2026-12-24).
+
 Rules to reuse on other screens:
 - Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.
@@ -108,13 +110,13 @@ adds them only when the phone interface is not in use.
 | Component | File | Notes |
 |---|---|---|
 | Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, avatar, name, rank, 3 featured achievements |
-| Rank mark | `components/art.tsx` | The NULL mark in rank metal, for ranks and rank borders (`RankMark`). It never stands for a player |
+| Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | The player card with the // mark, a skyline of candles, the live price and the sign-in dial, in one colour of light per tier (`RankMark`), its metalwork for cards (`RankFrame`) and its city behind the player on the profile (`RankAura`). Each tier has more on it than the one below. Strokes under it show the division. Under 36 pixels only the card is drawn. With `live` it builds itself up and keeps ticking: the art marks each moving part (`Move`), `styles/rank.css` moves it. No fantasy heraldry: no wings, gems or crowns. It never stands for a player |
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
 | Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits |
 | Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss |
-| Bots (5) | `art/bots.ts`, `art/BotFigure.tsx` | Sculpted with the bosses' tool. What the bot buys picks the character and colour. Greed lights its lamps: 4 adds gold trim, 5 is black and gold. Never from results |
+| Bots (5) | `art/bots.ts`, `art/BotFigure.tsx` | Pixel androids on the player avatars' 40 × 40 grid, with their pen, light and outline. What the bot buys picks the gear and colour: runner, diver, lookout, old screen, pilot. Greed lights 1 to 5 chest lamps: 4 adds gold trim, 5 is black and gold. Never from results |
 
 ## Page widths (PC)
 Pages stay 1576 to 1760px wide in the middle. From 2300px, pages that hold a stage or a workbench go to 2200px and Loot to 1960px. Text sizes do not scale with the window; pictures and tiles take the room. Words never sit straight on a scene: use a panel of at least 90% opacity or darken the scene behind them.

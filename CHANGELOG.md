@@ -1,9 +1,79 @@
 # Changelog
 
-## Unreleased
+## 0.3.56 (test version, not released): the visuals update
+
+### Match intro
 
 - **A face-off opens every match with opponents.** Your card lands in front of the city with your rank, your best trade and your Seasonal Bank. A slash of light cuts the screen, your rivals drop in one by one, VS hits, and the two sides part with the market behind them. Solo faces seven strips, 1v1, 2v2 and 5v5 stand side against side, Duo and Trio show each rival team in its own row. It replaces the loading line-up and has its own sounds. About 6 seconds, or 2.5 for Bots, rematches and Casual (which has its scenario to come). Any key or click skips it. PC and phone, offline and online.
 - **Best trade:** your best single trade is kept from now on (matches that count, your own trading, not the Autopilot's). Online, the server keeps it and the others see it on your card. Simulated players show no rank or record, because they have none.
+
+### Rank emblems
+
+- **Nine new rank emblems, made from NULL itself.** Each is a small player card with the // mark. As you climb, a skyline of candles rises behind it, then the live price, then the dial from the sign-in page. At NULL the mark breaks out of the card. Four strokes below the emblem show your division, one lit at IV and all four at I.
+- **Your rank frames you.** Player cards get cut corner brackets, a small skyline on top, a price scale from Diamond and a glow, all growing with the tier, and the emblem closes the point of the card. It shows in the lobby, the Collection and the face-off. On your profile the frame stands in the arch and a city in your rank's colour rises behind you. The Border you pick in the Collection decides the frame in the lobby and on your profile.
+- **Ranking up** shows the emblem much larger, with the stroke you just earned lit. The profile card and the phone app have the new emblems too.
+- **The emblems are alive.** When one appears, its card lands, the two strokes of the mark strike in, the candles rise from the horizon, the price runs through and your division strokes light up one by one. After that its market keeps ticking, light runs along the price and the corner brackets close like a target lock. Every rank has more that moves, and at NULL the signal breaks now and then. The small skyline on lobby cards and the city on your profile tick too. Calm effects and reduced motion keep everything still.
+- **Your rank badge in place of your avatar.** A button on your card in the lobby swaps between the two; it is also in the Collection under your name and on the phone's Profile tab. Your party sees it online once the server has this version. Until then they see your avatar, and nothing else changes.
+
+### Home screen
+
+- **The home screen is alive.** Your avatar breathes, blinks and looks at your pointer, and so do your party members. Poke it and it reacts: where you poke decides what it does, and too many pokes make it dizzy. The phone's Play and Profile tabs have it too.
+- **Open chests by hand.** When you open a chest from Loot, you can pull its lid up: it resists, shakes and lets light out, then bursts open. Clicking still works, and what is inside is decided exactly as before.
+- **The city moves a little:** windows go on and off, traffic runs along the shore, the water glints and an aircraft passes. The layout, the card sizes and the picture are unchanged.
+- Calm effects and reduced motion keep all of it still. A poke then only changes the face and shows the words.
+
+### Music
+
+- **Home theme:** a slow, moody late-night piece (felt piano, deep pad, soft mallets, a half-time beat) that runs 82 seconds before it repeats. The old loop was 23 seconds.
+- **Match music that builds with the clock:** a heartbeat and a muted clock while you prepare, a running bass when trading opens, then drums, then the melody, and in the last minute racing strings, toms and low brass. The last 10 seconds climb to the exact end, then everything drops away for the closing sound.
+- The build follows the clock only, never prices, news or places. Personal Trading stays at the calmer levels.
+- Loops now repeat without a gap, and on a phone the music stops when you leave the app.
+- **The match intro has its own music,** timed to the VS hit, and hands over to the match music as the sides part.
+- Sound effects and the results music are unchanged.
+
+### Menus and volumes
+
+- **Tabs glide into each other.** The new page slides in from the side its button is on while the place behind it dissolves into the next. Sections inside a tab, the Settings list and the phone's tabs do the same. Reduced motion turns it off.
+- **One marker slides** to the button you pressed in every row of tabs and choices, on PC and phone.
+- **Separate volumes for menus and matches,** in Settings, the Esc menu and on the phone. Each covers music and sound effects, and letting go of the slider plays a sound at that volume. Both start at 100, so nothing sounds different until you change them.
+- Fixed: on a new phone install the Music switch showed off while music was playing.
+
+### Guided tour
+
+- **Guided tour.** New players are offered a tour the first time they reach the menus. A highlight glides to each tab, opens it and lights up the part worth knowing, with a short card that explains it. It ends with a match against bots. Arrow keys and Escape work, and tabs that are switched off are left out. Start it any time from Settings or the Escape menu, and on the phone from More.
+
+### Hands-on trading
+
+- **Drag your exits on the chart.** While you hold a coin, the live price has a Target and a Stop tab. Pull one along the price scale and let go where the trade should close. A large number shows what you would make or lose there while you drag. Take hold of the line to move it, or press × to remove it. For a bet on a fall the two sides swap.
+- These are the same take-profit and stop-loss orders as in Advanced options, so they work in every mode, ranked and online included. An exit set on the chart always covers the whole trade, also after you add to it, and it cannot be set beyond the wipe-out price of a boosted trade.
+- **Hold to buy bigger.** A tap on the buy button works as before. Hold it and the amount climbs to the most you can put in within about two seconds. Let go to buy what the button shows. Slide off it or press Esc to call it off. It works for Up and Down too.
+- Both work on the phone. With reduced motion the fill and the numbers stay and the sparks and shaking go.
+- Holding Enter no longer sends the same order again and again.
+
+### Trading bots
+
+- **New trading bots in the Workshop.** They are pixel androids now, drawn like the player avatars. A runner buys rising coins, a diver buys dips, a lookout waits for new highs, an old television follows slow trends and a pilot buys rockets. Each one's screen draws what it is looking for. Greed still lights the lamps on the chest, then adds gold trim, and All in is black and gold.
+
+## Website V48: the simple design again
+
+- **The front page is back to the lobby banner** with the player cards and "Real markets. Trade together. Compete globally.", in the lettering it had before. Game screenshots are no longer the banner, and the screenshot sections below it are gone.
+- **The closed beta is announced at the very top,** with the number of spots left. The full tracker is just below the banner.
+- **"New in the game":** one short section for Winner Takes All, Last Trader Standing, the 27 scenarios, the bosses, chests and the wheel, and the monthly cash cups that are coming.
+- The bosses are one row again, with their new portraits. The picture shown when the site is shared matches the new banner.
+
+## Closed beta (server and website): the first 100 players, and one button to start
+
+- **The first 100 players to register are in.** Then registration closes by itself, on the website, in the game and through Google. A deleted player frees their spot, and the owner's own accounts take none.
+- **Live beta tracker on the website:** how many spots are taken, how many are left, and whether live matches are open. It updates by itself and shows numbers only, never names.
+- **Joining the beta is now creating an account,** instead of sending a message on X. The account page has the download and the next steps.
+- **Admin panel, Beta page:** every new player shows up by themselves within seconds, with a notice on whichever page is open. See who has opened the game and who is online, and change the number of spots.
+- **Open live matches:** one button. Until it is pressed, nobody can search for an online match, whatever version of the game they have. Bots, bosses and everything else work as usual. Pressing it sends every tester a message in the game. It can be closed again.
+- The server's limit on sign-in attempts now counts each visitor separately. On Render everyone shared one limit of 12 a minute, so a rush of new players would have locked each other out.
+- When new accounts are closed, signing up with Google now says so on the page instead of showing raw text.
+- No update of the game is needed. Servers that players host themselves have no beta. New setting: `BETA_TESTERS`.
+
+## 0.3.55 (2026-12-24): Every tab gets its own place, and five new bots
+
 - **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.
 - **Boss Battles rebuilt.** Each boss is a sculpted character in its own arena, with an entrance before the fight and a trophy on the shelf when you beat it.
 - **Personal Trading:** a desk with two monitors and a journal with your numbers beside it.
@@ -14,7 +84,19 @@
 - **Results and the line-up** take place in the arena.
 - **Workshop:** your bot sits on the bench as a sculpted character, in the same style as the bosses. What it buys picks who it is: a hound for rising coins, a deep diver for dips, a falcon for new highs, a tortoise for slow trends and a rocket pilot for rockets. The greedier it is, the more of its lamps light up. Greedy bots get gold trim, and All in turns the whole bot black and gold. The test results are larger.
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
+- Fixed in the PC app: some buttons with pictures kept their contents to the left instead of filling the button.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
+
+## Website V47 (2026-12-24): matches the videos on X
+
+- **New front page:** "This is a video game", a burning chart from a real match, and one main button: message @PLAYNULLOS on X to join the beta. The contact email is on the page too.
+- **New sections** with real stills from the game: three big moments, eight of the 27 Casual scenarios, all eight bosses, and "Cash prizes: monthly cups are coming". No amount or date is given.
+- **Play money is stated** beside every result, along with the fact that those matches were against bots on a simulated market.
+- **The waitlist is gone.** Its form could not save sign-ups on the official server.
+- **Updated for 0.3.54:** Winner Takes All, Last Trader Standing, scenarios, accounts, the roadmap and the questions. The match screen shown is now a real one.
+- **Same lettering as the game** (Chakra Petch) for headings and buttons. On a phone the beta button stays at the top.
+- **Link previews:** sharing the address on X, Discord and similar shows a picture and a description.
+- Server: serves the website's pictures from `/site/`, and gives link-preview services the page instead of JSON. Privacy and terms pages name the contact email.
 
 ## 0.3.54 (2026-12-24): The admin panel covers every current feature
 

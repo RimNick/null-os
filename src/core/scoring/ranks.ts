@@ -15,6 +15,14 @@ export function rankLabel(r: Rank) {
   return r.division === null ? `${r.tier}` : `${r.tier} ${DIVISIONS[r.division]}`;
 }
 
+/** The rank in a label like "Gold II", as other players' ranks arrive online. Null when it names no rank. */
+export function parseRank(label?: string): Pick<Rank, 'tier' | 'division'> | null {
+  const [name, division] = (label ?? '').split(' '), tier = RANK_TIERS.find((t) => t === name);
+  if (!tier) return null;
+  const at = (DIVISIONS as readonly string[]).indexOf(division);
+  return { tier, division: at < 0 ? null : (at as Rank['division']) };
+}
+
 /** Linear ladder index, used for comparisons and "highest rank achieved". */
 export function rankIndex(r: Rank): number {
   const t = RANK_TIERS.indexOf(r.tier);

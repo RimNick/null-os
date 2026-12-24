@@ -86,3 +86,7 @@
 .co-finish .fp-body { grid-template-columns: minmax(420px, 1fr) minmax(0, 1fr); padding: 16px 0 0; gap: 36px; } .co-finish .fp-stage { top: 72px; } .co-finish .fp-info b { font-family: var(--font-display); font-size: 24px; } .co-finish .fp-info .fp-need b { font-size: inherit; font-family: inherit; } .co-finish .fp-act .btn { min-height: 44px; padding: 0 22px; font-size: 16px; } .co-finish .fp-grid { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 12px; } .co-finish .fp-tile { border-color: var(--edge, var(--line-strong)); } .co-finish .fp-tile.on { border-color: var(--null-green); box-shadow: 0 0 0 1px var(--null-green); }
 
 @media (max-width: 1400px) { .app-body > .page.co-page { grid-template-columns: 290px minmax(0, 1fr); gap: 28px; } .co-side .pbanner { --bw: min(236px, calc((100vh - 330px) / 2.1)); } }
+
+/* what stands on your card in the lobby */
+.lo-face { display: flex; margin: 8px 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; } .lo-face button { min-height: 32px; padding: 0 16px; border: 0; background: none; color: var(--text-dim); font-weight: 600; font-size: 14px; } .lo-face button:hover { color: var(--text); } .lo-face button.picked { background: color-mix(in srgb, var(--metal) 24%, transparent); color: var(--text); }
+.stage-you.rank-mark { image-rendering: auto; }

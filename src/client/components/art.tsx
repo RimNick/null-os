@@ -33,16 +33,7 @@ export function MetalGradient({ id, tier }: { id: string; tier: RankTier }) {
   );
 }
 
-/** The NULL mark in a rank's metal. Shows a rank; players themselves are shown by their avatar. */
-export function RankMark({ tier = 'NULL', size = 64 }: { tier?: RankTier; size?: number }) {
-  const gid = `rank-${tier}`;
-  return (
-    <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden>
-      <defs><MetalGradient id={gid} tier={tier} /></defs>
-      <path d="M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z" fill={`url(#${gid})`} fillRule="evenodd" />
-    </svg>
-  );
-}
+export { RankAura, RankFrame, RankMark } from './RankEmblem';
 
 export const BANNER_STYLE: Record<BaseBannerId, { top: string; bottom: string; accent: string; pattern: 'lines' | 'grid' | 'rays' | 'waves' | 'none' }> = {
   obsidian: { top: '#101914', bottom: '#060907', accent: 'rgba(186,255,134,0.07)', pattern: 'lines' },

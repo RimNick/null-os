@@ -1,0 +1,43 @@
+/* The guided tour (PC and phone). GuidedTour.tsx moves the highlight every frame; only the card and the ping use CSS motion. */
+@property --c { syntax: '<color>'; inherits: true; initial-value: #baff86; }
+.gt { position: fixed; inset: 0; z-index: 140; overflow: hidden; transition: --c 0.5s ease; animation: gt-in 0.35s ease both; }
+.gt-dim { position: absolute; inset: 0; background: rgba(3, 6, 4, 0.68); }
+.gt-ring, .gt-pin, .gt-echo { position: absolute; left: 0; top: 0; box-sizing: border-box; border-radius: 6px; pointer-events: none; opacity: 0; will-change: transform; }
+.gt-ring { border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 34px color-mix(in srgb, var(--c) 38%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 12%, transparent); }
+.gt-ring > i { position: absolute; width: min(26px, 40%); height: min(26px, 40%); border: 3px solid var(--c); }
+.gt-ring > i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 7px; }
+.gt-ring > i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 7px; }
+.gt-ring > i:nth-child(3) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 7px; }
+.gt-ring > i:nth-child(4) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 7px; }
+.gt-ping { position: absolute; inset: 0; border-radius: 6px; border: 2px solid var(--c); animation: gt-ping 0.8s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.gt-pin { border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.gt-echo { background: color-mix(in srgb, var(--c) 22%, transparent); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+
+.gt-card { position: absolute; box-sizing: border-box; width: 400px; padding: 20px 24px 22px; border: 1px solid var(--edge, var(--line-strong)); border-top: 3px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 4%, var(--surface)); box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65); animation: gt-card 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.gt-card[data-side='right'] { --dx: -22px; } .gt-card[data-side='left'] { --dx: 22px; } .gt-card[data-side='below'] { --dy: -18px; } .gt-card[data-side='above'], .gt-card[data-side='over'] { --dy: 18px; }
+.gt-top { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-dim); } .gt-top span:first-child { color: var(--c); font-weight: 600; }
+.gt-card h2 { margin: 8px 0 8px; font: 600 28px/1.15 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--text); }
+.gt-card p { margin: 0; font-size: 16px; line-height: 1.5; color: color-mix(in srgb, var(--text) 82%, var(--text-dim)); text-wrap: pretty; }
+.gt-line { display: flex; gap: 4px; margin: 18px 0 16px; } .gt-line i { flex: 1; height: 3px; border-radius: 2px; background: var(--line-strong); } .gt-line i.been { background: color-mix(in srgb, var(--c) 45%, transparent); } .gt-line i.on { background: var(--c); }
+.gt-go { display: flex; align-items: center; gap: 10px; }
+.gt-go button { height: 42px; border-radius: 3px; font: 600 16px/1 var(--font-display); cursor: pointer; white-space: nowrap; transition: filter 0.15s, color 0.15s, border-color 0.15s; }
+.gt-quiet { margin-right: auto; padding: 0; border: 0; background: none; color: var(--text-dim); } .gt-quiet:hover { color: var(--text); }
+.gt-back { padding: 0 16px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); } .gt-back:hover { border-color: var(--c); }
+.gt-next { padding: 0 24px; border: 0; background: var(--null-green); color: #0a1208; } .gt-next:hover { filter: brightness(1.12); }
+.gt-go button { outline: none; } .gt.keys .gt-go button:focus { outline: 2px solid var(--text); outline-offset: 3px; }
+
+.gt-card.hello { width: 520px; padding: 38px 44px 34px; display: grid; justify-items: center; text-align: center; }
+.gt-card.hello svg { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--c) 60%, transparent)); }
+.gt-card.hello h2 { margin: 18px 0 10px; font-size: 38px; } .gt-card.hello p { font-size: 17px; text-wrap: balance; }
+.gt-card.hello .gt-go { margin-top: 28px; flex-direction: row-reverse; gap: 24px; } .gt-card.hello .gt-quiet { margin: 0; } .gt-card.hello .gt-next { height: 48px; padding: 0 30px; font-size: 18px; }
+
+/* Phone: landscape and short. */
+html.mobile .gt-card { width: min(320px, 46vw); padding: 12px 16px 14px; } html.mobile .gt-card h2 { margin: 4px 0; font-size: 20px; } html.mobile .gt-card p { font-size: 14px; line-height: 1.4; } html.mobile .gt-top { font-size: 13px; }
+html.mobile .gt-line { margin: 10px 0; } html.mobile .gt-go button { height: 40px; font-size: 15px; } html.mobile .gt-back { padding: 0 12px; } html.mobile .gt-next { padding: 0 16px; }
+html.mobile .gt-card.hello { width: min(440px, 86vw); padding: 18px 24px; } html.mobile .gt-card.hello svg { width: 44px; height: 44px; } html.mobile .gt-card.hello h2 { margin: 8px 0 6px; font-size: 26px; } html.mobile .gt-card.hello .gt-go { margin-top: 14px; }
+@media (orientation: portrait) { html.mobile .gt-card { width: min(340px, 74vw); } }
+
+@keyframes gt-in { from { opacity: 0; } }
+@keyframes gt-card { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); } }
+@keyframes gt-ping { from { opacity: 0.9; transform: none; } to { opacity: 0; transform: scale(1.035, 1.12); } }
+.gt.still, .gt.still .gt-card { animation: gt-in 0.2s ease both; transition: none; } .gt.still .gt-ping { display: none; }
