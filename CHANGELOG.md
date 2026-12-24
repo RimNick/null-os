@@ -1,6 +1,12 @@
 # Changelog
 
-## Next PC update
+## 0.3.58 (2026-12-24): Solid bars, neon and trade replays
+
+### The match chart
+
+- **Solid bars.** Rising bars are solid green and falling bars solid red, with square corners. The hollow red ones are gone, and the red is a stronger, truer red, also for the number while you are losing.
+- **Neon on top of the bars** replaces the big glow. A slim neon tube lies along the tops of the bars from your buy to now, and a bright neon edge sits on the moving bar in place of the white circle. It goes from light green to bright yellow as the price takes off, and red when you are losing. The other themes keep their own colours.
+- Trade replays and saved videos have the same bars and neon.
 
 ### Smoother
 
