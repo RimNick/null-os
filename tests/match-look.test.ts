@@ -2,18 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { RIVAL_DELAY_SECONDS, TradeFeed } from '../src/core/match/rivalTrades';
 import type { ServerMsg } from '../src/core/net/protocol';
 import type { Candle } from '../src/core/market/types';
-import { heatOf, moodOf } from '../src/client/match/chartScene';
+import { paceOf } from '../src/client/match/chartScene';
 import { Room } from '../server/room';
 
 const candle = (i: number, open: number, close: number): Candle => ({ time: i * 60_000, open, close, high: Math.max(open, close), low: Math.min(open, close), volume: 1 });
 
 describe('match look (0.3.51)', () => {
-  it('reads the mood from the last few candles only', () => {
+  it('the glow follows how fast the price moves, and only right now', () => {
     const flat = Array.from({ length: 30 }, (_, i) => candle(i, 100, 100));
-    expect(moodOf(heatOf(flat))).toBe('calm');
-    expect(moodOf(heatOf([...flat, candle(30, 100, 104), candle(31, 104, 108)]))).toBe('rocket');
-    expect(moodOf(heatOf([...flat, candle(30, 100, 96), candle(31, 96, 92)]))).toBe('crash');
-    expect(moodOf(heatOf([candle(0, 50, 100), ...flat]))).toBe('calm');
+    const after = (...closes: number[]) => paceOf([...flat, ...closes.map((c, i) => candle(30 + i, closes[i - 1] ?? 100, c))]);
+    expect(paceOf(flat)).toBe(0);
+    expect(after(100.2)).toBeGreaterThan(0.1);
+    expect(after(101)).toBeGreaterThan(after(100.2));
+    expect(after(103)).toBeGreaterThan(after(101));
+    expect(after(104, 110)).toBe(1);
+    expect(after(97)).toBeCloseTo(-after(103), 5);
+    expect(after(110, 110, 110, 110, 110)).toBe(0); // a climb that has stopped goes dim
+    expect(paceOf([])).toBe(0);
   });
 
   it('hands out each trade once, and not before its time', () => {

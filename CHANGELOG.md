@@ -7,7 +7,14 @@
 - **Fixed: the game lagged in the menus and in matches.** Tiny warning lights blinking on the city's towers made the PC blur the whole skyline's reflection again for every frame, both on the home screen and behind the match chart. The city picture is now still, and on the home screen the lights blink on a small layer of their own.
 - **Home screen:** the shadows of your card and avatar and the frosted ticker are no longer worked out again on every frame, and the drifting specks cost much less.
 - **Season and Boss Battles** run smoother too. The faint aurora behind the Season gate now stands still, and a boss's glowing eyes are drawn once.
-- **Calmer fire on the match chart.** Lower, slower flames, few sparks, no flash when a candle catches light, and hardly any jolt in a crash.
+- **The match chart** no longer draws the city, fire or breaking candles, and runs much smoother for it.
+
+### A quieter match chart
+
+- **Just the price.** Bigger, cleaner candles on an empty ground: rising ones are solid, falling ones hollow. What came before your trade steps back, and the space between what you paid and the price now fills with colour.
+- **One glow, at the live price.** It is light green, gets brighter the faster the price climbs, and fades to bright yellow when it skyrockets. It dims when the climb slows down and turns red while your trade is losing. On a short it follows the way down instead.
+- **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
+- The average line and the volume bars are off at first. Turn them on under Chart options.
 
 ## 0.3.56 (2026-12-24): The visuals update
 
