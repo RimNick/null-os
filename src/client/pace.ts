@@ -55,3 +55,12 @@ export function onBeat(draw: Draw): () => void {
   if (!raf) raf = requestAnimationFrame(frame);
   return () => { draws.delete(draw); if (!draws.size && raf) { cancelAnimationFrame(raf); raf = 0; } };
 }
+
+const waiting: Array<() => void> = [];
+let channel: MessageChannel | undefined;
+/** Lets the screen draw in the middle of long work. Timers are not used for it: they wait at least 4 ms each time. */
+export const breathe = () => new Promise<void>((go) => {
+  if (!channel) { channel = new MessageChannel(); channel.port1.onmessage = () => waiting.shift()?.(); }
+  waiting.push(go);
+  channel.port2.postMessage(0);
+});

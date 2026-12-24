@@ -34,6 +34,7 @@ import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
+import { breathe } from './pace';
 import { botSkillFor, withModeRules, customHistoricalMatchConfig, customMatchConfig, historicalMatchConfigFor, matchConfigFor, BOT_MATCH, isFixedMode, MATCH_LENGTH_PRESETS, type MatchLengthPreset, presetMarketSeconds } from '../core/config';
 import { historicalAvailable, historicalFactory, loadTape } from './data/historical';
 import { markHistoryPlayed, onRotation, pickHistoryPack, refreshHistoryReady, rotationState, topUpHistory } from './data/rotation';
@@ -269,20 +270,28 @@ export function App() {
   /** Where the Academy opens when a Coach link sends you there (consumed on the next normal visit). */
   const academyOpen = useRef<{ tab: 'course' | 'drills'; lesson?: string } | null>(null);
 
+  /** Makes the match while the screen keeps moving, then starts loading. A second press in that moment does nothing. */
+  const preparing = useRef(false);
+  const load = async (setup: MatchSetup, quick?: boolean) => {
+    if (preparing.current) return;
+    preparing.current = true;
+    try { const match = await LocalMatch.prepare(setup, breathe); setQueue({ stage: 'loading', match, quick }); } finally { preparing.current = false; }
+  };
+
   // Personal Trading: straight to loading, no queue. Never applies LP or touches the Seasonal Bank.
   // 0.3.19: real history comes from the pinned pack or, by default, the same rotating packs as ranked.
   const startPersonal = async (preset: MatchLengthPreset, historical: boolean) => {
     if (net.off.includes('personal')) { setLoadError('Personal Trading is switched off right now.'); return; }
     const seed = `personal-${Date.now().toString(36)}`;
     presetOf.current[seed] = preset;
-    const practice = () => new LocalMatch(setupFor(seed, 'solo', [], preset, undefined, 'personal'));
-    if (!historical) { setQueue({ stage: 'loading', match: practice() }); return; }
+    const practice = () => load(setupFor(seed, 'solo', [], preset, undefined, 'personal'));
+    if (!historical) { await practice(); return; }
     try {
       const packId = settings.historicalPackId ?? await pickHistoryPack(Math.random(), presetMarketSeconds(preset) / 60);
       if (!packId) {
         setLoadError('No real-history pack is ready for that length yet (NULL is fetching one in the background). This session uses the practice market.');
         void topUpHistory();
-        setQueue({ stage: 'loading', match: practice() });
+        await practice();
         return;
       }
       const match = new LocalMatch(setupFor(seed, 'solo', [], preset, { packId, tape: await loadTape(packId) }, 'personal'));
@@ -298,7 +307,7 @@ export function App() {
     const seed = `bots-${Date.now().toString(36)}`;
     presetOf.current[seed] = settings.matchLength;
     emitAudio('match.accept');
-    setQueue({ stage: 'loading', match: new LocalMatch(setupFor(seed, format, party.map((p) => p.name), settings.matchLength, undefined, 'bots')) });
+    void load(setupFor(seed, format, party.map((p) => p.name), settings.matchLength, undefined, 'bots'));
   };
 
   // Rematch on this device: the finished match's own setup (mode, format, rules, opponents) on a new market.
@@ -317,7 +326,7 @@ export function App() {
     }
     presetOf.current[seed] = presetOf.current[old.seed] ?? settings.matchLength;
     emitAudio('match.accept');
-    setQueue({ stage: 'loading', match: new LocalMatch(setup), quick: true });
+    await load(setup, true);
   };
   /** The Rematch button for the results screen. */
   const rematchButton = (className?: string) => {
@@ -346,7 +355,7 @@ export function App() {
     presetOf.current[seed] = preset;
     const setup: MatchSetup = { seed, format: 'solo', mode: 'boss', boss, config: bossMatchConfig(boss, preset), playerName: profile.name, playerAvatar: myAvatar(profile), partyNames: [], marketSource: { kind: 'synthetic' }, botSkill: rankSkill };
     emitAudio('match.accept');
-    setQueue({ stage: 'loading', match: new LocalMatch(setup) });
+    void load(setup);
   };
 
   // Custom lobby (0.3.6): unranked, your own rules, straight to loading.
@@ -374,7 +383,7 @@ export function App() {
       } catch (e) { setLoadError(`${(e as Error).message} This match uses the practice market instead.`); }
     }
     emitAudio('match.accept');
-    setQueue({ stage: 'loading', match: new LocalMatch(setup) });
+    void load(setup);
   };
 
   // 0.3.13: ranked plays real history by default (desktop app). A pack picked in Settings is pinned; otherwise the
@@ -432,7 +441,7 @@ export function App() {
         if (/market minutes; the selected match length needs/.test(msg)) {
           // An older pack is too short for this mode (Blitz needs 4 market hours): play the practice market instead, keep the pack.
           setLoadError(`${msg} This match uses the practice market instead. Prepare a new pack in Settings → Market data to play ${MATCH_LENGTH_PRESETS[settings.matchLength].short} on historical prices.`);
-          setQueue({ stage: 'loading', match: new LocalMatch(setupFor(`sim-${Date.now().toString(36)}`, format, partyNames)) });
+          void load(setupFor(`sim-${Date.now().toString(36)}`, format, partyNames));
           return;
         }
         setQueue(null);
@@ -442,7 +451,7 @@ export function App() {
           else {
             // A damaged rotation pack: delete it, fetch another, and play this match on the practice market.
             void window.nullData?.remove(packId).catch(() => false).then(() => topUpHistory());
-            setQueue({ stage: 'loading', match: new LocalMatch(setupFor(`sim-${Date.now().toString(36)}`, format, partyNames)) });
+            void load(setupFor(`sim-${Date.now().toString(36)}`, format, partyNames));
           }
         } else setLoadError(msg);
       }
@@ -450,8 +459,7 @@ export function App() {
     }
     const seed = `sim-${Date.now().toString(36)}`;
     if (isFixedMode(queueMode)) presetOf.current[seed] = queueMode;
-    const match = new LocalMatch(isFixedMode(queueMode) ? setupFor(seed, 'solo', [], queueMode) : setupFor(seed, format, partyNames));
-    setQueue({ stage: 'loading', match });
+    await load(isFixedMode(queueMode) ? setupFor(seed, 'solo', [], queueMode) : setupFor(seed, format, partyNames));
   };
 
   const persist = useCallback((m: LocalMatch | RemoteMatch) => {

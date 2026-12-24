@@ -6,6 +6,9 @@
 
 - **The scenery moves smoothly on fast screens.** The city, avatars, drifting specks and animated banners were held to about 30 pictures a second, which looks choppy on a 144 or 175 Hz screen however fast the PC is. They now follow the screen in even steps, about 60 a second. A PC that cannot keep up goes back to about 30 by itself, and so do phones, to save battery.
 - **The match intro is lighter:** its shadows and glows are no longer blurred again while things fly in.
+- **The Play screen no longer freezes when you open it.** It made a whole new practice market for the ticker on every visit, which stopped the screen for about a fifth of a second. It now makes one a day, in small pieces.
+- **Matches no longer start with a freeze.** The market's price history is made in small pieces while the screen keeps moving. The prices are the same as before.
+- A boss you have already looked at comes back without a pause.
 - **Matches take much less work.** Every step of a rolling number (your money, profit, the numbers at your target and stop) made the PC check the style of the whole match screen again. It now changes only the number itself, which cut that work to about a fifth. Money labels and the chart's colours are also no longer set up again on every change.
 
 ## 0.3.59 (2026-12-24): The neon bar and rarity colours

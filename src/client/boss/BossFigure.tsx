@@ -8,6 +8,9 @@ export function paint(c: HTMLCanvasElement, px: (string | null)[], size: number)
   px.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % size, Math.floor(i / size), 1, 1); } });
 }
 const drawn = (px: (string | null)[], size: number) => { const c = document.createElement('canvas'); paint(c, px, size); return c; };
+/** Pictures already made, so a boss you have seen comes back without a pause. */
+const made = new Map<string, string>();
+const once = (key: string, make: () => HTMLCanvasElement) => { let url = made.get(key); if (!url) made.set(key, (url = make().toDataURL())); return url; };
 /** The lit pixels with their glow drawn in once. As a CSS filter it was blurred again on every frame of the breathing (0.3.57). */
 function litPixels(el: HTMLElement, px: (string | null)[], size: number) {
   const k = 4, css = getComputedStyle(el), u = (size * k) / (el.offsetWidth || 768), eye = css.getPropertyValue('--light').trim() || '#fff', halo = css.getPropertyValue('--bc').trim() || '#fff';
@@ -19,7 +22,7 @@ function litPixels(el: HTMLElement, px: (string | null)[], size: number) {
 /** A boss at full size, with the eyes glowing on their own layer. Pictures, not canvases: they never change, only move. */
 export const BossFigure = memo(function BossFigure({ id, className = '' }: { id: BossId; className?: string }) {
   const body = useRef<HTMLImageElement>(null), glow = useRef<HTMLImageElement>(null);
-  useEffect(() => { const p = bossPixels(id); if (body.current) body.current.src = drawn(p.body, p.size).toDataURL(); if (glow.current) glow.current.src = litPixels(glow.current, p.glow, p.size).toDataURL(); }, [id]);
+  useEffect(() => { const p = bossPixels(id); if (body.current) body.current.src = once(id, () => drawn(p.body, p.size)); const lit = glow.current; if (lit) lit.src = once(`${id}:${lit.offsetWidth}`, () => litPixels(lit, p.glow, p.size)); }, [id]);
   return <div className={`bf ${className}`} aria-hidden><img ref={body} alt="" draggable={false} /><img ref={glow} className="bf-glow" alt="" draggable={false} /></div>;
 });
 /** Just the face, for tiles and small places. */

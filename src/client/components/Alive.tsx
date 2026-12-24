@@ -5,6 +5,7 @@ import { matchConfigFor } from '../../core/config';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { ACHIEVEMENTS, type Profile } from '../state/profile';
 import type { Clan, JournalEntry } from '../state/local';
+import { breathe } from '../pace';
 import { price as fmtPrice, signedPct, signedUsd } from '../format';
 
 /**
@@ -15,28 +16,39 @@ import { price as fmtPrice, signedPct, signedUsd } from '../format';
 
 type TickRow = { symbol: string; price: number; change: number; dir: 0 | 1 | -1 };
 
-/** Scrolling ticker fed by a simulated practice market that keeps running while you are in the lobby. */
-export function MarketTicker({ paused, still }: { paused?: boolean; still?: boolean }) {
-  const session = useMemo(() => {
-    const day = new Date().toISOString().slice(0, 10);
+let lobbyMarket: { day: string; session: Promise<SimulatedMarketSession> } | null = null;
+/** One lobby market a day, kept while you visit other screens. Making it again for every visit froze the screen each time you came back. */
+function openLobbyMarket() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (lobbyMarket?.day !== day) {
     const cfg = matchConfigFor('standard');
-    return new SimulatedMarketSession(`lobby-${day}`, buildUniverse(), cfg.market, cfg.execution);
-  }, []);
-  const symbols = useMemo(() => session.assets.slice(0, 18).map((a) => a.symbol), [session]);
+    lobbyMarket = { day, session: SimulatedMarketSession.inPieces(breathe, `lobby-${day}`, buildUniverse(), cfg.market, cfg.execution) };
+  }
+  return lobbyMarket.session;
+}
+
+/** Scrolling ticker fed by a simulated practice market that moves on while you are in the lobby. */
+export function MarketTicker({ paused, still }: { paused?: boolean; still?: boolean }) {
+  const [session, setSession] = useState<SimulatedMarketSession | null>(null);
   const prev = useRef<Record<string, number>>({});
-  const read = (): TickRow[] => symbols.map((s) => {
-    const st = session.stats(s);
+  const read = (from: SimulatedMarketSession): TickRow[] => from.assets.slice(0, 18).map(({ symbol: s }) => {
+    const st = from.stats(s);
     const p0 = prev.current[s];
     const dir: 0 | 1 | -1 = p0 === undefined || p0 === st.price ? 0 : st.price > p0 ? 1 : -1;
     prev.current[s] = st.price;
     return { symbol: s, price: st.price, change: st.changeSession, dir };
   });
-  const [rows, setRows] = useState<TickRow[]>(() => read());
+  const [rows, setRows] = useState<TickRow[]>([]);
   useEffect(() => {
-    if (paused) return;
+    let gone = false;
+    void openLobbyMarket().then((m) => { if (!gone) { setSession(m); setRows(read(m)); } });
+    return () => { gone = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (paused || !session) return;
     const t = setInterval(() => {
       for (let i = 0; i < 3 && !session.isFinished; i++) session.advance();
-      setRows(read());
+      setRows(read(session));
     }, 1200);
     return () => clearInterval(t);
   }, [paused, session]); // eslint-disable-line react-hooks/exhaustive-deps
