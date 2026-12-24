@@ -289,11 +289,6 @@ body:has(.big-news) .moment-stack { top: 316px; }
 
 /* The match chart: a dim city behind it that takes the mood of the price. */
 .chart-big { --glow-hot: #ffe23d; background: color-mix(in srgb, var(--bg) 82%, #000); }
-/* The one light on the chart. The canvas code moves, sizes and brightens it (paceOf); only transform and opacity change, so nothing is painted again. */
-.chart-glow { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform, opacity; }
-.chart-glow i { position: absolute; width: 760px; height: 760px; margin: -380px; color: var(--up); background: radial-gradient(closest-side, color-mix(in srgb, currentColor 80%, transparent) 0%, color-mix(in srgb, currentColor 58%, transparent) 8%, color-mix(in srgb, currentColor 37%, transparent) 18%, color-mix(in srgb, currentColor 21%, transparent) 30%, color-mix(in srgb, currentColor 10%, transparent) 45%, color-mix(in srgb, currentColor 4%, transparent) 62%, color-mix(in srgb, currentColor 1%, transparent) 80%, transparent); }
-.chart-glow .hot { color: var(--glow-hot); } .chart-glow .red { color: var(--down); }
-.chart-wide .chart-glow i { width: 1100px; height: 1100px; margin: -550px; }
 .chart-big .climb-edge { box-shadow: none; }
 .chart-big .climb { --size: 36px; --num: var(--earn); } .chart-big .climb.earn-teal { --size: 40px; } .chart-big .climb.earn-purple { --size: 44px; } .chart-big .climb.earn-gold { --size: 50px; --num: var(--glow-hot); }
 /* The big live number is a neon sign: the game's own lettering as a pale lit tube, with its colour spilling around it. Digits share one width, so it does not jitter as it climbs. */
