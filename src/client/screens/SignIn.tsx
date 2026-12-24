@@ -107,7 +107,7 @@ export function SignInScreen({ name, rank, onDone }: { name: string; rank?: stri
           <div>Server: {editServer
             ? <><input className="mono" value={server} onChange={(e) => setServer(e.target.value)} /> <button className="btn small" onClick={() => { online.setPrefs({ server }); setEditServer(false); }}>Save</button></>
             : <><span className="mono">{s.prefs.server}</span> <button className="linkish" onClick={() => setEditServer(true)}>change</button></>}</div>
-          <div>Paper money only · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''}</div>
+          <div>Paper money only · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''}{window.nullDesktop?.quit && <> · <button className="linkish" onClick={() => void window.nullDesktop?.quit?.()} data-testid="sign-quit">Quit to desktop</button></>}</div>
         </div>
       </aside>
       <SignInArt />

@@ -6,7 +6,8 @@ import { NAV_ORDER, SwitchedOff, TopNav, Unavailable, PLANNED, type NavTarget } 
 import { Lobby, type LobbyModeInfo, type PartyMember } from './screens/Lobby';
 import { CollectionScreen } from './screens/Collection';
 import { ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
-import { type SettingsSection, SettingsScreen, toggleFullscreen } from './screens/SettingsScreen';
+import { type SettingsSection, SettingsScreen } from './screens/SettingsScreen';
+import { toggleFullscreen } from './state/fullscreen';
 import { Results } from './screens/Results';
 import { AcademyScreen } from './academy/AcademyHome';
 import { buildCoachFor, type CoachData } from './academy/CoachPanel';
