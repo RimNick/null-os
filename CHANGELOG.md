@@ -4,6 +4,8 @@
 
 ### Smoother
 
+- **The scenery moves smoothly on fast screens.** The city, avatars, drifting specks and animated banners were held to about 30 pictures a second, which looks choppy on a 144 or 175 Hz screen however fast the PC is. They now follow the screen in even steps, about 60 a second. A PC that cannot keep up goes back to about 30 by itself, and so do phones, to save battery.
+- **The match intro is lighter:** its shadows and glows are no longer blurred again while things fly in.
 - **Matches take much less work.** Every step of a rolling number (your money, profit, the numbers at your target and stop) made the PC check the style of the whole match screen again. It now changes only the number itself, which cut that work to about a fifth.
 
 ### Replays of your best trades

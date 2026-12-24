@@ -130,5 +130,6 @@ Code: `src/client/home/`. Everything here waits for the player and never covers 
 - **No `filter`, `backdrop-filter` or `mask` around something that moves.** Put the blur or shadow on a still element behind it, or draw it into the picture once.
 - **No smooth `color` transition on a big picture** painted with `currentColor`: use a few `steps()`.
 - **Entrances that start at opacity 0 use `backwards`, not `both`,** where other animations run inside them. Holding the last frame could leave the element invisible.
+- **Scenery that moves by itself draws on the shared beat, `onBeat` in `pace.ts`.** No timers of its own and no fixed 30 pictures a second: that looks choppy on a fast screen, and separate timers make the window be put together more often.
 - **Text that changes on every frame goes through `match/setText.ts`,** never `textContent = …`. A new text node makes the `:has()` rules on `body` and `.match` check the whole page again. For the same reason, do not add, remove or re-class elements on every frame.
 - Measure in real time at 3440 × 1440, not from a film made frame by frame.

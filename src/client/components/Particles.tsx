@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { onBeat } from '../pace';
 
 /** Subtle atmospheric particles. Disabled entirely under reduced motion. */
 export function Particles({ color = '186,255,134', count = 40, disabled = false, rise = 0.12 }: { color?: string; count?: number; disabled?: boolean; rise?: number }) {
@@ -8,13 +9,11 @@ export function Particles({ color = '186,255,134', count = 40, disabled = false,
     const c = ref.current!;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    let raf = 0, last = 0;
+    let last = 0;
     const ps = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.3, v: Math.random() * 0.5 + 0.2, a: Math.random() * 0.4 + 0.08, p: Math.random() * 6 }));
     const draw = (now: number) => {
-      raf = requestAnimationFrame(draw);
-      // 30 pictures a second is plenty for something this slow. Setting a canvas's size makes a new one, so only when it changes.
+      // Setting a canvas's size makes a new one, so only when it changes.
       const past = now - last;
-      if (past < 31) return;
       last = now;
       const w = Math.round(c.clientWidth * devicePixelRatio), h = Math.round(c.clientHeight * devicePixelRatio), k = Math.min(100, past) / (1000 / 60);
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -29,8 +28,7 @@ export function Particles({ color = '186,255,134', count = 40, disabled = false,
         ctx.fill();
       }
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    return onBeat(draw);
   }, [color, count, disabled, rise]);
   if (disabled) return null;
   return <canvas ref={ref} className="particles" aria-hidden />;

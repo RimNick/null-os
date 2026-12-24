@@ -1,20 +1,9 @@
 import { memo, useEffect, useRef } from 'react';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
 import { seasonBanner, type SeasonBannerId } from '../../core/season/items';
+import { onBeat } from '../pace';
 import { SEASON_BANNER_ART } from '../season/banners';
 import { BANNER_ART, finishSheet, SHEET, STILL_AT } from './banners';
-
-/** One clock for every animated banner on screen: 30 pictures a second is smooth for slow scenery and half the work. */
-type Painter = (t: number) => void;
-const painters = new Set<Painter>();
-let raf = 0, last = 0;
-function tick(now: number) {
-  raf = painters.size ? requestAnimationFrame(tick) : 0;
-  if (now - last < 1000 / 31) return;
-  last = now;
-  for (const p of painters) p(now / 1000);
-}
-const run = (p: Painter) => { painters.add(p); if (!raf) raf = requestAnimationFrame(tick); return () => { painters.delete(p); }; };
 
 /** The player asked for less movement, in Windows or in Settings. */
 const wantsStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!document.querySelector('.reduced-motion') || document.documentElement.dataset.motion === 'still';
@@ -48,7 +37,7 @@ export const LootBannerArt = memo(function LootBannerArt({ id, still = false, pl
     };
     paint(moves ? performance.now() / 1000 : STILL_AT);
     let stop: (() => void) | null = null;
-    const io = moves ? new IntersectionObserver(([e]) => { if (e.isIntersecting && !stop) stop = run(paint); else if (!e.isIntersecting && stop) { stop(); stop = null; } }) : null;
+    const io = moves ? new IntersectionObserver(([e]) => { if (e.isIntersecting && !stop) stop = onBeat((now) => paint(now / 1000)); else if (!e.isIntersecting && stop) { stop(); stop = null; } }) : null;
     io?.observe(cv);
     const ro = moves ? null : new ResizeObserver(() => paint(STILL_AT));
     ro?.observe(cv);

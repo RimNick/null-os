@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { CITY } from '../components/lobbyArt';
 import { rnd } from '../finish/engine';
+import { onBeat } from '../pace';
 import { beams, boats, mist, swell, train, walls } from './cityShow';
 
 /**
  * Life in the city behind the party. Large (cityShow.ts): mist, searchlights, candles running over the towers, a train and
  * ferries. Small: people turn lights on and off, warning lights blink, traffic runs along the shore, the water glints and
  * now and then an aircraft crosses. It lies exactly over `CityScene` on its own layer, so the big picture itself is
- * never painted again. 30 pictures a second, and nothing at all with calm effects or reduced motion.
+ * never painted again. It draws on the shared beat (pace.ts), and nothing at all with calm effects or reduced motion.
  */
 const LAMPS = CITY.windows.filter((_, i) => rnd(i, 1) < 0.12).map((w, i) => ({ ...w, every: 7 + rnd(i, 2) * 26, from: rnd(i, 3) * 30, dark: rnd(i, 4) < 0.55 }));
 const CARS = Array.from({ length: 46 }, (_, i) => ({ way: i % 2 ? 1 : -1, from: rnd(i, 5), pace: 26 + rnd(i, 6) * 22, bright: 0.35 + rnd(i, 7) * 0.5 }));
@@ -17,11 +18,9 @@ export function CityLife({ still }: { still: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current, g = c?.getContext('2d'); if (still || !c || !g) return;
-    let raf = 0, last = 0, tint = '#baff86', looked = -1e9;
+    let tint = '#baff86', looked = -1e9;
     const { left, width, height, shore } = CITY, bump = (k: number) => Math.max(0, Math.sin(k * Math.PI));
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (now - last < 31) return; last = now;
       if (now - looked > 250) { looked = now; tint = getComputedStyle(c).color; }
       const w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -56,8 +55,7 @@ export function CityLife({ still }: { still: boolean }) {
       }
       g.globalAlpha = 1;
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return onBeat(frame);
   }, [still]);
   return still ? null : <canvas ref={ref} className="city-life" aria-hidden />;
 }

@@ -3,13 +3,14 @@ import { avatarLayers, decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../
 import { emoteFace, type EmoteId } from '../../core/match/emotes';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
 import { avatarUrl } from '../components/Avatar';
+import { onBeat } from '../pace';
 import { EmoteProps } from '../match/Emotes';
 import { dress, FINE, lookFrom, type Look } from './cloth';
 import { reactionTo, spotAt, type Reaction } from './pokes';
 import { GRID, OUT, REST, spring, TOP, warp, type Bend } from './warp';
 import './home.css';
 
-const SCALE = 4, FRAME = 1000 / 30, SHOW = 1700;
+const SCALE = 4, SHOW = 1700;
 const looks = new Map<string, Look>();
 function lookOf(code: string): Look {
   const hit = looks.get(code); if (hit) return hit;
@@ -38,11 +39,10 @@ export function LiveFigure({ code, className, name, still = false }: { code: str
     const img = g.createImageData(c.width, c.height), out = new Uint32Array(img.data.buffer), sheet = new Uint32Array(GRID * FINE * GRID * FINE);
     const s = { x: { v: 0, x: 0 }, y: { v: 0, x: 0 }, tall: { v: 0, x: 1 }, tilt: { v: 0, x: 0 }, hop: { v: 0, x: 0 }, gust: { v: 0, x: 0 } };
     const phase = Math.random() * 6, born = performance.now();
-    let raf = 0, last = 0, blink = born + 1200 + Math.random() * 3000, seen = true;
+    let last = 0, blink = born + 1200 + Math.random() * 3000, seen = true;
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); io.observe(c);
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (!seen || now - last < FRAME - 2) return;
+      if (!seen) return;
       const dt = Math.min(0.05, (now - last) / 1000), a = act.current, busy = a.face !== null; last = now;
       if (a.kick) {
         s.x.v += a.kick.dx * 46; s.y.v += a.kick.dy * 30; s.tilt.v += a.kick.dx * 4.2; s.tall.v -= 3.4; s.gust.v += a.kick.dx * 26; if (a.kick.body) s.hop.v += 46;
@@ -60,8 +60,8 @@ export function LiveFigure({ code, className, name, still = false }: { code: str
       warp(sheet, out, SCALE, bend, FINE);
       g.putImageData(img, 0, 0);
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+    const stop = onBeat(frame);
+    return () => { stop(); io.disconnect(); };
   }, [code, still]);
 
   const poke = (clientX?: number, clientY?: number) => {
