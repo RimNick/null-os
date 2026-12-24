@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.58 (test version, not released): solid bars, neon and trade replays
 
 ### The match chart
 
