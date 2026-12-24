@@ -14,7 +14,7 @@ import { FORMATS } from '../../core/match/match';
 import { SECTORS, type Sector } from '../../core/market/assets';
 import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
 import { slippageOf, tradeQuality } from '../../core/scoring/rarity';
-import type { TrailAward } from './RarityTrail';
+import type { TrailAward } from './LightTrail';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import type { RivalMark } from './chartScene';

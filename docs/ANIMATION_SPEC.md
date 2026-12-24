@@ -35,7 +35,8 @@ Pending for animators: final logo flicker timing, emblem 3D/metal shaders, spark
 |---|---|---|
 | Open trade | Its line glows from the entry price; the live profit beside it grows a size with each colour (green, teal, purple, gold) | while open |
 | Sale at a profit | 4 to 16 coins fly from the card to your money | 0.6 s each, 45 ms apart |
-| Rarity trail | A block of light in the rarity's colour races along the bars to the sale, shines and burns out; what it leaves on the bars fades from the oldest end. Length, size, light, sparks and time grow with the rarity (`TRAIL_LOOKS`). Waits for a takeover to leave | 0.9, 1.3, 1.8, 2.4, 3.2, 4.2 s |
+| Live light | The same light in green, yellow or red while you trade. Its speed and length follow how fast the price moved over the last 2.5 s (`paceNow`), eased. Not shown with reduced motion | Keeps running, 0.6 s or more a pass |
+| Rarity trail | A blade of light in the rarity's colour runs along the tops of the bars to the sale, in square corners, and leaves an upright wall of light that fades from the oldest end. Length, height, light, sparks, runs and time grow with the rarity (`TRAIL_LOOKS`). Waits for a takeover to leave | 0.9, 1.3, 1.9, 2.5, 3.3, 4.3 s |
 | Big win, Golden trade, Mega win | Full-screen takeover, profit counts up, confetti; Golden and Mega also nudge the chart. Big win rests 15 s between uses | 1.5, 2.1, 2.9 s |
 | First time in the lead (after a quarter of the match) | "1st place" takeover | 1.5 s |
 | Win streak from 2 | ×N badge, border glow in the ladder colour | until a loss |

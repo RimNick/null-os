@@ -1,104 +1,69 @@
 import type { Rarity } from '../../core/scoring/rarity';
-import { drawBlock, drawEchoes, haloOf, type LightPath } from './bars';
+import { drawLight, hex, lightAt, pointAt, trackOf, whiter, type Light, type LightPath } from './light';
 
 /**
- * The rarity trail: after a sale the block of light takes the colour of the trade's rarity, races along the bars like a light cycle
- * and comes to rest at the price you sold at, where it shines and burns out. What it leaves on the bars fades from the oldest end.
- * It is drawn behind the bars, so they stay green and red and nothing is hidden. Colour stays on the block, the pieces it leaves and
- * its sparks: no glow over the chart, no tint on the bars.
- * The picture depends only on the path, the rarity and the time, so nothing has to be kept from frame to frame.
+ * The rarity trail: after a sale the light runs to the price you sold at in the colour of the trade's rarity. The rarer the trade, the
+ * longer the way, the taller and brighter the ribbon, the more sparks and the more often it comes past before it has burnt out.
+ * Colour stays on the ribbon and its sparks: no glow over the chart, no tint on the bars.
  */
 export type TrailLook = {
   color: string;
   /** Bars it reaches back from the sale. */
   bars: number;
-  /** From the first spark until it is gone. */
+  /** From the first light until the last of it is gone. */
   ms: number;
-  /** Size of the block against the live one. */
+  /** Time of one pass (ms). */
+  pass: number;
+  /** Longest the ribbon gets, as a share of the way. It starts short and stretches as the light speeds up. */
+  stretch: number;
+  runs: number;
+  /** Height of the ribbon. */
+  height: number;
+  /** Thickness of its edge against the live one. */
   size: number;
   /** Strength of the light, 0 to 1. */
   light: number;
-  /** How white the middle of the block is, 0 to 1. Its top edge is always white. */
+  /** How white the edge is, 0 to 1. */
   core: number;
   sparks: number;
-  /** Times it flares up again once it is there. */
-  waves: number;
 };
 export const TRAIL_LOOKS: Record<Rarity, TrailLook> = {
-  common: { color: '#A0A8B0', bars: 8, ms: 900, size: 0.8, light: 0.8, core: 0, sparks: 0, waves: 0 },
-  uncommon: { color: '#00FF88', bars: 14, ms: 1300, size: 0.88, light: 0.86, core: 0, sparks: 14, waves: 0 },
-  rare: { color: '#00F0FF', bars: 22, ms: 1800, size: 0.96, light: 0.92, core: 0.05, sparks: 32, waves: 1 },
-  epic: { color: '#BD45FF', bars: 32, ms: 2400, size: 1.06, light: 0.95, core: 0.08, sparks: 60, waves: 1 },
-  legendary: { color: '#FF9D35', bars: 44, ms: 3200, size: 1.18, light: 0.98, core: 0.12, sparks: 100, waves: 2 },
-  mythic: { color: '#FF247C', bars: 60, ms: 4200, size: 1.32, light: 1, core: 0.75, sparks: 160, waves: 3 },
+  common: { color: '#A0A8B0', bars: 14, ms: 900, pass: 750, stretch: 0.3, runs: 1, height: 34, size: 0.9, light: 0.75, core: 0.5, sparks: 0 },
+  uncommon: { color: '#00FF88', bars: 20, ms: 1300, pass: 1030, stretch: 0.4, runs: 1, height: 42, size: 1, light: 0.85, core: 0.6, sparks: 14 },
+  rare: { color: '#00F0FF', bars: 28, ms: 1900, pass: 800, stretch: 0.5, runs: 2, height: 50, size: 1.1, light: 0.92, core: 0.7, sparks: 34 },
+  epic: { color: '#BD45FF', bars: 36, ms: 2500, pass: 900, stretch: 0.6, runs: 2, height: 60, size: 1.25, light: 0.96, core: 0.7, sparks: 64 },
+  legendary: { color: '#FF9D35', bars: 46, ms: 3300, pass: 960, stretch: 0.72, runs: 3, height: 72, size: 1.4, light: 0.98, core: 0.75, sparks: 110 },
+  mythic: { color: '#FF247C', bars: 60, ms: 4300, pass: 1050, stretch: 0.85, runs: 4, height: 88, size: 1.65, light: 1, core: 1, sparks: 180 },
 };
 
-/** The bars up to the sale, the price it was sold at and the size of the live block of light. */
-export type TrailPath = LightPath & { y: number; block: { w: number; h: number } };
-
-/** No spark gets further above the light than this, so the candles around it stay readable. */
+/** No spark gets further above the edge than this, so the candles around it stay readable. */
 export const SPARK_REACH = 46;
 
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
-const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
-const hex = (a: number) => Math.round(clamp(a) * 255).toString(16).padStart(2, '0');
-const whiter = (c: string, k: number) => `#${[1, 3, 5].map((i) => { const v = parseInt(c.slice(i, i + 2), 16); return Math.round(v + (255 - v) * clamp(k)).toString(16).padStart(2, '0'); }).join('')}`;
+/** When its last ribbon has come in, spread over the time it has: the passes follow each other at even distances. */
+const gapOf = (l: TrailLook) => (l.runs > 1 ? (l.ms - l.pass * (1 + l.stretch / 1.6)) / (l.runs - 1) : 0);
+/** Its lights `t` ms in. */
+export function lightsOf(look: TrailLook, t: number, span: number, runs = look.runs): Light[] {
+  return Array.from({ length: runs }, (_, i) => lightAt((t - i * gapOf(look)) / look.pass, span, look.stretch)).filter((l): l is Light => !!l);
+}
+
 /** The same "random" number for the same spark on every frame. */
 const roll = (i: number, salt: number) => { const v = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-/** Where the trail is `t` ms in, along the path from 0 (its far end) to 1 (the sale): the head races there, then the tail follows. */
-export function trailAt(look: TrailLook, t: number) {
-  const run = Math.min(700, look.ms * 0.34), k = clamp((t - run) / (look.ms - run));
-  return { run, head: 1 - (1 - clamp(t / run)) ** 2.4, tail: 0.94 * k ** 1.5, power: look.light * (1 - smooth((k - 0.45) / 0.55)), after: k };
-}
-
-/** The bar at `x`. */
-function barAt(p: LightPath, x: number) {
-  let i = 0;
-  while (i < p.xs.length - 1 && x >= (p.xs[i] + p.xs[i + 1]) / 2) i++;
-  return i;
-}
-
-/**
- * Draws one moment. `calm` leaves out the sparks and flares; `still` also leaves out all movement, so the light only fades.
- * Returns the box it drew in (x, y, width, height), so the caller can wipe just that, or null when there was nothing to draw.
- */
-export function drawRarityTrail(ctx: CanvasRenderingContext2D, p: TrailPath, look: TrailLook, t: number, scale = 1, calm = false, still = false): [number, number, number, number] | null {
-  const n = p.xs.length - 1;
-  if (n < 1 || t < 0 || t >= look.ms) return null;
-  const { run, head, tail, power, after } = trailAt(look, t);
-  const h = still ? 1 : head, q = still ? 0 : tail, quiet = calm || still;
-  const w = p.block.w * Math.min(1.12, look.size), tall = p.block.h * look.size;
-  // The front of the block runs from the first bar to its place just past the sale.
-  const x0 = p.xs[0] - p.barW / 2, stop = p.xs[n] + p.barW / 2, span = stop + w - x0, front = x0 + span * h;
-  const color = (white: number, a: number) => whiter(look.color, white) + hex(a);
-  let flare = 0;
-  if (!quiet) for (let i = 0; i < look.waves; i++) flare = Math.max(flare, 1 - Math.abs(after - 0.1 - i * 0.17) / 0.07);
-  ctx.save();
-  drawEchoes(ctx, p, (i) => {
-    const s = (p.xs[i] - x0) / span;
-    return { color, power: p.xs[i] > front ? 0 : 0.75 * power * clamp((s - q) / 0.4) };
-  }, tall * 0.7);
-  const y = front >= stop ? p.y : p.tops[barAt(p, front)];
-  drawBlock(ctx, front - w, y, w, tall, { color, power }, Math.max(look.core * 0.5, flare * 0.55));
-  if (look.core > 0.5) { // white-hot inside
-    const g = ctx.createLinearGradient(0, y, 0, y + tall * 0.6);
-    g.addColorStop(0, color(1, 0.9 * power)); g.addColorStop(1, color(1, 0));
-    ctx.fillStyle = g; ctx.fillRect(front - w, y, w, tall * 0.6);
-  }
-  // Sparks rise straight up: a third are struck on the way, the rest leave the top of the block while it burns.
-  if (!quiet) for (let i = 0; i < look.sparks; i++) {
-    const early = i % 3 === 0, s = roll(i, 1);
-    const life = 420 + 520 * roll(i, 2), born = early ? run * (1 - (1 - s) ** (1 / 2.4)) : run + (look.ms - run - life) * 0.75 * roll(i, 3);
-    const k = (t - born) / life;
+/** Draws one moment. `calm`: one pass and no sparks. `still`: nothing moves, the whole ribbon only fades. False once it is over. */
+export function drawRarityTrail(ctx: CanvasRenderingContext2D, p: LightPath, look: TrailLook, t: number, scale = 1, calm = false, still = false): boolean {
+  if (t < 0 || t >= look.ms || p.xs.length < 2) return false;
+  const track = trackOf(p), { span } = track;
+  const lights = still ? [{ front: span + 41, len: span * 1.6 }] : lightsOf(look, t, span, calm ? 1 : look.runs), fade = still ? 1 - t / look.ms : 1;
+  drawLight(ctx, { ...p, colors: p.colors.map(() => look.color) }, track, lights, { height: look.height * scale, size: look.size * scale, light: look.light * fade, core: look.core });
+  if (calm || still) return true;
+  // The light strikes sparks as it passes. They rise straight up.
+  for (let i = 0; i < look.sparks; i++) {
+    const s = roll(i, 1) ** 0.7, born = (i % look.runs) * gapOf(look) + look.pass * s ** (1 / 1.6), life = Math.min(look.ms - born, 380 + 480 * roll(i, 2)), k = (t - born) / life;
     if (k <= 0 || k >= 1) continue;
-    const sx = early ? x0 + span * s : stop + w * s, from = early && sx < stop ? p.tops[barAt(p, sx)] : p.y;
-    const py = from - 3 * scale - (6 + (SPARK_REACH - 16) * roll(i, 6)) * (1 - (1 - k) ** 2);
-    const d = (1.3 + 1.1 * roll(i, 7)) * Math.sqrt(scale * look.size), long = d * (1 + 2.5 * (1 - k));
+    const from = pointAt(track, span * s), x = from.x, y = from.y - 3 * scale - (8 + (SPARK_REACH - 16) * roll(i, 6)) * (1 - (1 - k) ** 2);
+    const d = (1.3 + 1.1 * roll(i, 7)) * Math.sqrt(scale * look.size), long = d * (1 + 3 * (1 - k));
     ctx.fillStyle = whiter(look.color, i % 3 ? 0.15 : 0.75) + hex(look.light * (1 - k ** 2));
-    ctx.fillRect(sx - d / 2, py - long / 2, d, long);
+    ctx.fillRect(x - d / 2, y - long / 2, d, long);
   }
-  ctx.restore();
-  const m = Math.max(SPARK_REACH + 12, haloOf(tall) + 4), top = Math.min(p.y, ...p.tops) - m, left = x0 - w - m;
-  return [left, top, stop + w + m - left, Math.max(p.y, ...p.tops) + tall + m - top];
+  return true;
 }
