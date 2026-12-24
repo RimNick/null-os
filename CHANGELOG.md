@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.56 (test version, not released): the visuals update
+## 0.3.56 (2026-12-24): The visuals update
 
 ### Match intro
 
