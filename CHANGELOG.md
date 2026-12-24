@@ -16,6 +16,14 @@
 - **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
 - The average line and the volume bars are off at first. Turn them on under Chart options.
 
+## Next PC update
+
+### Full screen
+
+- **NULL now opens in full screen on the PC**, also for players who update.
+- **Prefer a window?** Settings > Display > Screen, the Escape menu's settings, or F11. NULL opens the way you left it, and the window keeps its size and position.
+- Escape still opens the game menu and never leaves full screen. The sign-in page has a **Quit to desktop** link, because full screen has no close button.
+
 ## 0.3.56 (2026-12-24): The visuals update
 
 ### Match intro
