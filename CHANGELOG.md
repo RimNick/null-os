@@ -1,26 +1,55 @@
 # Changelog
 
-## 0.3.55 (2026-12-24): Every tab gets its own place, and five new bots
+## 0.3.56 (test version, not released): the visuals update
+
+### Match intro
+
+- **A face-off opens every match with opponents.** Your card lands in front of the city with your rank, your best trade and your Seasonal Bank. A slash of light cuts the screen, your rivals drop in one by one, VS hits, and the two sides part with the market behind them. Solo faces seven strips, 1v1, 2v2 and 5v5 stand side against side, Duo and Trio show each rival team in its own row. It replaces the loading line-up and has its own sounds. About 6 seconds, or 2.5 for Bots, rematches and Casual (which has its scenario to come). Any key or click skips it. PC and phone, offline and online.
+- **Best trade:** your best single trade is kept from now on (matches that count, your own trading, not the Autopilot's). Online, the server keeps it and the others see it on your card. Simulated players show no rank or record, because they have none.
+
+### Rank emblems
 
 - **Nine new rank emblems, made from NULL itself.** Each is a small player card with the // mark. As you climb, a skyline of candles rises behind it, then the live price, then the dial from the sign-in page. At NULL the mark breaks out of the card. Four strokes below the emblem show your division, one lit at IV and all four at I.
 - **Your rank frames you.** Player cards get cut corner brackets, a small skyline on top, a price scale from Diamond and a glow, all growing with the tier, and the emblem closes the point of the card. It shows in the lobby, the Collection and the face-off. On your profile the frame stands in the arch and a city in your rank's colour rises behind you. The Border you pick in the Collection decides the frame in the lobby and on your profile.
 - **Ranking up** shows the emblem much larger, with the stroke you just earned lit. The profile card and the phone app have the new emblems too.
 
-## Unreleased: smoother menus and separate volumes
+### Home screen
+
+- **The home screen is alive.** Your avatar breathes, blinks and looks at your pointer, and so do your party members. Poke it and it reacts: where you poke decides what it does, and too many pokes make it dizzy. The phone's Play and Profile tabs have it too.
+- **Open chests by hand.** When you open a chest from Loot, you can pull its lid up: it resists, shakes and lets light out, then bursts open. Clicking still works, and what is inside is decided exactly as before.
+- **The city moves a little:** windows go on and off, traffic runs along the shore, the water glints and an aircraft passes. The layout, the card sizes and the picture are unchanged.
+- Calm effects and reduced motion keep all of it still. A poke then only changes the face and shows the words.
+
+### Music
+
+- **Home theme:** a slow, moody late-night piece (felt piano, deep pad, soft mallets, a half-time beat) that runs 82 seconds before it repeats. The old loop was 23 seconds.
+- **Match music that builds with the clock:** a heartbeat and a muted clock while you prepare, a running bass when trading opens, then drums, then the melody, and in the last minute racing strings, toms and low brass. The last 10 seconds climb to the exact end, then everything drops away for the closing sound.
+- The build follows the clock only, never prices, news or places. Personal Trading stays at the calmer levels.
+- Loops now repeat without a gap, and on a phone the music stops when you leave the app.
+- **The match intro has its own music,** timed to the VS hit, and hands over to the match music as the sides part.
+- Sound effects and the results music are unchanged.
+
+### Menus and volumes
 
 - **Tabs glide into each other.** The new page slides in from the side its button is on while the place behind it dissolves into the next. Sections inside a tab, the Settings list and the phone's tabs do the same. Reduced motion turns it off.
 - **One marker slides** to the button you pressed in every row of tabs and choices, on PC and phone.
 - **Separate volumes for menus and matches,** in Settings, the Esc menu and on the phone. Each covers music and sound effects, and letting go of the slider plays a sound at that volume. Both start at 100, so nothing sounds different until you change them.
 - Fixed: on a new phone install the Music switch showed off while music was playing.
 
-## Unreleased
+### Guided tour
 
-- **The home screen is alive.** Your avatar breathes, blinks and looks at your pointer, and so do your party members. Poke it and it reacts: where you poke decides what it does, and too many pokes make it dizzy. The phone's Play and Profile tabs have it too.
-- **Open chests by hand.** When you open a chest from Loot, you can pull its lid up: it resists, shakes and lets light out, then bursts open. Clicking still works, and what is inside is decided exactly as before.
-- **The city moves a little:** windows go on and off, traffic runs along the shore, the water glints and an aircraft passes. The layout, the card sizes and the picture are unchanged.
-- Calm effects and reduced motion keep all of it still. A poke then only changes the face and shows the words.
-- **A face-off opens every match with opponents.** Your card lands in front of the city with your rank, your best trade and your Seasonal Bank. A slash of light cuts the screen, your rivals drop in one by one, VS hits, and the two sides part with the market behind them. Solo faces seven strips, 1v1, 2v2 and 5v5 stand side against side, Duo and Trio show each rival team in its own row. It replaces the loading line-up and has its own sounds. About 6 seconds, or 2.5 for Bots, rematches and Casual (which has its scenario to come). Any key or click skips it. PC and phone, offline and online.
-- **Best trade:** your best single trade is kept from now on (matches that count, your own trading, not the Autopilot's). Online, the server keeps it and the others see it on your card. Simulated players show no rank or record, because they have none.
+- **Guided tour.** New players are offered a tour the first time they reach the menus. A highlight glides to each tab, opens it and lights up the part worth knowing, with a short card that explains it. It ends with a match against bots. Arrow keys and Escape work, and tabs that are switched off are left out. Start it any time from Settings or the Escape menu, and on the phone from More.
+
+### Hands-on trading
+
+- **Drag your exits on the chart.** While you hold a coin, the live price has a Target and a Stop tab. Pull one along the price scale and let go where the trade should close. A large number shows what you would make or lose there while you drag. Take hold of the line to move it, or press × to remove it. For a bet on a fall the two sides swap.
+- These are the same take-profit and stop-loss orders as in Advanced options, so they work in every mode, ranked and online included. An exit set on the chart always covers the whole trade, also after you add to it, and it cannot be set beyond the wipe-out price of a boosted trade.
+- **Hold to buy bigger.** A tap on the buy button works as before. Hold it and the amount climbs to the most you can put in within about two seconds. Let go to buy what the button shows. Slide off it or press Esc to call it off. It works for Up and Down too.
+- Both work on the phone. With reduced motion the fill and the numbers stay and the sparks and shaking go.
+- Holding Enter no longer sends the same order again and again.
+
+## 0.3.55 (2026-12-24): Every tab gets its own place, and five new bots
+
 - **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.
 - **Boss Battles rebuilt.** Each boss is a sculpted character in its own arena, with an entrance before the fight and a trophy on the shelf when you beat it.
 - **Personal Trading:** a desk with two monitors and a journal with your numbers beside it.
@@ -33,24 +62,6 @@
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
 - Fixed in the PC app: some buttons with pictures kept their contents to the left instead of filling the button.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
-- **Guided tour.** New players are offered a tour the first time they reach the menus. A highlight glides to each tab, opens it and lights up the part worth knowing, with a short card that explains it. It ends with a match against bots. Arrow keys and Escape work, and tabs that are switched off are left out. Start it any time from Settings or the Escape menu, and on the phone from More.
-
-## Unreleased: new home and match music
-
-- **Home theme:** a slow, moody late-night piece (felt piano, deep pad, soft mallets, a half-time beat) that runs 82 seconds before it repeats. The old loop was 23 seconds.
-- **Match music that builds with the clock:** a heartbeat and a muted clock while you prepare, a running bass when trading opens, then drums, then the melody, and in the last minute racing strings, toms and low brass. The last 10 seconds climb to the exact end, then everything drops away for the closing sound.
-- The build follows the clock only, never prices, news or places. Personal Trading stays at the calmer levels.
-- Loops now repeat without a gap, and on a phone the music stops when you leave the app.
-- Music for the match intro is included (`music.intro`); it plays once the intro screen is in.
-- Sound effects, volume settings and the results music are unchanged.
-
-## Unreleased: hands-on trading
-
-- **Drag your exits on the chart.** While you hold a coin, the live price has a Target and a Stop tab. Pull one along the price scale and let go where the trade should close. A large number shows what you would make or lose there while you drag. Take hold of the line to move it, or press × to remove it. For a bet on a fall the two sides swap.
-- These are the same take-profit and stop-loss orders as in Advanced options, so they work in every mode, ranked and online included. An exit set on the chart always covers the whole trade, also after you add to it, and it cannot be set beyond the wipe-out price of a boosted trade.
-- **Hold to buy bigger.** A tap on the buy button works as before. Hold it and the amount climbs to the most you can put in within about two seconds. Let go to buy what the button shows. Slide off it or press Esc to call it off. It works for Up and Down too.
-- Both work on the phone. With reduced motion the fill and the numbers stay and the sparks and shaking go.
-- Holding Enter no longer sends the same order again and again.
 
 ## Website V47 (2026-12-24): matches the videos on X
 
