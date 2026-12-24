@@ -19,6 +19,8 @@ export type AudioEvent =
   | 'social.message' | 'social.invite' | 'clan.action' | 'queue.cancel'
   // Emotes: one short sound each, the same for everyone (other players' play quieter)
   | 'emote.laugh' | 'emote.easy' | 'emote.cheer' | 'emote.cash' | 'emote.shock' | 'emote.panic' | 'emote.cry' | 'emote.respect'
+  // The face-off before a match: hits and air only, the music carries the notes
+  | 'intro.card' | 'intro.slash' | 'intro.rival' | 'intro.versus' | 'intro.gates'
   | 'cosmetic.equip' | 'cosmetic.unlock' | 'profile.level_up';
 
 type Listener = (e: AudioEvent, payload?: unknown) => void;

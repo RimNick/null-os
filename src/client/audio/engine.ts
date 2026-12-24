@@ -69,10 +69,11 @@ export const AUDIO_FILES: AudioEvent[] = [
   'moment.streak', 'moment.high', 'moment.stop', 'moment.target', 'moment.rank_up', 'moment.lead', 'moment.rank_down', 'moment.close',
   'ui.hover', 'ui.tab', 'ui.panel.open', 'ui.panel.close', 'ui.toggle.on', 'ui.toggle.off',
   'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect',
+  'intro.card', 'intro.slash', 'intro.rival', 'intro.versus', 'intro.gates',
   'social.message', 'social.invite', 'clan.action', 'queue.cancel', 'cosmetic.equip', 'cosmetic.unlock', 'profile.level_up',
 ];
 /** Music loops (0.3.6). Played by setMusic(); one track at a time with a short crossfade. */
-export type MusicTrack = 'lobby' | 'match' | 'results';
+export type MusicTrack = 'lobby' | 'intro' | 'match' | 'results';
 export const MUSIC_FILES: MusicTrack[] = ['lobby', 'match', 'results'];
 const fileEls = new Map<AudioEvent, HTMLAudioElement>();
 

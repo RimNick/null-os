@@ -83,3 +83,19 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.
 - **Bots:** drop onto the bench in 0.5 s when picked or when their style changes, then breathe (5 s) while their eyes and lamps glow slowly. A greed change repaints the metal at once.
 - **Calm** and reduced motion: all of it stands still.
+
+## Face-off before a match
+
+Times are in `src/client/faceoff/plan.ts`. The intro music is written to the full version, so change them together.
+
+| Beat | Full | Short (Bots, rematch, Casual) |
+|---|---|---|
+| Your card lands | 0.45 s | 0.2 s |
+| Slash of light, you move to your side | 1.7 s | 0.45 s |
+| Rivals land one by one | 1.9 to 3.0 s | 0.5 to 0.85 s |
+| VS hits, the screen shakes once | 3.3 s | 1.0 s |
+| The sides part and the match is behind them | 5.7 s, for 0.75 s | 2.1 s, for 0.6 s |
+
+- Any key, click or tap goes straight to the parting. Offline, preparation starts as the sides part. Online, the server's preparation clock is already running behind it, so it only plays for a player who is there from the start, and never over a Casual scenario.
+- Boss Battles keep their own entrance. Personal Trading keeps the loading screen.
+- **Calm** and reduced motion: the finished picture, still, for 1.6 s.

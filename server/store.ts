@@ -1,3 +1,4 @@
+import { betterTrade, type BestTrade } from '../src/core/scoring/bestTrade';
 import { cleanFinish, type FinishPair } from '../src/core/cosmetics/finish-items';
 import { createHash, randomBytes } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
@@ -55,6 +56,8 @@ export type PlayerRecord = {
   lootGiven?: Array<{ at: string; give: Partial<Record<Rarity, number>>; shards?: number; why: string }>;
   /** 0.3.34: online matches played to the end and won, for the online-only unlocks. */
   online?: { played: number; won: number };
+  /** Best single trade in an online match, shown to the others on the match intro. */
+  bestTrade?: BestTrade;
   /** 0.3.52 Winner Takes All: the real players met in the last 24 hours. */
   rivals?: Array<{ at: number; id: string }>;
   /** 0.3.32: the profile as the player's game last reported it, and panel changes their game has not applied yet. */
@@ -160,6 +163,12 @@ export class PlayerStore {
     if (rec) p.history = [{ at: new Date().toISOString(), profit: round2(profit), ...rec }, ...(p.history ?? [])].slice(0, HISTORY_MAX);
     this.save();
     return this.bank(p);
+  }
+
+  /** Keep the player's best single trade. */
+  recordTrades(id: string, result: Parameters<typeof betterTrade>[1]) {
+    const p = this.byId.get(id), best = betterTrade(p?.bestTrade, result);
+    if (p && best !== p.bestTrade) { p.bestTrade = best; this.save(); }
   }
 
   /** 0.3.14 developer panel: add or remove Seasonal Bank paper money, with a reason kept on the record. */

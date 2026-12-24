@@ -256,7 +256,7 @@ export function withModeRules(c: MatchConfig, mode: string): MatchConfig {
   return mode === 'casual' || mode === 'bots' ? { ...c, bounty: bountyFor(c.matchSeconds) } : c;
 }
 /** Matches against bots only start at once: a short loading screen and a short look around, which Ready skips. Proposed values. */
-export const BOT_MATCH = { loadingMs: 1_500, prepSeconds: 10 };
+export const BOT_MATCH = { prepSeconds: 10 };
 
 export function matchConfigFor(preset: MatchLengthPreset): MatchConfig {
   const p = presetDef(preset);
