@@ -46,6 +46,7 @@ server/            Authoritative online match server (Node + ws): lobby, matchma
 src/node/market-data/  Node-only services (Electron main/CLI): Binance provider, HTTP, zip, disk cache, CoinGecko, packs. Never in the renderer.
 src/client/        NULL Client: React UI (screens, trading interface, local profile/settings, audio hooks).
   loot/            (0.3.44) Loot tab, wheel, chest opening, chest art, animated banners (`banners.ts`), and `bank.ts`: account book on the server, device book offline.
+  replay/          (0.3.57) Replays of your best trades: drawing, player, MP4 export and sharing. Clips come from `core/scoring/replay.ts`.
   academy/         (0.3.6) Academy course, drills, teaching chart and Coach panel.
 desktop/           Electron shell (window, recovery, CSP). relay.cjs: optional Cloudflare Quick Tunnel for "Share over the internet".
 tests/             Vitest unit + integration tests.

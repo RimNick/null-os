@@ -72,6 +72,8 @@ function createWindow() {
     if (/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) void shell.openExternal(url);
     // 0.3.14 "Continue with…": the provider sign-in must run in the real browser (providers block embedded windows).
     else if (/^https?:\/\/[^/]+\/api\/oauth\/(google|discord|microsoft)\/start\?poll=[A-Za-z0-9_-]+$/.test(url)) void shell.openExternal(url);
+    // 0.3.57: "Post on X" on a saved replay. Only the page for writing a post, with its text.
+    else if (/^https:\/\/x\.com\/intent\/post\?text=[^&#]+$/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
