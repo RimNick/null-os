@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { EMOTE_RULES, emoteById, emoteFace, EMOTES, type EmoteId } from '../../core/match/emotes';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
 import { Avatar, avatarOf } from '../components/Avatar';
@@ -34,13 +34,20 @@ const PROPS: Record<EmoteId, Prop[]> = {
   respect: [{ art: THUMB, x: 27, y: 22, w: 13, move: 'thumb' }, { art: SPARK, x: 2, y: 4, w: 6, move: 'pop', d: 260 }],
 };
 
+const propsOf = (emote: EmoteId) => PROPS[emote].map((p, i) => <i key={i} className={`emo-prop ${p.move}`} style={{ left: `${p.x * 2.5}%`, top: `${p.y * 2.5}%`, width: `${p.w * 2.5}%`, animationDelay: `${p.d ?? 0}ms`, '--dx': p.dx ?? 0, '--dy': p.dy ?? 0 } as CSSProperties}><Px art={p.art} /></i>);
+/** Only the pixel props of an emote, over an avatar that is drawn elsewhere. Takes the size of its box. */
+export function EmoteProps({ emote }: { emote: EmoteId }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { const el = ref.current; if (el) el.style.setProperty('--px', `${el.clientWidth / 40}px`); }, []);
+  return <span ref={ref} className={`emo-face emo-moves emo-over ${emote}`} aria-hidden>{propsOf(emote)}</span>;
+}
 /** The player's avatar doing an emote. `play` moves it; otherwise it is a still picture. */
 export const EmoteFace = memo(function EmoteFace({ code, emote, size, play }: { code: string; emote: EmoteId; size: number; play?: boolean }) {
   const face = useMemo(() => emoteFace(code, emote), [code, emote]);
   return (
     <span className={`emo-face ${emote} ${play ? 'emo-moves' : ''}`} style={{ width: size, height: size, '--px': `${size / 40}px` } as CSSProperties}>
       <span className="emo-pic"><Avatar code={face} size={size} /></span>
-      {PROPS[emote].map((p, i) => <i key={i} className={`emo-prop ${p.move}`} style={{ left: `${p.x * 2.5}%`, top: `${p.y * 2.5}%`, width: `${p.w * 2.5}%`, animationDelay: `${p.d ?? 0}ms`, '--dx': p.dx ?? 0, '--dy': p.dy ?? 0 } as CSSProperties}><Px art={p.art} /></i>)}
+      {propsOf(emote)}
     </span>
   );
 });

@@ -46,6 +46,8 @@ Size (owner found the first version too large): the five cards take about 78% of
 
 Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
+The space beside the five cards stays free: no trophies and no chest on the home screen (owner, 2026-12-24).
+
 Rules to reuse on other screens:
 - Bands run the full width (strip, tiles, stage, console). Nothing floats alone in empty space.
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.

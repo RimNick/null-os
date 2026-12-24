@@ -4,6 +4,7 @@ import { owns } from '../state/cosmetics';
 import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
+import { LiveFigure } from '../home/LiveFigure';
 import { avatarUrl } from './Avatar';
 import { AchievementIcon, BannerArt, MetalGradient, RankFrame, RankMark } from './art';
 import { Icon } from './Icon';
@@ -33,6 +34,8 @@ export type BannerProps = {
   /** Shown instead of `rank` when only the text is known (online party members). */
   rankText?: string;
   onCustomise?: () => void;
+  /** On the home screen the avatar moves and can be poked. `still` keeps it from moving (calm effects, reduced motion). */
+  live?: 'moves' | 'still';
 };
 
 /** The outline every card shares: straight sides that close in a point. Stretches to any card size. */
@@ -52,7 +55,7 @@ export function PlayerBanner(p: BannerProps) {
       <div className="pbanner-body">
         {/* Background artwork: whatever draws the banner goes in here and fills it. */}
         <div className="pbanner-art"><BannerArt id={p.banner} uid={p.uid} pattern={p.pattern} accent={p.accent} /></div>
-        <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />
+        {p.live ? <LiveFigure className="pbanner-figure" code={p.avatar} name={p.name} still={p.live === 'still'} /> : <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />}
         <div className="pbanner-shade" />
         <svg className="pbanner-frame" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
           <defs><MetalGradient id={gid} tier={p.border} /></defs>
