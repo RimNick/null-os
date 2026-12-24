@@ -1,4 +1,4 @@
-import { onAudio, type AudioEvent } from './hooks';
+import { onAudio, type AudioEvent, type AudioPlace } from './hooks';
 import { installAutoCues } from './autoCues';
 import { configureMusic } from './music';
 
@@ -54,7 +54,10 @@ TONES['moment.close'] = TONES['match.final_minute'];
 const WIRE: AudioEvent[] = ['wire.headline', 'wire.big'];
 
 let ctx: AudioContext | null = null;
-let settings = { enabled: true, master: 0.8, wire: 0.5 };
+let settings = { enabled: true, master: 0.8, wire: 0.5, places: { menu: 1, match: 1 } as Record<AudioPlace, number> };
+let place: AudioPlace = 'menu';
+/** Which of the two volumes sound effects use from now on. Music goes by its track (music.ts). */
+export function setAudioPlace(p: AudioPlace) { place = p; }
 /**
  * 0.3.6: every event ships a rendered file in public/assets/audio/<event>.ogg (scripts/audio/render_audio.py).
  * Only listed files are requested, so a missing file never produces load errors. Commissioned audio replaces
@@ -131,11 +134,12 @@ function covered(e: AudioEvent): boolean {
   return now - (lastPlayed.get(by) ?? -Infinity) < SUPERSEDE_MS;
 }
 
-/** `payload.gain` (0 to 1) plays a cue quieter, for example another player's emote. */
+/** `payload.gain` (0 to 1) plays a cue quieter, for example another player's emote. `payload.place` plays it as if there. */
 function play(e: AudioEvent, payload?: unknown) {
   if (!settings.enabled || covered(e) || tooSoon(e)) return;
   // Hovers never count toward (or get ducked by) the stack, so moving the mouse can't quieten a real click.
-  const vol = settings.master * (WIRE.includes(e) ? settings.wire : 1) * (e === 'ui.hover' ? 1 : stackGain()) * Math.min(1, (payload as { gain?: number } | undefined)?.gain ?? 1);
+  const p = payload as { gain?: number; place?: AudioPlace } | undefined;
+  const vol = settings.master * settings.places[p?.place ?? place] * (WIRE.includes(e) ? settings.wire : 1) * (e === 'ui.hover' ? 1 : stackGain()) * Math.min(1, p?.gain ?? 1);
   if (vol <= 0) return;
   if (tryFile(e, vol)) return;
   const tone = TONES[e];
@@ -162,9 +166,9 @@ function play(e: AudioEvent, payload?: unknown) {
 }
 
 let unsub: (() => void) | null = null;
-export function configureAudio(s: { enabled: boolean; master: number; wire: number; music?: boolean; musicVolume?: number }) {
-  settings = { enabled: s.enabled, master: s.master, wire: s.wire };
+export function configureAudio(s: { enabled: boolean; master: number; wire: number; menus?: number; matches?: number; music?: boolean; musicVolume?: number }) {
+  settings = { enabled: s.enabled, master: s.master, wire: s.wire, places: { menu: s.menus ?? 1, match: s.matches ?? 1 } };
   unsub ??= onAudio((e, payload) => play(e, payload)) as () => void;
   installAutoCues();
-  configureMusic((s.music ?? true) ? Math.min(1, (s.musicVolume ?? 0.35) * s.master) : 0);
+  configureMusic((s.music ?? true) ? Math.min(1, (s.musicVolume ?? 0.35) * s.master) : 0, settings.places);
 }

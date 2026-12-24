@@ -41,6 +41,13 @@ Player: `src/client/audio/music.ts`. Score: `scripts/audio/render_music.py` (ori
 third of the time up to the last minute, and all five in the last minute. It looks at the clock only, never at prices, places or news.
 Personal Trading stops at three layers. On a phone the music stops while the app is in the background.
 
+## Volumes
+
+Settings, Audio: **Master** scales everything. **Menus** and **Matches** each scale all music and sound effects in that place. The balance
+inside a place is Music volume, Sound effects on or off, and Market Wire. A match runs from the line-up to its results. Sound effects follow
+the screen (`setAudioPlace`), music follows its track (`placeOf` in `music.ts`), so a fading track keeps its own volume. Letting go of
+either slider plays one sound at that volume. The phone has both under More, and the in-game menu (Esc) has both too.
+
 ## Emotes
 
 Eight files, `emote.<id>.ogg`, under 0.7 s, middle register, at the "quiet" loudness level. Other players' emotes play at 55% volume. Render only these with `NULL_AUDIO=emotes`. Rivalry call-outs reuse `moment.rank_up` and `moment.rank_down`; the ones about gaps are silent.

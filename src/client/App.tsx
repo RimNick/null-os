@@ -1,8 +1,8 @@
 import type { SeasonTab } from './screens/Season';
 import type { SeasonStep } from '../core/season/season';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Startup } from './screens/Startup';
-import { SwitchedOff, TopNav, Unavailable, PLANNED, type NavTarget } from './screens/TopNav';
+import { NAV_ORDER, SwitchedOff, TopNav, Unavailable, PLANNED, type NavTarget } from './screens/TopNav';
 import { Lobby, type LobbyModeInfo, type PartyMember } from './screens/Lobby';
 import { CollectionScreen } from './screens/Collection';
 import { ProfileScreen, effectiveBorder } from './screens/ProfileScreens';
@@ -40,7 +40,8 @@ import type { CustomSetup } from './screens/CustomLobby';
 import type { HistoricalTape } from '../core/data/tape';
 import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
-import { configureAudio, setMusic } from './audio/engine';
+import { configureAudio, setAudioPlace, setMusic } from './audio/engine';
+import { configureGlide, glide, glideWay, resetGlide } from './glide/glide';
 import { loadAcademy, saveAcademy } from './state/academy';
 import { applyOp, freshOps, rememberOps, snapshotOf, type LocalState } from './state/remote';
 import { claim, claimable, loadChallenges, recordMatch, saveChallenges, view, type ChallengeState, type MatchContext } from './state/challenges';
@@ -72,7 +73,7 @@ import { QUEUE_LABEL, queueTitle, type QueueMode } from '../core/net/protocol';
 import { canStake, isStake, STAKES } from '../core/match/pot';
 import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
-import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, type MobileTab } from './mobile/Mobile';
+import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, MOBILE_TABS, type MobileTab } from './mobile/Mobile';
 
 type Screen =
   | { name: 'startup' }
@@ -168,8 +169,13 @@ export function App() {
 
   useEffect(() => { document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale)); }, [settings.uiScale]);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
-  useEffect(() => { configureAudio({ enabled: settings.sfx, master: settings.masterVolume, wire: settings.wireVolume, music: settings.music, musicVolume: settings.musicVolume }); }, [settings.sfx, settings.masterVolume, settings.wireVolume, settings.music, settings.musicVolume]);
+  useEffect(() => { configureAudio({ enabled: settings.sfx, master: settings.masterVolume, wire: settings.wireVolume, menus: settings.menuVolume, matches: settings.matchVolume, music: settings.music, musicVolume: settings.musicVolume }); }, [settings.sfx, settings.masterVolume, settings.wireVolume, settings.menuVolume, settings.matchVolume, settings.music, settings.musicVolume]);
   useEffect(() => { setMusic(screen.name === 'startup' ? null : face && !face.open ? (face.short ? 'match' : 'intro') : screen.name === 'match' ? 'match' : screen.name === 'results' ? 'results' : 'lobby'); }, [screen.name, face]);
+  // The line-up, the face-off, the match and its results use the matches volume; everything else uses the menus volume.
+  const inMatch = !!face || screen.name === 'match' || screen.name === 'results' || queue?.stage === 'loading';
+  useLayoutEffect(() => { setAudioPlace(inMatch ? 'match' : 'menu'); }, [inMatch]);
+  useEffect(() => { configureGlide(reduced); }, [reduced]);
+  useEffect(() => { if (screen.name !== 'nav') resetGlide(); }, [screen.name]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); } };
     window.addEventListener('keydown', k);
@@ -571,8 +577,19 @@ export function App() {
   const [settingsAt, setSettingsAt] = useState<SettingsSection | undefined>();
   const [seasonAt, setSeasonAt] = useState<SeasonTab | undefined>();
   const [collectionAt, setCollectionAt] = useState<'finish' | undefined>();
-  const openSettings = (at: SettingsSection) => { nav('settings'); setSettingsAt(at); };
-  const nav = (t: NavTarget) => { setSettingsAt(undefined); setCollectionAt(undefined); setSeasonAt(undefined); emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
+  const openSettings = (at: SettingsSection) => nav('settings', { settings: at });
+  /** Go to a tab, and to a section of it if one is given. From tab to tab the pages glide; from a match or its results the page just appears. */
+  const nav = (t: NavTarget, at: { settings?: SettingsSection; season?: SeasonTab; collection?: 'finish' } = {}) => {
+    emitAudio('ui.navigate');
+    const from = screen.name === 'nav' && screen.target !== 'dev' && t !== 'dev' ? screen.target : null;
+    glide(() => {
+      setSettingsAt(at.settings); setCollectionAt(at.collection); setSeasonAt(at.season);
+      if (t !== 'academy') academyOpen.current = null;
+      // A glide starts a moment after the click. If a match has opened by then, it stays.
+      setScreen((cur) => (from && cur.name !== 'nav' ? cur : { name: 'nav', target: t }));
+      if (from !== t) document.querySelector('.app-body')?.scrollTo(0, 0);
+    }, 'tab', from && glideWay(NAV_ORDER, from, t));
+  };
 
   if (mobile) {
     if (screen.name === 'startup') return <MobileLoader reducedMotion={reduced} onDone={startupDone} />;
@@ -580,7 +597,7 @@ export function App() {
     return (
       <>
         {screen.name === 'nav' && (
-          <MobileShell tab={mobileTab} setTab={(t) => { setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} profile={profile} badge={claimable(chal, loadAcademy())} loot={lootWaiting}>
+          <MobileShell tab={mobileTab} setTab={(t) => glide(() => { setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }, 'tab', glideWay(MOBILE_TABS, mobileTab, t), matchMedia('(orientation: portrait)').matches ? 'x' : 'y')} profile={profile} badge={claimable(chal, loadAcademy())} loot={lootWaiting}>
             {mobileTab === 'play' && <MobilePlay still={!bold} stake={stake} setStake={setStake} profile={profile} format={format} setFormat={setFormat} preset={settings.matchLength === 'blitz' ? 'blitz' : 'standard'} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} onFind={findMatch} onPersonal={() => void startPersonal(settings.matchLength === 'blitz' ? 'blitz' : 'standard', false)}
               online={{ enabled: net.prefs.enabled, status: net.status === 'online' ? `connected${net.rttMs != null ? ` · ${net.rttMs} ms` : ''}` : net.status === 'connecting' || net.status === 'reconnecting' ? 'connecting…' : 'not connected', callsign: net.account?.callsign ?? null, mode: queueMode, setEnabled: (on) => online.setPrefs({ enabled: on }, { name: profile.name, rank: rankLabel(profile.rank) }), setMode: setQueueMode, onSignIn: () => setSignIn(true) }} />}
             {mobileTab === 'profile' && (mobileAvatar ? <AvatarMaker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileAvatar(false)} /> : mobileFinish ? <FinishPicker profile={profile} setProfile={setProfile} still={reduced} onBack={() => setMobileFinish(false)} /> : <MobileProfile still={!bold} profile={profile} onAvatar={() => setMobileAvatar(true)} onFinish={() => setMobileFinish(true)} />)}
@@ -654,13 +671,13 @@ export function App() {
       {screen.name === 'nav' && navMenu && <GameMenu title="Menu" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
-      {screen.name === 'nav' && screen.target !== 'avatar' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar'); if (fin) setCollectionAt('finish'); }} onClose={closeToast} />}
+      {screen.name === 'nav' && screen.target !== 'avatar' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar', fin ? { collection: 'finish' } : {}); }} onClose={closeToast} />}
       {screen.name === 'nav' && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
-        <Results loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} calm={!bold} rematch={rematchButton()} onLobby={() => { noRematch(); nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play'); }} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} onBoard={() => { noRematch(); nav('season'); setSeasonAt('board'); }} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { noRematch(); academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { noRematch(); academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} calm={!bold} rematch={rematchButton()} onLobby={() => { noRematch(); nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play'); }} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} onBoard={() => { noRematch(); nav('season', { season: 'board' }); }} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { noRematch(); academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { noRematch(); academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'searching' && (

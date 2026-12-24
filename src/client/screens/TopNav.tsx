@@ -13,6 +13,9 @@ export const PLANNED: Partial<Record<NavTarget, string>> = {};
 const LEFT: Array<[NavTarget, string]> = [['season', 'Season'], ['clans', 'Clans'], ['bosses', 'Boss Battles'], ['personal', 'Personal Trading'], ['workshop', 'Workshop'], ['academy', 'Academy']];
 const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'chest' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['loot', 'Loot', 'chest'], ['settings', 'Settings', 'gear']];
 
+/** Every tab in the order it stands on screen, so changing tab moves the right way. The avatar maker is part of Collection. */
+export const NAV_ORDER: readonly NavTarget[] = ['play', ...LEFT.map(([t]) => t), 'dev', 'profile', 'collection', 'avatar', 'loot', 'settings'];
+
 /** The menu bar (0.3.35): Play stands apart on the left, places to go in the middle, everything about you on the right. */
 export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [] }: { /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
   const bank = seasonBank(profile);

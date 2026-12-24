@@ -6,6 +6,13 @@
 - **Your rank frames you.** Player cards get cut corner brackets, a small skyline on top, a price scale from Diamond and a glow, all growing with the tier, and the emblem closes the point of the card. It shows in the lobby, the Collection and the face-off. On your profile the frame stands in the arch and a city in your rank's colour rises behind you. The Border you pick in the Collection decides the frame in the lobby and on your profile.
 - **Ranking up** shows the emblem much larger, with the stroke you just earned lit. The profile card and the phone app have the new emblems too.
 
+## Unreleased: smoother menus and separate volumes
+
+- **Tabs glide into each other.** The new page slides in from the side its button is on while the place behind it dissolves into the next. Sections inside a tab, the Settings list and the phone's tabs do the same. Reduced motion turns it off.
+- **One marker slides** to the button you pressed in every row of tabs and choices, on PC and phone.
+- **Separate volumes for menus and matches,** in Settings, the Esc menu and on the phone. Each covers music and sound effects, and letting go of the slider plays a sound at that volume. Both start at 100, so nothing sounds different until you change them.
+- Fixed: on a new phone install the Music switch showed off while music was playing.
+
 ## Unreleased
 
 - **The home screen is alive.** Your avatar breathes, blinks and looks at your pointer, and so do your party members. Poke it and it reacts: where you poke decides what it does, and too many pokes make it dizzy. The phone's Play and Profile tabs have it too.

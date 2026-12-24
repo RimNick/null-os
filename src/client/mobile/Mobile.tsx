@@ -40,7 +40,8 @@ import { CandleChart, markersFromFills } from '../match/Chart';
 import { clock, ordinal, pct, price as fmtPrice, signedPct, signedUsd, usd } from '../format';
 import { NullMark, SLASH_A, SLASH_B } from '../components/Logo';
 import { AUDIO_FILES } from '../audio/engine';
-import { emitAudio } from '../audio/hooks';
+import { emitAudio, previewPlace, type AudioPlace } from '../audio/hooks';
+import { glide, glideWay } from '../glide/glide';
 import { useMatchMusic } from '../audio/matchMusic';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { hasLeft, onlineLeave } from '../match/leave';
@@ -63,6 +64,8 @@ export type MobileOnline = {
 };
 
 export type MobileTab = 'play' | 'learn' | 'season' | 'loot' | 'profile' | 'more';
+/** The tabs in the order they stand on the rail. */
+export const MOBILE_TABS: readonly MobileTab[] = ['play', 'learn', 'season', 'loot', 'profile', 'more'];
 type MatchLike = LocalMatch | RemoteMatch;
 
 /** Phones and the Android app get the mobile interface; `?desktop` forces the PC layout, `?mobile` the phone one. */
@@ -642,7 +645,7 @@ export function MobileSeason({ onSignIn, onPlay, ...track }: { onSignIn: () => v
   const [tab, setTab] = useState<'track' | 'bank' | 'board'>('track');
   return (
     <>
-      <div className="ms-tabs" role="tablist" aria-label="Season">{([['track', 'Track'], ['bank', 'Bank'], ['board', 'Leaderboard']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} data-testid={`ms-${id}`}>{label}</button>)}</div>
+      <div className="ms-tabs" role="tablist" aria-label="Season">{([['track', 'Track'], ['bank', 'Bank'], ['board', 'Leaderboard']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => glide(() => setTab(id), 'section', glideWay(['track', 'bank', 'board'] as const, tab, id))} data-testid={`ms-${id}`}>{label}</button>)}</div>
       {tab === 'track' ? <MobileTrack {...track} /> : tab === 'bank' ? <BankTab onSignIn={onSignIn} onPlay={onPlay} onBoard={() => setTab('board')} /> : <BoardTab onSignIn={onSignIn} onPlay={onPlay} />}
     </>
   );
@@ -712,12 +715,17 @@ export function MobileMore({ settings, setSettings, profile, setName, online }: 
   const row = (label: string, on: boolean, set: (v: boolean) => void) => (
     <label className="mo-row"><span>{label}</span><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /></label>
   );
+  const slide = (label: string, k: 'menuVolume' | 'matchVolume', place: AudioPlace) => (
+    <label className="mo-row mo-vol"><span>{label}</span><input type="range" min={0} max={1} step={0.05} value={settings[k] ?? 1} onChange={(e) => setSettings({ ...settings, [k]: Number(e.target.value) })} onPointerUp={() => previewPlace(place)} onKeyUp={() => previewPlace(place)} data-testid={`mo-${k}`} /><b>{Math.round((settings[k] ?? 1) * 100)}</b></label>
+  );
   return (
     <div className="mo">
       <h1 className="m-h1">Settings</h1>
       <label className="mo-name"><span>Trader name</span><input value={name} maxLength={20} onChange={(e) => setN(e.target.value)} onBlur={() => name.trim() && setName(name.trim())} /></label>
       {row('Sound effects', settings.sfx, (v) => setSettings({ ...settings, sfx: v }))}
-      {row('Music', !!settings.music, (v) => setSettings({ ...settings, music: v }))}
+      {row('Music', settings.music ?? true, (v) => setSettings({ ...settings, music: v }))}
+      {slide('Menus volume', 'menuVolume', 'menu')}
+      {slide('Matches volume', 'matchVolume', 'match')}
       {row("Other players' emotes", !settings.muteEmotes, (v) => setSettings({ ...settings, muteEmotes: !v }))}
       {row('Reduced motion', settings.reducedMotion === 'on', (v) => setSettings({ ...settings, reducedMotion: v ? 'on' : 'system' }))}
       <h2 className="m-h2">Online</h2>

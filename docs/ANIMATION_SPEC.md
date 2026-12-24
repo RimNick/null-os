@@ -109,3 +109,9 @@ Code: `src/client/home/`. Everything here waits for the player and never covers 
 - **Chest** (the opening screen in Loot): the lid follows the hand up to a sixth of the way, with light and shaking, then opens (the usual opening, begun half way). Let go early and it falls shut.
 - **City** (`CityLife.tsx`): windows, traffic, glints and an aircraft on their own layer. The picture shifts up to 10 px against the pointer.
 - **Calm** and reduced motion: all still. The chest's lid still follows the hand.
+
+## Changing tab or section
+
+- **Tabs** 0.36 s: the old page slides off and fades, the new one slides in from the side its button is on, and the places behind them dissolve. Sections move a shorter way; Settings and the phone held sideways move up and down, like their buttons.
+- **One marker** slides to the button you pressed, in every row of tabs and choices.
+- A press during the movement ends it at once and still counts. Off with reduced motion and during the guided tour.
