@@ -1,12 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NULL//OS: the competitive trading game</title>
-<meta name="description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Beta testers wanted: message @PLAYNULLOS on X.">
+<meta name="description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Closed beta: the first 100 players to register get in.">
 <meta name="theme-color" content="#090E0B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090E0B'/%3E%3Cpath d='M5 26 12 6h5l-7 20zM15 26l7-20h5l-7 20z' fill='%23BAFF86'/%3E%3C/svg%3E">
 <meta property="og:type" content="website"><meta property="og:site_name" content="NULL//OS">
-<meta property="og:title" content="This is a video game. Beta testers wanted."><meta property="og:description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Beta testers wanted: message @PLAYNULLOS on X.">
+<meta property="og:title" content="This is a video game. Beta testers wanted."><meta property="og:description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Closed beta: the first 100 players to register get in.">
 <meta property="og:url" content="__SITE_URL__/"><meta property="og:image" content="__SITE_URL__/site/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="NULL//OS: this is a video game. Beta testers wanted.">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@PLAYNULLOS"><meta name="twitter:title" content="This is a video game. Beta testers wanted."><meta name="twitter:description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Beta testers wanted: message @PLAYNULLOS on X."><meta name="twitter:image" content="__SITE_URL__/site/share.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@PLAYNULLOS"><meta name="twitter:title" content="This is a video game. Beta testers wanted."><meta name="twitter:description" content="The competitive trading game. Eight traders, wild markets, bosses and Winner Takes All, all with play money. Closed beta: the first 100 players to register get in."><meta name="twitter:image" content="__SITE_URL__/site/share.jpg">
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="claude:search" content="Official website prototype for NULL//OS, a free competitive multiplayer crypto paper-trading game. A dark, cinematic green-and-black game site with a lobby preview, program showcase, boss battles, FAQ, roadmap, beta tester call, metallic rank emblems, clan crests, leaderboards and season themes. Similar to an esports or competitive game launch site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1026,6 +1026,26 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
 .v-pm b{color:var(--acc)}
 @media(max-width:800px){.v-hero .w{min-height:0;padding-top:34px;padding-bottom:0}.v-hero .shot{position:static;width:100%;height:auto;aspect-ratio:1.55;object-position:100% 0;margin-top:26px;display:block}.v-hero::after{background:linear-gradient(0deg,var(--bg),rgba(9,14,11,0) 14%)}.v-txt .btn{width:100%}.v-txt .hcta{width:100%}.v-txt{gap:18px}}
 .v-band{padding-block:clamp(60px,8vw,112px)}
+.v-pm a{color:var(--acc);font-weight:700;margin-right:1.2em;border-bottom:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+.bt{background:radial-gradient(900px 460px at 78% 50%,color-mix(in srgb,var(--atm) 42%,transparent),transparent 72%);border-block:1px solid var(--line)}
+.bt[hidden]{display:none}
+.bt-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:center}
+.bt-t{display:grid;gap:20px;justify-items:start}
+.bt .ey::before{display:none}.bt-dot{width:9px;height:9px;border-radius:50%;background:var(--acc);animation:btp 2s infinite}
+@keyframes btp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}80%,100%{box-shadow:0 0 0 10px transparent}}
+.bt-n{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;font:600 clamp(18px,1.8vw,24px)/1.1 var(--fh);color:var(--fg)}
+.bt-n b{font:700 clamp(68px,9vw,124px)/.85 var(--fh);color:var(--acc);font-variant-numeric:tabular-nums}
+.bt-n em{font-style:normal;color:var(--gold)}
+.bt-b{display:grid;gap:22px;min-width:0}
+.bt-s{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:clamp(4px,.55vw,8px) clamp(2px,.3vw,4px)}
+.bt-s i{aspect-ratio:.62;background:color-mix(in srgb,var(--fg) 9%,transparent);clip-path:polygon(42% 0,100% 0,58% 100%,0 100%);transition:background .4s}
+.bt-s i.on{background:var(--acc)}.bt-s i.new{animation:btn 1.4s ease-out}
+@keyframes btn{0%{background:#fff;transform:scale(1.7)}100%{background:var(--acc);transform:none}}
+.bt-k{margin:0;border-top:1px solid var(--line2)}.bt-k div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line2)}
+.bt-k dt{color:var(--mute)}.bt-k dd{margin:0;font-weight:700;text-align:right;color:var(--gold)}.bt-k dd.on{color:var(--acc)}
+.bt-me{border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--surf));padding:20px;display:grid;gap:14px}
+.bt-me[hidden]{display:none}.bt-me>b{font:700 22px/1.1 var(--fh);color:var(--fg)}.bt-me ol{margin:0;padding-left:20px;color:var(--mute);display:grid;gap:6px}.bt-me .btn{justify-self:start}
+@media(max-width:900px){.bt-g{grid-template-columns:minmax(0,1fr)}.bt .btn{width:100%}.bt .hcta{width:100%}}
 .v-band .sh{margin-bottom:clamp(26px,3.6vw,46px);gap:14px}
 .mo-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,26px)}
 .mo{margin:0;display:grid;align-content:start;background:var(--surf);border:1px solid var(--line2)}
@@ -1081,7 +1101,7 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
   <a href="#account" data-close>Account <span>Sign in or create one</span></a>
   <a href="#faq" data-close>FAQ <span>Quick answers</span></a>
  </nav>
- <div class="dr-foot"><a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Join the beta</a><div class="slashline"><span>Free to play</span><b>//</b><span>No real money</span><b>//</b><span>No pay-to-win</span></div></div>
+ <div class="dr-foot"><a class="btn" href="#account" data-join data-close>Join the beta</a><div class="slashline"><span>Free to play</span><b>//</b><span>No real money</span><b>//</b><span>No pay-to-win</span></div></div>
 </div>
 
 <header class="nav">
@@ -1099,8 +1119,8 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
     <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
    </button>
    <a class="acct" href="#account" id="acct-btn"><i></i><span id="acct-lbl">Sign in</span></a>
-   <a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Join the beta</a>
-   <a class="btn x-ph" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener" aria-label="Join the beta on X"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Beta</a>
+   <a class="btn" href="#account" data-join>Join the beta</a>
+   <a class="btn x-ph" href="#account" data-join aria-label="Join the beta">Beta</a>
    <button class="icb burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </div>
  </div>
@@ -1121,14 +1141,27 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
 <div class="page" id="pg-home">
 <section class="v-hero" id="top">
  <div class="w"><div class="v-txt">
-  <div class="ey">Beta testers wanted</div>
+  <div class="ey">Closed beta · <span data-spots>100</span> testers</div>
   <h1 class="h1"><span>This is a</span><span class="a">video game.</span></h1>
   <p class="lead">NULL//OS is the competitive trading game. Eight traders, one wild market, and coins that can go up 2,000% or drop to almost nothing in a second. All with play money.</p>
-  <div class="hcta"><a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Message me to join the beta</a><a class="btn alt" href="#moments">See what can happen</a></div>
-  <p class="v-pm">Send <b>BETA</b> to <b>@PLAYNULLOS</b> on X, or email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a>. Free to play. Windows PC.</p>
+  <div class="hcta"><a class="btn" href="#account" data-join>Join the beta</a><a class="btn alt" href="#moments">See what can happen</a></div>
+  <p class="v-pm"><a href="#beta" id="h-left" hidden></a>Free to play. Windows PC.</p>
  </div></div>
  <img class="shot" src="site/hero.webp" width="1400" height="716" alt="A match in NULL//OS: a burning chart and a play-money profit of $158,637" fetchpriority="high">
 </section>
+<section class="band v-band bt" id="beta" hidden><div class="w bt-g">
+ <div class="bt-t">
+  <div class="ey"><i class="bt-dot" aria-hidden="true"></i>Live beta tracker</div>
+  <h2><span data-spots>100</span> spots.<br>First come, first in.</h2>
+  <p class="bt-n" role="status"><b id="bt-n">0</b><span>of <span data-spots>100</span> taken</span><em id="bt-l"></em></p>
+  <p class="lead" id="bt-p"></p>
+  <div class="hcta"><a class="btn" href="#account" data-join id="bt-go">Claim a spot</a><a class="btn alt" id="bt-x" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Follow for news</a></div>
+ </div>
+ <div class="bt-b">
+  <div class="bt-s" id="bt-s" aria-hidden="true"></div>
+  <dl class="bt-k"><div><dt>Registration</dt><dd id="bt-r"></dd></div><div><dt>The game and bots</dt><dd class="on">Open now</dd></div><div><dt>Live matches</dt><dd id="bt-m"></dd></div></dl>
+ </div>
+</div></section>
 <section class="band v-band" id="moments"><div class="w">
  <div class="sh"><div class="ey">Straight from the game</div><h2>It gets out of hand fast</h2></div>
  <div class="mo-g">
@@ -1361,7 +1394,7 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
   <ol class="road">
    <li class="done"><span class="rd-k">Built</span><b>Playable desktop prototype</b><p>A Windows build (one-file installer) with Ranked Arena from 1v1 to 5v5, Standard and Blitz, LP and ranks, the Seasonal Bank, simulated opponents that get sharper as you climb, Personal Trading, custom lobbies, the Workshop, clans and the Academy.</p></li>
    <li class="done"><span class="rd-k">Built</span><b>Seasons, learning and online play</b><p>The free Season Track, daily and weekly challenges, the Coach, chart drills, Market Events and real sound and music. Friends can join a match hosted on your PC, over a local network or the internet.</p></li>
-   <li class="now"><span class="rd-k">Now</span><b>Beta testing</b><p>The official server is running, with accounts, friends, parties and live matches to watch. Beta testers are wanted now: message @PLAYNULLOS on X.</p></li>
+   <li class="now"><span class="rd-k">Now</span><b>Closed beta</b><p>The first <span data-spots>100</span> players to register get in. They have the whole game and the bots from day one. Live matches open for all of them at the same moment.</p></li>
    <li><span class="rd-k">Next</span><b>Monthly cups</b><p>One official cup a month with a cash prize from the NULL team. Dates and prizes are announced before the first one.</p></li>
    <li><span class="rd-k">Later</span><b>Championships</b><p>Seasonal championships and an annual world final.</p></li>
   </ol>
@@ -1382,7 +1415,8 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
    <details><summary>How do I learn when to buy and sell?</summary><p>The Academy has twelve short lessons with quizzes, chart drills where you decide Buy, Wait, Hold or Sell and then see what happened next, and a Coach that reviews every match you play.</p></details>
    <details><summary>Can I play with friends?</summary><p>Yes. One player hosts a match from the program and friends join over the same network, or over the internet with a share link. No router setup. Empty seats are filled by clearly labelled simulated opponents.</p></details>
    <details><summary>Do I need an account?</summary><p>Only to play online, so your rank, Season Track and clan follow you. Accounts are free. Offline practice works without signing in.</p></details>
-   <details><summary>How do I join the beta?</summary><p>Message BETA to <a href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener" style="color:var(--acc)">@PLAYNULLOS</a> on X, or email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a>. The beta runs on a Windows PC.</p></details>
+   <details><summary>How do I join the beta?</summary><p><a href="#account" data-join style="color:var(--acc)">Create an account</a> while there are spots left. That is the whole application: the first <span data-spots>100</span> are in. Then download the game, which runs on a Windows PC, and sign in with the same account.</p></details>
+   <details><summary>When can I play against other testers?</summary><p>Live matches open for every tester at the same moment. The tracker on the front page shows when. Until then you can play against bots, fight the bosses and explore everything else.</p></details>
   </div>
  </div>
 </section>
@@ -1392,9 +1426,9 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
   <div class="ey">Now testing</div>
   <h2>Beta testers<span>wanted.</span></h2>
   <p class="lead">Play early, break things and tell me what you think.</p>
-  <a class="btn" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.5h1.8L7 4.1H5.1z" fill="currentColor"/></svg>Message @PLAYNULLOS on X</a>
-  <ol class="beta"><li><b>1. Follow</b>Follow @PLAYNULLOS on X.</li><li><b>2. Send BETA</b>Send me the word BETA in a message.</li><li><b>3. Play</b>I'll reply with how to get in. You need a Windows PC.</li></ol>
-  <p>Not on X? Email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a> with the subject BETA.</p>
+  <a class="btn" href="#account" data-join>Join the beta</a>
+  <ol class="beta"><li><b>1. Register</b>Create an account. The first <span data-spots>100</span> are in.</li><li><b>2. Download</b>Your account page has the game. You need a Windows PC.</li><li><b>3. Play</b>Bots and bosses right away, live matches when they open.</li></ol>
+  <p>Questions? Message <a class="em" href="https://x.com/PLAYNULLOS" target="_blank" rel="noopener">@PLAYNULLOS</a> on X or email <a class="em" href="mailto:playnull@gmail.com?subject=BETA">playnull@gmail.com</a>.</p>
   <ul class="pledge2">
    <li><b>Free to play</b>Paper trading only</li>
    <li><b>No pay-to-win</b>Same capital, data and rules</li>
@@ -1617,6 +1651,7 @@ h3,h4,.nb b,.spot h3,.road b,.faq summary,.recog b,.pledge2 b{font-family:var(--
   </div>
   <div class="acc-me" id="acc-in" hidden>
    <div class="acc-id"><span class="acc-av" id="am-av">N</span><div><b id="am-cs">Callsign</b><div class="sm" id="am-em"></div></div></div>
+   <div class="bt-me" id="am-beta" hidden><b>You're in the beta</b><ol><li>Download the game and install it.</li><li>Sign in to the game with this account.</li><li id="am-b3"></li></ol><a class="btn" id="am-dl" hidden>Download for Windows</a><span class="sm" id="am-dn" hidden></span></div>
    <div class="acc-stats"><div><span>Rank</span><b id="am-rk">Unranked</b></div><div><span>Season Track</span><b id="am-lv">Level 0</b></div><div><span>Member since</span><b id="am-since">Today</b></div></div>
    <p class="sm">Rank and Seasonal Bank come from your online matches in the program, played while signed in with this account.</p>
    <div class="acc-hist" id="am-hist" hidden><div class="acc-frh"><span>Recent online matches</span><span class="sm" id="hi-n"></span></div><div id="hi-list"></div></div>
@@ -2252,6 +2287,7 @@ window.NULLROUTE();
   call('/api/auth/friends',null,u.token).then(function(j){frPaint(j.friends||[])},function(){})}
  function msg(id,t,cls){var el=$(id);el.textContent=t;el.className='acc-msg'+(cls?' '+cls:'')}
  function tab(t){$('#acc-tin').setAttribute('aria-selected',t==='in');$('#acc-tup').setAttribute('aria-selected',t==='up');$('#acc-fin').hidden=t!=='in';$('#acc-fup').hidden=t!=='up'}
+ $$('[data-join]').forEach(function(a){a.addEventListener('click',function(){if($('#acc-card')&&!sess())tab('up')})});
  function ding(){try{if(typeof sfx==='function')sfx('ready')}catch(e){}}
  if($('#acc-card')){
   $$('.si-links button').forEach(function(b){b.addEventListener('click',function(){tab(b.dataset.t)})});
@@ -2260,7 +2296,7 @@ window.NULLROUTE();
   $('#acc-fup').addEventListener('submit',function(e){e.preventDefault();var em=$('#au-em').value.trim(),cs=$('#au-cs').value.trim(),pw=$('#au-pw').value;
    if(!EM.test(em))return msg('#au-msg','Enter a valid email.','err');if(!CS.test(cs))return msg('#au-msg','Callsign: 3 to 16 letters, numbers or underscores.','err');
    if(pw.length<8)return msg('#au-msg','Use at least 8 characters for your password.','err');if(!$('#au-age').checked)return msg('#au-msg','Please tick the box to continue.','err');
-   msg('#au-msg','Creating your account…');B.signup(em,cs,pw).then(function(u){setSess(u);ding();msg('#am-msg','Account created. Sign in with it in the program to play online.','ok')},function(er){msg('#au-msg',er.message,'err')})});
+   msg('#au-msg','Creating your account…');B.signup(em,cs,pw).then(function(u){setSess(u);ding();msg('#am-msg','Account created.','ok');setTimeout(function(){$('#acc-card').scrollIntoView({block:'start'})},60);if(window.NULLBETA)window.NULLBETA()},function(er){msg('#au-msg',er.message,'err')})});
   $('#acc-fin').addEventListener('submit',function(e){e.preventDefault();var id=$('#ai-id').value.trim(),pw=$('#ai-pw').value;if(!id||!pw)return msg('#ai-msg','Enter your email or callsign and password.','err');
    msg('#ai-msg','Signing in…');B.login(id,pw).then(function(u){setSess(u);msg('#am-msg','')},function(er){msg('#ai-msg',er.message,'err')})});
   $('#am-out').addEventListener('click',function(){setSess(null);tab('in')});
@@ -2308,6 +2344,24 @@ window.NULLROUTE();
     cx.globalAlpha=1}
    if(!red)requestAnimationFrame(draw)}
   window.addEventListener('resize',size);requestAnimationFrame(draw)})();
+ /* Live beta tracker: real numbers from the server, or nothing at all */
+ (function(){var sec=$('#beta');if(!API||!sec)return;var last=-1,box=$('#bt-s');
+  function set(id,t,on){var e=$(id);e.textContent=t;e.classList.toggle('on',!!on)}
+  function show(b){var full=b.left<=0,shut=!b.signups;sec.hidden=false;
+   $$('[data-spots]').forEach(function(e){e.textContent=b.spots});
+   if(box.children.length!==b.spots){box.innerHTML='';box.hidden=b.spots>400;for(var i=0;i<b.spots&&!box.hidden;i++)box.appendChild(document.createElement('i'));last=-1}
+   Array.prototype.forEach.call(box.children,function(e,i){e.className=i<b.taken?(last>=0&&i>=last?'on new':'on'):''});last=b.taken;
+   $('#bt-n').textContent=b.taken;$('#bt-l').textContent=full?'The beta is full':b.left===1?'1 spot left':b.left+' spots left';
+   var hl=$('#h-left');hl.hidden=false;hl.textContent=full?'The beta is full':b.left+' of '+b.spots+' spots left';
+   $('#bt-p').textContent=(shut?(full?'Every spot is taken. Follow on X to hear when more open. ':'Registration is paused right now. '):'Register and you are in. ')+(b.live?'Live matches are open for every tester.':'Testers have the whole game and the bots straight away. Live matches open for all of them at the same moment.');
+   set('#bt-r',full?'Full':shut?'Paused':'Open',!shut);set('#bt-m',b.live?'Open now':'Opening soon',b.live);
+   $('#bt-go').hidden=shut;$('#bt-go').style.display=shut?'none':'';$('#bt-x').classList.toggle('alt',!shut);
+   $('#am-beta').hidden=false;$('#am-b3').textContent=b.live?'Press Find Match: live matches are open.':'Play against the bots. Live matches open for every tester at the same moment, and the game will tell you.';
+   var d=b.download,dl=$('#am-dl'),dn=$('#am-dn');dl.hidden=dn.hidden=!d;dl.style.display=d?'':'none';
+   if(d){dl.href=API+'/updates/'+d.file;dn.textContent='Version '+d.version+', '+Math.round(d.size/1048576)+' MB, Windows PC. If Windows warns about an unknown app, choose More info, then Run anyway.'}}
+  function load(){return call('/api/beta').then(show,function(){})}
+  window.NULLBETA=load;load();setInterval(function(){if(!document.hidden)load()},10000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})})();
  paint();frLoad();
  var _setSess=setSess;setSess=function(u){_setSess(u);if(u)frLoad()};
  setInterval(function(){if(sess()&&!document.hidden&&location.hash==='#account')frLoad()},20000);

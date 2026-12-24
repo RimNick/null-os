@@ -106,7 +106,12 @@ export class OAuthService {
     const ur = await this.fetcher(PROVIDERS[p].user, { headers: { authorization: `Bearer ${tj.access_token}` } });
     const info = PROVIDERS[p].parse((await ur.json().catch(() => ({}))) as Record<string, unknown>);
     if (!ur.ok || !info.sub) return { done: false, message: `Could not read your ${PROVIDERS[p].label} profile. Try again.` };
-    const { account, token } = this.signIn(p, info);
+    let account: Account, token: string;
+    try { ({ account, token } = this.signIn(p, info)); } catch (e) {
+      // New accounts can be closed (a full beta): say so on the page they came from.
+      if (!(e instanceof AccountError)) throw e;
+      return { redirect: pend.returnTo ? `${pend.returnTo}#oauth_error=${encodeURIComponent(e.message)}` : undefined, done: false, message: e.message };
+    }
     const handle = b64url(randomBytes(24));
     const expires = Date.now() + OAUTH_RULES.resultMinutes * 60_000;
     if (pend.pollHash) this.results.set(pend.pollHash, { accountId: account.id, token, expires });
