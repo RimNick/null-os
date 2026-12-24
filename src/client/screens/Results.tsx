@@ -32,6 +32,8 @@ import type { MatchLoot } from '../loot/bank';
 import type { Profile } from '../state/profile';
 import { CandleChart, type ChartStyle } from '../match/Chart';
 import type { RecapEntry } from '../match/recap';
+import type { ReplayClip } from '../../core/scoring/replay';
+import { ReplayButton } from '../replay/BestTrades';
 
 type Tab = 'overview' | 'coach' | 'recap' | 'lp' | 'trades' | 'highlights';
 type Reveal = { openMs: number; endMs: number; dates: string[] } | { error: string } | null;
@@ -70,6 +72,8 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 export function Results(props: {
+  /** 0.3.57: the match's best trade as a clip. */
+  replay?: ReplayClip | null;
   /** 0.3.44: what the rewards wheel gave this match. */
   loot?: MatchLoot | null;
   profile: Profile;
@@ -211,7 +215,7 @@ export function Results(props: {
               <div className="panel-h"><h3>{solo && r.competitors.length === 1 ? "Your session" : "The race"}</h3><span className="faint">{solo && r.competitors.length === 1 ? "Just you and the market" : solo ? "You and Kevin" : "Top three and you"}</span></div>
               {review ? <RaceChart review={review} still={still} /> : <div className="pad faint">Not available for this match.</div>}
             </section>
-            <HighlightCards result={r} review={review} />
+            <HighlightCards result={r} review={review} replay={props.replay && <ReplayButton clip={props.replay} profile={props.profile} still={still} />} />
             <section className="panel ov-numbers">
               <div className="panel-h"><h3>By the numbers</h3></div>
               <div className="ov-stats2 stagger">

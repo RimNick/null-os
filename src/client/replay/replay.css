@@ -1,0 +1,22 @@
+/* Trade replays (0.3.57): the player and the clips on the profile. */
+.rp-back { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(0, 0, 0, 0.94); }
+.rp { width: min(94vw, calc((100vh - 130px) * 16 / 9)); max-width: 2200px; }
+.rp canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; cursor: pointer; }
+.rp-bar { display: flex; align-items: center; gap: 12px; padding: 14px 0 0; }
+.rp-bar input { flex: 1; min-width: 60px; accent-color: var(--up); }
+.rp-btn { height: 46px; padding: 0 22px; border: 0; border-radius: 4px; font: 600 17px / 1 var(--font-display); color: var(--text, #e6ece8); background: rgba(255, 255, 255, 0.1); cursor: pointer; white-space: nowrap; }
+.rp-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); } .rp-btn:disabled { opacity: 0.45; cursor: default; }
+.rp-btn.main { color: #0a120c; background: var(--up, #baff86); } .rp-btn.main:hover { background: color-mix(in srgb, var(--up, #baff86) 86%, #fff); }
+.rp-btn:focus-visible, .bt-watch:focus-visible, .bt-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rp-work, .rp-note { font-size: 16px; line-height: 22px; color: var(--text-dim, #9aa79f); } .rp-work { white-space: nowrap; font-variant-numeric: tabular-nums; } .rp-note { margin: 8px 0 0; }
+.rp-back.phone .rp { width: min(100vw, calc((100vh - 58px) * 16 / 9)); } .rp-back.phone .rp-bar { gap: 8px; padding: 6px 8px 0; } .rp-back.phone .rp-btn { height: 44px; padding: 0 14px; font-size: 15px; } .rp-back.phone .rp-note { margin: 4px 8px 0; font-size: 14px; }
+
+.bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 18px; }
+.bt-grid article { position: relative; background: rgba(9, 15, 12, 0.88); border-radius: 4px; overflow: hidden; }
+.bt-watch { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: pointer; } .bt-watch canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.bt-watch span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 12px 26px; border-radius: 4px; font: 600 18px / 1 var(--font-display); color: #0a120c; background: var(--up); opacity: 0; transition: opacity 0.15s; } .bt-watch:is(:hover, :focus-visible) span { opacity: 1; }
+.bt-facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 12px 16px 14px; } .bt-facts > :nth-child(even) { text-align: right; } .bt-facts b { font: 600 19px / 25px var(--font-display); } .bt-facts b.mono { font-family: var(--font-mono); font-weight: 500; color: var(--up); } .bt-facts span { font-size: 15px; line-height: 20px; color: var(--text-dim, #9aa79f); }
+.bt-x { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border: 0; border-radius: 4px; font-size: 20px; line-height: 1; color: #fff; background: rgba(0, 0, 0, 0.72); cursor: pointer; opacity: 0; transition: opacity 0.15s; } .bt-grid article:hover .bt-x, .bt-x:focus-visible { opacity: 1; }
+.bt-grid.phone { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .bt-grid.phone .bt-facts { padding: 8px 10px 10px; } .bt-grid.phone .bt-facts b { font-size: 15px; line-height: 20px; } .bt-grid.phone .bt-facts span { font-size: 13px; line-height: 17px; } .bt-grid.phone .bt-x { opacity: 1; width: 40px; height: 40px; right: 4px; top: 4px; }
+.hl-card.best { position: relative; } .hl-card .rp-open { position: absolute; right: 16px; bottom: 14px; height: 34px; padding: 0 14px; font-size: 14px; }
+.mr-go .rp-wide { grid-column: 1 / -1; margin-top: 0; }

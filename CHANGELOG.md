@@ -1,5 +1,14 @@
 # Changelog
 
+## Next PC update
+
+### Replays of your best trades
+
+- **Watch your best trades again.** Every trade you close in profit can become a clip of about 12 seconds in the look of the match chart: the run-up, your buy, the climb with the neon profit, the sale and a last picture with the result. Your 12 best are on the Profile page under **Best trades**, ranked by how much of your starting money each one made. After a match, **Watch replay** on the Best trade card plays that match's best.
+- **Save video** makes an MP4 (1080p, 60 frames a second) with the game's music and sounds where the PC can encode them. **Post on X** saves it and opens X with the text filled in; you add the video there. On the phone, **Save or share** opens the phone's own share menu with the video in it.
+- Nothing is recorded while you play: a clip is the trade's prices and orders, drawn when you watch it. Clips start with matches played on this version, stay on this device, and leave out Autopilot trades and matches you left early.
+- Every clip and post says it is paper trading without real money, and whether the market was simulated or real past prices.
+
 ## 0.3.57 (2026-12-24): Smoother, calmer, and in full screen
 
 ### Smoother
