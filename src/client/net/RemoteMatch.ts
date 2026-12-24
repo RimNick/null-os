@@ -24,6 +24,7 @@ import { twistById, type TwistDef } from '../../core/match/twists';
 import type { SpinOutcome } from '../../core/loot/loot';
 import { EmoteLimiter, emoteById, type EmoteId } from '../../core/match/emotes';
 import type { SeenTrade } from '../../core/match/rivalTrades';
+import type { BestTrade } from '../../core/scoring/bestTrade';
 import type { NetClient } from './connection';
 
 /** Account of another seat: the server only shares its equity (for the live leaderboard). */
@@ -33,7 +34,7 @@ class SeatAccount extends PaperAccount {
   override equity(): number { return this.mine || this.remoteEquity === null ? super.equity() : this.remoteEquity; }
 }
 
-export type RemoteCompetitor = Competitor & { human: boolean; connected?: boolean; left?: boolean; rank?: string; seasonBank?: number };
+export type RemoteCompetitor = Competitor & { human: boolean; connected?: boolean; left?: boolean; rank?: string; seasonBank?: number; banner?: string; best?: BestTrade };
 
 export class RemoteMatch {
   readonly online = true as const;
@@ -133,7 +134,7 @@ export class RemoteMatch {
 
   private makeCompetitor(s: Seat, cfg: MatchConfig, mine: boolean): RemoteCompetitor {
     const account = new SeatAccount(s.id, cfg.startingCapital, this.market, cfg.execution, mine, this.rules);
-    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, avatar: s.avatar, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
+    return { id: s.id, name: s.name, isPlayer: mine, isBot: s.isBot, human: s.human, connected: s.connected, left: s.left, rank: s.rank, seasonBank: s.seasonBank, avatar: s.avatar, banner: s.banner, best: s.best, teamId: s.teamId, account, equityCurve: [cfg.startingCapital], exposureCurve: [0] };
   }
 
   /** Full state from the server: first join, or resync after a reconnect. */

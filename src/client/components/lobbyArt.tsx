@@ -35,35 +35,38 @@ const all = (l: Tower[]) => l.map(body).join(''), lights = (l: Tower[]) => l.map
 /** Warning lights on the tallest near towers. They pulse slowly, and stay lit under reduced motion. */
 const BEACONS = C_NEAR.filter((t) => t.cap < 0.55).map((t): [number, number] => [t.x + t.w / 2, t.top - 16]);
 
+/** For the layer of small movement on top (home/CityLife.tsx): the picture's frame, and the lit windows no nearer tower hides. */
+export const CITY = { left: -WING, width: FULL, height: H, shore: SHORE, windows: [...C_NEAR, ...C_MID].flatMap((t, i) => [...t.lit.matchAll(/M(\S+) (\S+)h(\S+)v([\d.]+)/g)].map((q) => ({ x: +q[1], y: +q[2], w: +q[3], h: +q[4] })).filter((q) => i < C_NEAR.length || !C_NEAR.some((n) => q.x > n.x - 6 && q.x < n.x + n.w && q.y > n.top - 2))) };
+
 /** The city behind the party: a trading district at night across the water. Windows, haze and ripples take the mode's colour. */
-export function CityScene() {
+export function CityScene({ uid = 'ct' }: { /** Two cities on one screen need their own, or the second takes the first one's colour. */ uid?: string } = {}) {
   const skyline = <>
-    <path d={all(C_FAR)} fill="url(#ct-far)" /><path d={lights(C_FAR)} fill="currentColor" fillOpacity="0.42" />
-    <rect x={-WING} y="300" width={FULL} height={SHORE - 300} fill="url(#ct-haze)" />
-    <path d={all(C_MID)} fill="url(#ct-mid)" /><path d={lights(C_MID)} fill="currentColor" fillOpacity="0.62" />
-    <rect x={-WING} y="430" width={FULL} height={SHORE - 430} fill="url(#ct-haze)" />
-    <path d={all(C_NEAR)} fill="url(#ct-near)" /><path d={lights(C_NEAR)} fill="currentColor" fillOpacity="0.6" />
+    <path d={all(C_FAR)} fill={`url(#${uid}-far)`} /><path d={lights(C_FAR)} fill="currentColor" fillOpacity="0.42" />
+    <rect x={-WING} y="300" width={FULL} height={SHORE - 300} fill={`url(#${uid}-haze)`} />
+    <path d={all(C_MID)} fill={`url(#${uid}-mid)`} /><path d={lights(C_MID)} fill="currentColor" fillOpacity="0.62" />
+    <rect x={-WING} y="430" width={FULL} height={SHORE - 430} fill={`url(#${uid}-haze)`} />
+    <path d={all(C_NEAR)} fill={`url(#${uid}-near)`} /><path d={lights(C_NEAR)} fill="currentColor" fillOpacity="0.6" />
     {BEACONS.map(([x, y], i) => <g key={x}><path d={`M${x} ${y}v18`} stroke="#0a1213" strokeWidth="3" /><circle className="city-beacon" cx={x} cy={y} r="3" fill="currentColor" style={{ animationDelay: `${i * -1.3}s` }} /></g>)}
   </>;
   return (
     <svg className="arena" viewBox={`${-WING} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
-        <linearGradient id="ct-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#08121a" /><stop offset="0.4" stopColor="#132a31" /><stop offset="0.75" stopColor="#2a4a48" /></linearGradient>
-        <radialGradient id="ct-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="currentColor" stopOpacity="0.5" /><stop offset="0.5" stopColor="currentColor" stopOpacity="0.16" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
-        <linearGradient id="ct-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1d3538" stopOpacity="0" /><stop offset="1" stopColor="#24413f" stopOpacity="0.62" /></linearGradient>
-        <linearGradient id="ct-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14262a" /><stop offset="1" stopColor="#23403f" /></linearGradient>
-        <linearGradient id="ct-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0d181b" /><stop offset="1" stopColor="#12211f" /></linearGradient>
-        <linearGradient id="ct-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#060b0d" /><stop offset="1" stopColor="#0a1213" /></linearGradient>
-        <linearGradient id="ct-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1517" stopOpacity="0.35" /><stop offset="0.6" stopColor="#070d0e" stopOpacity="0.88" /><stop offset="1" stopColor="#050909" /></linearGradient>
-        <filter id="ct-soft" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="2.4 5" /></filter>
+        <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#08121a" /><stop offset="0.4" stopColor="#132a31" /><stop offset="0.75" stopColor="#2a4a48" /></linearGradient>
+        <radialGradient id={`${uid}-glow`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="currentColor" stopOpacity="0.5" /><stop offset="0.5" stopColor="currentColor" stopOpacity="0.16" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${uid}-haze`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1d3538" stopOpacity="0" /><stop offset="1" stopColor="#24413f" stopOpacity="0.62" /></linearGradient>
+        <linearGradient id={`${uid}-far`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14262a" /><stop offset="1" stopColor="#23403f" /></linearGradient>
+        <linearGradient id={`${uid}-mid`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0d181b" /><stop offset="1" stopColor="#12211f" /></linearGradient>
+        <linearGradient id={`${uid}-near`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#060b0d" /><stop offset="1" stopColor="#0a1213" /></linearGradient>
+        <linearGradient id={`${uid}-water`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1517" stopOpacity="0.35" /><stop offset="0.6" stopColor="#070d0e" stopOpacity="0.88" /><stop offset="1" stopColor="#050909" /></linearGradient>
+        <filter id={`${uid}-soft`} x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="2.4 5" /></filter>
       </defs>
-      <rect x={-WING} width={FULL} height={H} fill="url(#ct-sky)" />
-      <ellipse cx="800" cy="330" rx="1250" ry="470" fill="url(#ct-glow)" />
+      <rect x={-WING} width={FULL} height={H} fill={`url(#${uid}-sky)`} />
+      <ellipse cx="800" cy="330" rx="1250" ry="470" fill={`url(#${uid}-glow)`} />
       {skyline}
       <rect x={-WING} y={SHORE} width={FULL} height={H - SHORE} fill="#0a1416" />
-      <svg x={-WING} y={SHORE} width={FULL} height={H - SHORE} viewBox={`${-WING} ${SHORE} ${FULL} ${H - SHORE}`}><g transform={`translate(0 ${SHORE * 1.62}) scale(1 -0.62)`} opacity="0.8" filter="url(#ct-soft)">{skyline}</g></svg>
-      <rect x={-WING} y={SHORE} width={FULL} height={H - SHORE} fill="url(#ct-water)" />
-      <ellipse cx="800" cy={SHORE + 30} rx="620" ry="90" fill="url(#ct-glow)" opacity="0.7" />
+      <svg x={-WING} y={SHORE} width={FULL} height={H - SHORE} viewBox={`${-WING} ${SHORE} ${FULL} ${H - SHORE}`}><g transform={`translate(0 ${SHORE * 1.62}) scale(1 -0.62)`} opacity="0.8" filter={`url(#${uid}-soft)`}>{skyline}</g></svg>
+      <rect x={-WING} y={SHORE} width={FULL} height={H - SHORE} fill={`url(#${uid}-water)`} />
+      <ellipse cx="800" cy={SHORE + 30} rx="620" ry="90" fill={`url(#${uid}-glow)`} opacity="0.7" />
       <path d={`M${-WING} ${SHORE}H${W + WING}`} stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
       <g stroke="currentColor" strokeLinecap="round">{RIPPLES.map(([x, y, w, o]) => <path key={`${x}-${y}`} d={`M${x} ${y}h${w}`} strokeOpacity={o} strokeWidth="1.4" />)}</g>
     </svg>

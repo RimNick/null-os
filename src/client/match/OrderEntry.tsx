@@ -7,6 +7,8 @@ import { emitAudio } from '../audio/hooks';
 import { Term } from '../components/Term';
 import { RollNum } from './fx';
 import { positionTag } from './tradeWords';
+import { useCharge } from './useCharge';
+import './hands.css';
 
 const newIntent = () => `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -22,20 +24,19 @@ const TYPE_LABEL: Record<OrderType, string> = { market: 'Now (market)', limit: '
  */
 export function OrderEntry({ match, symbol, version, notify, command, onSent, reducedMotion, advanced, setAdvanced }: {
   match: MatchView; symbol: string; version: number; notify: (msg: string, kind?: 'info' | 'error') => void;
-  command?: OrderCommand | null; /** The player just sent an order from this panel. */ onSent?: () => void; reducedMotion?: boolean; advanced: boolean; setAdvanced: (v: boolean) => void;
+  command?: OrderCommand | null; /** The player just sent an order from this panel, charged this far (0 = a tap). */ onSent?: (power: number) => void; reducedMotion?: boolean; advanced: boolean; setAdvanced: (v: boolean) => void;
 }) {
   const acct = match.player.account;
   const [side, setSide] = useState<Side>('buy');
   const [type, setType] = useState<OrderType>('market');
   const [boostPick, setBoostPick] = useState(1);
   const usual = acct.startingCapital / 10; // what a buy starts at: a tenth of the starting money
-  const [amount, setAmount] = useState(String(usual)); // USD to open a trade, coin quantity to close one
+  const [typed, setAmount] = useState(String(usual)); // USD to open a trade, coin quantity to close one
   const [px, setPx] = useState('');
   const [attachSl, setAttachSl] = useState(false);
   const [slPct, setSlPct] = useState('2');
   const [attachTp, setAttachTp] = useState(false);
   const [tpPct, setTpPct] = useState('4');
-  const [busy, setBusy] = useState(false);
   /** What the big button shows right after a press: a confirmation or a refusal. */
   const [said, setSaid] = useState<{ n: number; ok: boolean; side: Side; text: string } | null>(null);
   const saidTimer = useRef(0);
@@ -65,9 +66,18 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
   /** Shorts and boosted trades have their own stake, preview and wipe-out price. */
   const margin = opening && (short || boost > 1);
   const fees = match.config.execution;
+  const [busy, setBusy] = useState(false);
+  const maxBuyUsd = margin ? Math.max(0, Math.min(acct.cash, boost > 1 ? acct.boostRoom() : Infinity)) : effType === 'limit' ? acct.cash / (1 + fees.makerFeeRate) : acct.maxBuyQuantity(symbol) * q.ask;
+  /** Holding the big button puts in more. Everything in the panel shows the amount it has reached. */
+  const { charge, bind } = useCharge({
+    on: live && opening && effType === 'market' && !busy && Number(typed) > 0, base: Number(typed), max: Math.floor(maxBuyUsd * 100) / 100,
+    key: `${symbol}:${effSide}:${boost}`, onRelease: (c) => submitRef.current(c.k),
+  });
+  const amount = charge ? String(charge.amount) : typed;
+  useEffect(() => { if (charge?.full) emitAudio('order.submitted', { gain: 0.6 }); }, [charge?.full]);
 
   useEffect(() => { intent.current = newIntent(); }, [symbol, side, effType, amount, px, boost]);
-  useEffect(() => { if (opening && !protective) lastBuy.current = amount; }, [amount]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (opening && !protective) lastBuy.current = typed; }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setPx('');
     if (!opening) setAmount(pos ? String(+pos.quantity.toPrecision(10)) : '0');
@@ -97,7 +107,6 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
 
   const est = quantity > 0 && effType !== 'limit' ? openEst ?? (pos && !opening ? acct.estimateClose(pos, quantity) : acct.estimate(symbol, effSide, quantity)) : null;
   const fee = effType === 'limit' ? quantity * priceNum * fees.makerFeeRate : est?.fee ?? 0;
-  const maxBuyUsd = margin ? Math.max(0, Math.min(acct.cash, boost > 1 ? acct.boostRoom() : Infinity)) : effType === 'limit' ? acct.cash / (1 + fees.makerFeeRate) : acct.maxBuyQuantity(symbol) * q.ask;
   const share = opening ? (maxBuyUsd > 0 ? Number(amount) / maxBuyUsd : 0) : pos ? quantity / pos.quantity : 0;
 
   const overCash = opening && Number(amount) > maxBuyUsd + 0.005;
@@ -110,7 +119,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
     else if (pos) setAmount(String(+(f >= 1 ? pos.quantity : pos.quantity * f).toPrecision(f >= 1 ? 10 : 6)));
   };
 
-  const submit = () => {
+  const submit = (power = 0) => {
     if (busy || quantity <= 0 || overCash) return;
     setBusy(true);
     maxed.current = false;
@@ -122,7 +131,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
       ...(protective && !trailing ? { triggerPrice: priceNum } : {}), ...(trailing ? { trailPct: trailNum / 100 } : {}),
       ...(margin && short ? { short: true as const } : {}), ...(margin && boost > 1 ? { boost } : {}),
     };
-    onSent?.();
+    onSent?.(power);
     const res = match.submitOrder(req);
     if (!res.ok) {
       emitAudio('order.rejected');
@@ -143,7 +152,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
         emitAudio('trade.entry');
         // Keep the remembered amount spendable for the next buy.
         const mx = margin ? Math.min(acct.cash, boost > 1 ? acct.boostRoom() : Infinity) : acct.maxBuyQuantity(symbol) * match.market.quote(symbol).ask;
-        if (Number(amount) > mx) { maxed.current = true; setAmount(String(Math.max(0, Math.floor(mx * 100) / 100))); }
+        if (Number(typed) > mx) { maxed.current = true; setAmount(String(Math.max(0, Math.floor(mx * 100) / 100))); }
         const now = acct.position(symbol);
         const held = now?.quantity ?? 0, out = short ? 'buy' as const : 'sell' as const, way = short ? -1 : 1;
         const bid = now ? acct.closePrice(now) : 0;
@@ -276,7 +285,7 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
           <div className="tp-amount">
             {opening && <span className="tp-cur">$</span>}
             <input ref={amountRef} className="mono" inputMode="decimal" value={amount} onChange={(e) => { maxed.current = false; setAmount(e.target.value); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && live && quantity > 0 && !overCash) { e.preventDefault(); submit(); } }} data-testid="order-amount" />
+              onKeyDown={(e) => { if (e.key === 'Enter' && live && quantity > 0 && !overCash) { e.preventDefault(); if (!e.repeat) submit(); } }} data-testid="order-amount" />
           </div>
         </label>
         <input type="range" className="tp-slider" min={0} max={100} step={1} value={Math.round(Math.max(0, Math.min(1, share)) * 100)}
@@ -325,11 +334,16 @@ export function OrderEntry({ match, symbol, version, notify, command, onSent, re
           </div>
         )}
 
-        <button className={`btn oe-submit tp-submit ${said ? said.side : effSide} ${said ? (said.ok ? 'said-ok' : 'said-no') : ''}`} onClick={submit} disabled={!live || (!said && (quantity <= 0 || overCash))} data-testid="submit-order">
-          {said
-            ? <span className="tp-said" key={said.n}><i aria-hidden>{said.ok ? '✓' : '!'}</i>{said.text}</span>
-            : <span className="tp-cta">{cta}</span>}
-        </button>
+        <div className={`tp-fire ${effSide} ${charge ? 'charging' : ''} ${charge?.full ? 'full' : ''} ${charge?.away ? 'away' : ''}`} style={charge ? { ['--k' as string]: charge.k } : undefined}>
+          {charge && !charge.away && !reducedMotion && <span className="tp-pull" aria-hidden>{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ ['--a' as string]: `${i * 137.5}deg`, ['--d' as string]: `${(i % 8) * -0.09}s` }} />)}</span>}
+          <button className={`btn oe-submit tp-submit ${said ? said.side : effSide} ${said ? (said.ok ? 'said-ok' : 'said-no') : ''}`} {...bind} onClick={() => submit()} disabled={!live || (!said && (quantity <= 0 || overCash))} data-testid="submit-order">
+            {charge && <span className="tp-power" aria-hidden><i /><u /><u /><u />{!charge.away && <em>{cta}</em>}</span>}
+            {said
+              ? <span className="tp-said" key={said.n}><i aria-hidden>{said.ok ? '✓' : '!'}</i>{said.text}</span>
+              : <span className="tp-cta">{charge?.away ? 'Let go to cancel' : cta}</span>}
+          </button>
+          {opening && effType === 'market' && live && Number(amount) > 0 && <small className="tp-hint">{charge ? (charge.away ? 'Nothing goes in' : charge.full ? 'Everything you can put in' : `Let go to ${short ? 'bet on the fall' : 'buy'}`) : `Tap to ${short ? 'bet' : 'buy'}. Hold to put in more.`}</small>}
+        </div>
 
         <button className="tp-adv-toggle" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced} data-testid="advanced-toggle">
           <b>{advanced ? 'Hide advanced options' : 'Advanced options'}</b><span className="faint">limits, stops, targets</span>

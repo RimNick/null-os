@@ -134,7 +134,7 @@ export function Results(props: {
 
   if (stage === 'sequence') {
     return (
-      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size) => <RankMark tier={tier} size={size} />} calm={props.calm} onOutcome={sayOutcome}
+      <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size, division) => <RankMark tier={tier} size={size} division={division} live />} calm={props.calm} onOutcome={sayOutcome}
         bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
     );
   }

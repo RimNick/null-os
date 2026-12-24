@@ -83,3 +83,41 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.
 - **Bots:** drop onto the bench in 0.5 s when picked or when their style changes. Then the head nods by one pixel of the drawing (3.2 s, hard steps) and the line on its screen draws itself again (5 s); the pilot blinks instead. A greed change repaints the bot at once. Still in Calm, with reduced motion and in small lists.
 - **Calm** and reduced motion: all of it stands still.
+
+## Face-off before a match
+
+Times are in `src/client/faceoff/plan.ts`. The intro music is written to the full version, so change them together.
+
+| Beat | Full | Short (Bots, rematch, Casual) |
+|---|---|---|
+| Your card lands | 0.45 s | 0.2 s |
+| Slash of light, you move to your side | 1.7 s | 0.45 s |
+| Rivals land one by one | 1.9 to 3.0 s | 0.5 to 0.85 s |
+| VS hits, the screen shakes once | 3.3 s | 1.0 s |
+| The sides part and the match is behind them | 5.7 s, for 0.75 s | 2.1 s, for 0.6 s |
+
+- Any key, click or tap goes straight to the parting. Offline, preparation starts as the sides part. Online, the server's preparation clock is already running behind it, so it only plays for a player who is there from the start, and never over a Casual scenario.
+- Boss Battles keep their own entrance. Personal Trading keeps the loading screen.
+- **Calm** and reduced motion: the finished picture, still, for 1.6 s.
+
+## The living home screen
+
+Code: `src/client/home/`. Everything here waits for the player and never covers Find Match.
+
+- **Avatar:** breathes (3.3 s), blinks every 2 to 6 s, turns up to 2 avatar pixels towards the pointer and glances about when it rests. One drawing is bent (`warp.ts`), so it works with every face, hat and mask. 30 pictures a second.
+- **Poke** 1.7 s: a push away from the finger, an emote face with its pixel props, its sound at half volume and one line of text (`pokes.ts`). From the 4th quick poke it has had enough, from the 8th it is dizzy.
+- **Chest** (the opening screen in Loot): the lid follows the hand up to a sixth of the way, with light and shaking, then opens (the usual opening, begun half way). Let go early and it falls shut.
+- **City** (`CityLife.tsx`): windows, traffic, glints and an aircraft on their own layer. The picture shifts up to 10 px against the pointer.
+- **Calm** and reduced motion: all still. The chest's lid still follows the hand.
+
+## Changing tab or section
+
+- **Tabs** 0.36 s: the old page slides off and fades, the new one slides in from the side its button is on, and the places behind them dissolve. Sections move a shorter way; Settings and the phone held sideways move up and down, like their buttons.
+- **One marker** slides to the button you pressed, in every row of tabs and choices.
+- A press during the movement ends it at once and still counts. Off with reduced motion and during the guided tour.
+
+## Guided tour
+
+- **Highlight:** four springs, one for each edge (`tour/glide.ts`). The front edge is quicker than the back, so it stretches as it sets off and closes up when it lands. It never overshoots. About 0.6 s to a tab, then the tab opens and it opens out over the page. Four fading echoes follow it.
+- **Colour** changes to the tab's own over 0.5 s. **Landing:** one ring spreads out (0.8 s). **Card:** slides out from the lit side (0.42 s).
+- **Calm** and reduced motion: the highlight is simply in the new place and the card fades in.

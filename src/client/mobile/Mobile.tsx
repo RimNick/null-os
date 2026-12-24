@@ -7,6 +7,10 @@ import type { SeasonStep } from '../../core/season/season';
 import { BankTab, BoardTab, SeasonStepCard } from '../season/SeasonBank';
 import { closeEverything, closeShare, flip, setTrail, trailOf, trailSteps, type Outcome } from '../match/actions';
 import { positionTag } from '../match/tradeWords';
+import { clearExit, exitOf, fitExits, resultAt, setExit } from '../match/exits';
+import type { ChartExits } from '../match/ExitGrips';
+import { useCharge } from '../match/useCharge';
+import { openedAt } from '../match/climb';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LocalMatch, MatchFormat, MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
@@ -18,13 +22,14 @@ import type { CompletedTrade } from '../../core/trading/types';
 import { classifyTrade } from '../../core/scoring/tiers';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
 import type { Profile } from '../state/profile';
-import { Avatar, avatarOf, avatarUrl } from '../components/Avatar';
+import { Avatar, avatarOf } from '../components/Avatar';
+import { LiveFigure } from '../home/LiveFigure';
 import { Coin } from '../components/Coin';
 import { myBanner } from '../components/Banner';
 import { ModeArt } from '../components/lobbyArt';
 import { RewardArt, rewardName } from '../screens/Season';
 import { RevealSequence } from '../finish/Reveal';
-import { BannerArt, RANK_METAL, RankMark } from '../components/art';
+import { BannerArt, RankMark } from '../components/art';
 import type { FinishPair } from '../../core/cosmetics/finish-items';
 import { QueueFound, QueueSearching } from '../components/QueueMoment';
 import { myAvatar } from '../state/avatar';
@@ -39,7 +44,9 @@ import { CandleChart, markersFromFills } from '../match/Chart';
 import { clock, ordinal, pct, price as fmtPrice, signedPct, signedUsd, usd } from '../format';
 import { NullMark, SLASH_A, SLASH_B } from '../components/Logo';
 import { AUDIO_FILES } from '../audio/engine';
-import { emitAudio } from '../audio/hooks';
+import { emitAudio, previewPlace, type AudioPlace } from '../audio/hooks';
+import { glide, glideWay } from '../glide/glide';
+import { useMatchMusic } from '../audio/matchMusic';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { hasLeft, onlineLeave } from '../match/leave';
 import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
@@ -61,6 +68,8 @@ export type MobileOnline = {
 };
 
 export type MobileTab = 'play' | 'learn' | 'season' | 'loot' | 'profile' | 'more';
+/** The tabs in the order they stand on the rail. */
+export const MOBILE_TABS: readonly MobileTab[] = ['play', 'learn', 'season', 'loot', 'profile', 'more'];
 type MatchLike = LocalMatch | RemoteMatch;
 
 /** Phones and the Android app get the mobile interface; `?desktop` forces the PC layout, `?mobile` the phone one. */
@@ -104,7 +113,7 @@ export function MobileShell(props: {
       <main className="m-main" ref={main}>
         <header className="mh">
           <NullMark size={22} /><b className="mh-word">NULL</b>
-          <span className="mh-rank"><i>{rankLabel(props.profile.rank)}</i>{props.profile.rank.lp} LP</span>
+          <span className="mh-rank"><RankMark tier={props.profile.rank.tier} size={22} /><i>{rankLabel(props.profile.rank)}</i>{props.profile.rank.lp} LP</span>
         </header>
         {props.children}
       </main>
@@ -197,12 +206,13 @@ const PHONE_MODES: Array<{ id: QueueMode | 'bots'; label: string; line: string }
 ];
 
 /** The player's own character on their banner colours: the head of the Play and Profile tabs. */
-function PhoneHero({ profile, children }: { profile: Profile; children?: ReactNode }) {
+function PhoneHero({ profile, still, children }: { profile: Profile; still?: boolean; children?: ReactNode }) {
   const bank = seasonBank(profile), b = myBanner(profile);
   return (
-    <section className="ph" style={{ ['--metal' as string]: RANK_METAL[profile.rank.tier][0] }}>
+    <section className="ph" style={{ ['--metal' as string]: `var(--rank-${profile.rank.tier.toLowerCase()})` }}>
       <BannerArt id={b.banner} uid="phone" pattern={b.pattern} accent={b.accent} />
-      <img className="ph-figure" src={avatarUrl(myAvatar(profile), true)} alt="" draggable={false} />
+      <LiveFigure className="ph-figure" code={myAvatar(profile)} name={profile.name} still={still} />
+      <span className="ph-emblem"><RankMark tier={profile.rank.tier} division={profile.rank.division} size={62} live /></span>
       <div className="ph-text">
         <h1>{profile.name}</h1>
         {b.title && <em>{b.title}</em>}
@@ -217,6 +227,8 @@ function PhoneHero({ profile, children }: { profile: Profile; children?: ReactNo
 }
 
 export function MobilePlay(props: {
+  /** Calm effects or reduced motion: your avatar stands still. */
+  still?: boolean;
   profile: Profile; format: MatchFormat; setFormat: (f: MatchFormat) => void; preset: MatchLengthPreset; setPreset: (p: MatchLengthPreset) => void;
   onFind: () => void; onPersonal: () => void; online?: MobileOnline; stake: number; setStake: (s: number) => void;
 }) {
@@ -225,7 +237,7 @@ export function MobilePlay(props: {
   const bank = seasonBank(props.profile), blocked = mode === 'winner' ? stakeProblem(bank, props.stake) : null;
   return (
     <div className="mp">
-      <PhoneHero profile={props.profile} />
+      <PhoneHero profile={props.profile} still={props.still} />
       <div className="mp-set">
         <div className="mp-modes" role="radiogroup" aria-label="Match type">
           {PHONE_MODES.map((m) => (
@@ -294,6 +306,7 @@ export const FRACTIONS: Array<{ label: string; f: number; all?: boolean }> = [
 export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmotes, onMuteEmotes }: { match: MatchLike; /** The saved "mute everyone's emotes" setting. */ muteEmotes: boolean; onMuteEmotes: (on: boolean) => void; /** Full effects. */ bold?: boolean; onSettled: () => void; onPersist: () => void }) {
   const [, setV] = useState(0);
   const [intro, setIntro] = useState(() => !!match.twist && match.introRemainingMs > 0);
+  useMatchMusic(match);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
   const [tab, setTab] = useState<'coins' | 'board' | 'news'>('coins');
@@ -373,6 +386,13 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
   const openMax = boost > 1 ? Math.min(acct.cash, acct.boostRoom()) : acct.cash;
   const trail = pos ? trailOf(match, symbol) : null;
   const quick = (r: Outcome) => { emitAudio(r.ok ? 'order.filled' : 'order.rejected'); say(r.text, r.ok ? 'ok' : 'bad'); };
+  const placed = (r: Outcome) => { emitAudio(r.ok ? 'order.submitted' : 'order.rejected'); if (!r.ok) say(r.text, 'bad'); setV((x) => x + 1); };
+  const exits: ChartExits | null = pos && live && !('spectating' in match && match.spectating) ? {
+    id: `${symbol}:${openedAt(acct.fills, symbol)}`, target: exitOf(match, symbol, 'target')?.triggerPrice ?? null, stop: exitOf(match, symbol, 'stop')?.triggerPrice ?? null,
+    paid: acct.breakEvenPrice(pos), now: acct.closePrice(pos), wipe: acct.wipePrice(pos), short: !!pos.short,
+    resultAt: (px) => resultAt(pos, px, match.config.execution.takerFeeRate),
+    onSet: (kind, px) => placed(setExit(match, symbol, kind, px)), onClear: (kind) => placed(clearExit(match, symbol, kind)),
+  } : null;
   const trade = (side: 'buy' | 'sell' | 'down', dollars: number | 'all') => {
     if (!live) { say(match.phase === 'prep' ? 'Trading opens when preparation ends.' : 'The match has ended.', 'bad'); return; }
     if (side === 'sell' && pos) {
@@ -387,7 +407,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
       if (!(e.fillableQty > 0)) { say(boost > 1 ? `At most ${pct(match.rules.boostShare, 0)} of your money can be boosted at once.` : 'Not enough cash.', 'bad'); return; }
       const r = match.submitOrder({ clientOrderId: `m-${Date.now().toString(36)}-${Math.floor(performance.now())}`, symbol, side: short ? 'sell' : 'buy', type: 'market', quantity: e.fillableQty, ...(short ? { short: true as const } : {}), ...(boost > 1 ? { boost } : {}) });
       quick(r.ok ? { ok: true, text: `${short ? 'Down' : 'Up'}${boost > 1 ? ` ${boost}x` : ''} on ${symbol}. Wiped out at ${fmtPrice(e.wipePrice)}` } : { ok: false, text: r.error });
-      if (r.ok) setSheet(null);
+      if (r.ok) { fitExits(match, symbol); setSheet(null); }
       return;
     }
     let quantity: number;
@@ -400,13 +420,19 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
     }
     if (!(quantity > 0)) { say(side === 'buy' ? 'Not enough cash.' : `You don't own any ${symbol}.`, 'bad'); return; }
     const r = match.submitOrder({ clientOrderId: `m-${Date.now().toString(36)}-${Math.floor(performance.now())}`, symbol, side, type: 'market', quantity });
-    if (r.ok) { emitAudio('order.filled'); setSheet(null); } // the chart marks the fill, and closing a trade says its result
+    if (r.ok) { fitExits(match, symbol); emitAudio('order.filled'); setSheet(null); } // the chart marks the fill, and closing a trade says its result
     else say(r.error ?? 'Order refused.', 'bad');
   };
 
   const frac = FRACTIONS[fracIdx];
   const buyDollars = frac.all ? openMax : openMax * frac.f;
   const sellDollars = frac.all ? posValue : posValue * frac.f;
+  // Holding Buy (Up, Down) puts in more, as on the PC.
+  const hold = { on: live && buyDollars >= 1, base: buyDollars, max: openMax };
+  const up = useCharge({ ...hold, key: `${symbol}:up:${boost}`, onRelease: (c) => trade('buy', c.full ? 'all' : c.amount) });
+  const down = useCharge({ ...hold, on: hold.on && canShort && !pos, key: `${symbol}:down:${boost}`, onRelease: (c) => trade('down', c.full ? 'all' : c.amount) });
+  const power = (c: typeof up.charge) => c && <i className="mm-power" style={{ ['--k' as string]: c.k }} aria-hidden />;
+  const held = (c: typeof up.charge) => (c ? `charging ${c.full ? 'full' : ''} ${c.away ? 'away' : ''}` : '');
 
   return (
     <div className="mm">
@@ -440,7 +466,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
             <div className="mm-tf">{[60, 300, 900].map((t) => <button key={t} className={tf === t ? 'on' : ''} onClick={() => setTf(t)}>{t / 60}m</button>)}</div>
           </div>
           <div className="mm-canvas">
-            <CandleChart candles={candles} timeframeSec={tf} indicators={{ ema20: true, ema50: false, bollinger: false, volume: true }} markers={markersFromFills(acct.fills, symbol, new Map())} headlines={m.headlines().filter((h) => isBig(h) && h.symbols.includes(symbol))} sessionOpen={m.sessionOpenTime} />
+            <CandleChart candles={candles} timeframeSec={tf} indicators={{ ema20: true, ema50: false, bollinger: false, volume: true }} markers={markersFromFills(acct.fills, symbol, new Map())} headlines={m.headlines().filter((h) => isBig(h) && h.symbols.includes(symbol))} sessionOpen={m.sessionOpenTime} exits={exits} />
           </div>
           {flash && <div className={`mm-flash ${flash.major ? 'major' : ''}`} onClick={() => { const c = coinOf(flash); if (c) setSymbol(c); setFlash(null); }} data-testid="m-news"><span>{flash.major === 'recap' ? 'What it was' : 'Big news'}</span><b>{plainTitle(flash)}</b><small>{flash.body}</small></div>}
           {toast && <div className={`m-toast ${toast.kind}`} role="status">{toast.text}</div>}
@@ -469,9 +495,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
                 <button className={trail ? 'on' : ''} disabled={!live} onClick={() => setTrailOpen(true)} data-testid="m-trail">{trail ? `Trail ${+(trail.trailPct! * 100).toFixed(1)}%` : 'Trail'}</button>
               </div>)}
           <div className="mm-trade">
-            <button className="buy" disabled={!live || buyDollars < 1} onClick={() => trade('buy', frac.all ? 'all' : buyDollars)} data-testid="m-buy"><b>{pos && (pos.short || pos.boost) ? 'Add' : canShort && !pos ? 'Up' : 'Buy'}</b><span>{usd(buyDollars, 0)}</span></button>
+            <button className={`buy ${held(up.charge)}`} disabled={!live || buyDollars < 1} {...up.bind} onClick={() => trade('buy', frac.all ? 'all' : buyDollars)} data-testid="m-buy">{power(up.charge)}<b>{pos && (pos.short || pos.boost) ? 'Add' : canShort && !pos ? 'Up' : 'Buy'}</b><span>{up.charge?.away ? 'Cancel' : usd(up.charge?.amount ?? buyDollars, 0)}</span></button>
             {canShort && !pos
-              ? <button className="sell" disabled={!live || buyDollars < 1} onClick={() => trade('down', frac.all ? 'all' : buyDollars)} data-testid="m-down"><b>Down</b><span>{usd(buyDollars, 0)}</span></button>
+              ? <button className={`sell ${held(down.charge)}`} disabled={!live || buyDollars < 1} {...down.bind} onClick={() => trade('down', frac.all ? 'all' : buyDollars)} data-testid="m-down">{power(down.charge)}<b>Down</b><span>{down.charge?.away ? 'Cancel' : usd(down.charge?.amount ?? buyDollars, 0)}</span></button>
               : <button className="sell" disabled={!live || !pos} onClick={() => trade('sell', frac.all ? 'all' : sellDollars)} data-testid="m-sell"><b>{pos && (pos.short || pos.boost) ? 'Close' : 'Sell'}</b><span>{pos ? usd(sellDollars, 0) : '–'}</span></button>}
           </div>
           <div className="mm-low">
@@ -557,7 +583,7 @@ export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. 
   // 0.3.38: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
   const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
   const reward = useReward({ loot: props.loot, victory: r.victory, still: props.still || props.calm, profile: props.profile, setProfile: props.setProfile });
-  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <RankMark tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
+  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size, division) => <RankMark tier={tier} size={Math.min(size, 190)} division={division} live />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
     rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
   if (reward.stage) return <>{reward.stage}</>;
   return (
@@ -636,7 +662,7 @@ export function MobileSeason({ onSignIn, onPlay, ...track }: { onSignIn: () => v
   const [tab, setTab] = useState<'track' | 'bank' | 'board'>('track');
   return (
     <>
-      <div className="ms-tabs" role="tablist" aria-label="Season">{([['track', 'Track'], ['bank', 'Bank'], ['board', 'Leaderboard']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} data-testid={`ms-${id}`}>{label}</button>)}</div>
+      <div className="ms-tabs" role="tablist" aria-label="Season">{([['track', 'Track'], ['bank', 'Bank'], ['board', 'Leaderboard']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => glide(() => setTab(id), 'section', glideWay(['track', 'bank', 'board'] as const, tab, id))} data-testid={`ms-${id}`}>{label}</button>)}</div>
       {tab === 'track' ? <MobileTrack {...track} /> : tab === 'bank' ? <BankTab onSignIn={onSignIn} onPlay={onPlay} onBoard={() => setTab('board')} /> : <BoardTab onSignIn={onSignIn} onPlay={onPlay} />}
     </>
   );
@@ -670,13 +696,13 @@ function MobileTrack({ profile, challenges, onClaim }: { profile: Profile; chall
 }
 
 // ---------------------------------------------------------------- profile
-export function MobileProfile({ profile, onAvatar, onFinish }: { profile: Profile; onAvatar: () => void; onFinish: () => void }) {
+export function MobileProfile({ profile, still, onAvatar, onFinish }: { profile: Profile; still?: boolean; onAvatar: () => void; onFinish: () => void }) {
   const l = profile.lifetime;
   const winRate = l.matches ? l.wins / l.matches : 0;
   const tradeRate = l.trades ? l.profitableTrades / l.trades : 0;
   return (
     <div className="mpf">
-      <PhoneHero profile={profile}>
+      <PhoneHero profile={profile} still={still}>
         <button className="m-ghost" onClick={onAvatar} data-testid="m-avatar">Edit avatar</button>
         <button className="m-ghost" onClick={onFinish} data-testid="m-finish">Win and loss animations</button>
       </PhoneHero>
@@ -701,19 +727,25 @@ export function MobileProfile({ profile, onAvatar, onFinish }: { profile: Profil
 }
 
 // ---------------------------------------------------------------- more
-export function MobileMore({ settings, setSettings, profile, setName, online }: { settings: Settings; setSettings: (s: Settings) => void; profile: Profile; setName: (n: string) => void; online?: ReactNode }) {
+export function MobileMore({ settings, setSettings, profile, setName, onTour, online }: { /** Start the guided tour of the tabs. */ onTour: () => void; settings: Settings; setSettings: (s: Settings) => void; profile: Profile; setName: (n: string) => void; online?: ReactNode }) {
   const [name, setN] = useState(profile.name);
   const row = (label: string, on: boolean, set: (v: boolean) => void) => (
     <label className="mo-row"><span>{label}</span><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /></label>
+  );
+  const slide = (label: string, k: 'menuVolume' | 'matchVolume', place: AudioPlace) => (
+    <label className="mo-row mo-vol"><span>{label}</span><input type="range" min={0} max={1} step={0.05} value={settings[k] ?? 1} onChange={(e) => setSettings({ ...settings, [k]: Number(e.target.value) })} onPointerUp={() => previewPlace(place)} onKeyUp={() => previewPlace(place)} data-testid={`mo-${k}`} /><b>{Math.round((settings[k] ?? 1) * 100)}</b></label>
   );
   return (
     <div className="mo">
       <h1 className="m-h1">Settings</h1>
       <label className="mo-name"><span>Trader name</span><input value={name} maxLength={20} onChange={(e) => setN(e.target.value)} onBlur={() => name.trim() && setName(name.trim())} /></label>
       {row('Sound effects', settings.sfx, (v) => setSettings({ ...settings, sfx: v }))}
-      {row('Music', !!settings.music, (v) => setSettings({ ...settings, music: v }))}
+      {row('Music', settings.music ?? true, (v) => setSettings({ ...settings, music: v }))}
+      {slide('Menus volume', 'menuVolume', 'menu')}
+      {slide('Matches volume', 'matchVolume', 'match')}
       {row("Other players' emotes", !settings.muteEmotes, (v) => setSettings({ ...settings, muteEmotes: !v }))}
       {row('Reduced motion', settings.reducedMotion === 'on', (v) => setSettings({ ...settings, reducedMotion: v ? 'on' : 'system' }))}
+      <button className="m-ghost" onClick={onTour} data-testid="start-tour">Take the guided tour</button>
       <h2 className="m-h2">Online</h2>
       {online ?? <p className="m-fine">Online play is not available here.</p>}
       <h2 className="m-h2">About</h2>
