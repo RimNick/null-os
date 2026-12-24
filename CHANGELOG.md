@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.57 (test version, not released): smoother, calmer, full screen
+## 0.3.57 (2026-12-24): Smoother, calmer, and in full screen
 
 ### Smoother
 
