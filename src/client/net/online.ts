@@ -256,7 +256,7 @@ class OnlineService {
   }
 
   /** 0.3.34: show this avatar online, and record the items earned on this device. */
-  sendAvatar(avatar: string | undefined, earned: string[], finish?: FinishPair, banner?: string) { this.net?.send({ t: 'avatar', avatar, earned, finish, banner }); }
+  sendAvatar(avatar: string | undefined, earned: string[], finish?: FinishPair, banner?: string, badge?: boolean) { this.net?.send({ t: 'avatar', avatar, earned, finish, banner, badge }); }
   /** 0.3.32: report this profile to the admin panel (official server or this PC only), and confirm applied changes. */
   sendProfile(profile: GameSnapshot) { if (this.connected && trustedServer(this.snap.url)) this.net?.send({ t: 'profile', profile }); }
   ackRemote(ids: string[]) { this.net?.send({ t: 'remoteAck', ids }); this.set({ remote: this.snap.remote.filter((q) => !ids.includes(q.id)) }); }

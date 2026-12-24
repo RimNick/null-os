@@ -4,6 +4,7 @@ import { applyLp, rankIndex, STARTING_RANK, type Rank, type RankTier } from '../
 import { bankedProfit, FORMATS, type MatchResult } from '../../core/match/match';
 import { EMPTY_STATS, keepRewards, levelFor, matchXp, type AccentId, type PatternId, type ProgressStats, type SeasonRecap } from './progression';
 import { rankLabel } from '../../core/scoring/ranks';
+import { betterTrade, type BestTrade } from '../../core/scoring/bestTrade';
 
 export { ACHIEVEMENTS, BANNERS } from '../../core/cosmetics/items';
 export type { AchievementDef, BannerId } from '../../core/cosmetics/items';
@@ -38,12 +39,14 @@ export type Profile = {
    * Part of the public profile data the multiplayer layer will sync. Absent in profiles from before 0.3.4 (= 0).
    */
   season: { id?: string; matches: number; wins: number; lpNet: number; bestReturn: number | null; bank?: number; /** Season Track XP (0.3.6). */ xp?: number };
-  lifetime: { matches: number; wins: number; trades: number; profitableTrades: number; bestReturn: number | null; worstReturn: number | null; tierCounts: Record<string, number> };
+  lifetime: { matches: number; wins: number; trades: number; profitableTrades: number; bestReturn: number | null; worstReturn: number | null; tierCounts: Record<string, number>; /** Best single trade. Absent until one is made in a match that counts. */ bestTrade?: BestTrade };
   history: MatchSummary[];
   // ---- 0.3.6 (all optional so older profiles load unchanged) ----
   /** 0.3.34: avatar code, and avatar items earned on this device (kept for good, also after a season reset). */
   avatar?: string;
   earnedItems?: string[];
+  /** 0.3.56: your card in the lobby shows your rank badge in place of your avatar. */
+  badge?: boolean;
   /** 0.3.38: chosen win and loss animations. */
   finish?: FinishPair;
   /** Selected title id (see TITLES). */
@@ -191,6 +194,7 @@ export function applyMatchResult(p: Profile, r: MatchResult, opts: { blitz?: boo
       bestReturn: p.lifetime.bestReturn === null ? ret : Math.max(p.lifetime.bestReturn, ret),
       worstReturn: p.lifetime.worstReturn === null ? ret : Math.min(p.lifetime.worstReturn, ret),
       tierCounts,
+      bestTrade: betterTrade(p.lifetime.bestTrade, r),
     },
     history: [{ season: CURRENT_SEASON.id, profit: bankedProfit(r), at: now, format: r.format, seed: r.seed, placement: pl.placement, competitors: r.competitors.length, netReturn: ret, lp: pl.lp.total, victory: r.victory, trades: pl.trades.length, market: r.provenance.kind }, ...p.history].slice(0, 25),
   };

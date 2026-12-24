@@ -73,7 +73,7 @@ export function RankBar({ before, after, promoted, demoted, play, still }: { bef
 }
 
 /** A new rank: the badge changes metal and the new name lands. Only shown for a real promotion. */
-export function RankUp({ before, after, art }: { before: Rank; after: Rank; art: (tier: Rank['tier'], size: number) => ReactNode }) {
+export function RankUp({ before, after, art }: { before: Rank; after: Rank; art: (tier: Rank['tier'], size: number, division?: number | null) => ReactNode }) {
   const [turned, setTurned] = useState(false);
   const badge = useRef<HTMLDivElement>(null);
   const light = RANK_METAL[after.tier][1];
@@ -82,7 +82,7 @@ export function RankUp({ before, after, art }: { before: Rank; after: Rank; art:
   return (
     <div className={`rankup ${turned ? 'turned' : ''} ${tierUp ? 'tier-up' : ''}`} style={{ ['--metal' as string]: light }} data-testid="rank-up">
       <div className="hit-rays" aria-hidden />
-      <div className="rankup-badge" ref={badge}>{art(turned ? after.tier : before.tier, 260)}</div>
+      <div className="rankup-badge" ref={badge}>{art(turned ? after.tier : before.tier, 360, (turned ? after : before).division)}</div>
       <div className="caps">{turned ? (tierUp ? 'New tier' : 'Rank up') : 'Your rank'}</div>
       <div className="rankup-name" key={turned ? 'new' : 'old'}>{rankLabel(turned ? after : before)}</div>
     </div>

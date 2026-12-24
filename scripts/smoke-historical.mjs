@@ -34,7 +34,7 @@ const clickText = async (sel, text) => {
 };
 const text = (sel) => page.$eval(sel, (e) => e.textContent);
 try {
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick', hasLaunchedBefore: true })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ guideDone: true, matchLength: 'quick', hasLaunchedBefore: true })); });
   await page.reload();
   await wait(2500);
   await step('h01-settings-market-data', async () => { await clickText('.nav-item', 'Settings'); await page.click('[data-testid=set-market]'); await page.waitForSelector('[data-testid=market-data]'); await wait(800); });
@@ -44,7 +44,7 @@ try {
     await page.click('[data-testid=find-match]');
     await page.waitForSelector('[data-testid=accept-match]', { timeout: 10000 });
     await page.click('[data-testid=accept-match]');
-    await page.waitForSelector('[data-testid=loading]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid=faceoff]', { timeout: 15000 });
     await wait(600);
   });
   await step('h05-prep', async () => { await page.waitForSelector('[data-testid=match-screen]', { timeout: 15000 }); await page.waitForSelector('[data-testid=walkthrough]', { timeout: 5000 }); await wait(800); });

@@ -158,6 +158,7 @@ export class Hub {
     if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
     if (msg.finish !== undefined) this.store.setFinish(playerId, msg.finish);
     if (msg.banner !== undefined && this.store.setBanner(playerId, msg.banner)) this.avatarChanged(playerId);
+    if (msg.badge !== undefined && this.store.setBadge(playerId, msg.badge)) this.avatarChanged(playerId);
   }
 
   // ---------------------------------------------------------------- 0.3.44 chests, wheel, daily chest
@@ -409,7 +410,7 @@ export class Hub {
     const now = Date.now();
     return {
       id: party.id, leader: name(party.leader),
-      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, you: pid === forPlayer })),
+      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, badge: this.store.get(pid)?.badge, you: pid === forPlayer })),
       pending: [...party.invited].filter(([, until]) => until > now).map(([pid]) => name(pid)),
     };
   }
@@ -754,7 +755,7 @@ export class Hub {
   async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode; stake?: number; /** Casual: this scenario, or none, instead of a drawn one. */ twist?: TwistId | null }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
-      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, finish: rec.finish, seatId: plan?.get(pid) };
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, best: rec.bestTrade, finish: rec.finish, seatId: plan?.get(pid) };
     });
     // Two humans with the same name get a suffix inside the match.
     const seen = new Map<string, number>();
@@ -787,6 +788,7 @@ export class Hub {
     const pm = r.result.player, placeBefore = this.standingOf(r.playerId).place;
     // 0.3.18: Casual pays into the Seasonal Bank like ranked; LP is applied by the client from the result, and Casual's is always 0.
     const bank = this.store.addProfit(r.playerId, r.profit, { format: room.format, preset: room.preset, placement: pm.placement, of: r.result.competitors.length, netReturn: pm.metrics.netReturn, ...(room.mode !== 'ranked' ? { mode: room.mode } : {}), ...(left ? { left: true } : {}) }) ?? { seasonId: this.cfg.seasonId, net: 0 };
+    this.store.recordTrades(r.playerId, r.result);
     const reached = this.payMilestones(r.playerId);
     if (!left && this.store.countOnline(r.playerId, r.result.victory)) this.cosmeticsChanged(r.playerId);
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).

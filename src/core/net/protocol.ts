@@ -23,6 +23,7 @@ import type { CosmeticsRecord } from '../cosmetics/types';
 import type { GameSnapshot, QueuedOp } from '../remote/remote';
 import type { Out } from '../match/standing';
 import type { LootBook, Prize, Rarity, SpinOutcome } from '../loot/loot';
+import type { BestTrade } from '../scoring/bestTrade';
 import type { BountyView } from '../match/bounty';
 import type { AutopilotChoice, Thought } from '../match/autopilot';
 import type { EmoteId } from '../match/emotes';
@@ -96,9 +97,9 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
   return { ...rest, orders, fills: [...prev.fills.slice(0, fillsFrom), ...d.fills], trades: [...prev.trades.slice(0, tradesFrom), ...d.trades] };
 }
 
-export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; /** 0.3.44 */ banner?: string; you: boolean }>; pending: string[] };
+export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; /** 0.3.44 */ banner?: string; /** 0.3.56: shows their rank badge in place of their avatar. */ badge?: boolean; you: boolean }>; pending: string[] };
 export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.34 */ avatar?: string; /** 0.3.44: the banner this player chose. */ banner?: string };
-export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string; /** 0.3.44 */ banner?: string };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string; /** 0.3.44 */ banner?: string; /** Their best online trade. Absent = none yet, or an older server. */ best?: BestTrade };
 
 export type MarketInit = {
   kind: 'synthetic' | 'historical';
@@ -241,7 +242,7 @@ export type ClientMsg =
   | { t: 'partyDecline'; partyId: string }
   | { t: 'partyLeave' }
   /** 0.3.34: save your avatar, and report items whose task you completed. The server keeps only items you own. */
-  | { t: 'avatar'; avatar?: string; earned?: string[]; /** 0.3.38: chosen win and loss animations. */ finish?: FinishPair; /** 0.3.44 */ banner?: string }
+  | { t: 'avatar'; avatar?: string; earned?: string[]; /** 0.3.38: chosen win and loss animations. */ finish?: FinishPair; /** 0.3.44 */ banner?: string; /** 0.3.56: show the rank badge in place of the avatar in the lobby. */ badge?: boolean }
   /** 0.3.44: open a chest, make an item from shards, collect the daily chest. The server decides and answers with `loot`. */
   | { t: 'lootOpen'; chest: Rarity }
   | { t: 'lootMake'; key: string }

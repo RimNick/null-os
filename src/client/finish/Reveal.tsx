@@ -44,7 +44,7 @@ function WinnerMoment({ result: r, onDone }: { result: MatchResult; onDone: () =
  * numbers and, after a promotion, the new rank. Click or any key skips ahead. `calm` goes straight to a still outcome.
  */
 export function RevealSequence(props: {
-  result: MatchResult; finish: FinishPair; art: (tier: Rank['tier'], size: number) => ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
+  result: MatchResult; finish: FinishPair; art: (tier: Rank['tier'], size: number, division?: number | null) => ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
   calm?: boolean; onOutcome: () => void; onDone: () => void; bankBefore?: number; bankAfter?: number;
 }) {
   const { result: r } = props;

@@ -24,7 +24,7 @@ await step('01-startup', () => wait(1800));
 await step('02-lobby', async () => { await page.waitForSelector('[data-testid=banner-row]', { timeout: 8000 }); await wait(600); });
 await step('03-duo-invite', async () => { await clickText('.format', 'Trio'); await wait(300); await clickText('.friend button', 'Invite'); await wait(500); });
 await step('04-match-found', async () => { await page.click('[data-testid=find-match]'); await page.waitForSelector('[data-testid=match-found]', { timeout: 10000 }); });
-await step('05-loading', async () => { await page.click('[data-testid=accept-match]'); await page.waitForSelector('[data-testid=loading]'); await wait(800); });
+await step('05-loading', async () => { await page.click('[data-testid=accept-match]'); await page.waitForSelector('[data-testid=faceoff]'); await wait(800); });
 await step('06-prep', async () => { await page.waitForSelector('[data-testid=match-screen]', { timeout: 8000 }); await wait(800); });
 await step('07-live-buy', async () => {
   await clickText('.m-timer button', 'Ready');

@@ -2,7 +2,7 @@
 """
 NULL audio pack renderer (0.3.6).
 
-Renders every UI/match sound effect and three music loops offline (numpy), then encodes them to Ogg Vorbis with ffmpeg
+Renders every UI/match sound effect and the results music offline (all other music: render_music.py) (numpy), then encodes them to Ogg Vorbis with ffmpeg
 into public/assets/audio/. Deterministic (fixed seeds), so re-running gives identical files.
 
 These are original, studio-style rendered sounds made for NULL: layered transients, FM bells, filtered noise, a small
@@ -95,9 +95,9 @@ def soften(x, lp=SFX_LP):
 # Values are dBFS of the loudest 100 ms (before the player's own volume): about as loud as 0.3.27, and evened out.
 SFX_LOUDNESS = {'faint': -24.0, 'quiet': -18.0, 'normal': -14.0, 'big': -12.0}
 FAINT = {'ui.hover', 'ui.tab', 'ui.toggle.on', 'ui.toggle.off'}  # very frequent: kept well under everything else
-QUIET = {'ui.navigate', 'ui.panel.close', 'social.message', 'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
+QUIET = {'intro.rival', 'ui.navigate', 'ui.panel.close', 'social.message', 'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
          'wire.headline', 'startup.flicker'}
-BIG = {'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
+BIG = {'intro.card', 'intro.versus', 'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
        'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark', 'wire.big'}
 def kweight(x):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -233,6 +233,20 @@ def emote_sfx():
     write('emote.respect', mix(0.8 * marimba(note(67), 0.4, 1.0), a(0.11, marimba(note(71), 0.45, 1.0) * 0.8), 0.3 * thump(0.08, 180, 90, 1.0)))
     _hx_rng = keep
 
+# ---------------- The face-off before a match ----------------
+# Impacts and air, so they sit on top of the intro music. Anything with a pitch is a D or an A. Own noise generators,
+# and rendered last, so changing one never alters another file.
+def intro_sfx():
+    global _hx_rng, rng
+    keep = _hx_rng, rng; _hx_rng = np.random.default_rng(121); rng = np.random.default_rng(122)
+    boom = lambda d, f0, f1, g: thump(d, f0, f1, g)
+    write('intro.card', reverb(mix(0.5 * hx_air(0.16, 400, 2200, 'swell'), a(0.12, mix(boom(0.45, 140, 37, 1.0), 0.5 * hx_air(0.3, 180, 1500, 'puff')))), 1.0, 0.2))
+    write('intro.slash', reverb(mix(0.9 * hx_air(0.34, 700, 4200, 'swell'), a(0.3, 0.7 * hx_air(0.5, 1500, 5200, 'fall')), a(0.3, 0.16 * hx_bell(note(81), 0.7, 1.6)), a(0.3, boom(0.25, 170, 60, 0.5))), 1.3, 0.28))
+    write('intro.rival', mix(boom(0.2, 175, 62, 0.9), 0.4 * hx_air(0.14, 250, 1900, 'puff')))
+    write('intro.versus', reverb(mix(boom(0.9, 125, 32, 1.3), a(0.03, boom(0.5, 90, 30, 0.8)), 0.75 * hx_air(0.55, 160, 2600, 'puff'), 0.16 * hx_bell(note(38), 1.6, 2.2), 0.09 * hx_bell(note(57), 1.4, 2.0)), 2.0, 0.34))
+    write('intro.gates', reverb(mix(0.8 * hx_air(0.8, 250, 2600, 'arc'), 0.5 * boom(0.4, 110, 40, 1.0)), 1.2, 0.25))
+    _hx_rng, rng = keep
+
 def sfx():
     # UI
     write('ui.navigate', marimba(note(79), 0.08, 1.6))
@@ -333,10 +347,7 @@ def loop(bars, bpm, chords, arp=True, drums=True, fc=1400, name='', bass=True, s
     write(name, st, peak=0.5, q='4')
 
 def music():
-    # Lobby: calm, spacious (A minor-ish, 84 bpm, no drums).
-    loop(8, 84, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], arp=True, drums=False, fc=1000, name='music.lobby', swing=0.1)
-    # Match: focused pulse (D minor, 104 bpm).
-    loop(8, 104, [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], arp=True, drums=True, fc=1500, name='music.match')
+    # The home theme, match score and intro are in render_music.py.
     # Results: warm, resolved (C major, 76 bpm).
     loop(4, 76, [[48, 52, 55], [53, 57, 60], [45, 48, 52], [55, 59, 62]], arp=True, drums=False, fc=1200, name='music.results')
 
@@ -345,3 +356,4 @@ if __name__ == '__main__':
     if what in ('all', 'sfx'): sfx(); client_sfx()  # client set overrides the Mallet menu cues
     if what in ('all', 'sfx', 'emotes'): emote_sfx()
     if what in ('all', 'music'): music()
+    if what in ('all', 'sfx', 'intro'): intro_sfx()

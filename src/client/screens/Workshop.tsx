@@ -321,8 +321,8 @@ const TEMPLATE_ART = [
   ['M0 74 40 66 70 70 110 48 140 54 180 30 210 36 250 14 300 4', 'var(--null-green)'],
   ['M0 18 40 14 80 20 110 16 140 64 160 72 185 50 215 54 250 32 300 24', 'var(--historical)'],
   ['M0 62 40 48 75 58 115 44 150 54 185 42 205 20 235 24 265 10 300 6', 'var(--amethyst)'],
-  ['M0 66 60 60 100 64 150 44 200 40 250 22 300 14', 'var(--gold)'],
-  ['M0 74 60 71 110 73 150 66 180 68 215 44 235 50 270 14 300 2', 'var(--emerald)'],
+  ['M0 66 60 60 100 64 150 44 200 40 250 22 300 14', BOT_LOOK.trend.color],
+  ['M0 74 60 71 110 73 150 66 180 68 215 44 235 50 270 14 300 2', BOT_LOOK.rocket.color],
 ] as const;
 function TemplateArt({ i }: { i: number }) {
   const [d, color] = TEMPLATE_ART[i % TEMPLATE_ART.length];

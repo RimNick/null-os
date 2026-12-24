@@ -5,13 +5,16 @@ import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, upDown, usd } f
 import { RollNum, useFlip } from './fx';
 import type { Earn } from './climb';
 import { trailOf, trailSteps } from './actions';
-import { ORDER_NAME, positionTag } from './tradeWords';
+import { positionTag } from './tradeWords';
 import { Coin } from '../components/Coin';
 import { Empty } from '../components/Empty';
 import { Term } from '../components/Term';
 
 /** A position that has just closed. Its card shows the result for a moment before it folds away. */
 export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier; earn: Earn; avg: number; from: number | null; wiped?: boolean; tag?: string };
+
+/** Exits on the card's last line, as the chart names them. */
+const SHORT_NAME: Record<string, string> = { stop_loss: 'Stop', take_profit: 'Target', trailing_stop: 'Trail' };
 
 /** One-tap trades offered on each card (see actions.ts). */
 export type CardActions = { onShare: (s: string, share: number) => void; onFlip: (s: string) => void; onTrail: (s: string, pct: number | null) => void };
@@ -86,7 +89,7 @@ export function PositionCards({ match, symbol, sold, earning, watching, reducedM
                 </div>
               </div>
             )}
-            {prot.length > 0 && <div className="pc-prot faint">{prot.map((o) => `${ORDER_NAME[o.type]} at ${fmtPrice(o.triggerPrice!)}`).join(' · ')}</div>}
+            {prot.length > 0 && <div className="pc-prot faint">{prot.map((o) => `${SHORT_NAME[o.type]} ${fmtPrice(o.triggerPrice!)}`).join(' · ')}</div>}
           </div>
         );
       })}

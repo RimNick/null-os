@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { THEMES, type DisplayMode, type Settings, type Theme } from '../state/settings';
 import { toggleFullscreen } from '../screens/SettingsScreen';
-import { emitAudio } from '../audio/hooks';
+import { emitAudio, previewPlace } from '../audio/hooks';
 import './gamemenu.css';
 
 /** "Leave" entry: either an action with a confirmation, or shown greyed out with the reason. */
@@ -22,6 +22,8 @@ export function GameMenu(props: {
   displayMode?: DisplayMode;
   setDisplayMode?: (d: DisplayMode) => void;
   onHowToPlay?: () => void;
+  /** What that entry is called. */
+  howLabel?: string;
   onOpenSettingsPage?: () => void;
   leave?: MenuLeave;
   /** What happens to the current game when quitting (shown in the confirmation). */
@@ -58,7 +60,7 @@ export function GameMenu(props: {
           <nav className="gm-items">
             <button ref={first} className="gm-item primary" onClick={props.onClose} data-testid="gm-resume">Resume <kbd>Esc</kbd></button>
             <button className="gm-item" onClick={() => setPage('settings')} data-testid="gm-settings">Settings</button>
-            {props.onHowToPlay && <button className="gm-item" onClick={() => { props.onClose(); props.onHowToPlay!(); }} data-testid="gm-howto">How to play</button>}
+            {props.onHowToPlay && <button className="gm-item" onClick={() => { props.onClose(); props.onHowToPlay!(); }} data-testid="gm-howto">{props.howLabel ?? 'How to play'}</button>}
             {leave && ('disabled' in leave
               ? <button className="gm-item" disabled title={leave.disabled} data-testid="gm-leave">{leave.label}<small>{leave.disabled}</small></button>
               : <button className="gm-item warn" onClick={() => setPage('leave')} data-testid="gm-leave">{leave.label}</button>)}
@@ -83,6 +85,10 @@ export function GameMenu(props: {
             <label className="gm-row"><span>Sound effects</span><input type="checkbox" checked={s.sfx} onChange={(e) => set('sfx', e.target.checked)} data-testid="gm-sfx" /></label>
             <label className="gm-row"><span>Master volume <b className="mono">{Math.round(s.masterVolume * 100)}</b></span>
               <input type="range" min={0} max={1} step={0.05} value={s.masterVolume} onChange={(e) => set('masterVolume', Number(e.target.value))} /></label>
+            <label className="gm-row"><span>Menus volume <b className="mono">{Math.round((s.menuVolume ?? 1) * 100)}</b></span>
+              <input type="range" min={0} max={1} step={0.05} value={s.menuVolume ?? 1} onChange={(e) => set('menuVolume', Number(e.target.value))} onPointerUp={() => previewPlace('menu')} onKeyUp={() => previewPlace('menu')} data-testid="gm-menuVolume" /></label>
+            <label className="gm-row"><span>Matches volume <b className="mono">{Math.round((s.matchVolume ?? 1) * 100)}</b></span>
+              <input type="range" min={0} max={1} step={0.05} value={s.matchVolume ?? 1} onChange={(e) => set('matchVolume', Number(e.target.value))} onPointerUp={() => previewPlace('match')} onKeyUp={() => previewPlace('match')} data-testid="gm-matchVolume" /></label>
             <label className="gm-row"><span>Music</span><input type="checkbox" checked={s.music ?? true} onChange={(e) => set('music', e.target.checked)} /></label>
             <label className="gm-row"><span>Music volume <b className="mono">{Math.round((s.musicVolume ?? 0.35) * 100)}</b></span>
               <input type="range" min={0} max={1} step={0.05} value={s.musicVolume ?? 0.35} onChange={(e) => set('musicVolume', Number(e.target.value))} disabled={s.music === false} /></label>

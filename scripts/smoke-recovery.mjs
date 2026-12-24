@@ -9,7 +9,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(base);
-await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'short', hasLaunchedBefore: true })); });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ guideDone: true, matchLength: 'short', hasLaunchedBefore: true })); });
 await page.reload();
 await page.waitForSelector('[data-testid=find-match]', { timeout: 8000 });
 await page.click('[data-testid=find-match]');

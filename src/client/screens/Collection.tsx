@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { emitAudio } from '../audio/hooks';
 import { Avatar, avatarOf } from '../components/Avatar';
-import { AchievementIcon, BannerArt } from '../components/art';
+import { AchievementIcon, BannerArt, RankMark } from '../components/art';
 import { myBanner, PlayerBanner } from '../components/Banner';
 import { Icon } from '../components/Icon';
 import { Pennant, Stage } from '../components/Stage';
@@ -53,7 +53,7 @@ export function CollectionScreen({ profile, setProfile, still = false, initial =
       <SubNav label="Collection" active={tab} onPick={go} tabs={TABS}>
         {filters && <div className="co-filter" role="group" aria-label="Show">{[false, true].map((m) => <button key={String(m)} className={mineOnly === m ? 'picked' : ''} aria-pressed={mineOnly === m} onClick={() => setMineOnly(m)}>{m ? 'Unlocked' : 'All'}</button>)}</div>}
       </SubNav>
-      {tab === 'loadout' && <Loadout profile={profile} still={still} go={go} goFinish={(k) => { setFinish(k); go('finish'); }} />}
+      {tab === 'loadout' && <Loadout profile={profile} setBadge={(badge) => wear({ badge })} still={still} go={go} goFinish={(k) => { setFinish(k); go('finish'); }} />}
       {tab === 'avatar' && <AvatarMaker profile={profile} setProfile={setProfile} still={still} />}
       {tab === 'finish' && <div className="page me-page co-finish"><FinishPicker key={finish} initial={finish} profile={profile} setProfile={setProfile} still={still} /></div>}
       {(filters || tab === 'featured' || tab === 'name') && (
@@ -89,7 +89,7 @@ function CardStage({ profile, trial, still, onStop, onLoot }: { profile: Profile
 
 /* ---------- Loadout ---------- */
 
-function Loadout({ profile, still, go, goFinish }: { profile: Profile; still: boolean; go: (t: CollectionTab) => void; goFinish: (k: FinishKind) => void }) {
+function Loadout({ profile, setBadge, still, go, goFinish }: { profile: Profile; setBadge: (on: boolean) => void; still: boolean; go: (t: CollectionTab) => void; goFinish: (k: FinishKind) => void }) {
   const code = myAvatar(profile), tier = effectiveBorder(profile), fin = myFinish(profile);
   const count = (...kinds: string[]) => { const l = COSMETICS.filter((c) => kinds.some((k) => c.kind === k || (k === 'avatar' && c.kind.startsWith('avatar.')))); return { have: l.filter((c) => owns(profile, c.key)).length, all: l.length }; };
   const total = count('avatar', 'banner', 'pattern', 'accent', 'border', 'title', 'win', 'loss');
@@ -106,13 +106,16 @@ function Loadout({ profile, still, go, goFinish }: { profile: Profile; still: bo
         <Slot label="Title" name={title || 'No title'} n={count('title')} onClick={() => go('titles')}><span className="lo-ic"><Icon name="crown" size={40} /></span></Slot>
       </div>
 
-      <Stage code={code} tier={tier} banner={profile.banner} pattern={profile.pattern} accent={profile.accent} still={still}
+      <Stage code={code} tier={tier} banner={profile.banner} pattern={profile.pattern} accent={profile.accent} still={still} mark={profile.badge && <RankMark className="stage-you" tier={profile.rank.tier} division={profile.rank.division} size={360} live={!still} />}
         top={<div className="lo-total"><span>Collected</span><b className="mono">{total.have}<i> / {total.all}</i></b></div>}>
         <div className="stage-plate">
           <h1>{profile.name}</h1>
           {title && <em>{title}</em>}
           <span style={{ color: 'var(--metal)' }}>{rankLabel(profile.rank)}</span>
           {profile.motto && <p>{profile.motto}</p>}
+          <div className="lo-face" role="radiogroup" aria-label="On your card in the lobby">
+            {[false, true].map((on) => <button key={String(on)} role="radio" aria-checked={!!profile.badge === on} className={!!profile.badge === on ? 'picked' : ''} onClick={() => setBadge(on)} data-testid={on ? 'face-badge' : 'face-avatar'}>{on ? 'Rank badge' : 'Avatar'}</button>)}
+          </div>
           <button className="btn primary" onClick={() => go('avatar')}>Edit avatar</button>
         </div>
       </Stage>
