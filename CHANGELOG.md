@@ -44,6 +44,14 @@
 - Music for the match intro is included (`music.intro`); it plays once the intro screen is in.
 - Sound effects, volume settings and the results music are unchanged.
 
+## Unreleased: hands-on trading
+
+- **Drag your exits on the chart.** While you hold a coin, the live price has a Target and a Stop tab. Pull one along the price scale and let go where the trade should close. A large number shows what you would make or lose there while you drag. Take hold of the line to move it, or press × to remove it. For a bet on a fall the two sides swap.
+- These are the same take-profit and stop-loss orders as in Advanced options, so they work in every mode, ranked and online included. An exit set on the chart always covers the whole trade, also after you add to it, and it cannot be set beyond the wipe-out price of a boosted trade.
+- **Hold to buy bigger.** A tap on the buy button works as before. Hold it and the amount climbs to the most you can put in within about two seconds. Let go to buy what the button shows. Slide off it or press Esc to call it off. It works for Up and Down too.
+- Both work on the phone. With reduced motion the fill and the numbers stay and the sparks and shaking go.
+- Holding Enter no longer sends the same order again and again.
+
 ## Website V47 (2026-12-24): matches the videos on X
 
 - **New front page:** "This is a video game", a burning chart from a real match, and one main button: message @PLAYNULLOS on X to join the beta. The contact email is on the page too.
