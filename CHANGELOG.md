@@ -2,18 +2,19 @@
 
 ## Unreleased
 
-### A light trail that moves
+### A neon bar that stretches
 
-- **Light now runs along the price**, like a light cycle. A bright upright blade races along the tops of the bars to the live price in square corners and leaves a wall of light standing behind it, which fades out from the back. It replaces the curvy neon line.
-- **Its length follows the speed of the price.** A slow price has a short trail, a fast one stretches it long, up or down, and it changes on the way as the price speeds up or slows down.
-- It is still green, bright yellow in a rocket and red when you are losing. The bars stay clear in front of it. With reduced motion there is no moving light while you trade.
-- Trade replays and saved videos have it too.
+- **The moving bar is now solid neon**, like the light behind a light cycle: white-hot at the price, solid colour, a bright line down both edges and a clean cut at the end. It is the whole bar, so it stretches up and shrinks down with the price, and nothing trails behind it. It replaces the curvy neon line.
+- It is green when the price climbs, bright yellow in a rocket and red when it falls.
+- **The price glides** from one step to the next instead of jumping.
+- **The chart closes in on your trade.** Bars are about twice as wide, and while you are in a trade the scale fits the bars from just before your buy on. It keeps room above, so the bar really travels up and down before the chart opens up further. Scroll on the chart to see more bars.
+- Trade replays and saved videos have the neon bar too.
 
-### Rarity trails
+### Rarity colours
 
-- **How well you traded now shows on the chart.** When you close a trade, the light takes the colour of its rarity and runs along the bars to your sale: Common silver, Uncommon emerald, Rare cyan, Epic violet, Legendary amber, Mythic crimson-pink with a white-hot core. Rarer trades get a taller, brighter and longer trail, more sparks and more runs, and last longer, from 0.9 to 4.3 seconds. The bars stay green and red throughout, and the live light comes back when it is over.
+- **How well you traded now shows on the chart.** When you close a trade, the bar you sold on lights up in the colour of its rarity, stretches out and draws back: Common silver, Uncommon emerald, Rare cyan, Epic violet, Legendary amber, Mythic crimson-pink with a white-hot core. Rarer trades get a longer, brighter light and more sparks, and last longer, from 1.1 to 4.4 seconds. The other bars stay green and red.
 - **Rarity is about skill, not size.** It weighs the return against the worst dip, how close you got in and out to the best prices, what fees and slippage cost you, and how much of your account was at risk. Betting more can only lower it, a boost counts as size, and a losing trade is always Common. It gives no points or rewards.
-- The colour stays on the trail and its sparks. The old coloured flash over the whole chart after a sale is gone. After a full-screen win the trail waits until you can see the chart.
+- The old coloured flash over the whole chart after a sale is gone. After a full-screen win the colour waits until you can see the chart.
 - Calm effects leave out the sparks; with reduced motion the light only fades. PC match chart only.
 
 ## 0.3.58 (2026-12-24): Solid bars, neon and trade replays

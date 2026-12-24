@@ -29,7 +29,7 @@ Queue availability will be introduced gradually by population (Phase 5); locally
   - A trade is refused when opening and closing it at once would already cost over 30% of the stake **(P)** (mostly 10x on the thinnest coins).
   - One direction and one boost per coin. Boosted trades and shorts open at the current price only.
   - Trade tiers are judged on the price move behind a boosted trade, so a boost does not earn a better tier.
-  - Trade rarity (the trail on the match chart) is looks only. More size, boost included, can only lower it, and a loss is always Common. Thresholds are proposed (`RARITY_CONFIG`).
+  - Trade rarity (the light on the bar you sold on) is looks only. More size, boost included, can only lower it, and a loss is always Common. Thresholds are proposed (`RARITY_CONFIG`).
 - Order types: market, limit, stop-loss, take-profit and (0.3.40) trailing stop, all in every mode. Protective orders only close an open trade.
 - One-tap trades (0.3.40) in every mode: sell half, sell all, sell everything. Flip needs shorts.
 - Fees **taker 0.10%, maker 0.05% (P)**. Spread, impact and partial fills per `MARKET_ENGINE.md`.

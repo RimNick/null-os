@@ -14,7 +14,7 @@ import { FORMATS } from '../../core/match/match';
 import { SECTORS, type Sector } from '../../core/market/assets';
 import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
 import { slippageOf, tradeQuality } from '../../core/scoring/rarity';
-import type { TrailAward } from './LightTrail';
+import type { Award } from './ribbon';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import type { RivalMark } from './chartScene';
@@ -137,8 +137,8 @@ export function MatchScreen(props: {
   const [newsSeen, setNewsSeen] = useState(0);
   const newsDesk = useNewsDesk();
   const [toasts, setToasts] = useState<Toast[]>([]);
-  /** The rarity trail to play on the chart. It waits until a full-screen hit has left, then is not interrupted by a new one. */
-  const [award, setAward] = useState<(TrailAward & { symbol: string }) | null>(null);
+  /** The rarity light to play on the chart. It waits until a full-screen hit has left, then is not interrupted by a new one. */
+  const [award, setAward] = useState<(Award & { symbol: string }) | null>(null);
   const awardSeen = useRef<string | null>(null);
   const [settling, setSettling] = useState(false);
   // In-game menu (Escape). Personal Trading pauses while it is open; matches with opponents keep running.

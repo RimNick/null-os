@@ -1,8 +1,8 @@
+import { holdRange, isFalling, trendAt, type Trend } from '../src/client/match/chartScene';
+import { awardAt, drawAward, drawRibbon, RIBBON_LOOKS, SPARK_REACH } from '../src/client/match/ribbon';
 import { describe, expect, it } from 'vitest';
 import { RARITIES, slippageOf, tradeQuality, type Rarity } from '../src/core/scoring/rarity';
 import type { CompletedTrade, Fill } from '../src/core/trading/types';
-import { drawRarityTrail, lightsOf, SPARK_REACH, TRAIL_LOOKS } from '../src/client/match/trailLooks';
-import { litAt, moveLights, noteTick, paceNow, pointAt, trackOf, type Light, type LightPath, type Ticks } from '../src/client/match/light';
 
 const trade = (over: Partial<CompletedTrade> = {}): CompletedTrade => ({
   id: 't', symbol: 'BTC', openedTick: 0, closedTick: 9, openedTime: 0, closedTime: 9000, entryCost: 2000, exitProceeds: 2120, fees: 4, netPnl: 120, netReturn: 0.06,
@@ -56,91 +56,68 @@ describe('trade rarity', () => {
   });
 });
 
-describe('the moving light', () => {
-  /** Runs the live light for `ms` at one pace and gives its front and length on every frame. */
-  const run = (pace: number, ms: number, from: Light[] = [], span = 900) => { let l = from; const seen: Light[] = []; for (let t = 0; t < ms; t += 16) { l = moveLights(l, 16, span, pace); seen.push(l[l.length - 1]); } return { l, seen }; };
-  const longest = (pace: number) => Math.max(...run(pace, 6000, [], 2000).seen.map((l) => l.len));
-
-  it('never stands still, and stretches as it goes', () => {
-    const { seen } = run(0, 1200);
-    for (let i = 2; i < seen.length; i++) { expect(seen[i].front).toBeGreaterThan(seen[i - 1].front); expect(seen[i].len).toBeGreaterThan(seen[i - 1].len); }
+describe('the moving bar', () => {
+  it('holds the scale still while the price moves, opens up when it leaves, and closes in on a small range', () => {
+    const start = holdRange(null, { lo: 100, hi: 110 });
+    expect(start.hi).toBeGreaterThan(113); // room to climb
+    expect(holdRange(start, { lo: 101, hi: 113 })).toBe(start);
+    const up = holdRange(start, { lo: 100, hi: 116 }), down = holdRange(start, { lo: 95, hi: 110 });
+    expect(up.lo).toBe(100); expect(up.hi).toBeGreaterThan(120);
+    expect(down.hi).toBe(start.hi); expect(down.lo).toBeLessThan(93);
+    expect(holdRange(up, { lo: 104, hi: 108 }).hi).toBeLessThan(110);
   });
 
-  it('is short when the price is slow and long when it is fast', () => {
-    const lens = [0, 0.25, 0.5, 1].map(longest);
-    for (let i = 1; i < lens.length; i++) expect(lens[i]).toBeGreaterThan(lens[i - 1] * 1.3);
-    expect(lens[3]).toBeGreaterThan(lens[0] * 4);
-  });
-
-  it('adapts on the way when the price speeds up or slows down', () => {
-    const slow = run(0.1, 800), len = slow.l[0].len, fast = run(1, 200, slow.l), back = run(0, 300, fast.l);
-    expect(fast.l[0].len).toBeGreaterThan(len * 2);
-    expect(back.l[0].len).toBeLessThan(fast.l[0].len);
-  });
-
-  it('reads how fast the price moves right now, up or down', () => {
-    const at = (step: number) => { const ticks: Ticks = []; for (let i = 0; i <= 8; i++) noteTick(ticks, i * 625, 100 * (1 + step) ** i); return paceNow(ticks, 5000); };
-    expect(at(0)).toBe(0);
-    expect(at(0.0004)).toBeGreaterThan(0.2);
-    expect(at(0.002)).toBeGreaterThan(at(0.0004) + 0.2);
-    expect(at(0.01)).toBe(1);
-    expect(at(-0.002)).toBeCloseTo(at(0.002), 1);
-    const ticks: Ticks = [];
-    [100, 101, 102].forEach((p, i) => noteTick(ticks, i * 625, p));
-    expect(paceNow(ticks, 9000)).toBe(0); // the price has stopped
-    noteTick(ticks, 9100, 0.5);
-    expect(paceNow(ticks, 9100)).toBe(0); // another coin, not a crash
-  });
-
-  it('always has a light on the way, and fades from the front to the end of the ribbon', () => {
-    for (const pace of [0, 0.5, 1]) for (const l of run(pace, 8000).seen) expect(l).toBeTruthy();
-    const at = [100, 80, 60, 40, 20].map((x) => litAt([{ front: 100, len: 80 }], x));
-    expect(at[0]).toBe(1); expect(at[4]).toBe(0);
-    expect(at).toEqual([...at].sort((a, b) => b - a));
-    expect(litAt([{ front: 100, len: 80 }], 101)).toBe(0);
+  it('is red in a clear fall and green in a clear climb, and keeps the colour of the bar in between', () => {
+    const run = (step: number) => { let t: Trend | null = null; for (let i = 0; i < 6; i++) t = trendAt(t, i, 100 * (1 + step) ** i); return t!; };
+    expect(isFalling(run(-0.005), 50)).toBe(true); // falling inside a green bar
+    expect(isFalling(run(0.005), 200)).toBe(false); // climbing back inside a red one
+    expect(isFalling(run(0.0002), 200)).toBe(true);
+    expect(isFalling(run(-0.0002), 50)).toBe(false);
+    const t = run(0.01);
+    expect(trendAt(t, t.time, t.close)).toBe(t); // drawing again is not a new price
   });
 });
 
-describe('rarity trail', () => {
-  const path: LightPath = { xs: [10, 30, 50, 70, 90], tops: [100, 80, 90, 60, 40], bodies: [[100, 9], [80, 9], [90, 9], [60, 9], [40, 9]], barW: 13, colors: Array(5).fill('#baff86') };
+describe('ribbon of light', () => {
+  /** Records what is filled, in canvas units. */
+  const record = () => {
+    const boxes: number[][] = [], colors: string[] = [], o: Record<string, unknown> = { globalAlpha: 1, createLinearGradient: () => ({ addColorStop: (s: number, c: string) => { expect(s >= 0 && s <= 1).toBe(true); colors.push(c); } }), fillRect: (...b: number[]) => boxes.push(b) };
+    const ctx = new Proxy(o, { get: (t, k) => t[k as string] ?? (() => {}), set: (t, k, v) => { if (k === 'fillStyle' && typeof v === 'string') colors.push(v); t[k as string] = v; return true; } }) as unknown as CanvasRenderingContext2D;
+    return { ctx, boxes, colors };
+  };
 
-  it('uses the agreed colours and gets longer, brighter, denser and slower with each rarity', () => {
-    expect(RARITIES.map((r) => TRAIL_LOOKS[r].color)).toEqual(['#A0A8B0', '#00FF88', '#00F0FF', '#BD45FF', '#FF9D35', '#FF247C']);
-    for (const k of ['bars', 'stretch', 'light', 'sparks', 'ms', 'size', 'height'] as const) for (let i = 1; i < RARITIES.length; i++) expect(TRAIL_LOOKS[RARITIES[i]][k]).toBeGreaterThan(TRAIL_LOOKS[RARITIES[i - 1]][k]);
-    expect(RARITIES.filter((r) => TRAIL_LOOKS[r].core === 1)).toEqual(['mythic']);
-  });
-
-  it('turns square corners only, and climbs a tall bar at the speed it runs along a flat one', () => {
-    const track = trackOf(path);
-    let last = pointAt(track, 0);
-    for (let at = 1; at <= track.span; at++) {
-      const now = pointAt(track, at), dx = Math.abs(now.x - last.x), dy = Math.abs(now.y - last.y);
-      expect(dx + dy).toBeCloseTo(1, 5);
-      last = now;
+  it('fills the bar from its open to the price at full width, with clean ends, up or down', () => {
+    for (const [price, open] of [[40, 100], [100, 40]]) {
+      const { ctx, boxes } = record();
+      drawRibbon(ctx, { x: 50, w: 20, price, open }, '#baff86');
+      expect(boxes[0]).toEqual([40, 40, 20, 60]);
+      for (const [, y, , h] of boxes) { expect(y).toBeGreaterThanOrEqual(38); expect(y + h).toBeLessThanOrEqual(102); }
     }
-    for (const q of track.pieces) expect(q.dx === 0 || q.dy === 0).toBe(true);
-    expect(last).toMatchObject({ y: 40, bar: 4 });
   });
 
-  it('is moving for as long as it lasts and has left by the end', () => {
+  it('gets longer, brighter, denser and slower with each rarity, in the agreed colours', () => {
+    expect(RARITIES.map((r) => RIBBON_LOOKS[r].color)).toEqual(['#A0A8B0', '#00FF88', '#00F0FF', '#BD45FF', '#FF9D35', '#FF247C']);
+    for (const k of ['reach', 'light', 'sparks', 'ms', 'size', 'core'] as const) for (let i = 1; i < RARITIES.length; i++) expect(RIBBON_LOOKS[RARITIES[i]][k]).toBeGreaterThan(RIBBON_LOOKS[RARITIES[i - 1]][k]);
+    expect(RARITIES.filter((r) => RIBBON_LOOKS[r].core === 1)).toEqual(['mythic']);
+  });
+
+  it('stretches out and draws back smoothly, and only fades with reduced motion', () => {
     for (const r of RARITIES) {
-      const look = TRAIL_LOOKS[r];
-      expect(lightsOf(look, look.ms, 400)).toEqual([]);
-      for (let t = 40; t < look.ms * 0.9; t += 40) expect(lightsOf(look, t, 400)).not.toEqual(lightsOf(look, t - 40, 400));
+      const look = RIBBON_LOOKS[r], at = (t: number) => awardAt(look, t);
+      expect(at(0).a).toBe(0); expect(at(look.ms).a).toBeCloseTo(0); expect(at(look.ms).reach).toBeCloseTo(0);
+      expect(at(look.ms * 0.5)).toEqual({ a: look.light, reach: look.reach });
+      for (let t = 16; t <= look.ms; t += 16) expect(Math.abs(at(t).reach - at(t - 16).reach)).toBeLessThan(look.reach * 0.07);
+      expect(awardAt(look, 10, true).reach).toBe(look.reach);
     }
   });
 
-  it('draws valid colours and keeps its sparks close to the bars', () => {
-    const boxes: number[][] = [], colors: string[] = [], noop = () => {};
-    const gradient = () => ({ addColorStop: (s: number, c: string) => { expect(s >= 0 && s <= 1).toBe(true); colors.push(c); } });
-    const ctx = new Proxy({ createLinearGradient: gradient, fillRect: (...b: number[]) => boxes.push(b) } as Record<string, unknown>, { get: (o, k) => o[k as string] ?? noop, set: () => true }) as unknown as CanvasRenderingContext2D;
-    const g = globalThis as { document?: unknown }, had = g.document;
-    g.document = { createElement: () => ({ getContext: () => ctx }) };
-    try {
-      for (const r of RARITIES) for (let t = 0; t < TRAIL_LOOKS[r].ms; t += 40) expect(drawRarityTrail(ctx, path, TRAIL_LOOKS[r], t)).toBe(true);
-      expect(drawRarityTrail(ctx, path, TRAIL_LOOKS.mythic, TRAIL_LOOKS.mythic.ms)).toBe(false);
-    } finally { g.document = had; }
-    expect(colors.filter((c) => !/^#[0-9a-f]{8}$/i.test(c))).toEqual([]);
-    for (const [, y] of boxes.filter((b) => b[2] < 9)) if (y !== 0) expect(y).toBeGreaterThan(40 - SPARK_REACH - 12);
+  it('draws valid colours, keeps its sparks close to the bar and ends on time', () => {
+    const { ctx, boxes, colors } = record(), bar = { x: 100, w: 20, price: 200, open: 230 };
+    for (const r of RARITIES) {
+      for (let t = 0; t < RIBBON_LOOKS[r].ms; t += 40) expect(drawAward(ctx, bar, RIBBON_LOOKS[r], t)).toBe(true);
+      expect(drawAward(ctx, bar, RIBBON_LOOKS[r], RIBBON_LOOKS[r].ms)).toBe(false);
+    }
+    expect(colors.filter((c) => !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c))).toEqual([]);
+    for (const [x] of boxes) expect(Math.abs(x - 100)).toBeLessThanOrEqual(10 + SPARK_REACH + 1);
   });
 });

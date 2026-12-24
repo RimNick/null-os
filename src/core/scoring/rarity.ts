@@ -1,7 +1,7 @@
 import type { CompletedTrade, Fill } from '../trading/types';
 
 /**
- * How well a finished trade was made, as a rarity (after 0.3.58). It colours the energy trail on the match chart and nothing else:
+ * How well a finished trade was made, as a rarity (after 0.3.58). It colours the light on the bar the trade closed on and nothing else:
  * no points, money or rewards depend on it. It is not the trade tier (tiers.ts), which picks the sound and the trade's colour in lists.
  */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
