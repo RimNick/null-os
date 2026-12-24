@@ -12,6 +12,8 @@
 - **Nine new rank emblems, made from NULL itself.** Each is a small player card with the // mark. As you climb, a skyline of candles rises behind it, then the live price, then the dial from the sign-in page. At NULL the mark breaks out of the card. Four strokes below the emblem show your division, one lit at IV and all four at I.
 - **Your rank frames you.** Player cards get cut corner brackets, a small skyline on top, a price scale from Diamond and a glow, all growing with the tier, and the emblem closes the point of the card. It shows in the lobby, the Collection and the face-off. On your profile the frame stands in the arch and a city in your rank's colour rises behind you. The Border you pick in the Collection decides the frame in the lobby and on your profile.
 - **Ranking up** shows the emblem much larger, with the stroke you just earned lit. The profile card and the phone app have the new emblems too.
+- **The emblems are alive.** When one appears, its card lands, the two strokes of the mark strike in, the candles rise from the horizon, the price runs through and your division strokes light up one by one. After that its market keeps ticking, light runs along the price and the corner brackets close like a target lock. Every rank has more that moves, and at NULL the signal breaks now and then. The small skyline on lobby cards and the city on your profile tick too. Calm effects and reduced motion keep everything still.
+- **Your rank badge in place of your avatar.** A button on your card in the lobby swaps between the two; it is also in the Collection under your name and on the phone's Profile tab. Your party sees it online once the server has this version. Until then they see your avatar, and nothing else changes.
 
 ### Home screen
 

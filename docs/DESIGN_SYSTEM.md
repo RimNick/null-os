@@ -110,7 +110,7 @@ adds them only when the phone interface is not in use.
 | Component | File | Notes |
 |---|---|---|
 | Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, avatar, name, rank, 3 featured achievements |
-| Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | The player card with the // mark, a skyline of candles, the live price and the sign-in dial, in one colour of light per tier (`RankMark`), its metalwork for cards (`RankFrame`) and its city behind the player on the profile (`RankAura`). Each tier has more on it than the one below. Strokes under it show the division. Under 36 pixels only the card is drawn. No fantasy heraldry: no wings, gems or crowns. It never stands for a player |
+| Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | The player card with the // mark, a skyline of candles, the live price and the sign-in dial, in one colour of light per tier (`RankMark`), its metalwork for cards (`RankFrame`) and its city behind the player on the profile (`RankAura`). Each tier has more on it than the one below. Strokes under it show the division. Under 36 pixels only the card is drawn. With `live` it builds itself up and keeps ticking: the art marks each moving part (`Move`), `styles/rank.css` moves it. No fantasy heraldry: no wings, gems or crowns. It never stands for a player |
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |

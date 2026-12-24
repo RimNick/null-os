@@ -45,6 +45,8 @@ export type Profile = {
   /** 0.3.34: avatar code, and avatar items earned on this device (kept for good, also after a season reset). */
   avatar?: string;
   earnedItems?: string[];
+  /** 0.3.56: your card in the lobby shows your rank badge in place of your avatar. */
+  badge?: boolean;
   /** 0.3.38: chosen win and loss animations. */
   finish?: FinishPair;
   /** Selected title id (see TITLES). */

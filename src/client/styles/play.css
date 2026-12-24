@@ -142,3 +142,7 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 .reduced-motion .play-place, .reduced-motion .mode-art { animation: none; transition: none; }
 @container (max-width: 212px) { .pbanner-bank span { display: none; } }
 @media (max-width: 1240px) { html:not(.stage-mode) .play { grid-template-columns: minmax(0, 1fr) 236px; } html:not(.stage-mode) .play-scene { right: 236px; } html:not(.stage-mode) .side-activity .act-time { display: none; } html:not(.stage-mode) .friend { gap: 8px; } html:not(.stage-mode) .friend .btn { padding: 0 7px; font-size: 12px; } html:not(.stage-mode) .deck-row { gap: 10px; } html:not(.stage-mode) .deck-seg button { padding: 0 8px; font-size: 13px; } html:not(.stage-mode) .deck-go .find-match { min-width: 170px; padding: 0 20px; font-size: 17px; } html:not(.stage-mode) .deck-info .tag { display: none; } html:not(.stage-mode) .mode-tile b { font-size: 15px; white-space: nowrap; } html:not(.stage-mode) .mode-tile span { font-size: 12px; white-space: nowrap; } html:not(.stage-mode) .mode-art { opacity: 0.3; } }
+
+/* Your rank badge in place of your avatar. */
+.pbanner .pbanner-badge { width: min(98cqw, 58cqh); image-rendering: auto; } .pbanner-badge.live { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); }
+.pbanner-swap { top: 46px; }

@@ -49,6 +49,8 @@ export type PlayerRecord = {
   finish?: FinishPair;
   /** 0.3.44: chosen banner. A chest banner only while they own it. */
   banner?: string;
+  /** 0.3.56: shows their rank badge in place of their avatar in the lobby. */
+  badge?: true;
   /** 0.3.44: chests, shards, wheel and daily chest, and how many matches against bots their game reported today. */
   loot?: LootBook;
   lootReports?: { day: number; count: number; at: number };
@@ -422,6 +424,15 @@ export class PlayerStore {
     if (!p || typeof raw !== 'string' || raw === p.banner || !cosmetic(key)) return false;
     if (!this.mayShow(id, key)) return false;
     p.banner = raw;
+    this.save();
+    return true;
+  }
+
+  /** 0.3.56: rank badge or avatar on a player's lobby card. Returns whether it changed. */
+  setBadge(id: string, on: unknown): boolean {
+    const p = this.byId.get(id);
+    if (!p || typeof on !== 'boolean' || on === !!p.badge) return false;
+    p.badge = on || undefined;
     this.save();
     return true;
   }

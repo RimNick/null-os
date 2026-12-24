@@ -64,6 +64,8 @@ export function Lobby(props: {
   onOpenMarketData?: () => void;
   /** Open another area (Personal Trading, Workshop, Clans) from the lobby tiles. */
   onNav?: (t: 'season' | 'avatar') => void;
+  /** Your card shows your rank badge or your avatar: swap them. */
+  onSwapBadge?: () => void;
   clanTag?: string;
   /** Local activity sources for the lobby feed (0.3.5). */
   journal?: JournalEntry[];
@@ -85,7 +87,7 @@ export function Lobby(props: {
   stake: number;
   setStake: (s: number) => void;
   /** 0.3.42: the real party on the online server. Takes the places beside you instead of the demo friends. */
-  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; banner?: string; you: boolean }>; pending: string[] } | null;
+  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; badge?: boolean; banner?: string; you: boolean }>; pending: string[] } | null;
   /** Start a match against bots only, straight away. */
   onPlayBots?: () => void;
   /** Today's challenges, shown under the party. */
@@ -193,7 +195,7 @@ export function Lobby(props: {
     if (standing) return <div key={`s${i}`} className="play-place" style={place(at)}><EmptySlot uid={`s${i}`} label="Rival" note="Joins at the start" /></div>;
     if (props.online && mates[i]) {
       const m = mates[i];
-      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} badge={m.badge} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
     }
     if (!props.online && party[i]) {
       const m = party[i];
@@ -236,7 +238,7 @@ export function Lobby(props: {
         <section className="play-stage" aria-label="Your party">
           <div className="play-cards" data-testid="banner-row">
             <div className="play-place me" style={place(0)}>
-              <PlayerBanner uid="me" live={live} seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
+              <PlayerBanner uid="me" live={live} seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onSwap={props.onSwapBadge} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
             </div>
             {beside}
           </div>

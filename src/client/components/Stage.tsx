@@ -33,9 +33,9 @@ export function Pennant({ banner, pattern, accent, tier, uid }: Cloth & { tier: 
  * The dressing room (0.3.41): your avatar under the lights, with your banner behind it. Collection and the avatar maker
  * share it, so everything you change shows on the same person in the same place. The light takes the banner's colour.
  */
-export function Stage({ code, tier, view = 'figure', still, top, children, ...cloth }: Cloth & {
+export function Stage({ code, tier, view = 'figure', still, top, mark, children, ...cloth }: Cloth & {
   code: string; tier: RankTier; /** `portrait` shows the square picture with its own background and frame; `card` leaves the middle to `children`. */ view?: 'figure' | 'portrait' | 'card';
-  still?: boolean; top?: ReactNode; children?: ReactNode;
+  still?: boolean; top?: ReactNode; /** Stands in the avatar's place. */ mark?: ReactNode; children?: ReactNode;
 }) {
   const tint = accentOf(cloth.accent) ?? (lootBanner(cloth.banner) ? LOOT_LIGHT[cloth.banner as LootBannerId] : lightOf(BANNER_STYLE[cloth.banner as BaseBannerId]?.top));
   return (
@@ -46,7 +46,7 @@ export function Stage({ code, tier, view = 'figure', still, top, children, ...cl
         <Particles disabled={still} count={26} color="225,255,205" rise={0.08} />
       </div>
       {top && <div className="stage-top">{top}</div>}
-      {view === 'figure' && <img key={code} className="stage-you" src={avatarUrl(code, true)} alt="Your avatar" draggable={false} />}
+      {view === 'figure' && (mark ?? <img key={code} className="stage-you" src={avatarUrl(code, true)} alt="Your avatar" draggable={false} />)}
       {view === 'portrait' && <img key={code} className="stage-you framed" src={avatarUrl(code)} alt="Your avatar with its background and frame" draggable={false} />}
       {children}
     </div>

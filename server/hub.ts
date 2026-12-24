@@ -153,6 +153,7 @@ export class Hub {
     if (msg.avatar !== undefined && this.store.setAvatar(playerId, msg.avatar)) this.avatarChanged(playerId);
     if (msg.finish !== undefined) this.store.setFinish(playerId, msg.finish);
     if (msg.banner !== undefined && this.store.setBanner(playerId, msg.banner)) this.avatarChanged(playerId);
+    if (msg.badge !== undefined && this.store.setBadge(playerId, msg.badge)) this.avatarChanged(playerId);
   }
 
   // ---------------------------------------------------------------- 0.3.44 chests, wheel, daily chest
@@ -403,7 +404,7 @@ export class Hub {
     const now = Date.now();
     return {
       id: party.id, leader: name(party.leader),
-      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, you: pid === forPlayer })),
+      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, badge: this.store.get(pid)?.badge, you: pid === forPlayer })),
       pending: [...party.invited].filter(([, until]) => until > now).map(([pid]) => name(pid)),
     };
   }

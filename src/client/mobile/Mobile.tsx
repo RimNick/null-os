@@ -211,8 +211,9 @@ function PhoneHero({ profile, still, children }: { profile: Profile; still?: boo
   return (
     <section className="ph" style={{ ['--metal' as string]: `var(--rank-${profile.rank.tier.toLowerCase()})` }}>
       <BannerArt id={b.banner} uid="phone" pattern={b.pattern} accent={b.accent} />
-      <LiveFigure className="ph-figure" code={myAvatar(profile)} name={profile.name} still={still} />
-      <span className="ph-emblem"><RankMark tier={profile.rank.tier} division={profile.rank.division} size={62} live /></span>
+      {profile.badge ? <RankMark className="ph-figure" tier={profile.rank.tier} division={profile.rank.division} size={210} live={!still} /> : <>
+        <LiveFigure className="ph-figure" code={myAvatar(profile)} name={profile.name} still={still} />
+        <span className="ph-emblem"><RankMark tier={profile.rank.tier} division={profile.rank.division} size={62} live /></span></>}
       <div className="ph-text">
         <h1>{profile.name}</h1>
         {b.title && <em>{b.title}</em>}
@@ -696,7 +697,7 @@ function MobileTrack({ profile, challenges, onClaim }: { profile: Profile; chall
 }
 
 // ---------------------------------------------------------------- profile
-export function MobileProfile({ profile, still, onAvatar, onFinish }: { profile: Profile; still?: boolean; onAvatar: () => void; onFinish: () => void }) {
+export function MobileProfile({ profile, still, onAvatar, onSwapBadge, onFinish }: { profile: Profile; still?: boolean; /** Rank badge or avatar on your card. */ onSwapBadge: () => void; onAvatar: () => void; onFinish: () => void }) {
   const l = profile.lifetime;
   const winRate = l.matches ? l.wins / l.matches : 0;
   const tradeRate = l.trades ? l.profitableTrades / l.trades : 0;
@@ -704,6 +705,7 @@ export function MobileProfile({ profile, still, onAvatar, onFinish }: { profile:
     <div className="mpf">
       <PhoneHero profile={profile} still={still}>
         <button className="m-ghost" onClick={onAvatar} data-testid="m-avatar">Edit avatar</button>
+        <button className="m-ghost" onClick={onSwapBadge} data-testid="m-badge">{profile.badge ? 'Show avatar' : 'Show rank badge'}</button>
         <button className="m-ghost" onClick={onFinish} data-testid="m-finish">Win and loss animations</button>
       </PhoneHero>
       <div className="mpf-main">
