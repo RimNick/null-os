@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { emitAudio } from '../audio/hooks';
+import { emitAudio, previewPlace, type AudioPlace } from '../audio/hooks';
+import { glide, glideWay } from '../glide/glide';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
 import { LENGTH_CHOICES, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
@@ -21,18 +22,18 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
   const toggle = (k: 'shortcuts' | 'advancedTrade' | 'sfx', title: string, note: string, id?: string) => (
     <Opt title={title} note={note}><input type="checkbox" checked={settings[k]} onChange={(e) => set(k, e.target.checked)} data-testid={id} /></Opt>
   );
-  const volume = (k: 'musicVolume' | 'masterVolume' | 'wireVolume', title: string, note: string, value: number, off = false) => (
-    <Opt title={title} note={note}><span className="set-slide"><input type="range" min={0} max={1} step={0.05} value={value} onChange={(e) => set(k, Number(e.target.value))} disabled={off} /><b>{Math.round(value * 100)}</b></span></Opt>
+  const volume = (k: 'musicVolume' | 'masterVolume' | 'wireVolume' | 'menuVolume' | 'matchVolume', title: string, note: string, value: number, off = false, place?: AudioPlace) => (
+    <Opt title={title} note={note}><span className="set-slide"><input type="range" min={0} max={1} step={0.05} value={value} onChange={(e) => set(k, Number(e.target.value))} onPointerUp={place && (() => previewPlace(place))} onKeyUp={place && (() => previewPlace(place))} disabled={off} data-testid={`vol-${k}`} /><b>{Math.round(value * 100)}</b></span></Opt>
   );
   return (
     <div className="page settings-page">
       <div className="set-layout">
         <nav className="set-nav" aria-label="Settings sections">
           <h1>Settings</h1>
-          {SECTIONS.map(([id, label]) => <button key={id} className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => { if (section !== id) emitAudio('ui.tab'); setSection(id); }} data-testid={`set-${id}`}>{label}</button>)}
+          {SECTIONS.map(([id, label]) => <button key={id} className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => { if (section !== id) emitAudio('ui.tab'); glide(() => setSection(id), 'settings', glideWay(SECTIONS.map(([x]) => x), section, id), 'y'); }} data-testid={`set-${id}`}>{label}</button>)}
           <p>Changes save straight away.</p>
         </nav>
-        <div className="set-body" key={section}>
+        <div className="set-body"><div className="set-pane" key={section}>
           {section === 'game' && <>
             <h2>Trading</h2>
             <Opt title="Trading view" note="Simple hides most tools, Advanced shows them all. You can switch during a match too.">
@@ -78,9 +79,12 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
           {section === 'audio' && <>
             <h2>Audio</h2>
             {volume('masterVolume', 'Master volume', 'Everything you hear.', settings.masterVolume)}
+            {volume('menuVolume', 'Menus', 'Music and sounds in the lobby and every tab.', settings.menuVolume ?? 1, false, 'menu')}
+            {volume('matchVolume', 'Matches', 'Music and sounds from the line-up to the results.', settings.matchVolume ?? 1, false, 'match')}
+            <h2>What you hear</h2>
             {toggle('sfx', 'Sound effects', 'Orders, fills, trade tiers and match moments. Trade cues follow trade quality, never market direction.', 'sfx')}
             <Opt title="Music" note="Plays in the menus and during matches."><input type="checkbox" checked={settings.music ?? true} onChange={(e) => set('music', e.target.checked)} data-testid="music" /></Opt>
-            {volume('musicVolume', 'Music volume', 'Relative to the master volume.', settings.musicVolume ?? 0.35, settings.music === false)}
+            {volume('musicVolume', 'Music volume', 'The balance between music and sound effects.', settings.musicVolume ?? 0.35, settings.music === false)}
             {volume('wireVolume', 'Market Wire', 'The one neutral cue for every news story.', settings.wireVolume)}
           </>}
           {section === 'online' && extra}
@@ -95,7 +99,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
             <Opt title="Reset profile" note={sure ? 'This deletes your rank, history and rewards on this device. It cannot be undone.' : 'Deletes your rank, history and rewards on this device.'}>
               {sure ? <span className="set-two"><button className="btn danger" onClick={() => { onResetProfile(); setSure(false); }}>Yes, reset it</button><button className="btn" onClick={() => setSure(false)}>Keep it</button></span> : <button className="btn danger" onClick={() => setSure(true)}>Reset profile</button>}</Opt>
           </>}
-        </div>
+        </div></div>
       </div>
     </div>
   );

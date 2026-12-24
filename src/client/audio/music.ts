@@ -5,7 +5,12 @@
  * of them always run; `setMusicLevel` only turns layers up or down, on a bar line, so the music grows without a restart.
  * Which level a match is at comes from `matchMusic.ts`. Files are rendered by scripts/audio/render_music.py (results: render_audio.py).
  */
+import type { AudioPlace } from './hooks';
+
 export type MusicTrack = 'lobby' | 'match' | 'results' | 'intro';
+
+/** The home theme belongs to the menus, the rest to the match. */
+export const placeOf = (track: MusicTrack): AudioPlace => (track === 'lobby' ? 'menu' : 'match');
 
 /** `pad`: seconds of the loop repeated on both sides of the file, so the seam is never at the edge of the encoding. */
 interface TrackDef { files: string[]; loop: boolean; pad: number; fadeIn: number }
@@ -35,11 +40,12 @@ export function layerEntry(elapsed: number, toLevel: number): { at: number; lift
 }
 
 interface Playing {
-  track: MusicTrack; out: GainNode; tone: BiquadFilterNode; layers: GainNode[]; sources: AudioBufferSourceNode[];
+  track: MusicTrack; out: GainNode; /** Volume of the menus or of matches. */ room: GainNode; tone: BiquadFilterNode; layers: GainNode[]; sources: AudioBufferSourceNode[];
   /** Clock time of the first sample. */
   t0: number; level: number; riser: AudioBufferSourceNode | null;
 }
 let volume = 0;
+let places: Record<AudioPlace, number> = { menu: 1, match: 1 };
 let wanted: MusicTrack | null = null;
 let playing: Playing | null = null;
 let ctx: AudioContext | null = null;
@@ -100,7 +106,7 @@ function stop(p: Playing, seconds: number, muffle = false) {
 }
 
 function apply() {
-  const target = volume > 0 ? wanted : null;
+  const target = wanted && volume * places[placeOf(wanted)] > 0 ? wanted : null;
   if (playing?.track === target) return;
   if (playing) {
     const p = playing; playing = null;
@@ -109,6 +115,8 @@ function apply() {
     if (p.track !== 'intro' || target !== 'match') stop(p, FADE_OUT);
     else if (played < INTRO_GATE - 0.3) stop(p, 0.25);
   }
+  // Get the match music ready early, also when the menus themselves are silent.
+  if (wanted === 'lobby' && volume * places.match > 0) for (const f of [...TRACKS.intro.files, ...TRACKS.match.files, LIFT, RISER]) void load(f).catch(() => undefined);
   if (!target) return;
   const c = open();
   if (!c) return;
@@ -117,9 +125,10 @@ function apply() {
   const def = TRACKS[target];
   const out = c.createGain(); const tone = c.createBiquadFilter();
   tone.type = 'lowpass'; tone.frequency.value = 20_000;
+  const room = c.createGain(); room.gain.value = places[placeOf(target)];
   out.gain.value = 0;
-  tone.connect(out).connect(master!);
-  const p: Playing = { track: target, out, tone, sources: [], t0: -1, level: 0, riser: null, layers: def.files.map((_, i) => { const g = c.createGain(); g.gain.value = i === 0 ? 1 : 0; g.connect(tone); return g; }) };
+  tone.connect(out).connect(room).connect(master!);
+  const p: Playing = { track: target, out, room, tone, sources: [], t0: -1, level: 0, riser: null, layers: def.files.map((_, i) => { const g = c.createGain(); g.gain.value = i === 0 ? 1 : 0; g.connect(tone); return g; }) };
   playing = p;
   def.files.forEach((file, i) => {
     void buffer(file).then((buf) => {
@@ -139,12 +148,12 @@ function apply() {
   // Get the next pieces ready, so the match music starts on time.
   if (target === 'intro') for (const f of [...TRACKS.match.files, LIFT, RISER]) void buffer(f).catch(() => undefined);
   if (target === 'match') for (const f of [LIFT, RISER]) void buffer(f).catch(() => undefined);
-  if (target === 'lobby') for (const f of [...TRACKS.intro.files, ...TRACKS.match.files, LIFT, RISER]) void load(f).catch(() => undefined);
 }
 
-/** Music volume after every setting is applied, 0 to 1. Zero stops the player. */
-export function configureMusic(vol: number) {
-  volume = vol;
+/** Music volume after master, and the volumes of the menus and of matches, each 0 to 1. A track at zero stops. */
+export function configureMusic(vol: number, by: Record<AudioPlace, number> = places) {
+  volume = vol; places = by;
+  if (ctx && playing && places[placeOf(playing.track)] > 0) playing.room.gain.setTargetAtTime(places[placeOf(playing.track)], ctx.currentTime, 0.05);
   if (ctx && master && vol > 0) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05);
   apply();
 }

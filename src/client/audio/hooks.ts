@@ -21,6 +21,9 @@ export type AudioEvent =
   | 'emote.laugh' | 'emote.easy' | 'emote.cheer' | 'emote.cash' | 'emote.shock' | 'emote.panic' | 'emote.cry' | 'emote.respect'
   | 'cosmetic.equip' | 'cosmetic.unlock' | 'profile.level_up';
 
+/** Where a sound belongs: each has its own volume. The line-up and the results count as the match. */
+export type AudioPlace = 'menu' | 'match';
+
 type Listener = (e: AudioEvent, payload?: unknown) => void;
 const listeners = new Set<Listener>();
 export const audioLog: Array<{ e: AudioEvent; t: number }> = [];
@@ -34,3 +37,5 @@ export function onAudio(l: Listener) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
+/** One sound at the volume of that place, after its slider is moved: from the menus you would not hear a match otherwise. */
+export const previewPlace = (place: AudioPlace) => emitAudio(place === 'match' ? 'order.filled' : 'ui.confirm', { place });

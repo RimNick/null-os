@@ -83,3 +83,9 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.
 - **Bots:** drop onto the bench in 0.5 s when picked or when their style changes, then breathe (5 s) while their eyes and lamps glow slowly. A greed change repaints the metal at once.
 - **Calm** and reduced motion: all of it stands still.
+
+## Changing tab or section
+
+- **Tabs** 0.36 s: the old page slides off and fades, the new one slides in from the side its button is on, and the places behind them dissolve. Sections move a shorter way; Settings and the phone held sideways move up and down, like their buttons.
+- **One marker** slides to the button you pressed, in every row of tabs and choices.
+- A press during the movement ends it at once and still counts. Off with reduced motion and during the guided tour.

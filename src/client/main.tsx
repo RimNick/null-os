@@ -11,6 +11,7 @@ import './styles/loading.css';
 import './styles/collection.css';
 import './finish/finish.css';
 import './loot/loot.css';
+import './glide/glide.css';
 import desktopLayout from './styles/clean.css?inline';
 import desktopMotion from './styles/motion.css?inline';
 import desktopBold from './styles/bold.css?inline';

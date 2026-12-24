@@ -24,6 +24,9 @@ export type Settings = {
   stake?: number;
   masterVolume: number;
   wireVolume: number;
+  /** Everything heard in the menus, and everything heard in a match (line-up to results). Both scale with master. Absent = 1. */
+  menuVolume?: number;
+  matchVolume?: number;
   hasLaunchedBefore: boolean;
   /** Market source for local matches: generated practice market or a prepared historical pack. */
   marketSource: 'synthetic' | 'historical';
@@ -65,6 +68,8 @@ export const DEFAULT_SETTINGS: Settings = {
   matchLength: 'standard',
   masterVolume: 0.8,
   wireVolume: 0.5,
+  menuVolume: 1,
+  matchVolume: 1,
   hasLaunchedBefore: false,
   marketSource: 'historical',
   historicalPackId: null,

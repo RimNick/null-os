@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: smoother menus and separate volumes
+
+- **Tabs glide into each other.** The new page slides in from the side its button is on while the place behind it dissolves into the next. Sections inside a tab, the Settings list and the phone's tabs do the same. Reduced motion turns it off.
+- **One marker slides** to the button you pressed in every row of tabs and choices, on PC and phone.
+- **Separate volumes for menus and matches,** in Settings, the Esc menu and on the phone. Each covers music and sound effects, and letting go of the slider plays a sound at that volume. Both start at 100, so nothing sounds different until you change them.
+- Fixed: on a new phone install the Music switch showed off while music was playing.
+
 ## Unreleased
 
 - **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.
