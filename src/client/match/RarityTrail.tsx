@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import type { Rarity } from '../../core/scoring/rarity';
-import { drawRarityTrail, TRAIL_LOOKS, type TrailPath } from './rarityTrail';
+import { drawRarityTrail, TRAIL_LOOKS, type TrailPath } from './trailLooks';
 
 /** A finished trade to show on the chart. `time` is when it closed (market time). */
 export type TrailAward = { id: string; rarity: Rarity; time: number };

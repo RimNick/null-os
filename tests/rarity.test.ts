@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RARITIES, slippageOf, tradeQuality, type Rarity } from '../src/core/scoring/rarity';
 import type { CompletedTrade, Fill } from '../src/core/trading/types';
-import { drawRarityTrail, SPARK_REACH, TRAIL_LOOKS, trailAt, type TrailPath } from '../src/client/match/rarityTrail';
+import { drawRarityTrail, SPARK_REACH, TRAIL_LOOKS, trailAt, type TrailPath } from '../src/client/match/trailLooks';
 
 const trade = (over: Partial<CompletedTrade> = {}): CompletedTrade => ({
   id: 't', symbol: 'BTC', openedTick: 0, closedTick: 9, openedTime: 0, closedTime: 9000, entryCost: 2000, exitProceeds: 2120, fees: 4, netPnl: 120, netReturn: 0.06,
