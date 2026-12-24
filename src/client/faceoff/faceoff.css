@@ -23,6 +23,7 @@
 
 .fo-lead { position: relative; width: calc(var(--u) * 62); height: calc(var(--u) * 100); color: #f2f7f2; }
 .fo-card { position: absolute; left: 50%; top: calc(var(--u) * 12); width: calc(var(--u) * 36); height: calc(var(--u) * 66); margin-left: calc(var(--u) * -18); filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(0, 0, 0, 0.6)); animation: fo-card 0.5s var(--hard) calc(var(--t-card) - 0.16s) both; }
+.fo-card .rf-top { animation: fo-fade 0.35s var(--ease) calc(var(--t-slash) + 0.25s) backwards; } @keyframes fo-fade { from { opacity: 0; } } /* rises once the card has moved out from under the title */
 .fo-card .fo-art { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 91.5%, 50% 99.5%, 0 91.5%); } .fo-card .fo-art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--lit) 34%, transparent), transparent 62%); }
 .mine { --lit: var(--null-green); } .theirs { --lit: #ff7d74; }
 .fo-art > svg, .fo-art > canvas, .fo-frame { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: none; }
@@ -32,7 +33,7 @@
 .fo-who { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--u) * 66); display: flex; flex-direction: column; align-items: center; animation: fo-up 0.4s var(--ease) calc(var(--t-card) + 0.12s) both; }
 .fo-who::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -3) calc(var(--u) * -4) calc(var(--u) * -4); background: radial-gradient(closest-side, rgba(3, 7, 5, 0.92), rgba(3, 7, 5, 0.7) 55%, transparent); }
 .fo-name { font: 600 min(calc(var(--u) * 8), calc(var(--u) * 100 / var(--len))) / 1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; text-shadow: 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.7), 0 0 calc(var(--u) * 4) color-mix(in srgb, var(--lit) 45%, transparent); }
-.fo-rank { display: flex; align-items: center; gap: calc(var(--u) * 0.4); margin-top: calc(var(--u) * 0.4); font: 600 calc(var(--u) * 3.1) / 1.2 var(--font-display); color: #b9c6be; } .fo-rank svg { width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
+.fo-rank { display: flex; align-items: center; gap: calc(var(--u) * 0.4); margin-top: calc(var(--u) * 0.4); font: 600 calc(var(--u) * 3.1) / 1.2 var(--font-display); color: #b9c6be; } .fo-rank svg { width: calc(var(--u) * 8); height: calc(var(--u) * 8); margin-block: calc(var(--u) * -2); }
 .fo-facts { display: flex; justify-content: center; gap: calc(var(--u) * 5); margin: calc(var(--u) * 1) 0 0; } .fo-facts > div { display: grid; justify-items: center; align-content: start; animation: fo-up 0.35s var(--ease) calc(var(--t-card) + 0.3s) both; } .fo-facts > div + div { animation-delay: calc(var(--t-card) + 0.42s); }
 .fo-facts dt { font-size: calc(var(--u) * 1.75); line-height: 1.3; color: #a9b7ae; } .fo-facts dd { margin: 0; font: 600 calc(var(--u) * 4) / 1.1 var(--font-display); font-variant-numeric: tabular-nums; } .fo-facts dd.fo-on { font-size: calc(var(--u) * 1.9); line-height: 1.4; color: #d3ddd6; }
 .duel .theirs .fo-card, .duel .theirs .fo-face, .duel .theirs .fo-mate { animation-delay: calc(var(--t-to) - 0.37s); } .duel .theirs .fo-who, .duel .theirs .fo-facts > div { animation-delay: calc(var(--t-to) - 0.1s); }

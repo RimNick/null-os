@@ -6,7 +6,7 @@ import type { BaseBannerId } from '../../core/cosmetics/items';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
 import { LOOT_LIGHT } from '../loot/banners';
 import { avatarUrl } from './Avatar';
-import { BANNER_STYLE, BannerArt, MetalGradient } from './art';
+import { BANNER_STYLE, BannerArt, MetalGradient, RankFrame } from './art';
 import { Particles } from './Particles';
 
 type Cloth = { banner: BannerId; pattern?: string; accent?: string };
@@ -24,6 +24,7 @@ export function Pennant({ banner, pattern, accent, tier, uid }: Cloth & { tier: 
         <defs><MetalGradient id={gid} tier={tier} /></defs>
         <path d="M3 3H197V380L100 417L3 380Z" fill="none" stroke={`url(#${gid})`} strokeWidth="4" vectorEffect="non-scaling-stroke" />
       </svg>
+      <RankFrame tier={tier} />
     </span>
   );
 }

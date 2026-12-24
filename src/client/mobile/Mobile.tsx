@@ -24,7 +24,7 @@ import { myBanner } from '../components/Banner';
 import { ModeArt } from '../components/lobbyArt';
 import { RewardArt, rewardName } from '../screens/Season';
 import { RevealSequence } from '../finish/Reveal';
-import { BannerArt, RANK_METAL, RankMark } from '../components/art';
+import { BannerArt, RankMark } from '../components/art';
 import type { FinishPair } from '../../core/cosmetics/finish-items';
 import { QueueFound, QueueSearching } from '../components/QueueMoment';
 import { myAvatar } from '../state/avatar';
@@ -104,7 +104,7 @@ export function MobileShell(props: {
       <main className="m-main" ref={main}>
         <header className="mh">
           <NullMark size={22} /><b className="mh-word">NULL</b>
-          <span className="mh-rank"><i>{rankLabel(props.profile.rank)}</i>{props.profile.rank.lp} LP</span>
+          <span className="mh-rank"><RankMark tier={props.profile.rank.tier} size={22} /><i>{rankLabel(props.profile.rank)}</i>{props.profile.rank.lp} LP</span>
         </header>
         {props.children}
       </main>
@@ -200,9 +200,10 @@ const PHONE_MODES: Array<{ id: QueueMode | 'bots'; label: string; line: string }
 function PhoneHero({ profile, children }: { profile: Profile; children?: ReactNode }) {
   const bank = seasonBank(profile), b = myBanner(profile);
   return (
-    <section className="ph" style={{ ['--metal' as string]: RANK_METAL[profile.rank.tier][0] }}>
+    <section className="ph" style={{ ['--metal' as string]: `var(--rank-${profile.rank.tier.toLowerCase()})` }}>
       <BannerArt id={b.banner} uid="phone" pattern={b.pattern} accent={b.accent} />
       <img className="ph-figure" src={avatarUrl(myAvatar(profile), true)} alt="" draggable={false} />
+      <span className="ph-emblem"><RankMark tier={profile.rank.tier} division={profile.rank.division} size={62} live /></span>
       <div className="ph-text">
         <h1>{profile.name}</h1>
         {b.title && <em>{b.title}</em>}
@@ -557,7 +558,7 @@ export function MobileResults(props: { /** 0.3.44: what the rewards wheel gave. 
   // 0.3.38: the same reveal as on the PC. Personal Trading has no winner, and reduced motion goes straight to the numbers.
   const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
   const reward = useReward({ loot: props.loot, victory: r.victory, still: props.still || props.calm, profile: props.profile, setProfile: props.setProfile });
-  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size) => <RankMark tier={tier} size={Math.min(size, 150)} />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
+  if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size, division) => <RankMark tier={tier} size={Math.min(size, 190)} division={division} live />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
     rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
   if (reward.stage) return <>{reward.stage}</>;
   return (

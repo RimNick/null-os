@@ -5,7 +5,7 @@ import { rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
 import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
 import { avatarUrl } from './Avatar';
-import { AchievementIcon, BannerArt, MetalGradient, RankMark } from './art';
+import { AchievementIcon, BannerArt, MetalGradient, RankFrame, RankMark } from './art';
 import { Icon } from './Icon';
 
 export type BannerProps = {
@@ -59,6 +59,7 @@ export function PlayerBanner(p: BannerProps) {
           <path d={EDGE} fill="none" stroke={`url(#${gid})`} strokeWidth="4" vectorEffect="non-scaling-stroke" />
           <path d={INNER} fill="none" stroke={`url(#${gid})`} strokeOpacity="0.4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         </svg>
+        <RankFrame tier={p.border} />
         {(p.isLeader || p.tag) && <span className="pbanner-flag">{p.isLeader ? 'Party leader' : p.tag}</span>}
         {p.onCustomise && <button className="pbanner-edit" onClick={p.onCustomise} data-testid="customise"><Icon name="edit" size={14} />Customise</button>}
         {p.onRemove && <button className="pbanner-edit pbanner-remove" onClick={p.onRemove}>Remove</button>}
@@ -78,7 +79,7 @@ export function PlayerBanner(p: BannerProps) {
         </div>
         {p.ready !== undefined && <div className={`pbanner-ready ${p.ready ? 'on' : ''}`}>{p.ready ? 'Ready' : 'Waiting'}</div>}
       </div>
-      <span className="pbanner-crest" aria-hidden><RankMark tier={p.border} size={30} /></span>
+      <span className="pbanner-crest" aria-hidden><RankMark tier={p.border} size={64} live={p.onCustomise !== undefined} /></span>
     </div>
   );
 }
