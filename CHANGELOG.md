@@ -1,5 +1,10 @@
 # Changelog
 
+## NULL Mobile 0.4.4 (2026-12-25): the phone app catches up
+
+- **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.
+- Installs over 0.4.3 and keeps your progress. versionCode 404.
+
 ## 0.3.60 (2026-12-25): Smoother on fast screens
 
 ### Smoother
