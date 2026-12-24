@@ -121,3 +121,11 @@ Code: `src/client/home/`. Everything here waits for the player and never covers 
 - **Highlight:** four springs, one for each edge (`tour/glide.ts`). The front edge is quicker than the back, so it stretches as it sets off and closes up when it lands. It never overshoots. About 0.6 s to a tab, then the tab opens and it opens out over the page. Four fading echoes follow it.
 - **Colour** changes to the tab's own over 0.5 s. **Landing:** one ring spreads out (0.8 s). **Card:** slides out from the lit side (0.42 s).
 - **Calm** and reduced motion: the highlight is simply in the new place and the card fades in.
+
+## Keeping it smooth (0.3.57)
+
+- **Nothing inside `CityScene` or another full-window SVG may animate.** One moving part splits the picture into window-sized layers, and any `filter` in it is worked out again on every frame. Draw movement on a canvas on top (`home/CityLife.tsx`).
+- **No `filter`, `backdrop-filter` or `mask` around something that moves.** Put the blur or shadow on a still element behind it, or draw it into the picture once.
+- **No smooth `color` transition on a big picture** painted with `currentColor`: use a few `steps()`.
+- **Entrances that start at opacity 0 use `backwards`, not `both`,** where other animations run inside them. Holding the last frame could leave the element invisible.
+- Measure in real time at 3440 × 1440, not from a film made frame by frame.

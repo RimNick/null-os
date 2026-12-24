@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.57 (next PC update)
+
+### Smoother
+
+- **Fixed: the game lagged in the menus and in matches.** Tiny warning lights blinking on the city's towers made the PC blur the whole skyline's reflection again for every frame, both on the home screen and behind the match chart. The city picture is now still, and on the home screen the lights blink on a small layer of their own.
+- **Home screen:** the shadows of your card and avatar and the frosted ticker are no longer worked out again on every frame, and the drifting specks cost much less.
+- **Season and Boss Battles** run smoother too. The faint aurora behind the Season gate now stands still, and a boss's glowing eyes are drawn once.
+- **Calmer fire on the match chart.** Lower, slower flames, few sparks, no flash when a candle catches light, and hardly any jolt in a crash.
+
 ## 0.3.56 (2026-12-24): The visuals update
 
 ### Match intro
