@@ -7,7 +7,9 @@
 
 /* ---------- player cards (lobby, profile, collection) ---------- */
 .pbanner { position: relative; width: var(--bw, 100%); }
-.pbanner-body { position: relative; display: block; width: 100%; aspect-ratio: 200 / 400; padding: 0; border: 0; background: none; color: inherit; font: inherit; container-type: size; filter: drop-shadow(0 22px 30px rgba(0, 0, 0, 0.55)); }
+.pbanner-body { position: relative; display: block; width: 100%; aspect-ratio: 200 / 400; padding: 0; border: 0; background: none; color: inherit; font: inherit; container-type: size; }
+/* The card's shadow comes from a still shape of its own: on the card itself it was blurred again whenever the avatar moved. */
+.pbanner-shadow { position: absolute; inset: 1px; z-index: -1; filter: drop-shadow(0 22px 30px rgba(0, 0, 0, 0.55)); pointer-events: none; } .pbanner-shadow::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 91.4%, 50% 99.4%, 0 91.4%); background: var(--surface); }
 .pbanner-art, .pbanner-shade { position: absolute; inset: 1px; clip-path: polygon(0 0, 100% 0, 100% 91.4%, 50% 99.4%, 0 91.4%); overflow: hidden; pointer-events: none; }
 .pbanner-art { background: radial-gradient(90% 46% at 50% 26%, color-mix(in srgb, var(--metal) 34%, transparent), transparent 100%), var(--surface); }
 .pbanner-art > .banner-art { clip-path: none; mix-blend-mode: normal; opacity: 0.86; }
@@ -42,7 +44,7 @@
 
 /* hollow places */
 .pbanner.empty { color: color-mix(in srgb, var(--tint, var(--null-green)) 45%, var(--text-faint)); }
-.pbanner.empty .pbanner-body { filter: none; transition: color 0.18s; }
+.pbanner.empty .pbanner-body { transition: color 0.18s; }
 .pbanner.empty .pbanner-body::before { content: ''; position: absolute; inset: 1px; clip-path: polygon(0 0, 100% 0, 100% 91.4%, 50% 99.4%, 0 91.4%); background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--null-green)) 9%, color-mix(in srgb, var(--bg) 90%, transparent)), color-mix(in srgb, var(--bg) 93%, transparent)); }
 .slot-lines { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; }
 .slot-ghost { position: absolute; left: 50%; bottom: 40cqh; width: min(100cqw, 56cqh); transform: translateX(-50%); }
@@ -55,12 +57,11 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 /* ---------- frame of the screen ---------- */
 .play { --tint: var(--null-green); position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; overflow: hidden; }
 .mode-ranked { --tint: var(--gold); } .mode-casual { --tint: var(--amethyst); } .mode-standing { --tint: var(--crimson); } .mode-winner { --tint: var(--ember); } .mode-bots { --tint: var(--historical); }
-.play-scene { position: absolute; inset: 0 280px 0 0; overflow: hidden; color: var(--tint); transition: color 0.5s; }
+.play-scene { position: absolute; inset: 0 280px 0 0; overflow: hidden; color: var(--tint); transition: color 0.5s steps(5); } /* every step paints the whole city again, so there are only a few */
 .arena { position: absolute; inset: 0; width: 100%; height: 100%; }
-.city-beacon { animation: city-beacon 4s ease-in-out infinite; } .reduced-motion .city-beacon { animation: none; } @keyframes city-beacon { 0%, 60%, 100% { opacity: 0.25; } 75% { opacity: 1; } }
 .play-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, transparent), transparent 26%, transparent 70%, color-mix(in srgb, var(--bg) 70%, transparent)); }
 .play-main { --side: 28px; position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.play-main > .ticker { width: auto; height: 30px; margin: 0; padding: 0 var(--side); border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; background: color-mix(in srgb, var(--bg) 72%, transparent); }
+.play-main > .ticker { width: auto; height: 30px; margin: 0; padding: 0 var(--side); border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: none; }
 .play-main .tk-label { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--text-dim); }
 
 .play-modes { grid-row: 2; } .play-stage { grid-row: 3; } .play-deck { grid-row: 4; }

@@ -4,10 +4,10 @@
 .stage { --you: 320px; position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; padding: 0 20px 28px; }
 .stage-set { position: absolute; inset: 0; z-index: -1; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 .stage-set::before { content: ''; position: absolute; inset: 0; background: radial-gradient(58% 52% at 50% 46%, color-mix(in srgb, var(--stage) 24%, transparent), transparent 72%); }
-.stage-beam { position: absolute; top: -4%; left: 50%; width: 46%; height: 96%; background: conic-gradient(from 160deg at 50% 0, transparent 2deg, color-mix(in srgb, var(--stage) 80%, white) 20deg, transparent 38deg); -webkit-mask: linear-gradient(180deg, #000, transparent 92%); mask: linear-gradient(180deg, #000, transparent 92%); opacity: 0.26; filter: blur(6px); transform-origin: 50% 0; }
+.stage-beam { position: absolute; top: -4%; left: 50%; width: 46%; height: 96%; background: conic-gradient(from 160deg at 50% 0, transparent 1.5deg, color-mix(in srgb, var(--stage) 80%, white) 20deg, transparent 38.5deg); -webkit-mask: linear-gradient(180deg, #000, transparent 92%); mask: linear-gradient(180deg, #000, transparent 92%); opacity: 0.26; transform-origin: 50% 0; }
 .stage-beam.l { margin-left: -56%; transform: rotate(-19deg); } .stage-beam.r { margin-left: 10%; transform: rotate(19deg); }
 .stage-floor { position: absolute; left: 50%; bottom: 0; width: 86%; height: 190px; transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--stage) 30%, transparent), transparent); }
-.stage-set .particles { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage > .particles { z-index: -1; } .stage > .particles, .stage-set .particles { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage-cloth { position: absolute; left: 50%; top: 0; height: 84%; width: min(74%, 380px); transform: translateX(-50%); filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.55)); }
 .stage-cloth .pennant { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage-cloth::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 40% at 50% 62%, rgba(0, 0, 0, 0.5), transparent); }

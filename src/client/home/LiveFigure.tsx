@@ -77,7 +77,7 @@ export function LiveFigure({ code, className, name, still = false }: { code: str
   const face = say?.face ?? null;
   return (
     <button ref={box} type="button" className={`${className} live-fig`} aria-label={`Poke ${name}`} data-no-cue data-testid="poke" onClick={(e) => (e.detail ? poke(e.clientX, e.clientY) : poke())}>
-      {still ? <img src={avatarUrl(face ? emoteFace(code, face) : code, true)} alt="" draggable={false} /> : <canvas ref={cv} aria-hidden />}
+      {still ? <img src={avatarUrl(face ? emoteFace(code, face) : code, true)} alt="" draggable={false} /> : <><img className="live-shade" src={avatarUrl(code, true)} alt="" draggable={false} /><canvas ref={cv} aria-hidden /></>}
       {face && !still && <EmoteProps key={say!.key} emote={face} />}
       {say && <span key={`s${say.key}`} className={`live-say ${still ? 'still' : ''}`} role="status">{say.line}</span>}
     </button>

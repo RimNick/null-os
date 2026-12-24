@@ -1,6 +1,6 @@
 /* Boss Battles: the boss in their arena fills the page, facts either side, all eight along the bottom. */
 .bf { position: relative; width: var(--bw, 512px); aspect-ratio: 1; } .bf canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.bf-glow { filter: drop-shadow(0 0 5px var(--light, #fff)) drop-shadow(0 0 16px var(--bc, #fff)); animation: bf-glow 3.4s ease-in-out infinite; }
+.bf-glow { animation: bf-glow 3.4s ease-in-out infinite; }
 .bf-face, .bf-trophy { image-rendering: pixelated; display: block; } .bf-trophy.won { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--gold) 45%, transparent)); }
 
 .bs-scene { position: absolute; inset: 0; overflow: hidden; background: #050807; } .bs-scene .ar { position: absolute; inset: 0; width: 100%; height: 100%; }
