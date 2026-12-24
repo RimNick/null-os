@@ -62,6 +62,7 @@ as the server address (the client adds `wss://` and `/ws`).
 ```
 npx vitest run tests/net-*.test.ts                                   # mirror, room and full socket tests
 npm run sim:online -- --url ws://localhost:8787/ws --clients 16      # load test with simulated players
+npm run test:load                                                    # 100 pretend players against a private copy, see below
 node scripts/online-playtest.mjs http://localhost:5173/ localhost:8787 2   # real browser windows
 ```
 
@@ -73,6 +74,18 @@ cannot be encoded. The sealed provenance (the real date of a historical pack) is
 Orders are shape-checked, rate-limited (60 per 10 s) and executed by the server's
 `PaperAccount`; the client's own preview never counts. Identity is a random token the server
 issues on first connect (stored hashed); there are no accounts or passwords yet.
+
+## Load test: 100 players at once
+
+`npm run test:load` builds the server from this checkout, starts a private copy with an empty data folder, and sends 100 pretend
+players at it: they all sign up within a second, sit in the lobby, queue at the same moment when live matches open, trade, a third lose
+their connection and come back, and then everyone plays 1v1 at once. It cannot be pointed at another server, so it never touches real
+accounts. On Linux as root (cgroup v1) the copy gets half a processor and 512 MB, like Render's Starter plan; elsewhere the processor is not limited and
+the result says so. A processor on Render can be faster or slower than this computer's, so read the results as a guide.
+
+- `--trial`: a short run with 2-minute matches, to check the test itself. `--players 25`, `--no-duels`, `--cpu 1 --memory 2048` (a bigger plan).
+- `--packs <folder>`: real-history packs to play ranked on, as on the live server (a folder made by `npm run data -- prepare --cache`).
+- `--out <folder>`: where `result.json` and `server.log` go. What counts as coping is in `LIMITS` in `scripts/load-test/run.mjs` (proposed values).
 
 ## Accounts (0.3.9)
 

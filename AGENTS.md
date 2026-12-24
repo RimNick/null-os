@@ -66,6 +66,7 @@ node scripts/smoke-ui.mjs http://localhost:4173/ /path/to/chrome   # full playab
 npm run desktop           # build + launch Electron shell
 npm run server            # online match server on ws://localhost:8787/ws (server/README.md)
 npm run sim:online -- --clients 16   # load test with simulated online players
+npm run test:load         # 100 pretend players against a private copy of the server, sized like Render's (server/README.md)
 ```
 
 ## Working agreements

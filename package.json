@@ -22,6 +22,7 @@
     "build:desktop-data": "vite build -c vite.desktop.config.ts && npm run build:server-desktop",
     "server": "vite-node server/main.ts",
     "build:server": "esbuild server/main.ts --bundle --platform=node --target=node20 --format=esm --outfile=server-dist/null-server.mjs --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "test:load": "node scripts/load-test/run.mjs",
     "sim:online": "vite-node scripts/online-sim.ts --",
     "build:server-desktop": "esbuild server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/null-server.cjs && npm run build:devtrade",
     "build:devtrade": "esbuild src/node/devtrade/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/devtrade.cjs",

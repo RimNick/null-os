@@ -254,10 +254,17 @@ export type ClientMsg =
   | { t: 'remoteAck'; ids: string[] };
 
 // ---------------------------------------------------------------- binary helpers (Node 16+ and browsers both have atob/btoa)
+/** The server encodes every price tick and price history, so it uses Node's own encoder (many times faster, same text). */
+const nodeBuffer = (globalThis as { Buffer?: { from(b: ArrayBufferLike, at: number, n: number): { toString(e: 'base64'): string } } }).Buffer;
 export function toBase64(bytes: Uint8Array): string {
+  if (nodeBuffer) return nodeBuffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+  return browserBase64(bytes);
+}
+/** The same text where there is no Buffer: in the game itself. */
+export function browserBase64(bytes: Uint8Array): string {
   let s = '';
   const CH = 0x8000;
-  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CH)));
+  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH) as unknown as number[]);
   return btoa(s);
 }
 export function fromBase64(b64: string): Uint8Array {
