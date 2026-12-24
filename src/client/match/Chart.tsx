@@ -408,7 +408,7 @@ export function CandleChart(props: {
       const fx = animate && props.effects ? (drama.current ??= new Drama()) : null;
       const cast = (rise: boolean): Player[] => shown.slice(-16).map((d, k, near) => {
         const age = near.length - 1 - k, i = n - age, up = d.close >= d.open, move = Math.abs(d.close / d.open - 1);
-        const on = up === rise && move >= 0.008 && age < 14 ? Math.max(0, ((rise ? hot : cold) - 0.55) / 0.45) * (1 - age * 0.05) : 0;
+        const on = up === rise && move >= 0.008 && age < 6 ? Math.max(0, ((rise ? hot : cold) - 0.55) / 0.45) * (1 - age * 0.14) : 0;
         return { key: seedOf(d.time) * 2 + (rise ? 0 : 1), x: x(i), top: y(Math.max(d.open, d.close)), w: bodyW, h: Math.abs(y(d.open) - y(d.close)), move, power: Math.min(1, on) };
       });
       fx?.step(performance.now(), cast(true), cast(false), heat, { x: lx, y: ly }, bodyW, floor);
@@ -418,16 +418,17 @@ export function CandleChart(props: {
         const w = live ? bodyW + Math.max(4, Math.round(bodyW * 0.34)) : bodyW;
         const top = y(Math.max(d.open, d.close)), h = Math.max(live ? 5 : 3, Math.abs(y(d.open) - y(d.close)));
         const act = i > n - 16 && fx ? fx.of(seedOf(d.time) * 2 + (up ? 0 : 1)) : 0;
+        const warm = act * 0.55; // a burning candle keeps some of its own green
         ctx.globalAlpha = 1;
         ctx.fillStyle = P.bg; ctx.beginPath(); ctx.roundRect(x(i) - w / 2, top, w, h, Math.min(5, h / 2, w / 3)); ctx.fill();
         ctx.globalAlpha = fade(i);
-        if (live || act > 0.02) { ctx.shadowColor = up ? mix(col, '#ff9a3c', act) : col; ctx.shadowBlur = (live ? 26 : 22 * act) * dpr; }
-        ctx.fillStyle = alpha(up ? mix(col, P.gold, act) : col, 0.8);
+        if (live || act > 0.02) { ctx.shadowColor = up ? mix(col, '#ff9a3c', warm) : col; ctx.shadowBlur = (live ? 22 : 14 * act) * dpr; }
+        ctx.fillStyle = alpha(up ? mix(col, P.gold, warm) : col, 0.8);
         const ww = live ? 4 : Math.max(2, Math.round(bodyW / 7));
         ctx.beginPath(); ctx.roundRect(x(i) - ww / 2, y(d.high), ww, Math.max(1, y(d.low) - y(d.high)), ww / 2); ctx.fill();
         if (!up && act > 0.25 && h > 12) { ctx.shadowBlur = 0; shattered(ctx, x(i), top, w, h, seedOf(d.time), act, mix(col, '#ffffff', 0.18), mix(col, P.bg, 0.45), sec()); return; }
         const g = ctx.createLinearGradient(0, up ? top : top + h, 0, up ? top + h : top);
-        g.addColorStop(0, live ? '#ffffff' : up ? mix(col, '#fff0c4', act) : col); g.addColorStop(live ? 0.3 : 0.4, up ? mix(col, '#ffc65c', act) : col); g.addColorStop(1, up ? mix(mix(col, P.bg, 0.38), '#e2621f', act) : mix(col, P.bg, 0.4));
+        g.addColorStop(0, live ? '#ffffff' : up ? mix(col, '#fff0c4', warm) : col); g.addColorStop(live ? 0.3 : 0.4, up ? mix(col, '#ffc65c', warm) : col); g.addColorStop(1, up ? mix(mix(col, P.bg, 0.38), '#e2621f', warm) : mix(col, P.bg, 0.4));
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.roundRect(x(i) - w / 2, top, w, h, Math.min(5, h / 2, w / 3)); ctx.fill();
         ctx.shadowBlur = 0;

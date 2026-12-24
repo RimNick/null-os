@@ -7,11 +7,20 @@ export function paint(c: HTMLCanvasElement, px: (string | null)[], size: number)
   c.width = c.height = size; const g = c.getContext('2d'); if (!g) return;
   px.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % size, Math.floor(i / size), 1, 1); } });
 }
-/** A boss at full size, with the eyes glowing on their own layer. `dark` shows only the outline of one not met yet. */
+const drawn = (px: (string | null)[], size: number) => { const c = document.createElement('canvas'); paint(c, px, size); return c; };
+/** The lit pixels with their glow drawn in once. As a CSS filter it was blurred again on every frame of the breathing (0.3.57). */
+function litPixels(el: HTMLElement, px: (string | null)[], size: number) {
+  const k = 4, css = getComputedStyle(el), u = (size * k) / (el.offsetWidth || 768), eye = css.getPropertyValue('--light').trim() || '#fff', halo = css.getPropertyValue('--bc').trim() || '#fff';
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = size * k; if (!g) return c;
+  g.imageSmoothingEnabled = false; g.filter = `drop-shadow(0 0 ${5 * u}px ${eye}) drop-shadow(0 0 ${16 * u}px ${halo})`;
+  g.drawImage(drawn(px, size), 0, 0, size * k, size * k);
+  return c;
+}
+/** A boss at full size, with the eyes glowing on their own layer. Pictures, not canvases: they never change, only move. */
 export const BossFigure = memo(function BossFigure({ id, className = '' }: { id: BossId; className?: string }) {
-  const body = useRef<HTMLCanvasElement>(null), glow = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { const p = bossPixels(id); if (body.current) paint(body.current, p.body, p.size); if (glow.current) paint(glow.current, p.glow, p.size); }, [id]);
-  return <div className={`bf ${className}`} aria-hidden><canvas ref={body} /><canvas ref={glow} className="bf-glow" /></div>;
+  const body = useRef<HTMLImageElement>(null), glow = useRef<HTMLImageElement>(null);
+  useEffect(() => { const p = bossPixels(id); if (body.current) body.current.src = drawn(p.body, p.size).toDataURL(); if (glow.current) glow.current.src = litPixels(glow.current, p.glow, p.size).toDataURL(); }, [id]);
+  return <div className={`bf ${className}`} aria-hidden><img ref={body} alt="" draggable={false} /><img ref={glow} className="bf-glow" alt="" draggable={false} /></div>;
 });
 /** Just the face, for tiles and small places. */
 export const BossFace = memo(function BossFace({ id }: { id: BossId }) {

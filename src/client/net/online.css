@@ -1,5 +1,5 @@
 /* Online play (multiplayer thread). Uses design tokens only. */
-.online-dock { position: fixed; left: 18px; bottom: 18px; width: 290px; max-height: min(58vh, 520px); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; z-index: 30; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
+.online-dock { position: fixed; left: 18px; bottom: 18px; width: 290px; max-height: min(58vh, 520px); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; z-index: 30; background: color-mix(in srgb, var(--surface) 95%, transparent); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
 .online-dock.is-on { border-color: color-mix(in srgb, var(--null-green) 35%, transparent); }
 .od-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .od-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px; }

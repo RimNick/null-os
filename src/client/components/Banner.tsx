@@ -57,6 +57,7 @@ export function PlayerBanner(p: BannerProps) {
   return (
     <div className={`pbanner ${p.ready ? 'is-ready' : ''} ${bank === undefined ? 'brief' : ''}`} style={{ ['--metal' as string]: `var(--rank-${p.border.toLowerCase()})` }}>
       <div className="pbanner-body">
+        <span className="pbanner-shadow" aria-hidden />
         {/* Background artwork: whatever draws the banner goes in here and fills it. */}
         <div className="pbanner-art"><BannerArt id={p.banner} uid={p.uid} pattern={p.pattern} accent={p.accent} /></div>
         {badge ? <RankMark className="pbanner-figure pbanner-badge" tier={badge.tier} size={240} live={p.live === 'moves'} /> : p.live ? <LiveFigure className="pbanner-figure" code={p.avatar} name={p.name} still={p.live === 'still'} /> : <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />}

@@ -43,8 +43,9 @@ export function Stage({ code, tier, view = 'figure', still, top, mark, children,
       <div className="stage-set" aria-hidden>
         <i className="stage-beam l" /><i className="stage-beam r" /><i className="stage-floor" />
         {view !== 'card' && <div className="stage-cloth"><Pennant {...cloth} tier={tier} uid="stage" /></div>}
-        <Particles disabled={still} count={26} color="225,255,205" rise={0.08} />
       </div>
+      {/* Outside the set, whose soft edges would be worked out again with every speck that moves. */}
+      <Particles disabled={still} count={26} color="225,255,205" rise={0.08} />
       {top && <div className="stage-top">{top}</div>}
       {view === 'figure' && (mark ?? <img key={code} className="stage-you" src={avatarUrl(code, true)} alt="Your avatar" draggable={false} />)}
       {view === 'portrait' && <img key={code} className="stage-you framed" src={avatarUrl(code)} alt="Your avatar with its background and frame" draggable={false} />}

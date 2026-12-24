@@ -47,10 +47,11 @@ function sprite(rgb: string): HTMLCanvasElement {
   sprites.set(rgb, c);
   return c;
 }
-const MAX_BITS = 900, rand = (a: number, z: number) => a + Math.random() * (z - a);
+const MAX_BITS = 320, rand = (a: number, z: number) => a + Math.random() * (z - a);
 
 /**
- * Fire, sparks, falling pieces and impacts on the match chart. It keeps its own particles between frames, so effects start,
+ * Fire, sparks, falling pieces and impacts on the match chart. Kept calm on purpose (0.3.57): a slow, low flame that fades in, no flashes.
+ * It keeps its own particles between frames, so effects start,
  * grow and die away instead of switching on and off. Looks only: nothing here reads or changes a price.
  */
 export class Drama {
@@ -89,40 +90,37 @@ export class Drama {
     const live = new Set<number>();
     const settle = (c: Player) => {
       live.add(c.key);
-      const was = this.of(c.key), to = c.power, next = was + (to - was) * (1 - Math.exp(-dt / (to > was ? 0.16 : 0.35)));
+      const was = this.of(c.key), to = c.power, next = was + (to - was) * (1 - Math.exp(-dt / (to > was ? 0.5 : 0.7)));
       this.level.set(c.key, next < 0.01 && to === 0 ? 0 : next);
       return was < 0.12 && next >= 0.12 && to > 0.4;
     };
     for (const c of hot) {
-      if (settle(c)) { // catches light: a ring and a spray of sparks
-        this.rings.push({ x: c.x, y: c.top, age: 0, life: 0.55, size: u * (3 + Math.min(4, c.move * 90)), rgb: '255,200,110' });
-        for (let k = 0; k < 16; k++) this.spark(c.x, c.top, u, 1.5);
-      }
-      const p = this.of(c.key), tall = u * (2 + Math.min(4.2, c.move * 110)) * p;
+      if (settle(c)) for (let k = 0; k < 3; k++) this.spark(c.x, c.top, u, 0.6); // catches light
+      const p = this.of(c.key), tall = u * (1.3 + Math.min(1.7, c.move * 60)) * p;
       if (p < 0.05) continue;
-      this.each(`f${c.key}`, 120 * p, dt, () => {
-        const off = rand(-1, 1), life = rand(0.4, 0.95);
+      this.each(`f${c.key}`, 34 * p, dt, () => {
+        const off = rand(-1, 1), life = rand(0.9, 1.6);
         // Most of the fire stands on top; some licks up the sides.
         const side = Math.random() < 0.28, y = side ? c.top + rand(0, Math.min(c.h, u * 2.2)) : c.top + rand(-1, u * 0.35);
-        this.add({ kind: 'flame', x: c.x + (side ? Math.sign(off) * c.w * 0.5 : off * c.w * 0.42), y, vx: side ? 0 : -off * u * 0.5, vy: (-tall / life) * rand(0.6, 1.15) * (side ? 0.55 : 1 - Math.abs(off) * 0.4), life, size: u * rand(0.5, 0.95) * (side ? 0.55 : 1) });
+        this.add({ kind: 'flame', x: c.x + (side ? Math.sign(off) * c.w * 0.5 : off * c.w * 0.42), y, vx: side ? 0 : -off * u * 0.5, vy: (-tall / life) * rand(0.6, 1.15) * (side ? 0.55 : 1 - Math.abs(off) * 0.4), life, size: u * rand(0.6, 1) * (side ? 0.55 : 1) });
       });
-      this.each(`s${c.key}`, 7 * p, dt, () => this.add({ kind: 'smoke', x: c.x + rand(-4, 4), y: c.top - tall, vx: rand(-26, -8), vy: rand(-50, -24), life: rand(1.1, 2), size: u * rand(0.8, 1.4) }));
-      this.each(`e${c.key}`, 7 * p, dt, () => this.spark(c.x, c.top - tall * 0.4, u, 0.8));
+      this.each(`s${c.key}`, 2 * p, dt, () => this.add({ kind: 'smoke', x: c.x + rand(-4, 4), y: c.top - tall, vx: rand(-26, -8), vy: rand(-50, -24), life: rand(1.1, 2), size: u * rand(0.8, 1.4) }));
+      this.each(`e${c.key}`, 1.5 * p, dt, () => this.spark(c.x, c.top - tall * 0.4, u, 0.45));
     }
-    if (heat > 0.6) this.each('tip', 26 * heat, dt, () => this.spark(tip.x, tip.y, u, 1));
+    if (heat > 0.6) this.each('tip', 4 * heat, dt, () => this.spark(tip.x, tip.y, u, 0.5));
     for (const c of broken) {
       if (settle(c)) { // the hit: the chart jolts, dust bursts out and pieces fly
-        this.jolt = Math.min(11, 3 + c.move * 170); this.joltAge = 0;
-        this.rings.push({ x: c.x, y: c.top + c.h * 0.6, age: 0, life: 0.6, size: u * (4 + Math.min(6, c.move * 90)), rgb: '255,120,110' });
-        const n = Math.min(40, 14 + Math.round(c.h / 6));
-        for (let k = 0; k < n; k++) this.chunk(c, u, 1);
+        this.jolt = Math.min(2.5, 1 + c.move * 40); this.joltAge = 0;
+        this.rings.push({ x: c.x, y: c.top + c.h * 0.6, age: 0, life: 0.6, size: u * (3 + Math.min(3, c.move * 60)), rgb: '190,92,86' });
+        const n = Math.min(16, 6 + Math.round(c.h / 14));
+        for (let k = 0; k < n; k++) this.chunk(c, u, 0.7);
         for (let k = 0; k < 9; k++) this.add({ kind: 'dust', x: c.x + rand(-1, 1) * c.w, y: c.top + rand(0.2, 1) * c.h, vx: rand(-60, 60), vy: rand(-24, 20), life: rand(0.8, 1.6), size: u * rand(1.2, 2.4) });
       }
       const p = this.of(c.key);
       if (p > 0.3) {
-        this.each(`c${c.key}`, 5 * p, dt, () => this.chunk(c, u, 0.4));
+        this.each(`c${c.key}`, 2 * p, dt, () => this.chunk(c, u, 0.4));
         this.each(`d${c.key}`, 5 * p, dt, () => this.add({ kind: 'smoke', x: c.x + rand(-0.4, 0.4) * c.w, y: c.top + rand(0, 0.6) * c.h, vx: rand(-20, 14), vy: rand(-58, -26), life: rand(1.4, 2.6), size: u * rand(0.9, 1.7) }));
-        this.each(`g${c.key}`, 6 * p, dt, () => this.spark(c.x, c.top + c.h * Math.random(), u, 0.45));
+        this.each(`g${c.key}`, 2 * p, dt, () => this.spark(c.x, c.top + c.h * Math.random(), u, 0.45));
       }
     }
     for (const k of [...this.level.keys()]) if (!live.has(k)) this.level.delete(k);
@@ -133,7 +131,7 @@ export class Drama {
     this.rings = this.rings.filter((r) => r.age < r.life);
     for (const b of this.bits) {
       b.age += dt;
-      if (b.kind === 'flame') { b.vx += Math.sin(now / 90 + b.seed * 7) * u * 14 * dt - b.vx * 2 * dt; b.vy *= 1 - 0.5 * dt; }
+      if (b.kind === 'flame') { b.vx += Math.sin(now / 320 + b.seed * 7) * u * 5 * dt - b.vx * 2 * dt; b.vy *= 1 - 0.5 * dt; }
       else if (b.kind === 'ember') { b.vx += (Math.sin(now / 260 + b.seed) * 170 - 50 - b.vx * 1.2) * dt; b.vy += (Math.cos(now / 310 + b.seed * 3) * 90 + 34 - b.vy * 0.5) * dt; }
       else if (b.kind === 'chunk') { b.vy += 620 * dt; b.spin += b.seed * 0.12 * dt * Math.sign(b.vx || 1); if (b.y > floor - b.size && b.vy > 0) { b.y = floor - b.size; b.vy *= -0.34; b.vx *= 0.6; } }
       else { b.vx *= 1 - 1.2 * dt; b.vy *= 1 - 0.8 * dt; }
@@ -179,11 +177,11 @@ export class Drama {
       const k = b.age / b.life;
       if (b.kind === 'flame') {
         const at = k * (HEAT.length - 0.01), i = Math.floor(at), r = b.size * (1.05 - k * 0.72);
-        ctx.globalAlpha = 0.3 * Math.min(1, k * 7) * (1 - k * k);
+        ctx.globalAlpha = 0.24 * Math.min(1, k * 4) * (1 - k * k);
         // Taller than wide, so the pieces run together into tongues.
         ctx.drawImage(sprite(HEAT[i]), b.x - r, b.y - r * 1.5, r * 2, r * 3);
       } else if (b.kind === 'ember') {
-        const a = (1 - k) * (0.7 + 0.3 * Math.sin(b.age * 30 + b.seed)), g = b.size * 3.6;
+        const a = (1 - k) * (0.6 + 0.12 * Math.sin(b.age * 7 + b.seed)), g = b.size * 3.6;
         ctx.globalAlpha = a * 0.5; ctx.drawImage(sprite(HEAT[2]), b.x - g, b.y - g, g * 2, g * 2);
         ctx.globalAlpha = a; ctx.strokeStyle = k < 0.4 ? '#ffe9b8' : '#ffb055'; ctx.lineWidth = b.size; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.032, b.y - b.vy * 0.032); ctx.stroke();

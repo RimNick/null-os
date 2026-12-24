@@ -3,7 +3,7 @@ import { CITY } from '../components/lobbyArt';
 import { rnd } from '../finish/engine';
 
 /**
- * Small life in the city behind the party: people turn lights on and off, traffic runs along the shore, the water glints
+ * Small life in the city behind the party: people turn lights on and off, warning lights blink, traffic runs along the shore, the water glints
  * and now and then an aircraft crosses. It lies exactly over `CityScene` on its own layer, so the big picture itself is
  * never painted again. 30 pictures a second, and nothing at all with calm effects or reduced motion.
  */
@@ -40,6 +40,10 @@ export function CityLife({ still }: { still: boolean }) {
       }
       g.fillStyle = tint;
       for (const r of GLINTS) { const p = (t + r.from) / r.every, a = bump((p % 1) * 1.6); g.globalAlpha = a * 0.34; const wide = r.w * (0.5 + 0.5 * a); g.fillRect(r.x - wide / 2 + Math.sin(p * 2) * 6, r.y, wide, 1.5); }
+      CITY.beacons.forEach(([x, y], i) => {
+        const at = ((t + i * 1.3) % 4) / 4, a = at < 0.6 ? 0 : at < 0.75 ? (at - 0.6) / 0.15 : (1 - at) / 0.25;
+        if (a > 0) { g.globalAlpha = a * a * (3 - 2 * a); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+      });
       const trip = (t + 8) % 47; if (trip < 30) {
         const x = left - 60 + (trip / 30) * (width + 120), y = 236 - trip * 2.4, on = (t % 1.3) < 0.12;
         g.globalAlpha = 0.7; g.fillStyle = '#dfeee6'; g.fillRect(x, y, 2.2, 1.6); g.globalAlpha = on ? 1 : 0.18; g.fillStyle = '#ff7f86'; g.beginPath(); g.arc(x - 6, y + 1, on ? 2.6 : 1.4, 0, 7); g.fill();
