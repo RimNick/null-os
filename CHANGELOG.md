@@ -2,6 +2,10 @@
 
 ## Next PC update
 
+### Smoother
+
+- **Matches take much less work.** Every step of a rolling number (your money, profit, the numbers at your target and stop) made the PC check the style of the whole match screen again. It now changes only the number itself, which cut that work to about a fifth.
+
 ### Replays of your best trades
 
 - **Watch your best trades again.** Every trade you close in profit can become a clip of about 12 seconds in the look of the match chart: the run-up, your buy, the climb with the neon profit, the sale and a last picture with the result. Your 12 best are on the Profile page under **Best trades**, ranked by how much of your starting money each one made. After a match, **Watch replay** on the Best trade card plays that match's best.

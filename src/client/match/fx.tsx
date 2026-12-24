@@ -1,6 +1,7 @@
 import { positionTag } from './tradeWords';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Avatar } from '../components/Avatar';
+import { setText } from './setText';
 import type { MatchView } from '../net/view';
 import { price as fmtPrice, signedPct, signedUsd, usd } from '../format';
 
@@ -15,7 +16,7 @@ function putCells(node: HTMLElement, text: string) {
   [...text].forEach((c, i) => {
     const el = node.children[i] as HTMLElement;
     if (el.textContent === c) return;
-    el.textContent = c;
+    setText(el, c);
     el.className = c >= '0' && c <= '9' ? 'd' : '';
   });
 }
@@ -28,7 +29,7 @@ export function RollNum({ value, format, className = '', disabled, cells }: { va
   useLayoutEffect(() => {
     const node = el.current!;
     const from = shown.current;
-    const put = (v: number) => { shown.current = v; const t = fmt.current(v); if (cells) putCells(node, t); else if (node.textContent !== t) node.textContent = t; };
+    const put = (v: number) => { shown.current = v; const t = fmt.current(v); if (cells) putCells(node, t); else setText(node, t); };
     if (disabled || !Number.isFinite(from) || !Number.isFinite(value) || fmt.current(from) === fmt.current(value)) { put(value); return; }
     const t0 = performance.now();
     let raf = 0;
