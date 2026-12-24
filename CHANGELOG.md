@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.58 (2026-12-24): Solid bars, neon and trade replays
 
 ### The match chart
 
