@@ -385,7 +385,8 @@ export class Hub {
   }
 
   private send(c: Conn, msg: ServerMsg) {
-    if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg));
+    // The start of a match is 1 to 2 MB of numbers that hardly get smaller. Squeezing it for every player holds up everyone's prices and trades.
+    if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg), { compress: msg.t !== 'matchStart' });
   }
 
   private sendTo(playerId: string, msg: ServerMsg) {

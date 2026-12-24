@@ -23,9 +23,13 @@
 - **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
 - The average line and the volume bars are off at first. Turn them on under Chart options.
 
+### Online server
+
+- **Fixed: the server froze for a second or two when several matches started together.** Everyone's prices and trades waited meanwhile. The price history players get at the start is now prepared once per match and sent without squeezing it (about half as much again to download, once per match), and matches that start together are set up one after another. Prices and results are the same as before. Needs a server deploy.
+
 ### For development
 
-- **Load test:** `npm run test:load` plays 100 pretend players against a private copy of the server with the size of Render's Starter plan, and reports what slows down or breaks. Nothing in the game or the server changes.
+- **Load test:** `npm run test:load` plays 100 pretend players against a private copy of the server with the size of Render's Starter plan, and reports what slows down or breaks.
 
 ## 0.3.56 (2026-12-24): The visuals update
 
