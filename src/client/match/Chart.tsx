@@ -32,7 +32,14 @@ export function markersFromFills(fills: Fill[], symbol: string, exitTiers: Map<n
 }
 
 /** Theme-aware colours, read from CSS custom properties so every theme recolours the chart. */
+let lastPalette: { key: string; colours: ReturnType<typeof readPalette> } | null = null;
+/** The colours only change with the theme, which is set on <html>. Reading them makes the browser work out every pending style at once, so it is not done on every price. */
 function palette() {
+  const key = Array.from(document.documentElement.attributes, (a) => `${a.name}=${a.value}`).join('|');
+  if (lastPalette?.key !== key) lastPalette = { key, colours: readPalette() };
+  return lastPalette.colours;
+}
+function readPalette() {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
   return {
