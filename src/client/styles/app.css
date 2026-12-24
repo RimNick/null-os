@@ -966,8 +966,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .chart-live.down { background: var(--down); color: var(--down); }
 .chart-live::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid currentColor; animation: live-ring 1.8s ease-out infinite; }
 @keyframes live-ring { from { opacity: 0.8; } 70%, to { opacity: 0; transform: scale(3.2); } }
-.chart-flash { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, color-mix(in srgb, var(--tier) 22%, transparent), transparent 45%); animation: chart-flash 0.9s ease-out forwards; }
-@keyframes chart-flash { from { opacity: 1; } to { opacity: 0; } }
+.rarity-trail { position: absolute; left: 0; top: 0; pointer-events: none; }
 
 .chart-fill-fx { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; --fx: var(--buy); }
 .chart-fill-fx.sell { --fx: var(--tier, var(--sell)); }

@@ -1,4 +1,5 @@
 import { MEGA_WIN_SHARE } from '../../core/match/bounty';
+import type { Rarity } from '../../core/scoring/rarity';
 import { isEntry, type Fill } from '../../core/trading/types';
 
 /**
@@ -31,7 +32,8 @@ export function openedAt(fills: Fill[], symbol: string): number | null {
 }
 
 /** What the chart needs to draw a climb. */
-export type Climb = { id: string; from: number; avg: number; pnl: number; ret: number; earn: Earn; ended: boolean; /** Shorts and boosted trades: "Down 5x". */ tag?: string };
+export type Climb = { id: string; from: number; avg: number; pnl: number; ret: number; earn: Earn; ended: boolean; /** Shorts and boosted trades: "Down 5x". */ tag?: string; /** Once closed: how well it was traded. */ rarity?: Rarity };
+export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic' };
 
 /**
  * How big a finished trade's win is, for the celebration only. It needs both a good return and real money behind it

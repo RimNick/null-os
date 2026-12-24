@@ -5,11 +5,12 @@ import { fillLabel, fillMark } from './tradeWords';
 import type { TradeTier } from '../../core/scoring/tiers';
 import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, simTime, upDown } from '../format';
 import { RollNum } from './fx';
-import { earnRank, type Climb, type Earn } from './climb';
+import { earnRank, RARITY_NAME, type Climb, type Earn } from './climb';
 import { ExitGrips, type ChartExits, type ChartScale } from './ExitGrips';
 import { isAbove, type ExitKind } from './exits';
 import { drawBar, drawEdge, drawTube } from './bars';
 import { face, paceOf, type RivalMark } from './chartScene';
+import { RarityTrail, type TrailAward, type TrailSource } from './RarityTrail';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
 export type ChartStyle = 'candles' | 'line';
@@ -62,6 +63,9 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 /** Ease out with a small overshoot, for things that pop in. */
 const easeBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
+/** Width of a bar's body, for the space each candle has. Always odd, so it is even around its wick. */
+const barWidth = (effW: number, big: boolean) => Math.max(1, Math.round((effW * (big ? 0.76 : 0.68) - 1) / 2) * 2 + 1);
+
 /** Round price steps (1, 2, 2.5 or 5 times a power of ten) so the axis reads 82,000 / 82,500 instead of 81,937.4. */
 function priceStep(range: number, lines: number) {
   const raw = range / Math.max(1, lines);
@@ -100,7 +104,6 @@ export function CandleChart(props: {
   markers: ChartMarker[];
   headlines: Headline[];
   sessionOpen: number;
-  flash?: { time: number; tier: TradeTier } | null;
   style?: ChartStyle;
   levels?: ChartLevel[];
   highlights?: ChartHighlight[];
@@ -118,6 +121,10 @@ export function CandleChart(props: {
   headroom?: number;
   /** Your portrait, for your own trades (match look only). */
   me?: string;
+  /** The trade you just closed on this coin: its rarity runs along the neon once (match look only). `calm`: without sparks. */
+  award?: TrailAward | null;
+  calm?: boolean;
+  onAwardDone?: () => void;
   /** Your open trade's exits, when you may set them by hand on the chart. */
   exits?: ChartExits | null;
 }) {
@@ -149,6 +156,8 @@ export function CandleChart(props: {
   const scale = useRef<ChartScale | null>(null);
   const follow = useRef<(() => void) | null>(null);
   const [pull, setPull] = useState<ExitKind | null>(null);
+  /** The neon as it lies right now, for the rarity trail on top of it. */
+  const trailPath = useRef<TrailSource | null>(null);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.max(200, e.contentRect.width), h: Math.max(160, e.contentRect.height) }));
@@ -386,7 +395,7 @@ export function CandleChart(props: {
       ctx.closePath(); ctx.fill();
     }
     // volume
-    const bodyW = Math.max(1, Math.round((effW * (big ? 0.76 : 0.68) - 1) / 2) * 2 + 1);
+    const bodyW = barWidth(effW, big);
     if (volH) {
       shown.forEach((d, i) => {
         const h = vmax > 0 ? (d.volume / vmax) * volH : 0;
@@ -613,6 +622,18 @@ export function CandleChart(props: {
     }
     };
 
+    // Reads the eased picture when asked, so the trail stays on the bars while they glide.
+    trailPath.current = !big || b !== 0 ? null : (until, bars) => {
+      const V = view.current!, n = Math.min(data.length - 1, idxOf(until)), a = Math.max(0, n - bars);
+      if (n - a < 1) return null;
+      const y = (p: number) => V.top + (1 - (p - V.lo) / (V.hi - V.lo)) * (priceH + layout.top - V.top);
+      const x = (i: number) => i * effW + Math.floor(effW / 2) + 0.5 + V.shift;
+      const barW = barWidth(effW, big), live = n === data.length - 1;
+      const top = (d: Candle, i: number) => { const close = i === data.length - 1 ? V.close : d.close; return y(style === 'line' ? close : Math.max(d.open, close)); };
+      const part = data.slice(a, n + 1), tops = part.map((d, k) => top(d, a + k));
+      return { xs: part.map((_, k) => x(a + k)), tops, end: { x: x(n) - barW / 2, y: live ? y(V.close) : tops[tops.length - 1] }, barW };
+    };
+
     const settled = (now: number) => {
       const V = view.current!, px = priceH / (target.hi - target.lo);
       if (Math.abs(V.lo - target.lo) * px > 0.2 || Math.abs(V.hi - target.hi) * px > 0.2 || Math.abs(V.close - target.close) * px > 0.2
@@ -668,6 +689,7 @@ export function CandleChart(props: {
       onDoubleClick={() => setBack(0)}
     >
       <canvas ref={canvas} style={{ width: size.w, height: size.h }} />
+      {big && props.award && <RarityTrail key={props.award.id} award={props.award} path={trailPath} w={plotW} h={size.h - axisH} scale={wide ? 1.5 : 1} calm={!!props.calm} still={!!props.reducedMotion} onDone={props.onAwardDone} />}
       {hoverCandle && (!props.staticView || hover) && (
         <div className="chart-ohlc mono">
           <span className="faint">{simTime(hoverCandle.time)}</span> O <b>{fmtPrice(hoverCandle.open)}</b> H <b>{fmtPrice(hoverCandle.high)}</b> L <b>{fmtPrice(hoverCandle.low)}</b> C <b className={hoverCandle.close >= hoverCandle.open ? 'up' : 'down'}>{fmtPrice(hoverCandle.close)}</b>
@@ -699,7 +721,6 @@ export function CandleChart(props: {
         );
       })}
       {b > 0 && <button className="btn small chart-live-btn" onClick={() => setBack(0)}>Live ›</button>}
-      {props.flash && <div key={props.flash.time} className={`chart-flash tier-${props.flash.tier}`} />}
     </div>
   );
 }
@@ -736,7 +757,7 @@ function ClimbRead({ at, climb, still, big }: { at: RefObject<HTMLDivElement>; c
         {!still && won && <span className="climb-burst" aria-hidden>{Array.from({ length: 20 }, (_, k) => <i key={k} style={{ ['--a' as string]: `${k * 18 + (k % 3) * 5}deg`, ['--d' as string]: `${70 + (k % 4) * 26}px` }} />)}</span>}
         <div className="climb-read" key={`${climb.id}:${steps}:${climb.ended}`}>
           <RollNum value={climb.pnl} format={signedUsd} disabled={still} cells={big} className="climb-usd mono" />
-          <span className="climb-ret mono">{climb.ended ? 'Closed · ' : ''}{climb.tag ? signedPct(climb.ret, 1) : upDown(climb.ret, 2)}</span>
+          <span className="climb-ret mono">{climb.ended ? `${climb.rarity && climb.rarity !== 'common' ? `${RARITY_NAME[climb.rarity]} trade` : 'Closed'} · ` : ''}{climb.tag ? signedPct(climb.ret, 1) : upDown(climb.ret, 2)}</span>
         </div>
       </div>
     </>

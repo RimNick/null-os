@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { MatchView } from '../net/view';
 import type { TradeTier } from '../../core/scoring/tiers';
+import type { Rarity } from '../../core/scoring/rarity';
 import { price as fmtPrice, qty as fmtQty, signedPct, signedUsd, upDown, usd } from '../format';
 import { RollNum, useFlip } from './fx';
 import type { Earn } from './climb';
@@ -11,7 +12,7 @@ import { Empty } from '../components/Empty';
 import { Term } from '../components/Term';
 
 /** A position that has just closed. Its card shows the result for a moment before it folds away. */
-export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier; earn: Earn; avg: number; from: number | null; wiped?: boolean; tag?: string };
+export type SoldCard = { id: string; symbol: string; pnl: number; ret: number; tier: TradeTier; earn: Earn; avg: number; from: number | null; wiped?: boolean; tag?: string; rarity?: Rarity };
 
 /** Exits on the card's last line, as the chart names them. */
 const SHORT_NAME: Record<string, string> = { stop_loss: 'Stop', take_profit: 'Target', trailing_stop: 'Trail' };
