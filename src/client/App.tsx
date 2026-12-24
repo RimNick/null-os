@@ -679,7 +679,7 @@ export function App() {
         </>
       )}
       {screen.name === 'match' && (
-        <MatchScreen key={`${screen.match.setup.seed}:${screen.match.player.id}`} match={screen.match} mode={settings.displayMode} setMode={(d) => setSettings({ ...settings, displayMode: d })} reducedMotion={reduced} bold={bold} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)}
+        <MatchScreen key={`${screen.match.setup.seed}:${screen.match.player.id}`} covered={!!face} match={screen.match} mode={settings.displayMode} setMode={(d) => setSettings({ ...settings, displayMode: d })} reducedMotion={reduced} bold={bold} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)}
           prefs={{ chartStyle: settings.chartStyle, favorites: settings.favorites, shortcuts: settings.shortcuts, theme: settings.theme, advancedTrade: settings.advancedTrade, walkthroughDone: settings.walkthroughDone }}
           setPrefs={(p) => setSettingsState((cur) => { const n = { ...cur, ...p }; saveSettings(n); return n; })}
           strategies={strategies} settings={settings} setSettings={setSettings} onStopWatching={screen.match instanceof RemoteMatch && screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />

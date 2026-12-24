@@ -63,6 +63,8 @@ export function MatchScreen(props: {
   reducedMotion: boolean;
   /** Full effects: big win takeovers, coins, confetti and the pulsing final seconds. Off at the calm level and with reduced motion. */
   bold?: boolean;
+  /** The face-off is still on screen: the walkthrough waits for it. */
+  covered?: boolean;
   onPersist: () => void;
   onSettled: () => void;
   prefs?: Prefs;
@@ -831,7 +833,7 @@ export function MatchScreen(props: {
       {paused && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {intro && match.twist && <TwistIntro match={match} twist={match.twist} calm={!props.bold || props.reducedMotion} onDone={() => setIntro(false)} />}
-      {tour && !intro && <Walkthrough onDone={endTour} live={match.phase !== 'prep'} />}
+      {tour && !intro && !props.covered && <Walkthrough onDone={endTour} live={match.phase !== 'prep'} />}
       {critical && <div className="countdown-big mono" key={Math.ceil(timer / 1000)} aria-hidden>{Math.ceil(timer / 1000)}</div>}
       <div className="toast-stack">
         {toasts.slice(-2).map((t) => <div key={t.id} className={`toast ${t.kind === 'error' ? 'error' : ''} ${t.kind !== 'info' && t.kind !== 'error' ? `tier-toast tier-${t.kind}` : ''}`}>{t.text}</div>)}
