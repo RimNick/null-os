@@ -81,7 +81,7 @@ export function MatchScreen(props: {
   const [version, setVersion] = useState(0);
   const [symbol, setSymbol] = useState(() => (match.market.hasAsset('BTC') ? 'BTC' : match.market.assets[0].symbol));
   const [tf, setTf] = useState(60);
-  const [ind, setInd] = useState<ChartIndicators>({ ema20: true, ema50: false, bollinger: false, volume: true });
+  const [ind, setInd] = useState<ChartIndicators>({ ema20: false, ema50: false, bollinger: false, volume: false });
   const prefs: Prefs = props.prefs ?? { chartStyle: 'candles', favorites: ['BTC', 'ETH', 'SOL', 'DOGE', 'LINK', 'PEPE'], shortcuts: true, theme: 'null', advancedTrade: false, walkthroughDone: false };
   const [advanced, setAdvancedState] = useState(prefs.advancedTrade);
   const setAdvanced = (v: boolean) => { setAdvancedState(v); props.setPrefs?.({ advancedTrade: v }); };
@@ -739,7 +739,7 @@ export function MatchScreen(props: {
         </div>
         {flashHeadline && <div className="big-news-at"><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
         <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} flash={props.reducedMotion ? null : flash}
-          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big effects={!!props.bold} headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} exits={exits} />
+          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} exits={exits} />
       </main>
 
       <aside className="m-right">

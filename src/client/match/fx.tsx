@@ -8,7 +8,19 @@ import { price as fmtPrice, signedPct, signedUsd, usd } from '../format';
  * Number that rolls to its new value (0.3.29). The text takes the up/down colour for a moment while it moves.
  * Written straight to the DOM node, so a rolling number does not re-render the match screen every frame.
  */
-export function RollNum({ value, format, className = '', disabled }: { value: number; format: (v: number) => string; className?: string; disabled?: boolean }) {
+/** Writes a number one character to a box, so every digit can be as wide as the widest and a climbing number does not jitter (`.num-cells`). */
+function putCells(node: HTMLElement, text: string) {
+  while (node.childElementCount > text.length) node.lastChild!.remove();
+  while (node.childElementCount < text.length) node.append(document.createElement('i'));
+  [...text].forEach((c, i) => {
+    const el = node.children[i] as HTMLElement;
+    if (el.textContent === c) return;
+    el.textContent = c;
+    el.className = c >= '0' && c <= '9' ? 'd' : '';
+  });
+}
+
+export function RollNum({ value, format, className = '', disabled, cells }: { value: number; format: (v: number) => string; className?: string; disabled?: boolean; /** One box per character; see putCells. */ cells?: boolean }) {
   const el = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
   const fmt = useRef(format);
@@ -16,7 +28,7 @@ export function RollNum({ value, format, className = '', disabled }: { value: nu
   useLayoutEffect(() => {
     const node = el.current!;
     const from = shown.current;
-    const put = (v: number) => { shown.current = v; const t = fmt.current(v); if (node.textContent !== t) node.textContent = t; };
+    const put = (v: number) => { shown.current = v; const t = fmt.current(v); if (cells) putCells(node, t); else if (node.textContent !== t) node.textContent = t; };
     if (disabled || !Number.isFinite(from) || !Number.isFinite(value) || fmt.current(from) === fmt.current(value)) { put(value); return; }
     const t0 = performance.now();
     let raf = 0;
@@ -28,8 +40,8 @@ export function RollNum({ value, format, className = '', disabled }: { value: nu
     put(from);
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [value, disabled]);
-  return <span ref={el} className={`roll-num ${className}`} />;
+  }, [value, disabled, cells]);
+  return <span ref={el} className={`roll-num ${cells ? 'num-cells' : ''} ${className}`} />;
 }
 
 /** Slides children to their new place when the order changes. Children need a `data-flip` key. */
