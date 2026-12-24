@@ -13,7 +13,7 @@ export type SettingsSection = 'game' | 'display' | 'audio' | 'online' | 'market'
 const SECTIONS: Array<[SettingsSection, string]> = [['game', 'Game'], ['display', 'Display'], ['audio', 'Audio'], ['online', 'Online and account'], ['market', 'Market data'], ['device', 'This device']];
 
 /** Settings (0.3.35): sections on the left, one at a time on the right, every option with a plain line on what it does. */
-export function SettingsScreen({ settings, setSettings, onResetProfile, extra, initial }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void; extra?: ReactNode; /** Section to open first, when another screen links here. */ initial?: SettingsSection }) {
+export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, extra, initial }: { settings: Settings; setSettings: (s: Settings) => void; onResetProfile: () => void; /** Start the guided tour of the tabs. */ onTour: () => void; extra?: ReactNode; /** Section to open first, when another screen links here. */ initial?: SettingsSection }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings({ ...settings, [k]: v });
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   const [section, setSection] = useState<SettingsSection>(initial ?? 'game');
@@ -45,6 +45,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, extra, i
               </select></Opt>
             {toggle('advancedTrade', 'Advanced order options', 'Show limit, stop-loss and take profit in the trade panel.')}
             {toggle('shortcuts', 'Trading keyboard shortcuts', 'Press ? in a match to see them all.')}
+            <Opt title="Guided tour" note="A quick look at every tab and what it is for."><button className="btn" onClick={onTour} data-testid="start-tour">Start the tour</button></Opt>
             <Opt title="First-match walkthrough" note="A short guided tour of the trading screen."><button className="btn" onClick={() => set('walkthroughDone', false)} disabled={!settings.walkthroughDone}>{settings.walkthroughDone ? 'Show it next match' : 'Will show next match'}</button></Opt>
             <h2>Local matches</h2>
             <Opt title="Match length" note="Standard replays 2 hours of market in 15:00 and Blitz replays 4 hours in 5:00. The shorter test lengths squeeze the same 2 hours into less time.">

@@ -20,13 +20,13 @@ export function TopNav({ active, profile, onNav, clanTag, badges, developer, off
   const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to ${t === 'loot' ? 'open or collect' : 'claim'}`}>{badges[t]}</span>;
   return (
     <header className="topnav">
-      <button className={cls('play', 'nav-play')} onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
+      <button className={cls('play', 'nav-play')} data-nav="play" onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
       <nav className="topnav-main" aria-label="Main">
-        {LEFT.filter(([t]) => !off.includes(t)).map(([t, label]) => <button key={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
+        {LEFT.filter(([t]) => !off.includes(t)).map(([t, label]) => <button key={t} data-nav={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
         {developer && <button className={cls('dev', 'nav-dev')} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
       <nav className="topnav-side" aria-label="You">
-        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
+        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} data-nav={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
       </nav>
       <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, open your profile`}>
         <span className="me-ring"><Avatar code={myAvatar(profile)} size={42} /></span>

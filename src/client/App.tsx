@@ -62,6 +62,8 @@ import { DailyToast } from './loot/AfterMatch';
 import { lootBadge, matchPlayed, useLoot, type MatchLoot } from './loot/bank';
 import { LootScreen } from './loot/LootScreen';
 import { playedSeconds } from '../core/loot/loot';
+import { GuidedTour } from './tour/GuidedTour';
+import { openSteps, PC_TOUR, PHONE_TOUR } from './tour/steps';
 import { UpdateBanner } from './components/UpdateBanner';
 import { OnlineDock, OnlineMatchHud, OnlineModals, OnlineSettings, TeamMessages } from './net/OnlineUI';
 import { SignInScreen, signInSkipped, STAY_KEY } from './screens/SignIn';
@@ -567,6 +569,21 @@ export function App() {
   const openSettings = (at: SettingsSection) => { nav('settings'); setSettingsAt(at); };
   const nav = (t: NavTarget) => { setSettingsAt(undefined); setCollectionAt(undefined); setSeasonAt(undefined); emitAudio('ui.navigate'); if (t !== 'academy') academyOpen.current = null; setScreen({ name: 'nav', target: t }); };
 
+  // The guided tour: offered once to someone who has never played, and there again in Settings and the menu.
+  const [guide, setGuide] = useState(false);
+  const menusBusy = !!(queue || recovery || signIn || loadError || recapView || profile.pendingRecap || net.searching || net.found || net.match || net.invite);
+  const endGuide = () => { setGuide(false); setSettings({ ...settings, guideDone: true }); };
+  const newHere = !settings.guideDone && !settings.walkthroughDone && profile.lifetime.matches === 0 && profile.history.length === 0;
+  useEffect(() => {
+    if (screen.name !== 'nav' || menusBusy) { setGuide(false); return; }
+    if (!newHere) return;
+    const t = setTimeout(() => setGuide(true), 900);
+    return () => clearTimeout(t);
+  }, [screen.name, menusBusy, newHere]);
+  const startGuide = () => { if (!menusBusy) setGuide(true); };
+  const guideOn = guide && screen.name === 'nav' && !menusBusy;
+  const guidePlay = net.off.includes('bots') ? undefined : () => { endGuide(); setQueueMode('bots'); startBots(); };
+
   if (mobile) {
     if (screen.name === 'startup') return <MobileLoader reducedMotion={reduced} onDone={startupDone} />;
     const claimIt = (id: string) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } };
@@ -580,7 +597,7 @@ export function App() {
             {mobileTab === 'learn' && (net.off.includes('academy') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileLearn />)}
             {mobileTab === 'season' && (net.off.includes('season') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <MobileSeason onSignIn={() => setSignIn(true)} onPlay={() => setMobileTab('play')} profile={profile} challenges={chal} onClaim={claimIt} />)}
             {mobileTab === 'loot' && (net.off.includes('loot') ? <SwitchedOff onBack={() => setMobileTab('play')} /> : <LootScreen profile={profile} setProfile={setProfile} still={reduced} calm={!bold} onPlay={() => setMobileTab('play')} />)}
-            {mobileTab === 'more' && <MobileMore settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
+            {mobileTab === 'more' && <MobileMore onTour={startGuide} settings={settings} setSettings={setSettings} profile={profile} setName={(n) => setProfile({ ...profile, name: n })} online={<MobileOnlineSettings name={profile.name} rank={rankLabel(profile.rank)} onSignIn={() => setSignIn(true)} />} />}
           </MobileShell>
         )}
         {screen.name === 'match' && <MobileMatch bold={bold} muteEmotes={!!settings.muteEmotes} onMuteEmotes={(on) => setSettings({ ...settings, muteEmotes: on })} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
@@ -595,10 +612,11 @@ export function App() {
             <button className="m-ghost" onClick={() => { clearRecovery(); setRecovery(null); }}>Abandon (no LP change)</button>
           </div></div>
         )}
-        {screen.name === 'nav' && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
-        {screen.name === 'nav' && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
+        {screen.name === 'nav' && !guideOn && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
+        {screen.name === 'nav' && !guideOn && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
         {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue avatar={myAvatar(profile)} />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
+        {guideOn && <GuidedTour steps={openSteps(PHONE_TOUR, net.off)} tab={mobileTab} tabAt={(t) => `[data-testid="m-tab-${t}"]`} page=".m-main" still={!bold} onGo={(t) => { emitAudio('ui.navigate'); setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} onDone={endGuide} onPlay={guidePlay} />}
         {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
         {loadError && <div className="m-over"><div className="m-card"><h2>Couldn't start</h2><p>{loadError}</p><button className="m-find" onClick={() => setLoadError(null)}>OK</button></div></div>}
       </>
@@ -624,7 +642,7 @@ export function App() {
             {screen.target === 'season' && <SeasonScreen key={seasonAt ?? 'season'} initial={seasonAt} onSignIn={() => setSignIn(true)} onPlay={() => nav('play')} profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
             {(screen.target === 'collection' || screen.target === 'avatar') && <CollectionScreen key={screen.target === 'avatar' ? 'avatar' : collectionAt ?? 'collection'} initial={screen.target === 'avatar' ? 'avatar' : collectionAt} profile={profile} setProfile={setProfile} still={reduced} onLoot={() => nav('loot')} />}
             {screen.target === 'loot' && <LootScreen profile={profile} setProfile={setProfile} still={reduced} calm={!bold} onPlay={() => nav('play')} />}
-            {screen.target === 'settings' && <SettingsScreen key={settingsAt ?? 'settings'} initial={settingsAt} settings={settings} setSettings={setSettings} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE, avatar: encodeAvatar(DEFAULT_AVATAR), finish: { ...DEFAULT_FINISH } })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
+            {screen.target === 'settings' && <SettingsScreen key={settingsAt ?? 'settings'} initial={settingsAt} settings={settings} setSettings={setSettings} onTour={startGuide} onResetProfile={() => setProfile({ ...DEFAULT_PROFILE, avatar: encodeAvatar(DEFAULT_AVATAR), finish: { ...DEFAULT_FINISH } })} extra={<OnlineSettings name={profile.name} rank={rankLabel(profile.rank)} />} />}
             {screen.target === 'academy' && <AcademyScreen avatar={myAvatar(profile)} key={academyOpen.current ? JSON.stringify(academyOpen.current) : 'a'} initialTab={academyOpen.current?.tab} initialLesson={academyOpen.current?.lesson ? COURSE.find((l) => l.title.startsWith(academyOpen.current!.lesson!))?.id : undefined} onPlay={() => nav('play')} onPersonal={() => nav('personal')} historicalPackId={settings.historicalPackId} reducedMotion={reduced} />}
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'bosses' && <BossesScreen records={bossRecords} still={reduced} onFight={startBoss} />}
@@ -643,11 +661,12 @@ export function App() {
       )}
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals avatar={myAvatar(profile)} />}
-      {screen.name === 'nav' && navMenu && <GameMenu title="Menu" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} />}
+      {screen.name === 'nav' && navMenu && <GameMenu title="Menu" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} onHowToPlay={startGuide} howLabel="Guided tour" />}
+      {guideOn && screen.name === 'nav' && <GuidedTour steps={openSteps(PC_TOUR, net.off)} tab={screen.target} tabAt={(t) => `.topnav [data-nav="${t}"]`} page=".app-body" still={!bold} onGo={nav} onDone={endGuide} onPlay={guidePlay} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
-      {screen.name === 'nav' && screen.target !== 'avatar' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar'); if (fin) setCollectionAt('finish'); }} onClose={closeToast} />}
-      {screen.name === 'nav' && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
+      {screen.name === 'nav' && !guideOn && screen.target !== 'avatar' && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar'); if (fin) setCollectionAt('finish'); }} onClose={closeToast} />}
+      {screen.name === 'nav' && !guideOn && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}

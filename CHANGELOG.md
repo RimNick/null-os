@@ -13,6 +13,7 @@
 - **Workshop:** your bot sits on the bench as a sculpted character, in the same style as the bosses. What it buys picks who it is: a hound for rising coins, a deep diver for dips, a falcon for new highs, a tortoise for slow trends and a rocket pilot for rockets. The greedier it is, the more of its lamps light up. Greedy bots get gold trim, and All in turns the whole bot black and gold. The test results are larger.
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
+- **Guided tour.** New players are offered a tour the first time they reach the menus. A highlight glides to each tab, opens it and lights up the part worth knowing, with a short card that explains it. It ends with a match against bots. Arrow keys and Escape work, and tabs that are switched off are left out. Start it any time from Settings or the Escape menu, and on the phone from More.
 
 ## 0.3.54 (2026-12-24): The admin panel covers every current feature
 

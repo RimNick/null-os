@@ -22,6 +22,8 @@ export function GameMenu(props: {
   displayMode?: DisplayMode;
   setDisplayMode?: (d: DisplayMode) => void;
   onHowToPlay?: () => void;
+  /** What that entry is called. */
+  howLabel?: string;
   onOpenSettingsPage?: () => void;
   leave?: MenuLeave;
   /** What happens to the current game when quitting (shown in the confirmation). */
@@ -58,7 +60,7 @@ export function GameMenu(props: {
           <nav className="gm-items">
             <button ref={first} className="gm-item primary" onClick={props.onClose} data-testid="gm-resume">Resume <kbd>Esc</kbd></button>
             <button className="gm-item" onClick={() => setPage('settings')} data-testid="gm-settings">Settings</button>
-            {props.onHowToPlay && <button className="gm-item" onClick={() => { props.onClose(); props.onHowToPlay!(); }} data-testid="gm-howto">How to play</button>}
+            {props.onHowToPlay && <button className="gm-item" onClick={() => { props.onClose(); props.onHowToPlay!(); }} data-testid="gm-howto">{props.howLabel ?? 'How to play'}</button>}
             {leave && ('disabled' in leave
               ? <button className="gm-item" disabled title={leave.disabled} data-testid="gm-leave">{leave.label}<small>{leave.disabled}</small></button>
               : <button className="gm-item warn" onClick={() => setPage('leave')} data-testid="gm-leave">{leave.label}</button>)}

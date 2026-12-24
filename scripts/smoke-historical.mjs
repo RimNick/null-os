@@ -34,7 +34,7 @@ const clickText = async (sel, text) => {
 };
 const text = (sel) => page.$eval(sel, (e) => e.textContent);
 try {
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick', hasLaunchedBefore: true })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ guideDone: true, matchLength: 'quick', hasLaunchedBefore: true })); });
   await page.reload();
   await wait(2500);
   await step('h01-settings-market-data', async () => { await clickText('.nav-item', 'Settings'); await page.click('[data-testid=set-market]'); await page.waitForSelector('[data-testid=market-data]'); await wait(800); });

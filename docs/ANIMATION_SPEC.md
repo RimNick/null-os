@@ -83,3 +83,9 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.
 - **Bots:** drop onto the bench in 0.5 s when picked or when their style changes, then breathe (5 s) while their eyes and lamps glow slowly. A greed change repaints the metal at once.
 - **Calm** and reduced motion: all of it stands still.
+
+## Guided tour
+
+- **Highlight:** four springs, one for each edge (`tour/glide.ts`). The front edge is quicker than the back, so it stretches as it sets off and closes up when it lands. It never overshoots. About 0.6 s to a tab, then the tab opens and it opens out over the page. Four fading echoes follow it.
+- **Colour** changes to the tab's own over 0.5 s. **Landing:** one ring spreads out (0.8 s). **Card:** slides out from the lit side (0.42 s).
+- **Calm** and reduced motion: the highlight is simply in the new place and the card fades in.
