@@ -32,6 +32,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     // 0.3.16: Blitz is a core lobby mode, so a server offering Standard always offers Blitz too (older PRESETS values left it out).
     presets: withBlitz((env.PRESETS ?? 'standard,blitz,short,quick').split(',').map((s) => s.trim()).filter(Boolean)),
     maxClients: num(env.MAX_CLIENTS, 500),
+    /** Closed beta: how many players may register, with online matches shut until the owner opens them. 0 = no beta. See beta.ts. */
+    betaTesters: Math.max(0, Math.floor(num(env.BETA_TESTERS, 0))),
+    /** Behind a host's proxy (Render sets RENDER): the visitor's own address is in X-Forwarded-For. */
+    behindProxy: !!env.RENDER || env.TRUST_PROXY === '1',
     /** How long a finished match's result waits for a disconnected player to come back. */
     resultHoldMinutes: num(env.RESULT_HOLD_MINUTES, 60),
     tickMs: num(env.LOOP_MS, 50),

@@ -18,6 +18,7 @@ import { CupStore } from './cups';
 import { serverOnly } from '../src/core/cosmetics/avatar-items';
 import { AuditLog } from './admin';
 import { LiveSettings } from './live';
+import { Beta, BETA_CLOSED } from './beta';
 import { cleanSnapshot, opNeeds, versionAtLeast, type RemoteOp } from '../src/core/remote/remote';
 import { OAuthService } from './oauth';
 import { Room, seatPlan, type HumanEntry, type SeatResult } from './room';
@@ -54,6 +55,8 @@ export class Hub {
   readonly oauth: OAuthService;
   /** 0.3.32 settings changed from the admin panel. */
   readonly live: LiveSettings;
+  /** Closed beta: spots, and whether online matches are open. */
+  readonly beta: Beta;
   private conns = new Set<Conn>();
   private online = new Map<string, Conn>();
   private queues = new Map<string, Queue>();
@@ -75,11 +78,13 @@ export class Hub {
     this.live = new LiveSettings(cfg);
     this.store = new PlayerStore(cfg.dataDir, cfg.seasonId);
     this.accounts = new AccountStore(cfg.dataDir);
+    this.beta = new Beta(cfg, this.live, this.accounts, this.store);
     this.cups = new CupStore(cfg.dataDir);
     this.audit = new AuditLog(cfg.dataDir);
     this.audit.nameOf = (id) => this.store.get(id)?.name;
     this.oauth = new OAuthService(cfg.oauth, this.accounts, (cs) => {
-      if (this.live.isOff('signups')) throw new AccountError('New accounts are closed right now. Please try again later.', 403);
+      const closed = this.beta.signupsClosed();
+      if (closed) throw new AccountError(closed, 403);
       return this.store.createForAccount(cs).id;
     });
     this.timers.push(setInterval(() => this.tickCups(), 30_000));
@@ -246,6 +251,7 @@ export class Hub {
   }
   private closedReason(mode: QueueMode, format: string, preset: string, stake?: number): string | null {
     if (this.live.data.maintenance !== null) return this.live.data.maintenance;
+    if (this.beta.waiting) return BETA_CLOSED;
     if (this.live.isOff(mode)) return `${QUEUE_LABEL[mode]} online matches are switched off right now.`;
     if (stake && this.live.data.pot.stakesOff.includes(stake)) return `The $${stake.toLocaleString('en-US')} stake is switched off right now.`;
     if (this.live.data.formatsOff.includes(format)) return `${FORMATS[format as MatchFormat]?.label ?? 'That format'} is switched off right now.`;

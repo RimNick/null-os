@@ -66,7 +66,7 @@ export type PlayerRecord = {
   game?: GameSnapshot & { at: string };
   remote?: QueuedOp[];
   /** 0.3.54, set in the admin panel: not on the leaderboard (so no season prize either), or no emotes. */
-  flags?: { hidden?: true; muted?: true };
+  flags?: { hidden?: true; muted?: true; /** Works on NULL: takes no beta spot. */ team?: true };
 };
 /** 0.3.41: player icons are gone. Records from earlier versions get the avatar background that replaced each one. */
 function dropIcons(p: PlayerRecord) {
@@ -220,7 +220,7 @@ export class PlayerStore {
     this.save();
     return before - p.remote.length;
   }
-  setFlag(id: string, flag: 'hidden' | 'muted', on: boolean) {
+  setFlag(id: string, flag: 'hidden' | 'muted' | 'team', on: boolean) {
     const p = this.byId.get(id)!;
     p.flags = { ...p.flags, [flag]: on || undefined };
     this.save();
