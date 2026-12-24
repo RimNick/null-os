@@ -211,7 +211,7 @@ export function RaceChart({ review, still }: { review: ReviewData; still: boolea
 
 // ------------------------------------------------------------------ highlight cards
 
-export function HighlightCards({ result, review }: { result: MatchResult; review: ReviewData | null }) {
+export function HighlightCards({ result, review, replay }: { result: MatchResult; review: ReviewData | null; /** Opens the best trade's replay. */ replay?: ReactNode }) {
   const t = result.player.trades;
   const best = [...t].sort((a, b) => b.netPnl - a.netPnl)[0];
   const worst = [...t].sort((a, b) => a.netPnl - b.netPnl)[0];
@@ -225,6 +225,7 @@ export function HighlightCards({ result, review }: { result: MatchResult; review
           <div className="hl-big"><Coin symbol={best.symbol} size={30} /><b>{best.symbol}</b> <span className="mono up">{signedUsd(best.netPnl)}</span></div>
           <div className="faint">{upDown(best.netReturn, 1)} · held {simTime(best.openedTime)}–{simTime(best.closedTime)}</div>
           <span className={`tier-chip tier-${best.tier}`}>{best.tier}</span>
+          {replay}
         </> : <div className="faint hl-empty">{t.length ? 'No winning trade this match.' : 'No trades this match.'}</div>}
       </div>
       <div className="hl-card worst" style={{ ['--i' as string]: 1 }}>
