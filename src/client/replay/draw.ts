@@ -3,13 +3,14 @@ import { beats, playhead, pnlAt, priceAt, samples, type ReplayClip } from '../..
 import { SLASH_A, SLASH_B } from '../components/Logo';
 import { coinTint } from '../components/Coin';
 import { price as fmtPrice, signedPct, signedUsd } from '../format';
-import { drawBar, drawEdge, drawTube } from '../match/bars';
+import { drawBar } from '../match/bars';
+import { drawRibbon } from '../match/ribbon';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
 
 /**
  * One frame of a trade replay, `t` seconds in. The picture depends on nothing but the clip and `t`, so the player, its
  * slider and the saved video all show the same thing, at any frame rate. It has the look of the match chart: solid green
- * and red bars on an empty ground, a neon tube over their tops and a neon number.
+ * and red bars on an empty ground, the moving one a ribbon of solid light, and a neon number.
  */
 export const VIEW = { w: 1920, h: 1080 };
 export type Who = { name: string; portrait: CanvasImageSource | null };
@@ -132,7 +133,7 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
     ctx.lineTo(x(end), y(priceAt(c, end))); ctx.lineTo(x(end), base); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   }
   // candles: the newest one is drawn by the price itself, so its right edge is always at the live price
-  const tubeX: number[] = [], tubeTop: number[] = [];
+  let moving: { x: number; w: number; price: number; open: number } | null = null;
   const n = samples(c), g0 = Math.max(0, Math.floor((u - (CANDLES + 1) * per) / per));
   for (let k = g0; k * per - 1 < u; k++) {
     const a = k * per, z = Math.min(a + per - 1, n - 1), done = Math.min(z, Math.floor(u)), live = u < z;
@@ -144,17 +145,10 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
     const x0 = x(a - 1) + GAP * 0.12, x1 = Math.max(x0 + 3, Math.min(x(z) - GAP * 0.12, HEAD)), w = x1 - x0, mid = (x0 + x1) / 2;
     ctx.globalAlpha = (open && z < buyU ? 0.5 + 0.5 * (1 - smooth((t - b.buy) / 0.5)) : 1) * smooth((x0 - PLOT.x + GAP) / (GAP * 5));
     drawBar(ctx, { x: mid, w, open: y(o), close: y(cl), high: y(hi), low: y(lo), up: cl >= o }, { up: look.up, down: look.barDown });
-    if (open && z >= buyU && a <= sellU) { tubeX.push(mid); tubeTop.push(y(Math.max(o, cl))); }
+    moving = { x: mid, w, price: y(cl), open: y(o) };
   }
   ctx.globalAlpha = 1;
-  if (tubeX.length > 1) {
-    // Each point of the tube keeps the colour the price had when it was there.
-    const end = Math.min(u, sellU), x0 = tubeX[0], x1 = Math.max(x(end), x0 + 1), until = Math.min(t, b.sell - 0.01), stops = 24;
-    drawTube(ctx, tubeX, tubeTop, { x: x1 - (sold ? 0 : GAP * 0.88), y: y(priceAt(c, end)) }, GAP * 0.76, Array.from({ length: stops + 1 }, (_, i) => {
-      const s = b.go + (Math.max(b.go, until) - b.go) * (i / stops), at = clamp((x(playhead(c, s, b)) - x0) / (x1 - x0)), col = i === stops ? tone : toneAt(c, s, look);
-      return { at, color: (white: number) => alpha(mix(col, '#ffffff', white), clamp(at * 6)) };
-    }), 1.9);
-  }
+  if (moving) drawRibbon(ctx, moving, open ? tone : look.up, { size: 2, reach: 14 });
   if (open) {
     ctx.strokeStyle = alpha(look.text, 0.5); ctx.lineWidth = 2.5; ctx.setLineDash([12, 10]);
     ctx.beginPath(); ctx.moveTo(x(buyU), base); ctx.lineTo(x(buyU) + (PLOT.right - x(buyU)) * out((t - b.buy) / 0.5), base); ctx.stroke(); ctx.setLineDash([]);
@@ -165,7 +159,6 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
   ctx.strokeStyle = alpha(open ? tone : look.up, 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(HEAD, headY); ctx.lineTo(PLOT.right, headY); ctx.stroke();
   ctx.fillStyle = open ? tone : look.up; ctx.beginPath(); ctx.roundRect(PLOT.right + 6, headY - 26, 196, 52, 8); ctx.fill();
   ctx.fillStyle = look.bg; ctx.font = `600 30px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(fmtPrice(now), PLOT.right + 22, headY + 2);
-  drawEdge(ctx, HEAD - GAP * 0.88, HEAD, headY, (white, a) => alpha(mix(open ? tone : look.up, '#ffffff', white), a), 1.9);
 
   // your trades: bought below the price, sold above it
   c.fills.forEach((f, i) => {

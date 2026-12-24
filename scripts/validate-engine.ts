@@ -16,6 +16,7 @@ import { historicalMatchConfigFor, matchConfigFor } from '../src/core/config';
 import { HistoricalMarketSession } from '../src/core/market/historical';
 import type { HistoricalTape } from '../src/core/data/tape';
 import { DiskCache, PackStore } from '../src/node/market-data';
+import { slippageOf, tradeQuality } from '../src/core/scoring/rarity';
 import { classifyTrade } from '../src/core/scoring/tiers';
 
 const argv = process.argv.slice(2);
@@ -36,6 +37,7 @@ let invariantChecks = 0;
 const violations: string[] = [];
 let trades = 0, settlementTrades = 0, protectiveTrades = 0, fills = 0, rejected = 0, partials = 0;
 const tierCounts: Record<string, number> = {};
+const rarityCounts: Record<string, number> = {};
 const byStrategy: Record<string, { n: number; ret: number; lp: number[] }> = {};
 
 for (let i = 0; i < matches; i++) {
@@ -71,6 +73,8 @@ for (let i = 0; i < matches; i++) {
       if (t.usedProtectiveOrder) protectiveTrades++;
       const tier = classifyTrade(t);
       tierCounts[tier] = (tierCounts[tier] ?? 0) + 1;
+      // Trades closed by the end of the match never show a rarity.
+      if (t.closedBy !== 'settlement') { const { rarity } = tradeQuality(t, slippageOf(t, c.account.fills)); rarityCounts[rarity] = (rarityCounts[rarity] ?? 0) + 1; }
     }
     const r = res.competitors.find((x) => x.id === c.id)!;
     const key = c.strategy?.label ?? 'player';
@@ -97,6 +101,7 @@ const report = {
   partiallyFilledOrders: partials,
   rejectedOrders: rejected,
   tierCounts,
+  rarityCounts,
   averageReturnByStrategy: Object.fromEntries(Object.entries(byStrategy).map(([k, v]) => [k, +(v.ret / v.n * 100).toFixed(3) + '%'])),
   violations: violations.slice(0, 50),
   violationCount: violations.length,
