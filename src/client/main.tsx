@@ -18,6 +18,7 @@ import desktopClient from './styles/client.css?inline';
 import desktopPlay from './styles/play.css?inline';
 import desktopPolish from './styles/polish.css?inline';
 import desktopDialogs from './styles/dialogs.css?inline';
+import desktopRooms from './styles/rooms.css?inline';
 import '@fontsource/chakra-petch/latin-500.css';
 import '@fontsource/chakra-petch/latin-600.css';
 
@@ -58,7 +59,7 @@ if (isMobileDevice()) document.documentElement.classList.add('mobile');
 else {
   // 0.3.29: the desktop layout and motion rules restyle shared classes (.seg, .btn), so phones never load them.
   const desktop = document.createElement('style');
-  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish + desktopDialogs;
+  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish + desktopDialogs + desktopRooms;
   document.head.append(desktop);
   fitStage();
   window.addEventListener('resize', fitStage);

@@ -67,12 +67,7 @@ export function CupsPanel({ clan, onSettings }: { clan: Clan | null; onSettings:
     <section className="cups" data-testid="cups">
       <CupsHead />
       <div className="cups-off">
-        <div className="cups-off-art" aria-hidden><svg viewBox="0 0 460 240">
-          {[0, 460].map((x) => { const d = x ? -1 : 1; return <g key={x} transform={`translate(${x} 0) scale(${d} 1)`}>
-            {[10, 66, 134, 190].map((y) => <rect key={y} x="0" y={y} width="64" height="40" />)}
-            {[38, 162].map((y) => <rect key={y} x="92" y={y} width="64" height="40" />)}
-            <path d="M64 30h14v56H64M64 154h14v56H64M78 58h14M78 182h14M156 58h14v124h-14M170 120h14" />
-          </g>; })}</svg><Icon name="trophy" size={92} /></div>
+        <CupStage />
         <div>
           <h3>Clans against clans, knockout rounds</h3>
           <p>Cups run on the online server, so nothing shows while you play offline. Turn on online play to see the brackets, live scores and the Monthly Championship.</p>
@@ -245,5 +240,28 @@ function HostCup({ busy, onCreate }: { busy: boolean; onCreate: (b: Record<strin
       <button className="btn primary" disabled={busy || name.trim().length < 3} onClick={() => onCreate({ name: name.trim(), size, startsAt: new Date(start).toISOString() })}>Create cup</button>
       <p className="faint">Rounds last {CUP_RULES.roundHours} hours. A clan scores the profit of its best {CUP_RULES.countTopMembers} players from online ranked matches in the round. Prizes are trophies, titles and banners.</p>
     </div>
+  );
+}
+
+/** The three cups on their podium. PROVISIONAL ORIGINAL VECTOR ART. */
+function CupStage() {
+  const cup = (x: number, y: number, k: number, [hi, mid, lo]: [string, string, string], place: number, h: number) => (
+    <g key={place}>
+      <path d={`M${x - 104} ${y}h208v${h}h-208z`} fill="#1d2723" /><path d={`M${x - 104} ${y}h208l-14-16h-180z`} fill="#33423b" /><path d={`M${x - 104} ${y}h208v7h-208z`} fill={mid} opacity="0.8" /><text x={x} y={y + 74} textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="58" fill={mid}>{place}</text>
+      <g transform={`translate(${x} ${y - 8}) scale(${k})`}>
+        <path d="M-46-26h92v26h-92z" fill="#121a16" /><path d="M-34-46h68l8 20h-84z" fill={lo} /><path d="M-11-86h22l6 40h-34z" fill={mid} />
+        <path d="M-58-206c-56 0-52 78 22 86M58-206c56 0 52 78-22 86" fill="none" stroke={mid} strokeWidth="13" strokeLinecap="round" />
+        <path d="M-64-226H64c0 84-18 132-64 146-46-14-64-62-64-146z" fill={mid} /><path d="M-64-226h34c0 78 8 122 30 146-46-14-64-62-64-146z" fill={hi} /><path d="M40-226h24c0 84-18 132-64 146 28-26 40-70 40-146z" fill={lo} /><ellipse cy="-226" rx="64" ry="12" fill={lo} /><ellipse cy="-226" rx="54" ry="8" fill="#120f08" opacity="0.7" />
+        <path d="M-22-138l18-42H8l-18 42zM2-138l18-42h12l-18 42z" fill="#120f08" opacity="0.55" />
+      </g>
+    </g>
+  );
+  return (
+    <svg className="cups-stage" viewBox="0 0 700 470" aria-hidden>
+      <defs><radialGradient id="cs-g"><stop offset="0" stopColor="#ffe2a0" stopOpacity="0.5" /><stop offset="1" stopColor="#ffe2a0" stopOpacity="0" /></radialGradient></defs>
+      <ellipse cx="350" cy="190" rx="340" ry="230" fill="url(#cs-g)" />
+      <path d="M210 0h50l110 330H250zM490 0h-50L330 330h120z" fill="#fff0c8" opacity="0.07" />
+      {cup(130, 340, 0.86, ['#f2f6f4', '#b5beb9', '#6f7974'], 2, 130)}{cup(570, 364, 0.76, ['#f0b487', '#c07a48', '#74431f'], 3, 106)}{cup(350, 292, 1.12, ['#fff0c2', '#edca77', '#a07a2c'], 1, 178)}
+    </svg>
   );
 }
