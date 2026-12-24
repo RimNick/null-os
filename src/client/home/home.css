@@ -3,6 +3,8 @@
 /* ---------- the avatar ---------- */
 .live-fig { display: block; padding: 0; border: 0; background: none; aspect-ratio: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pbanner-figure.live-fig, .ph-figure.live-fig { pointer-events: auto; }
+/* The avatar's shadow is a still, blurred copy behind it, so it is not blurred again with every picture. */
+.pbanner-figure.live-fig:not(:has(> img:not(.live-shade))) { filter: none; } .live-fig .live-shade { position: absolute; inset: 0; filter: brightness(0) blur(7px); opacity: 0.55; pointer-events: none; }
 /* The canvas has 4 of 40 avatar pixels spare on each side and 8 above, for jumps. */
 .live-fig canvas { position: absolute; left: -10%; bottom: 0; width: 120%; height: 120%; image-rendering: pixelated; pointer-events: none; } .live-fig img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .live-fig:focus-visible { outline: 2px solid var(--null-green); outline-offset: -6px; }

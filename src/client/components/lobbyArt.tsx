@@ -36,9 +36,13 @@ const all = (l: Tower[]) => l.map(body).join(''), lights = (l: Tower[]) => l.map
 const BEACONS = C_NEAR.filter((t) => t.cap < 0.55).map((t): [number, number] => [t.x + t.w / 2, t.top - 16]);
 
 /** For the layer of small movement on top (home/CityLife.tsx): the picture's frame, and the lit windows no nearer tower hides. */
-export const CITY = { left: -WING, width: FULL, height: H, shore: SHORE, windows: [...C_NEAR, ...C_MID].flatMap((t, i) => [...t.lit.matchAll(/M(\S+) (\S+)h(\S+)v([\d.]+)/g)].map((q) => ({ x: +q[1], y: +q[2], w: +q[3], h: +q[4] })).filter((q) => i < C_NEAR.length || !C_NEAR.some((n) => q.x > n.x - 6 && q.x < n.x + n.w && q.y > n.top - 2))) };
+export const CITY = { left: -WING, width: FULL, height: H, shore: SHORE, beacons: BEACONS, windows: [...C_NEAR, ...C_MID].flatMap((t, i) => [...t.lit.matchAll(/M(\S+) (\S+)h(\S+)v([\d.]+)/g)].map((q) => ({ x: +q[1], y: +q[2], w: +q[3], h: +q[4] })).filter((q) => i < C_NEAR.length || !C_NEAR.some((n) => q.x > n.x - 6 && q.x < n.x + n.w && q.y > n.top - 2))) };
 
-/** The city behind the party: a trading district at night across the water. Windows, haze and ripples take the mode's colour. */
+/**
+ * Nothing in this picture may move: a moving part splits it into window-sized layers and blurs the reflection again on
+ * every frame (0.3.57). Movement belongs in home/CityLife.tsx.
+ *
+ * The city behind the party: a trading district at night across the water. Windows, haze and ripples take the mode's colour. */
 export function CityScene({ uid = 'ct' }: { /** Two cities on one screen need their own, or the second takes the first one's colour. */ uid?: string } = {}) {
   const skyline = <>
     <path d={all(C_FAR)} fill={`url(#${uid}-far)`} /><path d={lights(C_FAR)} fill="currentColor" fillOpacity="0.42" />
@@ -46,7 +50,7 @@ export function CityScene({ uid = 'ct' }: { /** Two cities on one screen need th
     <path d={all(C_MID)} fill={`url(#${uid}-mid)`} /><path d={lights(C_MID)} fill="currentColor" fillOpacity="0.62" />
     <rect x={-WING} y="430" width={FULL} height={SHORE - 430} fill={`url(#${uid}-haze)`} />
     <path d={all(C_NEAR)} fill={`url(#${uid}-near)`} /><path d={lights(C_NEAR)} fill="currentColor" fillOpacity="0.6" />
-    {BEACONS.map(([x, y], i) => <g key={x}><path d={`M${x} ${y}v18`} stroke="#0a1213" strokeWidth="3" /><circle className="city-beacon" cx={x} cy={y} r="3" fill="currentColor" style={{ animationDelay: `${i * -1.3}s` }} /></g>)}
+    {BEACONS.map(([x, y]) => <g key={x}><path d={`M${x} ${y}v18`} stroke="#0a1213" strokeWidth="3" /><circle cx={x} cy={y} r="3" fill="currentColor" opacity="0.25" /></g>)}
   </>;
   return (
     <svg className="arena" viewBox={`${-WING} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
