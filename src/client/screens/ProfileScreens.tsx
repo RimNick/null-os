@@ -8,9 +8,11 @@ import { Spark } from '../components/Spark';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { rankLabel, type RankTier } from '../../core/scoring/ranks';
-import { myBanner, PlayerBanner } from '../components/Banner';
-import { AchievementIcon, RankMark } from '../components/art';
+import { myBanner } from '../components/Banner';
+import { avatarUrl } from '../components/Avatar';
+import { AchievementIcon, BannerArt, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
+import './profile.css';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 
 export function effectiveBorder(p: Profile): RankTier {
@@ -55,50 +57,60 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
   const bankLine = seasonHist.reduce<number[]>((acc, h) => [...acc, (acc[acc.length - 1] ?? 0) + (h.profit ?? 0)], [0]);
   const bankStart = bank - (bankLine[bankLine.length - 1] ?? 0);
   const earned = Object.keys(profile.achievements).length;
+  const look = myBanner(profile);
+  const top = [...profile.history].sort((x, y) => (y.profit ?? 0) - (x.profit ?? 0)).find((h) => (h.profit ?? 0) > 0);
+  const streak = profile.stats?.bestStreak ?? 0, ret = profile.lifetime.bestReturn;
+  const latest = ACHIEVEMENTS.filter((a) => profile.achievements[a.id]).sort((x, y) => profile.achievements[y.id].localeCompare(profile.achievements[x.id]))[0];
   return (
-    <div className="me-hub">
-      <aside className="me-banner"><PlayerBanner uid="profile" seasonBank={bank} clanTag={clanTag} {...myBanner(profile)} border={effectiveBorder(profile)} /></aside>
-      <div className="me-main">
-        <header className="me-head">
-          <div>
-            <h1>{profile.name}</h1>
-            <p className="me-sub">{titleName(profile.title) && <b>{titleName(profile.title)}</b>}<span>{clanName ? `${clanName} [${clanTag}]` : 'No clan yet'}</span></p>
-            {profile.motto && <p className="me-motto">{profile.motto}</p>}
-            {badges.length > 0 && <div className="badge-row">{badges.map((b) => <Badge key={b} id={b} />)}</div>}
-          </div>
-        </header>
-        <div className="me-pillars">
-          <section className="me-pillar rank">
-            <div className="me-pillar-ic"><RankMark tier={profile.rank.tier} size={96} /></div>
-            <span>Rank</span><h2>{rankLabel(profile.rank)}</h2>
-            <div className="ss-bar"><i style={{ width: `${profile.rank.division === null ? 100 : Math.min(100, profile.rank.lp)}%` }} /></div>
-            <p>{profile.rank.division !== null ? `${profile.rank.lp} of 100 LP` : `${profile.rank.lp} LP`}, best {rankLabel(profile.highestRank)}</p>
+    <div className="hf">
+      <div className="hf-stage">
+        <div className="hf-col">
+          <section className="hf-plate rank">
+            <RankMark tier={profile.rank.tier} size={120} />
+            <div><span>Rank</span><h2>{rankLabel(profile.rank)}</h2>
+              <div className="ss-bar"><i style={{ width: `${profile.rank.division === null ? 100 : Math.min(100, profile.rank.lp)}%` }} /></div>
+              <p>{profile.rank.division !== null ? `${profile.rank.lp} of 100 LP` : `${profile.rank.lp} LP`}, best {rankLabel(profile.highestRank)}</p></div>
           </section>
-          <section className="me-pillar bank" title="Net earnings this season beyond the $10,000 every match starts with. Goes up and down with your results; resets each season.">
-            <div className="me-pillar-ic">{bankLine.length > 1 ? <Spark series={[{ values: bankLine.map((v) => v + bankStart), cls: bank >= 0 ? 'up' : 'down' }]} baseline={0} height={96} /> : <Icon name="chart" size={64} />}</div>
+          <section className="hf-plate bank" title="Net earnings this season beyond the $10,000 every match starts with. Goes up and down with your results; resets each season.">
             <span>Seasonal Bank</span><h2 className={`mono ${tone(bank)}`} data-testid="profile-bank">{signedUsd(bank)}</h2>
+            {bankLine.length > 1 && <Spark series={[{ values: bankLine.map((v) => v + bankStart), cls: bank >= 0 ? 'up' : 'down' }]} baseline={0} height={96} />}
             <p>{s.matches ? `${s.wins} wins in ${s.matches} matches` : 'Play a ranked match to start it'}</p>
           </section>
-          <button className="me-pillar season" onClick={() => onGo?.('season')}>
-            <div className="me-pillar-ic"><span className="clan-diamond"><b>{level}</b></span></div>
-            <span>{CURRENT_SEASON.name} track</span><h2>Level {level}</h2>
-            <div className="ss-bar"><i style={{ width: `${level >= TRACK_LEVELS ? 100 : (into / XP_PER_LEVEL) * 100}%` }} /></div>
-            <p>{level >= TRACK_LEVELS ? 'Track complete' : `${into} of ${XP_PER_LEVEL} XP`}</p>
-          </button>
-          <button className="me-pillar ach-p" onClick={() => go('achievements')}>
-            <div className="me-pillar-ic"><Icon name="trophy" size={76} /></div>
-            <span>Achievements</span><h2>{earned} of {ACHIEVEMENTS.length}</h2>
-            <div className="ss-bar"><i style={{ width: `${(earned / ACHIEVEMENTS.length) * 100}%` }} /></div>
-            <p>{earned === ACHIEVEMENTS.length ? 'All earned' : 'See what is left'}</p>
-          </button>
         </div>
-        <section className="me-recent">
-          <header><h2>Recent matches</h2>{profile.history.length > 0 && <button className="clan-more" onClick={() => go('matches')}>View match history</button>}</header>
-          {profile.history.length === 0
-            ? <div className="me-empty"><p>Your results, climb and earnings show up here after your first ranked match.</p><button className="btn primary" onClick={() => onGo?.('play')}>Play a match</button></div>
-            : <div className="me-rows">{profile.history.slice(0, 4).map((h) => <MatchRow key={h.at + h.seed} h={h} />)}</div>}
-        </section>
+
+        <div className="hf-you">
+          <div className="hf-arch"><BannerArt id={look.banner} uid="hall" pattern={look.pattern} accent={look.accent} /></div>
+          <img src={avatarUrl(look.avatar, true)} alt="" draggable={false} />
+          <div className="hf-base">
+            <h1>{clanTag && <span className="mono">[{clanTag}]</span>}{profile.name}</h1>
+            {titleName(profile.title) && <b>{titleName(profile.title)}</b>}
+            {profile.motto && <p>{profile.motto}</p>}
+            {!clanName && !profile.motto && <p>No clan yet</p>}
+            {badges.length > 0 && <div className="badge-row">{badges.map((b) => <Badge key={b} id={b} />)}</div>}
+          </div>
+        </div>
+
+        <div className="hf-col">
+          <section className="hf-plate moments">
+            <h3>Best moments</h3>
+            <dl>
+              <div><dt>Biggest win</dt><dd>{top ? <><b className="mono up">{signedUsd(top.profit!)}</b><span>{formatLabel(top.format)}, {ago(top.at)}</span></> : <span>Still to come</span>}</dd></div>
+              <div><dt>Best return</dt><dd>{ret !== null && ret > 0 ? <b className="mono up">{signedPct(ret)}</b> : <span>Still to come</span>}</dd></div>
+              <div><dt>Longest run</dt><dd>{streak > 0 ? <b>{streak} {streak === 1 ? 'win' : 'wins'} in a row</b> : <span>Still to come</span>}</dd></div>
+            </dl>
+          </section>
+          <div className="hf-pair">
+            <button className="hf-plate" onClick={() => onGo?.('season')}><span className="clan-diamond"><b>{level}</b></span><h3>{CURRENT_SEASON.name} track</h3><p>{level >= TRACK_LEVELS ? 'Track complete' : `${into} of ${XP_PER_LEVEL} XP`}</p></button>
+            <button className="hf-plate" onClick={() => go('achievements')}><span className="hf-medal">{latest ? <AchievementIcon icon={latest.icon} size={44} /> : <Icon name="trophy" size={44} />}</span><h3>{earned} of {ACHIEVEMENTS.length}</h3><p>achievements{latest ? `, latest ${latest.name}` : ''}</p></button>
+          </div>
+        </div>
       </div>
+      <section className="me-recent hf-recent">
+        <header><h2>Recent matches</h2>{profile.history.length > 0 && <button className="clan-more" onClick={() => go('matches')}>View match history</button>}</header>
+        {profile.history.length === 0
+          ? <div className="me-empty"><p>Your results, climb and earnings show up here after your first ranked match.</p><button className="btn primary" onClick={() => onGo?.('play')}>Play a match</button></div>
+          : <div className="hf-cards">{profile.history.slice(0, 5).map((h) => <article key={h.at + h.seed} className={h.victory ? 'won' : ''}><b>{h.victory ? 'Victory' : `${ordinal(h.placement)} of ${h.competitors}`}</b><span>{formatLabel(h.format)}, {ago(h.at)}</span><div><span className={`mono ${tone(h.profit ?? 0)}`}>{h.profit === undefined ? 'Not recorded' : signedUsd(h.profit)}</span><span className={`mono ${tone(h.lp)}`}>{h.lp >= 0 ? '+' : ''}{h.lp} LP</span></div></article>)}</div>}
+      </section>
     </div>
   );
 }
@@ -182,7 +194,7 @@ function Achievements({ profile }: { profile: Profile }) {
     <>
       <header className="section-head"><div><h1>Achievements</h1><p>{n} of {ACHIEVEMENTS.length} earned. Feature up to three on your banner from Collection.</p></div></header>
       <div className="me-ach">{list.map((a) => (
-        <article key={a.id} className={got(a.id) ? 'got' : ''}><span><AchievementIcon icon={a.icon} size={34} /></span><div><b>{a.name}</b><p>{a.description}</p><small>{got(a.id) ? `Earned ${new Date(got(a.id)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Not earned yet'}</small></div></article>
+        <article key={a.id} className={got(a.id) ? 'got' : ''}><span><AchievementIcon icon={a.icon} size={56} /></span><div><b>{a.name}</b><p>{a.description}</p><small>{got(a.id) ? `Earned ${new Date(got(a.id)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Not earned yet'}</small></div></article>
       ))}</div>
     </>
   );

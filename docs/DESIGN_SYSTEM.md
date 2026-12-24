@@ -112,9 +112,15 @@ adds them only when the phone interface is not in use.
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
+| Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits |
+| Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss |
+| Bots (5) | `art/bots.ts`, `art/BotFigure.tsx` | Sculpted with the bosses' tool. What the bot buys picks the character and colour. Greed lights its lamps: 4 adds gold trim, 5 is black and gold. Never from results |
+
+## Page widths (PC)
+Pages stay 1576 to 1760px wide in the middle. From 2300px, pages that hold a stage or a workbench go to 2200px and Loot to 1960px. Text sizes do not scale with the window; pictures and tiles take the room. Words never sit straight on a scene: use a panel of at least 90% opacity or darken the scene behind them.
 
 ## Layout
-Trading grid: left 270px (discovery + standings), centre chart + bottom panel (210px), right 330px (order entry, with News always under it on windows at least 820px high).
+Trading grid: left 300px (coins + leaderboard; 330px from 1700px, 420px from 2300px), centre chart + bottom panel (262px), right 380px (order entry, with News always under it on windows at least 820px high; 390px and 440px). Coin and leaderboard text grows at the same steps.
 Focus mode narrows sidebars and hides standings/intelligence; Advanced widens and adds analytics. Interface scale 80–130% via `--ui-scale`.
 
 ## Not implemented

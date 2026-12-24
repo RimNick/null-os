@@ -60,7 +60,7 @@
 .clans h2 { margin: 0; font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0.02em; }
 .clans .tag { flex: none; }
 .crest { flex: none; display: block; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); }
-.clan-hub { display: grid; grid-template-columns: 264px minmax(0, 1fr) 312px; gap: 28px; align-items: start; min-height: calc(100vh - 230px); }
+
 .clan-banner { position: relative; min-height: 560px; margin-top: -28px; display: flex; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.5)); animation: banner-drop 0.55s var(--ease) backwards; transform-origin: top; }
 @keyframes banner-drop { from { opacity: 0; transform: translateY(-40px); } }
 .clan-banner-art { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 44px), 50% 100%, 0 calc(100% - 44px)); background: color-mix(in srgb, var(--clan) 62%, var(--bg)); }
@@ -70,16 +70,11 @@
 .clan-banner h1 { margin: 2px 0 10px; font-size: 28px; line-height: 32px; overflow-wrap: anywhere; }
 .clan-banner p { margin: 12px 0 0; color: var(--text-dim); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .clan-level { padding: 0 14px; height: 26px; line-height: 25px; border-radius: 3px; background: color-mix(in srgb, var(--clan) 18%, var(--bg)); color: var(--clan); font-weight: 650; font-size: 13.5px; }
-.clan-xp { width: 100%; margin-top: auto; padding-top: 20px; font-size: 13px; color: var(--text-dim); }
+
 .clan-bar { height: 8px; margin-bottom: 8px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, var(--bg)); }
 .clan-bar i { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--clan) 60%, var(--bg)), var(--clan)); animation: bar-grow 0.8s var(--ease) 0.25s backwards; transform-origin: left; }
 .clan-bar.tall { height: 14px; }
-.clan-banner-stats { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 18px 0 0; }
-.clan-banner-stats div { display: flex; flex-direction: column-reverse; }
-.clan-banner-stats div + div { border-left: 1px solid var(--edge); }
-.clan-banner-stats dt { font-size: 13px; color: var(--text-dim); } .clan-banner-stats dd { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; }
 
-.clan-mid { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
 .clan-war-card { position: relative; padding: 20px 24px 20px; border: 1px solid color-mix(in srgb, var(--clan) 34%, transparent); border-radius: 4px; background: linear-gradient(100deg, color-mix(in srgb, var(--clan) 15%, transparent), transparent 46%), linear-gradient(260deg, color-mix(in srgb, var(--crimson) 17%, transparent), transparent 46%), var(--plate); animation: rise-in 0.42s var(--ease) 0.08s backwards; }
 .clan-war-card header { display: flex; align-items: center; gap: 12px; }
 .clan-left { margin-left: auto; color: var(--text-dim); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -99,29 +94,10 @@
 @keyframes tug-in { from { width: 50%; } }
 .clan-war-card footer { display: flex; align-items: center; gap: 12px; }
 .clan-war-card footer p { flex: 1; margin: 0; font-size: 15px; line-height: 21px; }
-.clan-goals header, .clan-side-list header, .clan-block header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.clan-goals header .faint, .clan-block header .faint { font-size: 13px; }
-.clan-goal-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.clan-goal { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 16px; border-radius: 4px; background: var(--plate); animation: rise-in 0.42s var(--ease) 0.16s backwards; }
-.clan-goal > b { grid-column: 2; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 22px; align-self: end; }
-.clan-goal > span:not(.clan-goal-mark) { grid-column: 2; font-size: 13.5px; line-height: 18px; color: var(--text-dim); align-self: start; }
-.clan-goal-mark { grid-row: 1 / 3; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 18%, transparent); font-size: 14px; }
-.clan-goal.done .clan-goal-mark { border-color: var(--clan); background: var(--clan); color: #0a1208; }
-.clan-pips { grid-column: 1 / 3; display: flex; gap: 4px; margin-top: 14px; }
-.clan-pips i { flex: 1; height: 5px; border-radius: 1px; background: color-mix(in srgb, var(--text) 13%, transparent); } .clan-pips i.on { background: var(--clan); }
+.clan-block header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.clan-block header .faint { font-size: 13px; }
 
-.clan-results { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.clan-results > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 4px; border-top: 3px solid color-mix(in srgb, var(--text) 16%, transparent); background: var(--plate); } .clan-results > .won { border-top-color: var(--clan); }
-.clan-results span { font-size: 13px; color: var(--text-dim); } .clan-results .mono { margin-top: 6px; font-size: 14px; } .clan-results .up { color: var(--up); } .clan-results .down { color: var(--down); }
-
-.clan-side-list { align-self: stretch; padding-left: 28px; border-left: 1px solid var(--edge); }
 .clan-more { border: 0; background: none; padding: 4px 0; color: var(--text-dim); font-size: 13.5px; } .clan-more:hover { color: var(--text); }
-.clan-person { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 60px; }
-.clan-person > div { display: flex; flex-direction: column; min-width: 0; }
-.clan-person b { font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .clan-person div span { font-size: 13px; line-height: 17px; color: var(--text-dim); }
-.clan-person > .mono { font-size: 13px; }
-.clan-person.sim b { color: var(--text-dim); font-weight: 550; }
-.clan-side-list p { margin: 14px 0 0; font-size: 13px; line-height: 19px; color: var(--text-faint); }
 
 .clan-cards { display: grid; grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr)); gap: 12px; }
 .clan-card { position: relative; isolation: isolate; min-height: 460px; padding: 20px 14px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 4px; overflow: hidden; border: 1px solid var(--edge); animation: rise-in 0.42s var(--ease) backwards; }
@@ -178,12 +154,12 @@
 .page .cups { margin-top: 0; gap: 20px; } .cups .section-head { margin-bottom: 0; }
 .cups-off { display: grid; grid-template-columns: 380px minmax(0, 560px); gap: 48px; align-items: center; padding: 36px 40px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); background: radial-gradient(60% 120% at 14% 50%, color-mix(in srgb, var(--gold) 15%, transparent), transparent), var(--plate); }
 .cups-off h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 600; } .cups-off p { margin: 0 0 22px; font-size: 16px; line-height: 24px; color: var(--text-dim); }
-.cups-off-art { position: relative; height: 200px; display: grid; place-items: center; color: var(--gold); } .cups-off-art i { position: absolute; width: 96px; height: 58px; border: 2px solid color-mix(in srgb, var(--gold) 32%, transparent); } .cups-off-art i:nth-child(1) { left: 0; top: 16px; border-left: 0; } .cups-off-art i:nth-child(2) { left: 0; bottom: 16px; border-left: 0; } .cups-off-art i:nth-child(3) { right: 0; top: 16px; border-right: 0; } .cups-off-art i:nth-child(4) { right: 0; bottom: 16px; border-right: 0; }
+
 .cups-facts { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; } .cups-facts li { display: flex; flex-direction: column; gap: 4px; padding-left: 16px; border-left: 3px solid var(--gold); } .cups-facts b { font-family: var(--font-display); font-size: 18px; font-weight: 600; } .cups-facts span { color: var(--text-dim); line-height: 20px; }
 
 /* ---------- shared ---------- */
 .page h2 { font-family: var(--font-display); }
-.page-note { margin: 20px 0 0; font-size: 13px; line-height: 19px; color: var(--text-faint); }
+
 .season-page h2, .bosses h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: 0.01em; }
 .season-page, .season-hist, .season-chals { --clan: var(--gold); }
 
@@ -223,39 +199,19 @@
 .season-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; } .season-badge { min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px; border-radius: 4px; background: var(--plate); } .season-badge.off { color: var(--text-faint); } .season-badge span { font-size: 13px; } .season-badge .badge { border: 0; background: none; flex-direction: column; font-size: 15px; } .season-badge .badge svg { width: 48px; height: 48px; }
 
 /* ---------- boss battles ---------- */
-.boss-tally { font-size: 15px; color: var(--text-dim); } .boss-tally .icon, .boss-tally b { color: var(--gold); } .boss-tally b { font-family: var(--font-display); font-size: 30px; }
-.boss-stage { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 20px; }
-.boss-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.boss-tile { position: relative; min-height: 118px; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; padding: 12px 14px; overflow: hidden; border: 1px solid var(--edge); border-radius: 4px; background: linear-gradient(200deg, color-mix(in srgb, var(--bc) 22%, transparent), transparent 70%), var(--plate); transition: border-color 0.16s, transform 0.16s var(--ease); }
-.boss-tile .boss-line { position: absolute; inset: 16px 0 auto; height: 52px; opacity: 0.6; } .boss-tile b { position: relative; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
-.boss-tile:hover { border-color: color-mix(in srgb, var(--bc) 60%, transparent); } .boss-tile.on { border: 2px solid var(--bc); padding: 11px 13px; background: linear-gradient(200deg, color-mix(in srgb, var(--bc) 42%, transparent), transparent 85%), var(--plate); } .boss-tile.on .boss-line { opacity: 1; }
-.boss-won { position: absolute; right: 12px; bottom: 13px; color: var(--gold); }
-.boss-show { position: relative; min-height: 502px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in srgb, var(--bc) 42%, transparent); border-radius: 4px; background: radial-gradient(80% 90% at 82% 14%, color-mix(in srgb, var(--bc) 30%, transparent), transparent 70%), var(--plate); animation: fade-in 0.28s ease; }
-.boss-art { position: absolute; left: 34%; right: -10px; top: 10px; height: 230px; opacity: 0.85; mask-image: linear-gradient(90deg, transparent, #000 45%); } .boss-art .boss-line { width: 100%; height: 100%; animation: boss-draw 0.9s var(--ease); } @keyframes boss-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.boss-info { position: relative; flex: 1; padding: 32px 36px 24px; } .boss-tagline { color: color-mix(in srgb, var(--bc) 75%, white); font-weight: 600; font-size: 15px; } .bosses .boss-info h2 { font-size: 60px; line-height: 64px; margin: 4px 0 12px; } .boss-info > p { margin: 0; max-width: 52ch; font-size: 16px; line-height: 24px; text-shadow: 0 0 12px var(--bg); }
-.boss-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; max-width: 860px; } .boss-cols h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 17px; } .boss-cols ul { margin: 0; padding: 0; list-style: none; } .boss-cols li { padding: 7px 0 7px 14px; border-left: 3px solid var(--bc); margin-bottom: 6px; font-size: 15px; } .boss-cols p { margin: 0; color: var(--text-dim); font-size: 15px; line-height: 22px; }
-.boss-show footer { position: relative; display: flex; align-items: center; gap: 16px; padding: 18px 24px 18px 36px; border-top: 1px solid var(--edge); background: color-mix(in srgb, var(--bg) 55%, transparent); } .boss-show dl { flex: 1; display: flex; gap: 36px; margin: 0; } .boss-show dt { font-size: 13px; color: var(--text-dim); margin-bottom: 4px; } .boss-show dd { margin: 0; min-height: 20px; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; } .boss-show dd.gold { color: var(--gold); } .boss-show .bb-pips i { width: 20px; height: 7px; border-radius: 1px; }
-.boss-show .seg { min-height: 48px; } .boss-show .btn.big { min-width: 170px; }
+
+  @keyframes boss-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 /* ---------- play ---------- */
 /* The banners get the width the two wings leave over, so a party of any size fits between them. --n is the party size. */
 /* The height left between the title and the deck, as a banner width. */
 .panel-h h3, .page .panel-h h3 { font-family: var(--font-display); font-size: 16px; line-height: 20px; letter-spacing: 0.01em; text-transform: none; color: var(--text); }
-@media (max-width: 1500px) { .boss-stage { grid-template-columns: 330px minmax(0, 1fr); } .boss-show dl { gap: 22px; } .season-hero { gap: 30px; grid-template-columns: minmax(0, 1fr) 420px; } .season-feature { grid-template-columns: 150px minmax(0, 1fr); gap: 24px; } }
-@media (max-height: 860px) { .boss-tile { min-height: 96px; } .boss-show { min-height: 414px; } .boss-cols { margin-top: 18px; } .bosses .boss-info h2 { font-size: 46px; line-height: 50px; } .boss-info { padding: 22px 28px 16px; } .season-hero h1 { font-size: 40px; line-height: 44px; } .season-hero-txt > p { margin-bottom: 14px; } .season-how { margin-top: 16px; } .season-rail-wrap { margin-top: 12px !important; } }
+@media (max-width: 1500px) { .season-hero { gap: 30px; grid-template-columns: minmax(0, 1fr) 420px; } .season-feature { grid-template-columns: 150px minmax(0, 1fr); gap: 24px; } }
+@media (max-height: 860px) { .season-hero h1 { font-size: 40px; line-height: 44px; } .season-hero-txt > p { margin-bottom: 14px; } .season-how { margin-top: 16px; } .season-rail-wrap { margin-top: 12px !important; } }
 
 /* ---------- profile and collection ---------- */
 .me-page h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
-.me-hub { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 44px; align-items: start; }
-.me-banner { position: sticky; top: 48px; margin-top: -28px; } .me-banner .pbanner { --bw: 236px; animation: banner-drop 0.55s var(--ease) backwards; }
-.me-main { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
-.me-head { display: flex; align-items: center; gap: 28px; } .me-head .pf-me { flex: none; border-radius: 6px; border: 2px solid color-mix(in srgb, var(--gold) 55%, transparent); } .me-head h1 { font-size: 46px; line-height: 50px; margin: 0; overflow-wrap: anywhere; }
-.me-sub { display: flex; gap: 18px; margin: 4px 0 0; font-size: 16px; color: var(--text-dim); } .me-sub b { color: var(--gold); font-weight: 600; } .me-motto { margin: 6px 0 0; color: var(--text-dim); font-size: 15px; } .me-head .badge-row { margin-top: 10px; }
-.me-pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.me-pillar { --pc: var(--gold); position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 20px 20px; border: 0; border-top: 3px solid var(--pc); border-radius: 2px 2px 4px 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 17%, transparent), transparent 68%), var(--plate); color: var(--text-dim); font-size: 14px; animation: rise-in 0.42s var(--ease) backwards; } .me-pillar:nth-child(2) { --pc: var(--null-green); animation-delay: 0.05s; } .me-pillar:nth-child(3) { animation-delay: 0.1s; --clan: var(--gold); } .me-pillar:nth-child(4) { --pc: var(--amethyst); animation-delay: 0.15s; }
-button.me-pillar { transition: background-color 0.15s; } button.me-pillar:hover { background-color: var(--surface-2); }
-.me-pillar-ic { height: 104px; width: 100%; display: grid; place-items: center; margin-bottom: 14px; color: var(--pc); } .me-pillar-ic .spark { width: 100%; } .me-pillar .clan-diamond { width: 68px; height: 68px; }
-.me-pillar h2 { margin: 2px 0 10px; font-size: 25px; line-height: 30px; color: var(--text); white-space: nowrap; } .me-pillar h2.mono { font-family: var(--font-mono); font-weight: 500; font-size: 22px; } .me-pillar h2.up { color: var(--up); } .me-pillar h2.down { color: var(--down); } .me-pillar .ss-bar { width: 100%; height: 6px; border-radius: 1px; } .me-pillar .ss-bar i { background: var(--pc); box-shadow: none; } .me-pillar p { margin: 10px 0 0; font-size: 13.5px; }
+
 .me-recent header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .me-rows { display: flex; flex-direction: column; gap: 6px; }
 .me-row { display: grid; grid-template-columns: 4px 1.1fr 1.2fr 0.8fr 1.3fr 0.8fr 0.9fr; align-items: center; gap: 20px; min-height: 62px; padding-right: 20px; border-radius: 3px; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--down) 13%, transparent), transparent 34%), var(--plate); } .me-row.won { background: linear-gradient(90deg, color-mix(in srgb, var(--up) 14%, transparent), transparent 34%), var(--plate); } .me-row > i { align-self: stretch; background: var(--down); } .me-row.won > i { background: var(--up); }
@@ -286,13 +242,7 @@ button.me-pillar { transition: background-color 0.15s; } button.me-pillar:hover 
 
 /* ---------- personal trading ---------- */
 .personal h2, .workshop h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; }
-.solo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; margin-top: 28px; align-items: stretch; }
-.solo-setup h2 { margin-bottom: 12px; } .solo-setup h2:not(:first-child) { margin-top: 32px; }
-.solo-markets { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .solo-markets button { --bc: var(--gold); position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 210px; padding: 20px 22px; text-align: left; overflow: hidden; border: 1px solid var(--edge); border-radius: 4px; background: linear-gradient(200deg, color-mix(in srgb, var(--bc) 20%, transparent), transparent 70%), var(--plate); transition: border-color 0.16s; } .solo-markets .real { --bc: var(--historical); } .solo-markets .boss-line { position: absolute; inset: 34px 0 auto; height: 84px; opacity: 0.55; } .solo-markets b { position: relative; font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 28px; } .solo-markets span { position: relative; color: var(--text-dim); font-size: 14px; }
-.solo-markets button:hover:not(:disabled), .solo-times button:hover { border-color: color-mix(in srgb, var(--null-green) 50%, transparent); } .solo-markets button.on { border: 2px solid var(--null-green); padding: 19px 21px; } .solo-markets button.on .boss-line { opacity: 1; } .solo-markets button:disabled b { color: var(--text-dim); } .solo-markets button:disabled .boss-line { opacity: 0.2; }
-.solo-times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .solo-times button { display: flex; flex-direction: column; gap: 3px; min-height: 92px; justify-content: center; padding: 12px 16px; text-align: left; border: 1px solid var(--edge); border-radius: 4px; background: var(--plate); } .solo-times b { font-family: var(--font-display); font-weight: 600; font-size: 17px; } .solo-times span { font-size: 13px; line-height: 18px; color: var(--text-dim); } .solo-times button.on { border: 2px solid var(--null-green); padding: 11px 15px; }
-.solo-go { margin-top: 32px; min-width: 280px; min-height: 60px !important; font-size: 21px !important; }
-.solo-focus { padding: 28px 30px; border-top: 3px solid var(--null-green); border-radius: 2px 2px 4px 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--null-green) 14%, transparent), transparent 55%), var(--plate); } .solo-focus > span { color: var(--null-green); font-weight: 600; } .solo-focus h2 { font-size: 30px; line-height: 35px; margin: 8px 0 12px; } .solo-focus p { margin: 0; font-size: 16px; line-height: 24px; } .solo-focus .solo-lesson { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--text-dim); } .solo-focus ul { margin: 28px 0 0; padding: 0; list-style: none; } .solo-focus li { padding: 13px 0; border-top: 1px solid var(--edge); font-size: 14px; line-height: 20px; color: var(--text-dim); } .solo-focus li b { color: var(--text); } .solo-focus li > :first-child { margin-right: 6px; }
+
 .solo-entries { display: flex; flex-direction: column; gap: 8px; } .solo-entries article { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; padding: 14px 20px; border-left: 4px solid color-mix(in srgb, var(--text) 20%, transparent); border-radius: 3px; background: var(--plate); } .solo-entries .won { border-left-color: var(--up); } .solo-entries .lost { border-left-color: var(--down); } .solo-entries div { display: flex; flex-direction: column; gap: 2px; } .solo-entries div:first-child b { font-size: 19px; font-weight: 500; } .solo-entries span { font-size: 13.5px; line-height: 18px; color: var(--text-dim); } .solo-entries textarea { border: 1px solid var(--edge); border-radius: 4px; padding: 10px 12px; background: color-mix(in srgb, var(--bg) 60%, transparent); color: var(--text); font: inherit; resize: vertical; }
 
 /* ---------- workshop ---------- */
@@ -310,19 +260,19 @@ button.me-pillar { transition: background-color 0.15s; } button.me-pillar:hover 
 .academy .ac-card { border-radius: 4px; border-color: var(--edge); background: var(--plate); padding: 28px 36px; font-size: 16px; line-height: 26px; } .academy .ac-card h2 { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: 0.01em; margin: 2px 0 10px; } .academy .ac-card > .caps { letter-spacing: 0; text-transform: none; font-size: 14px; } .academy .ac-card > p, .academy .ac-card > ul, .academy .ac-card > ol { max-width: 76ch; } .academy .ac-intro { font-size: 18px; } .academy .ac-quiz h3 { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: 0; } .academy .ac-opt { min-height: 46px; border-radius: 4px; } .academy .ac-keys { border-radius: 2px; } .academy .ac-keys .caps { font-size: 15px; letter-spacing: 0; text-transform: none; }
 
 @media (max-width: 1500px) {
-  .solo-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; } .workshop .ws-grid { grid-template-columns: 200px minmax(0, 1fr) 360px; gap: 20px; } .workshop .ws-test { grid-column: auto; } .ac-top dl { gap: 22px; } .solo-times button { padding: 10px 12px; }
-  .me-hub { grid-template-columns: 200px minmax(0, 1fr); gap: 30px; } .me-banner .pbanner { --bw: 200px; }
+   .workshop .ws-grid { grid-template-columns: 200px minmax(0, 1fr) 360px; gap: 20px; } .workshop .ws-test { grid-column: auto; } .ac-top dl { gap: 22px; }
+
   .topnav-main .nav-item { padding: 0 11px; font-size: 13px; } .topnav-main .nav-item.on::after { left: 11px; right: 11px; }
   .topnav .nav-play { margin: 0 12px; padding-right: 34px; font-size: 19px; }
   .topnav .nav-ic { min-width: 0; padding: 0 9px; }
   .topnav-me { padding-left: 14px; margin-left: 8px; gap: 10px; }
-  .clan-hub { grid-template-columns: 236px minmax(0, 1fr) 264px; gap: 22px; } .clan-side-list { padding-left: 22px; }
-  .clan-side { gap: 12px; } .clan-score { font-size: 20px; } .clan-side b { font-size: 16px; } .clan-goal { grid-template-columns: minmax(0, 1fr); } .clan-goal-mark { display: none; } .clan-goal > *, .clan-goal > b, .clan-goal > span:not(.clan-goal-mark) { grid-column: 1; }
+
+  .clan-side { gap: 12px; } .clan-score { font-size: 20px; } .clan-side b { font-size: 16px; }
   .clan-found { grid-template-columns: 236px minmax(0, 1fr) 256px; gap: 30px; }
 }
 .unlock-toast { border-radius: 4px; }
 @media (max-width: 1320px) { .topnav .nav-ic span:not(.nav-badge) { display: none; } .topnav-main .nav-item { padding: 0 9px; letter-spacing: 0.02em; } }
-@media (max-height: 860px) { .clan-banner { min-height: 500px; } .clan-banner-in { padding-top: 24px; } .clan-banner .crest { width: 100px; height: 116px; } .clan-mid { gap: 24px; } .clan-face { padding: 18px 0 16px; } }
+@media (max-height: 860px) { .clan-banner { min-height: 500px; } .clan-banner-in { padding-top: 24px; } .clan-banner .crest { width: 100px; height: 116px; } .clan-face { padding: 18px 0 16px; } }
 
 /* ---------- win and loss animations (0.3.38) ---------- */
 

@@ -5,6 +5,7 @@ import {
   ALL_IN_ROCKET, backtestOnce, defaultEntry, describeStrategy, GREED_NAMES, greedOf, rulesForGreed, STRATEGY_TEMPLATES, summarise, TEST_MARKETS, testSession, withStyle,
   type BacktestResult, type BacktestRun, type EntryRule, type Greed, type StrategySpec, type TestMarketId,
 } from '../../core/workshop/strategy';
+import { BotFigure, BOT_LOOK } from '../art/BotFigure';
 import { Spark } from '../components/Spark';
 import { pct, price as fmtPrice, signedUsd, simTime, upDown } from '../format';
 import './workshop.css';
@@ -43,31 +44,35 @@ export function WorkshopScreen({ strategies, setStrategies }: { strategies: Stra
           <h2>What should your bot buy?</h2>
           <p className="dim">Pick one to start. You can change everything afterwards.</p>
           <div className="bot-kinds big">
-            {STRATEGY_TEMPLATES.map((t, i) => (
-              <button key={t.label} onClick={() => create(t.spec)} data-testid="ws-template"><TemplateArt i={i} /><b>{t.label}</b><span>{t.blurb}</span></button>
+            {STRATEGY_TEMPLATES.map((t) => (
+              <button key={t.label} onClick={() => create(t.spec)} data-testid="ws-template"><span className="bot-stand"><BotFigure kind={t.spec.entry.kind} greed={greedOf(t.spec as StrategySpec) ?? 3} /></span><b>{t.label}</b><span>{t.blurb}</span></button>
             ))}
           </div>
           <button className="bot-allin" onClick={() => create(ALL_IN_ROCKET)} data-testid="ws-allin">
-            <TemplateArt i={4} />
+            <BotFigure kind="rocket" greed={5} />
             <span><b>All-in rocket</b><span>Puts all its money on one small coin that is taking off, and holds on for +300%. It can win big or lose a lot.</span></span>
             <em>Make this bot</em>
           </button>
           {strategies.length > 0 && <>
             <h2>Your bots</h2>
-            <div className="shop-mine">{strategies.map((s) => <button key={s.id} onClick={() => setSelId(s.id)}><b>{s.name}</b><span>{summaryOf(s)}</span></button>)}</div>
+            <div className="shop-mine">{strategies.map((s) => <button key={s.id} onClick={() => setSelId(s.id)}><BotFigure kind={s.entry.kind} greed={greedOf(s) ?? 3} /><span><b>{s.name}</b><span>{summaryOf(s)}</span></span></button>)}</div>
           </>}
         </div>
       )}
       {sel && <div className="ws-grid">
-        <aside className="panel ws-list rise" style={{ ['--i' as string]: 0 }}>
-          <div className="panel-h"><h3>My bots</h3><span className="faint">{strategies.length}</span></div>
+        <aside className="ws-side rise" style={{ ['--i' as string]: 0 }}>
+          <div className="bench" style={{ color: BOT_LOOK[sel.entry.kind].color }}>
+            <BotFigure key={sel.entry.kind} kind={sel.entry.kind} greed={greedOf(sel) ?? 3} />
+            <div className="bench-top" /><b>{sel.name || 'My bot'}</b><span>{summaryOf(sel)}</span>
+          </div>
+          <div className="ws-list"><div className="panel-h"><h3>My bots</h3><span className="faint">{strategies.length}</span></div>
           <div className="ws-items">
             {strategies.map((s) => (
               <button key={s.id} className={`ws-item ${s.id === selId ? 'on' : ''}`} onClick={() => setSelId(s.id)}>
-                <b>{s.name}</b><span className="faint">{summaryOf(s)}</span>
+                <BotFigure kind={s.entry.kind} greed={greedOf(s) ?? 3} /><span><b>{s.name}</b><span className="faint">{summaryOf(s)}</span></span>
               </button>
             ))}
-          </div>
+          </div></div>
         </aside>
 
         <section className="panel ws-edit rise" style={{ ['--i' as string]: 1 }} key={sel.id}>

@@ -5,8 +5,11 @@ import { twistById } from '../../core/match/twists';
 import { TwistBadge } from '../twist/TwistIntro';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
 import { Icon } from '../components/Icon';
-import { bossById } from '../../core/boss/bosses';
+import { bossById, type BossId } from '../../core/boss/bosses';
+import { BossTrophy } from '../boss/BossFigure';
 import './bosses.css';
+import { Scene } from '../art/scenes';
+import './results.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchResult } from '../../core/match/match';
 import { FORMATS } from '../../core/match/match';
@@ -145,6 +148,8 @@ export function Results(props: {
   const go = (t: Tab) => { setPrevTab(tab); setTab(t); };
   const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', coach: 'Coach', recap: 'Trades on the chart', lp: 'LP breakdown', trades: 'All trades', highlights: 'Highlights' };
   return (
+    <>
+    <Scene id="stadium" quiet={false} tint={personal ? 'var(--historical)' : r.victory ? 'var(--gold)' : '#d9959d'} />
     <div className={`results ${personal ? 'personal' : r.victory ? 'victory' : 'defeat'} ${still ? 'still' : ''}`} data-testid="results">
       <header className="results-hero">
         <div className="rh-title">
@@ -185,7 +190,8 @@ export function Results(props: {
         </div>
         {boss && (
           <div className="res-boss" style={{ ['--bc' as string]: bossById(boss.id)?.color }} data-testid="res-boss">
-            <div className="rb-trophy"><span className="caps faint">Trophy</span> <b><Icon name={boss.won ? 'trophy' : 'lock'} /> {boss.trophy}</b></div>
+            <BossTrophy id={boss.id as BossId} won={boss.won} />
+            <div className="rb-trophy"><span className="faint">{boss.won ? 'Trophy won' : 'Trophy still to win'}</span><b>{boss.trophy}</b></div>
             <ul>{boss.checks.map((c) => <li key={c.label}><span className={c.met ? 'ok' : 'no'}>{c.met ? '✓' : '✗'}</span> {c.label}: <b className="mono">{c.value}</b> <span className="faint">(needed {c.target})</span></li>)}</ul>
           </div>
         )}
@@ -255,6 +261,7 @@ export function Results(props: {
         {tab === 'highlights' && <Highlights result={r} newAchievements={props.newAchievements} />}
       </div>
     </div>
+    </>
   );
 }
 

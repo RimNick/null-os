@@ -1,5 +1,5 @@
 import { emitAudio } from '../audio/hooks';
-import { Avatar, avatarOf, avatarUrl } from '../components/Avatar';
+import { avatarOf, avatarUrl } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
 import { useMemo, useState, type ReactNode } from 'react';
 import { createRng } from '../../core/rng';
@@ -16,6 +16,7 @@ import { signedUsd } from '../format';
 import type { Clan } from '../state/local';
 import { seasonBank, type Profile } from '../state/profile';
 import { CupsPanel } from './Cups';
+import './clans.css';
 
 const COLORS = ['#baff86', '#edca77', '#b48cff', '#6fc3ff', '#ff8a7a', '#5fe0b5'];
 const COLOR_NAMES = ['Green', 'Gold', 'Violet', 'Blue', 'Coral', 'Teal'];
@@ -170,63 +171,67 @@ function FaceOff({ clan, w, big }: { clan: Clan; w: WarView; big?: boolean }) {
 
 // ---------------------------------------------------------------- sections
 
+/** One clan on its side of the war room: crest, name, score and the people standing for it. */
+function Camp({ side, name, tag, score, note, crest, faces }: { side: 'a' | 'b'; name: string; tag: string; score: number; note: string; crest: ReactNode; faces: Array<{ name: string; code: string; me?: boolean }> }) {
+  return (
+    <section className={`wr-camp ${side}`}>
+      <div className="wr-crest">{crest}</div>
+      <span className="wr-tag mono">[{tag}]</span>
+      <h2>{name}</h2>
+      <b className={`wr-score mono ${tone(score)}`}>{signedUsd(score)}</b>
+      <span className="wr-note">{note}</span>
+      <div className="wr-line">{faces.map((f) => <img key={f.name} className={f.me ? 'me' : ''} src={avatarUrl(f.code, true)} alt={f.name} title={f.me ? f.name : `${f.name}, simulated`} draggable={false} />)}</div>
+    </section>
+  );
+}
+
+/** The war room (0.3.55): this week's war fills the hall, with your side against theirs; the clan's own progress runs along the bottom. */
 function Overview({ profile, clan, onPlay, go }: { profile: Profile; clan: Clan; onPlay: () => void; go: (t: Tab) => void }) {
   const { totals, level, into, need } = useTotals(profile, clan);
   const w = useMemo(() => warOf(profile, clan), [profile, clan]);
   const members = useMemo(() => simulatedMembers(clan), [clan]);
+  const rivals = useMemo(() => simulatedMembers({ ...clan, seed: `rival:${w.rival.tag}` }).filter((m) => !members.some((x) => x.name === m.name)), [clan, members, w.rival.tag]);
   const week = profile.history.filter((h) => h.at >= weekStart());
   const goals = [
-    { label: 'Play 3 ranked matches', short: 'Show up', have: week.length, need: 3 },
-    { label: 'Win a match', short: 'Take one', have: week.filter((h) => h.victory).length, need: 1 },
-    { label: 'Finish 3 in profit', short: 'Bank it', have: week.filter((h) => h.netReturn > 0).length, need: 3 },
+    { label: 'Play 3 ranked matches', have: week.length, need: 3 },
+    { label: 'Win a match', have: week.filter((h) => h.victory).length, need: 1 },
+    { label: 'Finish 3 in profit', have: week.filter((h) => h.netReturn > 0).length, need: 3 },
   ];
-  const recent = profile.history.filter((h) => h.at >= clan.createdAt).slice(0, 4);
-  const done = goals.filter((g) => g.have >= g.need).length;
+  const recent = profile.history.filter((h) => h.at >= clan.createdAt).slice(0, 3);
+  const a = Math.max(0, w.res.scoreA), b = Math.max(0, w.res.scoreB), share = a + b > 0 ? a / (a + b) : 0.5;
+  const face = (n: string) => ({ name: n, code: avatarOf({ name: n, isBot: true }) });
   return (
-    <div className="clan-hub">
-      <ClanBanner clan={clan} level={level}>
-        <div className="clan-xp"><div className="clan-bar"><i style={{ width: `${(into / need) * 100}%` }} /></div><span>{into.toLocaleString()} / {need.toLocaleString()} XP</span></div>
-        <dl className="clan-banner-stats"><div><dt>Matches</dt><dd>{totals.matches}</dd></div><div><dt>Wins</dt><dd>{totals.wins}</dd></div></dl>
-      </ClanBanner>
-
-      <div className="clan-mid">
-        <section className="clan-war-card" data-testid="clan-war">
-          <header><h2>This week's war</h2><span className="tag sim">Practice war</span><span className="clan-left">{w.left}</span></header>
-          <FaceOff clan={clan} w={w} />
-          <footer>
-            <p>{warLine(w)}</p>
-            <button className="btn" onClick={() => go('war')}>War details</button>
-            <button className="btn primary" onClick={onPlay}>Play for the clan</button>
-          </footer>
-        </section>
-        <section className="clan-goals">
-          <header><h2>Weekly goals</h2><span className="faint">{done} of {goals.length} done, resets Monday</span></header>
-          <div className="clan-goal-row">
-            {goals.map((g) => (
-              <div key={g.label} className={`clan-goal ${g.have >= g.need ? 'done' : ''}`}>
-                <span className="clan-goal-mark">{g.have >= g.need ? <Icon name="check" size={20} /> : <span className="mono">{g.have}/{g.need}</span>}</span>
-                <b>{g.short}</b><span>{g.label}</span>
-                <div className="clan-pips">{Array.from({ length: g.need }, (_, i) => <i key={i} className={i < g.have ? 'on' : ''} />)}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-        {recent.length > 0 && (
-          <section className="clan-goals">
-            <header><h2>Latest results</h2><button className="clan-more" onClick={() => go('progress')}>View progress</button></header>
-            <div className="clan-results">{recent.map((h) => (
-              <div key={h.at + h.seed} className={h.victory ? 'won' : ''}><b>{h.victory ? 'Victory' : `Placed ${h.placement} of ${h.competitors}`}</b><span>{formatName(h.format)}, {ago(h.at)}</span><span className={`mono ${tone(h.profit ?? 0)}`}>{signedUsd(h.profit ?? 0)}</span></div>
-            ))}</div>
-          </section>
-        )}
+    <div className="wr" data-testid="clan-war">
+      <div className="wr-stage">
+        <Camp side="a" name={clan.name} tag={clan.tag} score={w.res.scoreA} note={`${w.matches} ${w.matches === 1 ? 'match' : 'matches'} this week`} crest={<Crest uid="wr-a" color={clan.color} shape={clan.shape} symbol={clan.symbol} size={260} />}
+          faces={[...members.slice(0, 2).map((m) => face(m.name)), { name: profile.name, code: myAvatar(profile), me: true }, ...members.slice(2, 4).map((m) => face(m.name))]} />
+        <div className="wr-mid">
+          <span className="wr-left">{w.left}</span>
+          <span className="wr-vs" aria-hidden><svg viewBox="0 0 200 200"><path d="M34 22l92 104 14-14 12 12-18 18 26 28-12 12-28-26-18 18-12-12 14-14L22 34V22z" fill="var(--clan)" /><path d="M166 22L74 126l-14-14-12 12 18 18-26 28 12 12 28-26 18 18 12-12-14-14L178 34V22z" fill="#d98f98" /><path d="M34 22l92 104-6 6L24 32zM166 22L74 126l6 6 96-100z" fill="#fff" fillOpacity=".25" /></svg></span>
+          <h1>{w.need > 0 ? 'Join the war' : w.res.winner === 'draw' ? 'Dead level' : w.lead > 0 ? 'You lead by' : 'You trail by'}</h1>
+          {w.need === 0 && w.res.winner !== 'draw' && <b className={`wr-lead mono ${w.lead > 0 ? 'up' : 'down'}`}>{usd(w.lead)}</b>}
+          {w.need > 0 && <p>Play {w.need} more ranked {w.need === 1 ? 'match' : 'matches'} this week to take part.</p>}
+          <button className="btn primary wr-go" onClick={onPlay}>Play for the clan</button>
+          <button className="btn" onClick={() => go('war')}>War details</button>
+        </div>
+        <Camp side="b" name={w.rival.name} tag={w.rival.tag} score={w.res.scoreB} note="Simulated rival" crest={<Crest uid="wr-b" color="#d98f98" shape="spire" symbol="eye" size={260} />} faces={rivals.map((m) => face(m.name))} />
       </div>
-
-      <aside className="clan-side-list">
-        <header><h2>Roster</h2><button className="clan-more" onClick={() => go('roster')}>View all</button></header>
-        <div className="clan-person me"><Avatar code={myAvatar(profile)} size={38} /><div><b>{profile.name}</b><span>Founder, {rankLabel(profile.rank)}</span></div><span className={`mono ${tone(seasonBank(profile))}`}>{signedUsd(seasonBank(profile))}</span></div>
-        {members.map((m) => <div key={m.name} className="clan-person sim"><Avatar code={avatarOf({ name: m.name, isBot: true })} size={38} /><div><b>{m.name}</b><span>{m.role}</span></div><span className="tag bot">Simulated</span></div>)}
-        <p>Simulated members hold the places until real players can join online.</p>
-      </aside>
+      <div className="wr-tug" role="img" aria-label={`Your clan ${usd(w.res.scoreA)}, rival ${usd(w.res.scoreB)}`}><i style={{ width: `${Math.max(4, Math.min(96, share * 100))}%` }} /></div>
+      <div className="wr-dock">
+        <button className="wr-card" onClick={() => go('progress')}>
+          <h3>Clan level</h3>
+          <div className="wr-level"><span className="clan-diamond"><b>{level}</b></span><div><div className="clan-bar tall"><i style={{ width: `${(into / need) * 100}%` }} /></div><span>{into.toLocaleString()} of {need.toLocaleString()} XP</span><span>{totals.wins} wins in {totals.matches} matches</span></div></div>
+        </button>
+        <section className="wr-card">
+          <h3>Weekly goals <span>new every Monday</span></h3>
+          <ul className="wr-goals">{goals.map((g) => <li key={g.label} className={g.have >= g.need ? 'done' : ''}><i>{g.have >= g.need ? <Icon name="check" size={18} /> : null}</i><span>{g.label}</span><b className="mono">{Math.min(g.have, g.need)}/{g.need}</b></li>)}</ul>
+        </section>
+        <button className="wr-card" onClick={() => go('progress')}>
+          <h3>Latest results</h3>
+          {recent.length === 0 ? <p>Your ranked matches show here once you play one for the clan.</p> : <ul className="wr-goals">{recent.map((h) => <li key={h.at + h.seed} className={h.victory ? 'done' : ''}><i>{h.victory ? <Icon name="crown" size={16} /> : null}</i><span>{h.victory ? 'Victory' : `Placed ${h.placement} of ${h.competitors}`}, {formatName(h.format)}</span><b className={`mono ${tone(h.profit ?? 0)}`}>{signedUsd(h.profit ?? 0)}</b></li>)}</ul>}
+        </button>
+      </div>
+      <p className="wr-foot">Practice war for paper money. The rival clan and the other members are simulated until clans go online.</p>
     </div>
   );
 }
@@ -356,12 +361,14 @@ function SectionHead({ title, sub, children }: { title: string; sub: string; chi
 // ---------------------------------------------------------------- founding and managing
 
 type Look = { color: string; shape: CrestShape; symbol: CrestSymbol };
-function CrestPicker({ look, set }: { look: Look; set: (l: Look) => void }) {
+function CrestPicker({ look, set, part }: { look: Look; set: (l: Look) => void; part?: 'shape' | 'symbol' }) {
   return (
     <>
+      {part !== 'symbol' && <>
       <div className="clan-field"><span>Colour</span><div className="clan-swatches">{COLORS.map((c, i) => <button type="button" key={c} className={c === look.color ? 'on' : ''} style={{ ['--c' as string]: c }} onClick={() => set({ ...look, color: c })} aria-label={COLOR_NAMES[i]} aria-pressed={c === look.color} />)}</div></div>
       <div className="clan-field"><span>Crest shape</span><div className="clan-picks">{(Object.keys(CREST_SHAPES) as CrestShape[]).map((s) => <button type="button" key={s} className={s === look.shape ? 'on' : ''} onClick={() => set({ ...look, shape: s })} aria-label={`Shape: ${s}`} aria-pressed={s === look.shape}><svg width="26" height="30" viewBox="0 0 100 116" aria-hidden><path d={CREST_SHAPES[s]} fill="none" stroke="currentColor" strokeWidth="7" /></svg></button>)}</div></div>
-      <div className="clan-field"><span>Symbol</span><div className="clan-picks">{(Object.keys(CREST_SYMBOLS) as CrestSymbol[]).map((s) => <button type="button" key={s} className={s === look.symbol ? 'on' : ''} onClick={() => set({ ...look, symbol: s })} aria-label={`Symbol: ${s}`} aria-pressed={s === look.symbol}><svg width="30" height="30" viewBox="16 26 68 64" aria-hidden><path d={CREST_SYMBOLS[s]} fill="currentColor" fillRule="evenodd" /></svg></button>)}</div></div>
+      </>}
+      {part !== 'shape' && <div className="clan-field"><span>Symbol</span><div className="clan-picks">{(Object.keys(CREST_SYMBOLS) as CrestSymbol[]).map((s) => <button type="button" key={s} className={s === look.symbol ? 'on' : ''} onClick={() => set({ ...look, symbol: s })} aria-label={`Symbol: ${s}`} aria-pressed={s === look.symbol}><svg width="30" height="30" viewBox="16 26 68 64" aria-hidden><path d={CREST_SYMBOLS[s]} fill="currentColor" fillRule="evenodd" /></svg></button>)}</div></div>}
     </>
   );
 }
@@ -405,18 +412,21 @@ function Manage({ clan, setClan }: { clan: Clan; setClan: (c: Clan | null) => vo
   const [sure, setSure] = useState(false);
   const changed = motto.trim() !== clan.motto || look.color !== clan.color || look.shape !== (clan.shape ?? 'hex') || look.symbol !== (clan.symbol ?? 'slash');
   return (
-    <div className="clan-found manage">
-      <ClanBanner clan={{ ...clan, ...look, motto }} />
-      <div className="clan-form">
-        <header><h1>Manage clan</h1><p>Founded {new Date(clan.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. Stored on this device.</p></header>
-        <label className="clan-field"><span>Motto</span><input value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} /></label>
-        <CrestPicker look={look} set={setLook} />
-        <div className="clan-form-go"><button className="btn primary big" disabled={!changed} onClick={() => { emitAudio('clan.action'); setClan({ ...clan, ...look, motto: motto.trim() }); }}>Save changes</button></div>
+    <div className="cm">
+      <section className="cm-side">
+        <h1>Your colours</h1><p>Founded {new Date(clan.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}, kept on this device.</p>
+        <CrestPicker look={look} set={setLook} part="shape" />
         <div className="clan-leave">
-          <div><b>Leave clan</b><span>This deletes the clan, its level and its medals from this device. It can't be undone.</span></div>
+          <div><b>Leave clan</b><span>Deletes the clan, its level and its medals. It can't be undone.</span></div>
           {sure ? <><button className="btn danger" onClick={() => setClan(null)}>Yes, delete it</button><button className="btn" onClick={() => setSure(false)}>Keep clan</button></> : <button className="btn" onClick={() => setSure(true)}>Leave clan</button>}
         </div>
-      </div>
+      </section>
+      <ClanBanner clan={{ ...clan, ...look, motto }} />
+      <section className="cm-side">
+        <CrestPicker look={look} set={setLook} part="symbol" />
+        <label className="clan-field"><span>Motto</span><input value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} /></label>
+        <button className="btn primary cm-save" disabled={!changed} onClick={() => { emitAudio('clan.action'); setClan({ ...clan, ...look, motto: motto.trim() }); }}>{changed ? 'Raise the new banner' : 'Banner is up to date'}</button>
+      </section>
     </div>
   );
 }

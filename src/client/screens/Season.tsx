@@ -14,6 +14,7 @@ import { resetsAt, view, type ChallengeState, type ChallengeView } from '../stat
 import { loadAcademy } from '../state/academy';
 import { BankTab, BoardTab } from '../season/SeasonBank';
 import { badgesOf } from '../state/cosmetics';
+import './season.css';
 
 /** What a level's reward is, in plain words. */
 const KIND: Record<TrackReward['kind'], string> = { pattern: 'Banner pattern', accent: 'Banner accent', title: 'Title', badge: 'Badge' };
@@ -218,9 +219,10 @@ function Challenges({ state, onClaim }: { state: ChallengeState; onClaim: (id: s
       </section>
     );
   };
+  const waiting = rows.filter((x) => x.done && !x.claimed).reduce((a, x) => a + x.xp, 0), open = rows.filter((x) => !x.done).reduce((a, x) => a + x.xp, 0);
   return (
     <div data-testid="challenges">
-      <header className="section-head"><div><h1>Challenges</h1><p>Free goals for extra Season Track XP. Everyone gets the same ones.</p></div></header>
+      <header className="section-head"><div><h1>Challenges</h1><p>Free goals for extra Season Track XP. Everyone gets the same ones.</p></div><div className="ch-pot">{waiting > 0 && <div className="now"><b>{waiting}</b><span>XP to collect now</span></div>}<div><b>{open}</b><span>XP still to win</span></div></div></header>
       <div className="season-chals">{col('daily', 'Daily', r.day)}{col('weekly', 'Weekly', r.week)}</div>
     </div>
   );
@@ -230,7 +232,7 @@ function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void })
   const fmt = (n: number) => (c.money ? usd(n, 0) : String(Math.floor(n)));
   return (
     <div className={`ch-row ${c.done ? 'done' : ''} ${c.claimed ? 'claimed' : ''}`} data-testid={`challenge-${c.id}`}>
-      <span className="ch-ic"><Icon name={c.done ? 'check' : /profit|\$/i.test(c.text) ? 'chart' : /drill|Academy/i.test(c.text) ? 'target' : /half|win|first/i.test(c.text) ? 'trophy' : /trade|drawdown/i.test(c.text) ? 'target' : 'swords'} size={26} /></span>
+      <span className="ch-ic" style={{ ['--p' as string]: `${(have / c.need) * 100}%` }}><Icon name={c.done ? 'check' : /profit|\$/i.test(c.text) ? 'chart' : /drill|Academy/i.test(c.text) ? 'target' : /half|win|first/i.test(c.text) ? 'trophy' : /trade|drawdown/i.test(c.text) ? 'target' : 'swords'} size={46} /></span>
       <div className="ch-main">
         <span className="ch-text">{c.text}</span>
         <div className="ch-bar"><i style={{ width: `${(have / c.need) * 100}%` }} /></div>
