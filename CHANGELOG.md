@@ -8,6 +8,23 @@
 - **The match intro is lighter:** its shadows and glows are no longer blurred again while things fly in.
 - **Matches take much less work.** Every step of a rolling number (your money, profit, the numbers at your target and stop) made the PC check the style of the whole match screen again. It now changes only the number itself, which cut that work to about a fifth. Money labels and the chart's colours are also no longer set up again on every change.
 
+## 0.3.59 (2026-12-24): The neon bar and rarity colours
+
+### A neon bar that stretches
+
+- **The moving bar is now solid neon**, like the light behind a light cycle: white-hot at the price, solid colour, a bright line down both edges and a clean cut at the end. It is the whole bar, so it stretches up and shrinks down with the price, and nothing trails behind it. It replaces the curvy neon line.
+- It is green when the price climbs, bright yellow in a rocket and red when it falls.
+- **The price glides** from one step to the next instead of jumping.
+- **The chart closes in on your trade.** Bars are about twice as wide, and while you are in a trade the scale fits the bars from just before your buy on. It keeps room above, so the bar really travels up and down before the chart opens up further. Scroll on the chart to see more bars.
+- Trade replays and saved videos have the neon bar too.
+
+### Rarity colours
+
+- **How well you traded now shows on the chart.** When you close a trade, the bar you sold on lights up in the colour of its rarity, stretches out and draws back: Common silver, Uncommon emerald, Rare cyan, Epic violet, Legendary amber, Mythic crimson-pink with a white-hot core. Rarer trades get a longer, brighter light and more sparks, and last longer, from 1.1 to 4.4 seconds. The other bars stay green and red.
+- **Rarity is about skill, not size.** It weighs the return against the worst dip, how close you got in and out to the best prices, what fees and slippage cost you, and how much of your account was at risk. Betting more can only lower it, a boost counts as size, and a losing trade is always Common. It gives no points or rewards.
+- The old coloured flash over the whole chart after a sale is gone. After a full-screen win the colour waits until you can see the chart.
+- Calm effects leave out the sparks; with reduced motion the light only fades. PC match chart only.
+
 ## 0.3.58 (2026-12-24): Solid bars, neon and trade replays
 
 ### The match chart

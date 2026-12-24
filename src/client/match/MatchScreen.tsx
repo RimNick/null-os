@@ -13,6 +13,8 @@ import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
 import { SECTORS, type Sector } from '../../core/market/assets';
 import { classifyTrade, type TradeTier } from '../../core/scoring/tiers';
+import { slippageOf, tradeQuality } from '../../core/scoring/rarity';
+import type { Award } from './ribbon';
 import type { CompletedTrade } from '../../core/trading/types';
 import { CandleChart, markersFromFills, type ChartIndicators, type ChartLevel, type ChartStyle } from './Chart';
 import type { RivalMark } from './chartScene';
@@ -135,7 +137,9 @@ export function MatchScreen(props: {
   const [newsSeen, setNewsSeen] = useState(0);
   const newsDesk = useNewsDesk();
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [flash, setFlash] = useState<{ time: number; tier: TradeTier } | null>(null);
+  /** The rarity light to play on the chart. It waits until a full-screen hit has left, then is not interrupted by a new one. */
+  const [award, setAward] = useState<(Award & { symbol: string }) | null>(null);
+  const awardSeen = useRef<string | null>(null);
   const [settling, setSettling] = useState(false);
   // In-game menu (Escape). Personal Trading pauses while it is open; matches with opponents keep running.
   const [menu, setMenuState] = useState(false);
@@ -169,8 +173,9 @@ export function MatchScreen(props: {
       if (t.closedBy === 'settlement') return;
       const tier = classifyTrade(t);
       emitAudio(`trade.exit.${tier}` as const);
-      setFlash({ time: Date.now(), tier });
-      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(plainReturn(t.netReturn, t.boost), earning.current.get(t.symbol)), avg: t.avgEntryPrice, wiped: t.closedBy === 'wiped', tag: positionTag(t), from: openedAt(match.player.account.fills, t.symbol) };
+      const { rarity } = tradeQuality(t, slippageOf(t, match.player.account.fills));
+      if (kb.current.symbol === t.symbol) setAward({ id: t.id, rarity, time: t.closedTime, symbol: t.symbol });
+      const card: SoldCard = { id: t.id, symbol: t.symbol, pnl: t.netPnl, ret: t.netReturn, tier, earn: earnOf(plainReturn(t.netReturn, t.boost), earning.current.get(t.symbol)), avg: t.avgEntryPrice, wiped: t.closedBy === 'wiped', tag: positionTag(t), from: openedAt(match.player.account.fills, t.symbol), rarity };
       setSold((x) => [...x, card]);
       setTimeout(() => setSold((x) => x.filter((y) => y !== card)), props.reducedMotion ? 900 : 1300);
       // Streaks and exit moments.
@@ -358,8 +363,12 @@ export function MatchScreen(props: {
       return { id: `${symbol}:${from}`, from, avg: acct.breakEvenPrice(p), pnl, ret: pnl / p.costBasis, earn: earning.current.get(symbol) ?? 'even', ended: false, tag: positionTag(p) };
     }
     const s = [...sold].reverse().find((x) => x.symbol === symbol);
-    return s && s.from !== null ? { id: `${symbol}:${s.from}`, from: s.from, avg: s.avg, pnl: s.pnl, ret: s.ret, earn: s.earn, ended: true, tag: s.tag } : null;
+    return s && s.from !== null ? { id: `${symbol}:${s.from}`, from: s.from, avg: s.avg, pnl: s.pnl, ret: s.ret, earn: s.earn, ended: true, tag: s.tag, rarity: s.rarity } : null;
   }, [version, symbol, sold]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Another coin on the chart ends it: the trail belongs to the line it was earned on.
+  useEffect(() => setAward((a) => (a && a.symbol !== symbol ? null : a)), [symbol]);
+  const playing = award && award.symbol === symbol && (!hit || awardSeen.current === award.id) ? award : null;
+  if (playing) awardSeen.current = playing.id;
   const ret = equity / acct.startingCapital - 1;
   const fmt = FORMATS[match.setup.format];
 
@@ -738,7 +747,7 @@ export function MatchScreen(props: {
           </dl>
         </div>
         {flashHeadline && <div className="big-news-at"><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
-        <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} flash={props.reducedMotion ? null : flash}
+        <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} award={playing} calm={!props.bold} onAwardDone={() => setAward(null)}
           style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} exits={exits} />
       </main>
 
