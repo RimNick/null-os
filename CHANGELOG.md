@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.59 (2026-12-24): The neon bar and rarity colours
 
 ### A neon bar that stretches
 
