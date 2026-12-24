@@ -115,3 +115,9 @@ Code: `src/client/home/`. Everything here waits for the player and never covers 
 - **Tabs** 0.36 s: the old page slides off and fades, the new one slides in from the side its button is on, and the places behind them dissolve. Sections move a shorter way; Settings and the phone held sideways move up and down, like their buttons.
 - **One marker** slides to the button you pressed, in every row of tabs and choices.
 - A press during the movement ends it at once and still counts. Off with reduced motion and during the guided tour.
+
+## Guided tour
+
+- **Highlight:** four springs, one for each edge (`tour/glide.ts`). The front edge is quicker than the back, so it stretches as it sets off and closes up when it lands. It never overshoots. About 0.6 s to a tab, then the tab opens and it opens out over the page. Four fading echoes follow it.
+- **Colour** changes to the tab's own over 0.5 s. **Landing:** one ring spreads out (0.8 s). **Card:** slides out from the lit side (0.42 s).
+- **Calm** and reduced motion: the highlight is simply in the new place and the card fades in.

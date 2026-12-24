@@ -47,6 +47,8 @@ export type Settings = {
   advancedTrade: boolean;
   /** The first-match walkthrough has been seen (or skipped). */
   walkthroughDone: boolean;
+  /** The guided tour of the tabs has been taken or turned down. */
+  guideDone?: boolean;
   /** 0.3.6: practice markets include stocks, forex and metals alongside crypto (synthetic local matches only). */
   multiAsset?: boolean;
   /** 0.3.6: background music on/off and its volume (scaled by master). */

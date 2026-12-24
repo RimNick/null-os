@@ -35,7 +35,7 @@ const text = (sel) => page.$eval(sel, (e) => e.textContent);
 const fresh = async () => {
   await page.evaluate(() => {
     localStorage.clear();
-    localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick', hasLaunchedBefore: true, historyDefault: true, marketSource: 'historical' }));
+    localStorage.setItem('null.settings.v1', JSON.stringify({ guideDone: true, matchLength: 'quick', hasLaunchedBefore: true, historyDefault: true, marketSource: 'historical' }));
     localStorage.setItem('null.signin.skip.v1', '1');
   });
   await page.reload();

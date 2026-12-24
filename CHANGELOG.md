@@ -33,6 +33,7 @@
 - **Avatar maker, Collection, Loot and Settings** use the room an ultrawide window gives them, and banners keep their shape there.
 - Fixed in the PC app: some buttons with pictures kept their contents to the left instead of filling the button.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
+- **Guided tour.** New players are offered a tour the first time they reach the menus. A highlight glides to each tab, opens it and lights up the part worth knowing, with a short card that explains it. It ends with a match against bots. Arrow keys and Escape work, and tabs that are switched off are left out. Start it any time from Settings or the Escape menu, and on the phone from More.
 
 ## Unreleased: new home and match music
 

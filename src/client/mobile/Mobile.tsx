@@ -710,7 +710,7 @@ export function MobileProfile({ profile, still, onAvatar, onFinish }: { profile:
 }
 
 // ---------------------------------------------------------------- more
-export function MobileMore({ settings, setSettings, profile, setName, online }: { settings: Settings; setSettings: (s: Settings) => void; profile: Profile; setName: (n: string) => void; online?: ReactNode }) {
+export function MobileMore({ settings, setSettings, profile, setName, onTour, online }: { /** Start the guided tour of the tabs. */ onTour: () => void; settings: Settings; setSettings: (s: Settings) => void; profile: Profile; setName: (n: string) => void; online?: ReactNode }) {
   const [name, setN] = useState(profile.name);
   const row = (label: string, on: boolean, set: (v: boolean) => void) => (
     <label className="mo-row"><span>{label}</span><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /></label>
@@ -728,6 +728,7 @@ export function MobileMore({ settings, setSettings, profile, setName, online }: 
       {slide('Matches volume', 'matchVolume', 'match')}
       {row("Other players' emotes", !settings.muteEmotes, (v) => setSettings({ ...settings, muteEmotes: !v }))}
       {row('Reduced motion', settings.reducedMotion === 'on', (v) => setSettings({ ...settings, reducedMotion: v ? 'on' : 'system' }))}
+      <button className="m-ghost" onClick={onTour} data-testid="start-tour">Take the guided tour</button>
       <h2 className="m-h2">Online</h2>
       {online ?? <p className="m-fine">Online play is not available here.</p>}
       <h2 className="m-h2">About</h2>

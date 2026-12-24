@@ -8,7 +8,7 @@ const errors = [];
 p.on('pageerror', (e) => errors.push(String(e)));
 await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 3, isMobile: true, hasTouch: true, isLandscape: true });
 await p.goto(url);
-await p.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick' })); });
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('null.settings.v1', JSON.stringify({ matchLength: 'quick', guideDone: true })); });
 await p.reload();
 const click = (sel, text) => p.evaluate((sel, text) => { const el = [...document.querySelectorAll(sel)].find((e) => !text || e.textContent.includes(text)); el.click(); }, sel, text);
 await wait(2600); await p.screenshot({ path: `${out}/phone-1-launch.png` });
