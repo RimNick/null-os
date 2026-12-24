@@ -1,5 +1,5 @@
 import type { BossId } from '../../core/boss/bosses';
-import { Sculpt, type Material, type Pixels, type Solid } from './sculpt';
+import { Sculpt, type Material, type Pixels } from './sculpt';
 
 /** The eight bosses, sculpted. 128 wide; the person faces you, cut off below the chest by the ground of their arena. */
 const m = (ramp: string, tex?: Material['tex'], glow?: boolean): Material => ({ ramp: ramp.split(' '), tex, glow });
@@ -162,7 +162,5 @@ const SCULPT: Record<BossId, () => Sculpt> = {
 type Point = [number, number, number, number];
 const made = new Map<BossId, Pixels>();
 export const bossPixels = (id: BossId): Pixels => { let p = made.get(id); if (!p) made.set(id, (p = SCULPT[id]().render())); return p; };
-/** The same figure as solid shapes, for its trophy. */
-export const bossSolids = (id: BossId): Solid[] => SCULPT[id]().solids;
 /** Where the face is, for a portrait: centre and width, on the 128 grid. */
 export const BOSS_FACE: Record<BossId, [x: number, y: number, w: number]> = { bear: [64, 54, 72], bull: [64, 56, 84], whale: [68, 52, 84], phantom: [64, 44, 70], mirage: [64, 52, 82], hydra: [64, 42, 70], swan: [56, 34, 62], kevin: [64, 50, 66] };

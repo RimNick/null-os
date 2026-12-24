@@ -11,7 +11,6 @@ import { potRange, StakePicker, stakeProblem } from '../match/Pot';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
 import { CityLife } from '../home/CityLife';
-import { TrophyStand } from '../home/TrophyStand';
 import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
 import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
 import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
@@ -241,7 +240,6 @@ export function Lobby(props: {
             </div>
             {beside}
           </div>
-          <TrophyStand profile={profile} still={calm} />
         </section>
 
         <footer className="play-deck">

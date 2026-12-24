@@ -10,7 +10,6 @@ export type Material = {
   glow?: boolean;
 };
 export type Pixels = { size: number; body: (string | null)[]; glow: (string | null)[] };
-export type Solid = [x: number, y: number, z: number, rx: number, ry: number, rz: number, rot: number, m: Material];
 type Point = [x: number, y: number, z: number, r: number];
 
 const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
@@ -20,8 +19,6 @@ export class Sculpt {
   private z: Float32Array; private nx: Float32Array; private ny: Float32Array; private mat: (Material | null)[];
   private flip = false;
   private over: Array<[number, number, string, boolean]> = [];
-  /** Every rounded solid as it was placed, so the same figure can be cast as a trophy and seen from any side. */
-  readonly solids: Solid[] = [];
   constructor(readonly size = 128, private rim = '#ffffff') {
     this.z = new Float32Array(size * size).fill(-1e9); this.nx = new Float32Array(size * size); this.ny = new Float32Array(size * size); this.mat = new Array(size * size).fill(null);
   }
@@ -30,7 +27,6 @@ export class Sculpt {
   /** A rounded solid. `rot` turns it on the page, in degrees. */
   ball(x: number, y: number, z: number, rx: number, ry: number, rz: number, m: Material, rot = 0) {
     const N = this.size; if (this.flip) { x = N - x; rot = -rot; }
-    this.solids.push([x, y, z, rx, ry, rz, rot, m]);
     const c = Math.cos((rot * Math.PI) / 180), s = Math.sin((rot * Math.PI) / 180), R = Math.max(rx, ry) + 1;
     for (let py = Math.max(0, Math.floor(y - R)); py <= Math.min(N - 1, Math.ceil(y + R)); py++) for (let px = Math.max(0, Math.floor(x - R)); px <= Math.min(N - 1, Math.ceil(x + R)); px++) {
       const dx = px + 0.5 - x, dy = py + 0.5 - y, u = (dx * c + dy * s) / rx, v = (-dx * s + dy * c) / ry, q = 1 - u * u - v * v;

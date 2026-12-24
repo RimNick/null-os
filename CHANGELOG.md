@@ -3,7 +3,6 @@
 ## Unreleased
 
 - **The home screen is alive.** Your avatar breathes, blinks and looks at your pointer, and so do your party members. Poke it and it reacts: where you poke decides what it does, and too many pokes make it dizzy. The phone's Play and Profile tabs have it too.
-- **Trophies you can spin.** The trophies and badges you earned stand beside your party as solid figures. Drag one round, flick it, or click for a full spin. Beaten bosses are there in gold.
 - **Open chests by hand.** When you open a chest from Loot, you can pull its lid up: it resists, shakes and lets light out, then bursts open. Clicking still works, and what is inside is decided exactly as before.
 - **The city moves a little:** windows go on and off, traffic runs along the shore, the water glints and an aircraft passes. The layout, the card sizes and the picture are unchanged.
 - Calm effects and reduced motion keep all of it still. A poke then only changes the face and shows the words.
