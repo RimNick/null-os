@@ -27,6 +27,15 @@
 - Fixed in the PC app: some buttons with pictures kept their contents to the left instead of filling the button.
 - **In a match,** the coin list and the leaderboard are larger on big windows.
 
+## Unreleased: new home and match music
+
+- **Home theme:** a slow, moody late-night piece (felt piano, deep pad, soft mallets, a half-time beat) that runs 82 seconds before it repeats. The old loop was 23 seconds.
+- **Match music that builds with the clock:** a heartbeat and a muted clock while you prepare, a running bass when trading opens, then drums, then the melody, and in the last minute racing strings, toms and low brass. The last 10 seconds climb to the exact end, then everything drops away for the closing sound.
+- The build follows the clock only, never prices, news or places. Personal Trading stays at the calmer levels.
+- Loops now repeat without a gap, and on a phone the music stops when you leave the app.
+- Music for the match intro is included (`music.intro`); it plays once the intro screen is in.
+- Sound effects, volume settings and the results music are unchanged.
+
 ## Website V47 (2026-12-24): matches the videos on X
 
 - **New front page:** "This is a video game", a burning chart from a real match, and one main button: message @PLAYNULLOS on X to join the beta. The contact email is on the page too.
