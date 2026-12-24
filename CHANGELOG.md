@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.60 (2026-12-25): Smoother on fast screens
 
 ### Smoother
 
