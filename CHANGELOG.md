@@ -4,7 +4,7 @@
 
 ### Smoother
 
-- **Fixed: the game lagged in the menus and in matches.** Tiny warning lights blinking on the city's towers made the PC blur the whole skyline's reflection again for every frame, both on the home screen and behind the match chart. The city picture is now still, and on the home screen the lights blink on a small layer of their own.
+- **Fixed: the game lagged in the menus and in matches.** Tiny warning lights blinking on the city's towers made the PC blur the whole skyline's reflection again for every frame, both on the home screen and behind the match chart. The city picture is now still, and on the home screen everything that moves is on a layer of its own.
 - **Home screen:** the shadows of your card and avatar and the frosted ticker are no longer worked out again on every frame, and the drifting specks cost much less.
 - **Season and Boss Battles** run smoother too. The faint aurora behind the Season gate now stands still, and a boss's glowing eyes are drawn once.
 - **The match chart** no longer draws the city, fire or breaking candles, and runs much smoother for it.

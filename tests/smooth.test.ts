@@ -14,4 +14,8 @@ describe('the city picture stays still', () => {
     expect([...svg.matchAll(/class="([^"]*)"/g)].map((m) => m[1])).toEqual(['arena']);
     expect(css('styles/play.css')).not.toMatch(/\.arena[^{]*\{[^}]*animation/);
   });
+
+  it('has its moving lights on a layer of their own', () => {
+    expect(css('home/home.css')).toMatch(/\.city-life \{[^}]*will-change: transform/);
+  });
 });

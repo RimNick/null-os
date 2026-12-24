@@ -126,6 +126,7 @@ Code: `src/client/home/`. Everything here waits for the player and never covers 
 ## Keeping it smooth (0.3.57)
 
 - **Nothing inside `CityScene` or another full-window SVG may animate.** One moving part splits the picture into window-sized layers, and any `filter` in it is worked out again on every frame. Draw movement on a canvas on top (`home/CityLife.tsx`).
+- **A canvas that moves over a big picture gets `will-change: transform`.** Without a layer of its own, the PC app can paint the picture under it again for every frame.
 - **No `filter`, `backdrop-filter` or `mask` around something that moves.** Put the blur or shadow on a still element behind it, or draw it into the picture once.
 - **No smooth `color` transition on a big picture** painted with `currentColor`: use a few `steps()`.
 - **Entrances that start at opacity 0 use `backwards`, not `both`,** where other animations run inside them. Holding the last frame could leave the element invisible.
