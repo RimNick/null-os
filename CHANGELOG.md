@@ -16,6 +16,10 @@
 - **Your live profit is a neon sign** in the game's own lettering: a pale tube with its colour glowing around it. The digits keep their width, so the number no longer jitters.
 - The average line and the volume bars are off at first. Turn them on under Chart options.
 
+### For development
+
+- **Load test:** `npm run test:load` plays 100 pretend players against a private copy of the server with the size of Render's Starter plan, and reports what slows down or breaks. Nothing in the game or the server changes.
+
 ## 0.3.56 (2026-12-24): The visuals update
 
 ### Match intro
