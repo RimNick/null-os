@@ -257,10 +257,18 @@ export class Room {
   get leavers() { return [...this.seats.values()].filter((s) => s.left).map((s) => s.playerId); }
   hasLeft(playerId: string) { return [...this.seats.values()].some((s) => s.left && s.playerId === playerId); }
 
+  /** The price history every (re)joining player gets. The same for all of them on one tick, so it is encoded once. */
+  private bars: { tick: number; data: ReturnType<typeof encodeBars> } | null = null;
+  private startBars() {
+    const mk = this.match.market;
+    if (this.bars?.tick !== mk.tickIndex) this.bars = { tick: mk.tickIndex, data: encodeBars(mk, mk.tickIndex - START_BARS + 1) };
+    return this.bars.data;
+  }
+
   private startMessage(seat: SyncTarget & { playerId: string }, spectator = false): MatchStart {
     const m = this.match;
     const mk = m.market;
-    const bars = encodeBars(mk, mk.tickIndex - START_BARS + 1);
+    const bars = this.startBars();
     const curveStart = Math.max(0, m.competitors[0].equityCurve.length - 2000);
     return {
       t: 'matchStart', matchId: this.id, seed: this.id /* never the real seed: it would let a client work out future prices */, format: this.format, preset: this.preset, config: { ...m.config, market: publicMarket(m.config.market) },
@@ -331,6 +339,7 @@ export class Room {
 
   private broadcastTick() {
     const m = this.match;
+    this.bars = null;
     const events = m.market.revealedEvents();
     const newEvents = events.length > this.lastEvents ? events.slice(this.lastEvents) : undefined;
     this.lastEvents = events.length;

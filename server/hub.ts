@@ -1,6 +1,7 @@
 import { isSeasonKey } from '../src/core/season/items';
 import { isFinishKey } from '../src/core/cosmetics/finish-items';
 import { randomBytes, randomInt } from 'node:crypto';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import { FORMATS, type MatchFormat } from '../src/core/match/match';
 import { isFixedMode, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../src/core/config';
@@ -72,6 +73,8 @@ export class Hub {
   private rematches = new Map<string, Rematch>();
   private lobbyDirty = false;
   private timers: NodeJS.Timeout[] = [];
+  /** Matches are set up one at a time, see startRoom. */
+  private lastSetup: Promise<void> = Promise.resolve();
   private rng = createRng(`hub:${Date.now()}`);
 
   constructor(readonly cfg: ServerConfig, readonly historical: HistoricalSource | null, readonly log: (m: string) => void = console.log) {
@@ -752,7 +755,27 @@ export class Hub {
     }
   }
 
+  /**
+   * Setting up a match takes long enough to be felt by everyone else on the server (it makes up a whole price history), so
+   * matches that start together are set up one after another, and the server answers everybody else in between.
+   */
   async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode; stake?: number; /** Casual: this scenario, or none, instead of a drawn one. */ twist?: TwistId | null }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
+    // Theirs from now on: nobody can queue for another match while this one waits its turn.
+    for (const pid of players) this.inRoom.set(pid, id);
+    const before = this.lastSetup;
+    let done = () => {};
+    this.lastSetup = new Promise((r) => { done = r; });
+    try {
+      await before;
+      await nextTurn();
+      return await this.setUpRoom(q, players, id, plan, rosterSeed);
+    } catch (e) {
+      for (const pid of players) if (this.inRoom.get(pid) === id && !this.rooms.has(id)) this.inRoom.delete(pid);
+      throw e;
+    } finally { done(); }
+  }
+
+  private async setUpRoom(q: Parameters<Hub['startRoom']>[0], players: string[], id: string, plan?: Map<string, string>, rosterSeed?: string) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
       return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, best: rec.bestTrade, finish: rec.finish, seatId: plan?.get(pid) };
