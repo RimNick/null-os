@@ -76,8 +76,8 @@ export function train(g: G, t: number) {
   g.fillStyle = ahead; g.beginPath(); g.moveTo(nose, TRACK - 6); g.lineTo(nose + way * 130, TRACK - 16); g.lineTo(nose + way * 130, TRACK + 4); g.fill();
 }
 
-/** Two ferries cross the water, each with its lights drawn out below it. */
-const BOATS = [{ y: shore + 38, size: 1, pace: 30, from: 0.36 }, { y: shore + 84, size: 1.5, pace: -40, from: 0.69 }];
+/** Ferries cross the water on two lanes, two to a lane, so one is nearly always in view. Each has its lights drawn out below it. */
+const BOATS = [0.36, 0.86, 0.19, 0.69].map((from, i) => (i < 2 ? { y: shore + 38, size: 1, pace: 30, from } : { y: shore + 84, size: 1.5, pace: -40, from }));
 export function boats(g: G, t: number, tint: string) {
   for (const b of BOATS) {
     const span = width + 400, x = left - 200 + wrap(b.from * span + t * b.pace, span), way = Math.sign(b.pace);
