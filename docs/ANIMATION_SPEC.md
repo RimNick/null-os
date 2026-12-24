@@ -81,5 +81,5 @@ One card at a time, over the coin list on the PC and the lower side panel on the
 
 - **Scenes** move slowly and only at the sides: lamps, water, server lights, drifting cloud. Nothing moves behind words.
 - **Boss entrance** 3.8 s in place of the line-up: the arena, then the boss, then the name. It ends when the match is ready.
-- **Bots:** drop onto the bench in 0.5 s when picked or when their style changes, then breathe (5 s) while their eyes and lamps glow slowly. A greed change repaints the metal at once.
+- **Bots:** drop onto the bench in 0.5 s when picked or when their style changes. Then the head nods by one pixel of the drawing (3.2 s, hard steps) and the line on its screen draws itself again (5 s); the pilot blinks instead. A greed change repaints the bot at once. Still in Calm, with reduced motion and in small lists.
 - **Calm** and reduced motion: all of it stands still.

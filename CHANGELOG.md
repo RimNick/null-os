@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New trading bots in the Workshop.** They are pixel androids now, drawn like the player avatars. A runner buys rising coins, a diver buys dips, a lookout waits for new highs, an old television follows slow trends and a pilot buys rockets. Each one's screen draws what it is looking for. Greed still lights the lamps on the chest, then adds gold trim, and All in is black and gold.
+
 ## 0.3.55 (2026-12-24): Every tab gets its own place, and five new bots
 
 - **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.

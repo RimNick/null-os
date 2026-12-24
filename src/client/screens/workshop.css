@@ -32,11 +32,13 @@
 @media (max-width: 1500px) { .workshop .ws-edit .bot-kinds { gap: 8px; } .workshop .ws-edit .bot-kinds button { padding: 10px; } .workshop .ws-edit .bot-kinds span { display: none; } .workshop .ws-edit .bot-kinds b { font-size: 15px; line-height: 20px; } }
 @media (max-width: 1200px) { .bot-coins, .bot-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* The workbench (0.3.55): the bot sits on it as a character sculpted from its own rules (art/bots.ts). */
-.workshop .bot-fig { display: block; flex: none; aspect-ratio: 1; height: 128px; } .workshop .bot-fig .bot-top { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: bf-breathe 5s ease-in-out infinite; }
-.bot-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; } .bot-glow { filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 14px currentColor); animation: bf-glow 3.4s ease-in-out infinite; }
+/* The workbench: the bot sits on it as a pixel android, drawn from its own rules on the avatars' grid (art/bots.ts). */
+.workshop .bot-fig { display: block; flex: none; aspect-ratio: 1; height: 128px; } .workshop .bot-fig :is(.bot-top, .bot-head) { position: relative; display: block; width: 100%; height: 100%; } .workshop .bot-fig .bot-head { position: absolute; inset: 0; } .bot-head { animation: bot-nod 3.2s step-end infinite; }
+.bot-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.bot-signal { filter: drop-shadow(0 0 5px currentColor); animation: bot-signal 5s linear infinite; } .k-rocket .bot-signal { animation: bot-blink 5s step-end infinite; } /* the line draws itself again; the pilot blinks */
+.bot-kinds button:nth-child(2) .bot-head { animation-delay: -0.7s; } .bot-kinds button:nth-child(3) .bot-head { animation-delay: -1.5s; } .bot-kinds button:nth-child(4) .bot-head { animation-delay: -2.1s; } .bot-kinds button:nth-child(5) .bot-head { animation-delay: -2.7s; }
 .workshop :is(.ws-item, .shop-mine) .bot-fig *, .reduced-motion .workshop .bot-fig, .reduced-motion .workshop .bot-fig *, .app:not(.fx-full) .workshop .bot-fig, .app:not(.fx-full) .workshop .bot-fig * { animation: none; } @media (prefers-reduced-motion: reduce) { .workshop .bot-fig, .workshop .bot-fig * { animation: none; } }
-@keyframes bf-breathe { 50% { transform: scaleY(1.012); } } @keyframes bf-glow { 50% { opacity: 0.55; } }
+@keyframes bot-nod { 0%, 100% { transform: none; } 50% { transform: translateY(2.5%); } } /* one pixel of the drawing */ @keyframes bot-signal { 0% { clip-path: inset(0 78% 0 0); } 45%, 100% { clip-path: inset(0 0 0 0); } } @keyframes bot-blink { 0%, 100% { opacity: 1; } 46% { opacity: 0; } 49% { opacity: 1; } }
 .bot-stand { display: grid; place-items: end center; height: 250px; margin: -20px -20px 14px; padding: 18px 0 0; background: radial-gradient(60% 70% at 50% 60%, rgba(255, 200, 121, 0.2), transparent), linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.1)); border-bottom: 10px solid #6b4a24; }
 .workshop .bot-stand .bot-fig { height: 226px; margin-bottom: 0; transition: transform 0.22s var(--ease); } .workshop .bot-kinds.big button:hover .bot-stand .bot-fig { transform: translateY(-6px) scale(1.03); }
 .workshop .bot-kinds.big button, .workshop .bot-allin { background-color: rgba(9, 14, 11, 0.94); } .bot-kinds.big button { min-height: 0; overflow: hidden; }
