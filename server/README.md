@@ -34,6 +34,8 @@ the firewall. Over the internet, forward TCP port 8787 on the router or use a pu
 | `AUTO_PACK_ASSETS` | 40 | 0.3.23: coins per downloaded session. About 300 MB of memory while one downloads at 40; keep it there on a 512 MB plan. |
 | `MAX_ONLINE_ASSETS` | 80 | Asset cap for online historical matches (picked by pre-session volume only). |
 | `MAX_CLIENTS` | 500 | Connection limit. |
+| `BETA_TESTERS` | 0 | Closed beta: how many accounts may register. Online matches stay shut until they are opened on the panel's Beta page. 0 = no beta. The `Dockerfile` sets 100. |
+| `TRUST_PROXY` | (empty) | `1` = the visitor's address is in `X-Forwarded-For`, for the limit on sign-in attempts. On by itself on Render. |
 | `SERVER_NAME` | NULL test server | Shown in the lobby. |
 | `RANKED_MARKET` | historical | 0.3.13: `historical` = ranked replays real history whenever `PACKS_DIR` has packs (prepare several with `--random` so windows vary); `player` = clients choose. |
 | `ADMIN_TOKEN` | (empty) | Secret for the admin routes and the developer panel at `/admin`. Empty = off. |

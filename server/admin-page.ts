@@ -40,6 +40,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--s2)}td.n{font-variant
 .bar{position:sticky;bottom:12px;z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--s3);border:1px solid var(--l);border-radius:12px;padding:10px 14px;margin-top:12px}
 .sw{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--l)}.sw:last-child{border:0}.sw span{flex:1}
 .log{list-style:none;padding:0;margin:0}.log li{padding:7px 0;border-bottom:1px solid var(--l);font-size:13px;overflow-wrap:anywhere}.log li:last-child{border:0}.log time{color:var(--m);margin-right:8px}
+.meter{height:10px;border-radius:9px;background:var(--s3);overflow:hidden;margin:10px 0 14px}.meter i{display:block;height:100%;background:var(--a);transition:width .6s}
+tr.new td{animation:fresh 6s ease-out}@keyframes fresh{0%{background:#2c4a1f}}@media(prefers-reduced-motion:reduce){tr.new td{animation:none;background:#1d2f18}.meter i{transition:none}}
+.gate{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.gate>div{flex:1;min-width:240px}.gate p{margin:0}.gate .btn{padding:12px 22px;font-size:15px}
 .toast{position:fixed;right:18px;bottom:18px;background:#1a2a1d;border:1px solid #3f6b2a;border-radius:10px;padding:11px 15px;max-width:min(420px,calc(100vw - 36px));z-index:20}.toast.bad{background:#2a1719;border-color:#6b2a2f;color:#ffc9cc}
 .login{max-width:380px;margin:14vh auto;text-align:center}.login input{width:100%;margin:14px 0 10px}
 dialog{background:var(--s);color:var(--f);border:1px solid var(--l);border-radius:14px;padding:20px;width:min(440px,calc(100vw - 32px))}dialog::backdrop{background:#000a}dialog h2{font-size:16px;margin-bottom:8px}dialog input{width:100%;margin-top:12px}dialog .row{justify-content:flex-end;margin:16px 0 0}
@@ -49,7 +52,7 @@ dialog{background:var(--s);color:var(--f);border:1px solid var(--l);border-radiu
 <input id="key" type="password" placeholder="Admin key" aria-label="Admin key" autocomplete="off"><button class="btn p" id="go" style="width:100%">Open panel</button><p id="lerr" class="dn" style="margin-top:10px"></p></div>
 <div id="app" class="shell hidden">
 <nav class="side" id="nav"><div class="brand"><i>//</i>NULL</div>
-<button data-t="overview">Overview</button><button data-t="players">Players</button><button data-t="everyone">Everyone</button><button data-t="live">Live matches</button><button data-t="rules">Match rules</button><button data-t="season">Season</button><button data-t="cups">Clan Cups</button><button data-t="messages">Messages</button><button data-t="server">Server</button><button data-t="log">Change log</button><button id="out">Lock panel</button>
+<button data-t="overview">Overview</button><button data-t="beta" class="hidden">Beta <span id="bn" class="tag g"></span></button><button data-t="players">Players</button><button data-t="everyone">Everyone</button><button data-t="live">Live matches</button><button data-t="rules">Match rules</button><button data-t="season">Season</button><button data-t="cups">Clan Cups</button><button data-t="messages">Messages</button><button data-t="server">Server</button><button data-t="log">Change log</button><button id="out">Lock panel</button>
 <div class="foot" id="sv"></div></nav>
 <main id="main"></main></div>
 <dialog id="dlg"></dialog><div id="toast" class="toast hidden" role="status"></div>
@@ -75,10 +78,10 @@ $$('button',d).forEach((b)=>b.onclick=()=>{if(b.value==='yes'&&o.word&&val('dw')
 async function send(path,body,msg){const j=await api(path,body);if(msg)toast(typeof msg==='function'?msg(j):msg);return j}
 
 // ---- navigation
-async function login(){try{KEY=val('key').trim()||KEY;CAT=await api('catalog');sessionStorage.setItem('null.admin',KEY);$('#login').classList.add('hidden');$('#app').classList.remove('hidden');show('overview')}catch(e){$('#lerr').textContent=e.message==='Not found.'?'Wrong key, or the server has no admin key set.':e.message}}
+async function login(){try{KEY=val('key').trim()||KEY;CAT=await api('catalog');sessionStorage.setItem('null.admin',KEY);watchBeta();$('#login').classList.add('hidden');$('#app').classList.remove('hidden');show('overview')}catch(e){$('#lerr').textContent=e.message==='Not found.'?'Wrong key, or the server has no admin key set.':e.message}}
 $('#go').onclick=login;$('#key').onkeydown=(e)=>{if(e.key==='Enter')login()};$('#out').onclick=()=>{sessionStorage.removeItem('null.admin');location.reload()};
 $$('#nav [data-t]').forEach((b)=>b.onclick=()=>{P=null;show(b.dataset.t)});
-const VIEW={overview:vOverview,players:vPlayers,everyone:vEveryone,live:vLive,rules:vRules,season:vSeason,cups:vCups,messages:vMessages,server:vServer,log:vLog};
+const VIEW={overview:vOverview,beta:vBeta,players:vPlayers,everyone:vEveryone,live:vLive,rules:vRules,season:vSeason,cups:vCups,messages:vMessages,server:vServer,log:vLog};
 async function show(t){TAB=t;clearInterval(timer);picked.clear();const my=++seq;$$('#nav [data-t]').forEach((b)=>b.classList.toggle('on',b.dataset.t===t));try{await VIEW[t](my)}catch(e){if(my===seq)$('#main').innerHTML='<div class="card"><p class="dn">'+esc(e.message)+'</p></div>'}}
 /** Draw a page unless the person already moved on. */
 const draw=(my,html)=>{if(my!==seq)return false;$('#main').innerHTML=html;return true};
@@ -93,6 +96,21 @@ const st=[['Online now',o.server.online],['In queue',o.server.queued],['Live mat
 draw(my,'<div class="head"><h1>Overview</h1>'+(s.maintenance!==null?tag('Maintenance is on','y'):'')+(s.off.length?tag(s.off.length+' switched off','y'):'')+'</div><div class="stats">'+st.map(([k,v])=>'<div class="stat"><span>'+k+'</span><b>'+esc(v)+'</b></div>').join('')+'</div>'+
 (o.pendingPayouts.length?'<div class="card"><h2>Championship prizes to pay</h2>'+table(['Cup','Clan','Amount',''],o.pendingPayouts.map((p)=>'<tr><td>'+esc(p.cup)+'</td><td>['+esc(p.tag)+']</td><td>'+esc(p.currency)+' '+esc(p.amount)+'</td><td><button class="btn s" data-do="paid" data-id="'+esc(p.cupId)+'" data-tag="'+esc(p.tag)+'">Mark paid</button></td></tr>'),'')+'</div>':'')+
 '<div class="card"><h2>Latest changes</h2>'+logList(o.audit.slice(0,12))+'</div>')}
+
+// ---- beta: the panel asks every few seconds, so a new player shows up by themselves, whichever page is open
+let known=null,B=null;
+async function watchBeta(){const j=await pollBeta().catch(()=>null);if(j&&!j.on)return;setTimeout(watchBeta,5000)}
+async function pollBeta(){const j=await api('beta');B=j;if(!j.on)return j;$('#nav [data-t=beta]').classList.remove('hidden');$('#bn').textContent=j.registered+'/'+j.spots;
+const fresh=known?j.testers.filter((t)=>!known.has(t.playerId)):[];known=new Set([...(known||[]),...j.testers.map((t)=>t.playerId)]);
+if(fresh.length)toast(fresh.length===1?fresh[0].callsign+' joined the beta. '+j.registered+' of '+j.spots+' spots taken.':fresh.length+' players joined the beta. '+j.registered+' of '+j.spots+' spots taken.');
+if(TAB==='beta'&&$('#blist'))betaList(fresh.map((t)=>t.playerId));return j}
+const betaRow=(p,fresh,team)=>'<tr class="'+(fresh.includes(p.playerId)?'new':'')+'"><td class="n dim">'+(p.n||'')+'</td><td><a href="#" data-do="open" data-id="'+esc(p.playerId)+'"><b>'+esc(p.callsign)+'</b></a> '+(p.banned?tag('banned','r'):'')+'<div class="dim">'+esc(p.email||'')+'</div></td><td>'+esc(when(p.registered))+'</td><td>'+(p.inMatch?tag('in match','g'):p.online?tag('online','g'):p.played?'<span class="dim">last in game '+esc(when(p.played))+'</span>':'<span class="dim">not opened the game yet</span>')+'</td><td class="dim">'+esc(p.version||'')+'</td><td><button class="btn s" data-do="team" data-id="'+esc(p.playerId)+'" data-on="'+(team?'':'1')+'">'+(team?'Count as a tester':'Don&#39;t count')+'</button></td></tr>';
+function betaList(fresh){const j=B,inGame=j.testers.filter((t)=>t.played).length,H=['','Player','Registered','Game','Version',''];
+$('#bgate').innerHTML=j.live?'<div class="gate"><div><h2>Live matches are open</h2><p class="dim">Since '+esc(when(j.openedAt))+'. Every tester can play against the others.</p></div><button class="btn r" data-do="betaclose">Close live matches</button></div>':'<div class="gate"><div><h2>Live matches are closed</h2><p class="dim">Testers can use the whole game and play against bots. Nobody can search for an online match.</p></div><button class="btn p" data-do="betaopen">Open live matches</button></div>';
+$('#bstats').innerHTML=stat('Registered',j.registered+' / '+j.spots)+stat('Spots left',j.left)+stat('Opened the game',inGame)+stat('Online now',j.testers.filter((t)=>t.online).length);
+$('#bbar').style.width=Math.min(100,j.registered/j.spots*100)+'%';
+$('#blist').innerHTML='<div class="card"><h2>Testers, newest first</h2>'+table(H,j.testers.map((p)=>betaRow(p,fresh)),'Nobody has registered yet. New players show up here by themselves.')+'</div>'+(j.team.length?'<div class="card"><h2>Not counted</h2><p class="note">Your own accounts. They take no spot.</p>'+table(H,j.team.map((p)=>betaRow(p,[],true)),'')+'</div>':'')}
+async function vBeta(my){const j=await api('beta');B=j;if(!draw(my,'<div class="head"><h1>Beta</h1><span class="dim">Updates by itself</span></div><div class="card" id="bgate"></div><div class="stats" id="bstats"></div><div class="meter"><i id="bbar"></i></div><div id="blist"></div><div class="card"><h2>Number of spots</h2><p class="note">Registration closes by itself when every spot is taken. A deleted player frees their spot.</p><div class="row"><input id="bsp" class="num" type="number" min="1" value="'+j.spots+'" aria-label="Number of spots"><button class="btn" data-do="betaspots">Save</button></div></div>'))return;betaList([])}
 
 // ---- players
 let q='',pf='all';
@@ -212,6 +230,9 @@ async function vLog(my){const j=await api('audit');if(!draw(my,'<div class="head
 // ---- actions
 const pl=async(path,body,msg)=>{await send('player/'+path,{playerId:P,...body},msg);await re()};
 const DO={
+betaopen:async()=>{if(!await ask({title:'Open live matches for everyone?',text:B.registered+' registered, '+B.testers.filter((t)=>t.online).length+' online now. All of them can search for matches at once, and everyone gets a message in the game.',yes:'Open live matches',safe:true}))return;await send('beta/open',{open:true},(j)=>'Live matches are open. '+j.live+' online now were told.');await show('beta')},
+betaclose:async()=>{if(!await ask({title:'Close live matches?',text:'Everyone leaves the queue. Matches already running finish normally.',yes:'Close live matches'}))return;await send('beta/open',{open:false},'Live matches are closed.');await show('beta')},
+betaspots:async()=>{await send('beta/spots',{spots:Number(val('bsp'))},'Saved.');await show('beta')},team:async(d)=>{await send('player/flag',{playerId:d.id,flag:'team',on:!!d.on},'Saved.');await show('beta')},
 open:(d)=>{P=d.id;PTAB='account';return show('players')},back:()=>{P=null;return re()},ptab:(d)=>{PTAB=d.id;picked.clear();$('#pt').innerHTML=TABS[PTAB](D);$$('.tabs button').forEach((b)=>{const on=b.dataset.id===PTAB;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});after()},
 withdraw:(d)=>pl('withdraw',{id:d.id},'Withdrawn.'),rename:()=>pl('rename',{callsign:val('rn')},'Callsign changed.'),email:()=>pl('email',{email:val('em')},'Email changed.'),
 password:async()=>{if(!await ask({title:'Reset '+D.callsign+"'s password?",text:'They are signed out everywhere and need the temporary password you get next.',yes:'Reset password'}))return;const j=await api('player/password',{playerId:P});await ask({title:'Temporary password',text:'Shown once. Send it to the player privately.',show:j.temporaryPassword,yes:'Done'});await re()},

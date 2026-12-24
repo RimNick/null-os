@@ -7,6 +7,7 @@ import { publicCup } from './cups';
 import { adminApi } from './admin';
 import { donePage, enabledProviders } from './oauth';
 import { isBanned } from './store';
+import { latestUpdate } from './updates';
 import { isDeveloper, signGrant } from '../src/node/devtrade/grant';
 import { applyEvent, billingEnabled, checkoutUrl, portalUrl, verifySignature } from './billing';
 import type { Hub } from './hub';
@@ -21,6 +22,7 @@ import type { Hub } from './hub';
  *   POST /api/auth/logout   (Bearer)                       -> { ok }
  *   POST /api/auth/delete   (Bearer)                       -> { ok }
  *   GET  /api/auth/developer (Bearer) -> { grant }  0.3.22: signed Developer-tab grant, only for DEVELOPER_ACCOUNTS (404 for everyone else)
+ *   GET  /api/beta                                       -> { spots, taken, left, signups, live, download }: the beta tracker on the website (404 with no beta)
  *   GET  /api/season         (Bearer optional) -> SeasonBoard: the global leaderboard, and your own place and milestones
  * 0.3.12 Clan Cups and Supporter:
  *   GET  /api/cups                                       -> { cups, rules, billing }
@@ -42,15 +44,16 @@ import type { Hub } from './hub';
  *   POST /api/oauth/poll   { poll }                    program asks if sign-in finished -> { pending } or { account, token }
  * Tokens travel in the Authorization header (no cookies), so CORS can allow the website's origin safely.
  */
-const LIMIT = { windowMs: 60_000, max: 12 };
+/** Per visitor, and for everyone who arrives through the same proxy (a visitor can fake the forwarded address). */
+const LIMIT = { windowMs: 60_000, max: 12, proxyMax: 120 };
 const hits = new Map<string, number[]>();
-function limited(ip: string) {
+function limited(ip: string, max = LIMIT.max) {
   const now = Date.now();
   const xs = (hits.get(ip) ?? []).filter((t) => now - t < LIMIT.windowMs);
   xs.push(now);
   hits.set(ip, xs);
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < LIMIT.windowMs)) hits.delete(k);
-  return xs.length > LIMIT.max;
+  return xs.length > max;
 }
 
 function body(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -82,7 +85,7 @@ function friendList(hub: Hub, a: Account) {
 
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
-  if (url !== '/api/season' && !url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
+  if (url !== '/api/season' && url !== '/api/beta' && !url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
   const origin = req.headers.origin;
   const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
   const send = (status: number, data: unknown) => {
@@ -96,7 +99,11 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
   }
   const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
   const authed = (): Account => { const a = hub.accounts.session(bearer); if (!a) throw new AccountError('Please sign in again.', 401); return a; };
-  const ip = (req.socket.remoteAddress ?? '?');
+  const tooMany = () => {
+    const socket = req.socket.remoteAddress ?? '?';
+    const visitor = hub.cfg.behindProxy ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim().slice(0, 64) : '';
+    return visitor ? limited(`visitor:${visitor}`) || limited(`proxy:${socket}`, LIMIT.proxyMax) : limited(socket);
+  };
   const callsignOf = (pid: string) => hub.accounts.byPlayer(pid)?.callsign ?? hub.store.get(pid)?.name ?? 'Player';
   const supporter = (): Account => { const a = authed(); if (!isSupporter(a)) throw new AccountError('Clan Cups are for Supporter subscribers.', 403); return a; };
   const admin = () => {
@@ -115,7 +122,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
     const m = /^\/api\/oauth\/(google|discord|microsoft)\/(start|callback)$/.exec(u);
     if (m && req.method === 'GET') {
       if (m[2] === 'start') {
-        if (limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
+        if (tooMany()) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
         const to = hub.oauth.start(m[1], q.get('return'), q.get('poll'));
         res.writeHead(302, { location: to, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(); return;
       }
@@ -185,6 +192,10 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       if (url.startsWith('/api/billing/')) return await billingApi(url);
       if (url.startsWith('/api/oauth/')) return await oauthApi(url);
       if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
+      if (url === '/api/beta') {
+        if (req.method !== 'GET' || !hub.beta.on) throw new AccountError('Not found.', 404);
+        return send(200, { ...hub.beta.view(), download: latestUpdate(hub.cfg.dataDir) });
+      }
       if (url === '/api/season') {
         if (req.method !== 'GET') throw new AccountError('Not found.', 404);
         if (hub.live.isOff('leaderboard')) throw new AccountError('The global leaderboard is switched off right now.', 503);
@@ -192,7 +203,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
         return send(200, hub.store.board(hub.accounts.session(bearer)?.playerId ?? null, id === CURRENT_SEASON.id ? CURRENT_SEASON.endsAt : null));
       }
       const route = url.slice('/api/auth/'.length);
-      if ((route === 'signup' || route === 'login') && limited(ip)) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
+      if ((route === 'signup' || route === 'login') && tooMany()) throw new AccountError('Too many attempts. Wait a minute and try again.', 429);
       if (route === 'me' && req.method === 'GET') {
         const a = authed(); const p = hub.store.get(a.playerId);
         return send(200, { account: publicAccount(a), bank: p ? hub.store.bank(p) : null, rank: p?.rank ?? null, matches: p?.matches ?? 0, history: p?.history ?? [], trophies: p?.trophies ?? [], seasonMatches: p?.season.matches ?? 0 });
@@ -209,7 +220,8 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       const b = await body(req);
       switch (route) {
         case 'signup': {
-          if (hub.live.isOff('signups')) throw new AccountError('New accounts are closed right now. Please try again later.', 403);
+          const closed = hub.beta.signupsClosed();
+          if (closed) throw new AccountError(closed, 403);
           const { account, token } = hub.accounts.signup(b.email, b.callsign, b.password, (cs) => hub.store.createForAccount(cs).id);
           hub.log(`account created: ${account.callsign}`);
           return send(201, { account: publicAccount(account), token });

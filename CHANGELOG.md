@@ -1,5 +1,23 @@
 # Changelog
 
+## Website V48: the simple design again
+
+- **The front page is back to the lobby banner** with the player cards and "Real markets. Trade together. Compete globally.", in the lettering it had before. Game screenshots are no longer the banner, and the screenshot sections below it are gone.
+- **The closed beta is announced at the very top,** with the number of spots left. The full tracker is just below the banner.
+- **"New in the game":** one short section for Winner Takes All, Last Trader Standing, the 27 scenarios, the bosses, chests and the wheel, and the monthly cash cups that are coming.
+- The bosses are one row again, with their new portraits. The picture shown when the site is shared matches the new banner.
+
+## Closed beta (server and website): the first 100 players, and one button to start
+
+- **The first 100 players to register are in.** Then registration closes by itself, on the website, in the game and through Google. A deleted player frees their spot, and the owner's own accounts take none.
+- **Live beta tracker on the website:** how many spots are taken, how many are left, and whether live matches are open. It updates by itself and shows numbers only, never names.
+- **Joining the beta is now creating an account,** instead of sending a message on X. The account page has the download and the next steps.
+- **Admin panel, Beta page:** every new player shows up by themselves within seconds, with a notice on whichever page is open. See who has opened the game and who is online, and change the number of spots.
+- **Open live matches:** one button. Until it is pressed, nobody can search for an online match, whatever version of the game they have. Bots, bosses and everything else work as usual. Pressing it sends every tester a message in the game. It can be closed again.
+- The server's limit on sign-in attempts now counts each visitor separately. On Render everyone shared one limit of 12 a minute, so a rush of new players would have locked each other out.
+- When new accounts are closed, signing up with Google now says so on the page instead of showing raw text.
+- No update of the game is needed. Servers that players host themselves have no beta. New setting: `BETA_TESTERS`.
+
 ## 0.3.55 (2026-12-24): Every tab gets its own place, and five new bots
 
 - **Every tab is its own place.** The space beside each page is now a drawn scene: a trading desk at night, a workshop, a mountain climb, a clan hall, a season gate, a hall of fame, a dressing room, a vault and a server room. It fills an ultrawide window and stays out of the way of the words.

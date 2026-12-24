@@ -6,7 +6,7 @@ import { startServer } from '../server/index';
 
 const html = readFileSync('website/index.html', 'utf8');
 
-describe('website (V47)', () => {
+describe('website', () => {
   let srv: Awaited<ReturnType<typeof startServer>>;
   beforeAll(async () => {
     srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: mkdtempSync(join(tmpdir(), 'null-site-')), SITE_FILE: 'website/index.html', PUBLIC_URL: 'https://null.example' }, () => {});
@@ -33,7 +33,7 @@ describe('website (V47)', () => {
   it('every picture on the page exists', () => {
     const used = [...html.matchAll(/site\/([\w-]+\.(?:webp|jpg|png))/g)].map((m) => m[1]);
     for (const m of html.matchAll(/s:'([a-z]+)',m:/g)) used.push(`b-${m[1]}.webp`);
-    expect(used.length).toBeGreaterThan(20);
+    expect(used.length).toBeGreaterThan(8);
     for (const f of used) expect(existsSync(`website/site/${f}`), f).toBe(true);
   });
 });
