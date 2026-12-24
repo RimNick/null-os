@@ -37,7 +37,7 @@ const alpha = (c: string, a: number) => c + Math.round(clamp(a) * 255).toString(
 
 const PLOT = { x: 70, right: 1690, top: 190, bottom: 930 }, HEAD = 1330, CANDLES = 48, GAP = (HEAD - PLOT.x) / CANDLES;
 /** The number hangs over this many candles, and needs this much room above them. */
-const UNDER = 13, ROOM = 200;
+const UNDER = 13, ROOM = 270;
 
 type Scale = { lo: number; hi: number; over: number };
 /** The scale for one moment: what is on screen, the price paid, and free space for the number. */
@@ -167,7 +167,7 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
     let edge = f.price;
     for (let j = Math.max(0, k - per); j <= Math.min(u, k + per); j++) edge = buys ? Math.min(edge, c.bars[j * 4 + 2]) : Math.max(edge, c.bars[j * 4 + 1]);
     const age = i === 0 ? t - b.buy : i === c.fills.length - 1 ? t - b.sell : 1, s = mine ? 74 : 34, py = y(edge) + dir * (s / 2 + 26), ring = buys ? look.up : look.down;
-    ctx.save(); ctx.translate(px, py); const z = Math.max(0.01, pop(age / 0.35)); ctx.scale(z, z);
+    ctx.save(); ctx.globalAlpha = 1 - card; ctx.translate(px, py); const z = Math.max(0.01, pop(age / 0.35)); ctx.scale(z, z);
     ctx.fillStyle = ring;
     ctx.beginPath(); ctx.moveTo(-10, -dir * s / 2); ctx.lineTo(10, -dir * s / 2); ctx.lineTo(0, -dir * (s / 2 + 16)); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.roundRect(-s / 2 - 4, -s / 2 - 4, s + 8, s + 8, 12); ctx.fill();
@@ -181,7 +181,7 @@ export function drawReplay(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Wh
 
   // the number, over the newest candles
   if (open) {
-    const hit = sold ? Math.sin(Math.PI * clamp((t - b.sell) / 0.5)) : 0, size = (92 + 22 * clamp(pnl / c.pnl)) * (1 + 0.16 * hit), ny = Math.max(PLOT.top + 40, y(S.over) - 104);
+    const hit = sold ? Math.sin(Math.PI * clamp((t - b.sell) / 0.5)) : 0, size = (92 + 22 * clamp(pnl / c.pnl)) * (1 + 0.16 * hit), ny = Math.max(PLOT.top + 40, y(S.over) - 104 - 80 * smooth((t - b.sell + 0.15) / 0.3)); // makes way for your portrait at the sale
     ctx.save(); ctx.globalAlpha = smooth((t - b.buy - 0.1) / 0.25) * (1 - card);
     neon(ctx, signedUsd(pnl), HEAD - 20, ny - 26, size, tone, scale);
     ctx.fillStyle = mix(tone, '#ffffff', 0.35); ctx.font = `600 38px ${FONT}`; ctx.textAlign = 'center';

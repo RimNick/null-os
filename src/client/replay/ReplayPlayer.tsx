@@ -11,12 +11,13 @@ import { canMakeVideo, FULL, makeVideo, NoEncoder, PHONE } from './video';
 import { canShareSheet, download, fileName, inApp, postOnX, shareSheet } from './share';
 import './replay.css';
 
+const loadPortrait = (code: string) => new Promise<HTMLImageElement | null>((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = avatarUrl(code); });
 /** Your name and portrait, as they are now. */
 export function useWho(profile: Profile): Who {
   const code = myAvatar(profile), [portrait, setPortrait] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
-    let on = true; const im = new Image();
-    im.onload = () => { if (on) setPortrait(im); }; im.src = avatarUrl(code);
+    let on = true;
+    void loadPortrait(code).then((im) => { if (on) setPortrait(im); });
     return () => { on = false; };
   }, [code]);
   return { name: profile.name, portrait };
@@ -77,7 +78,9 @@ export function ReplayPlayer({ clip, profile, still, phone, onClose }: { clip: R
     const stop = new AbortController(); busy.current = stop;
     setPlaying(false); setNote(''); setWork({ k: 0, stop: () => stop.abort() });
     try {
-      const made = await makeVideo(clip, looks.current, size, (k) => setWork({ k, stop: () => stop.abort() }), stop.signal);
+      // Save can be pressed before the portrait on screen has loaded.
+      const me = { name: profile.name, portrait: looks.current.portrait ?? await loadPortrait(myAvatar(profile)) };
+      const made = await makeVideo(clip, me, size, (k) => setWork({ k, stop: () => stop.abort() }), stop.signal);
       if (stop.signal.aborted) return null;
       setVideo(made.blob);
       return made.blob;
