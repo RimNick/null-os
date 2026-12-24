@@ -1,5 +1,12 @@
 # Changelog
 
+## Website V48: the simple design again
+
+- **The front page is back to the lobby banner** with the player cards and "Real markets. Trade together. Compete globally.", in the lettering it had before. Game screenshots are no longer the banner, and the screenshot sections below it are gone.
+- **The closed beta is announced at the very top,** with the number of spots left. The full tracker is just below the banner.
+- **"New in the game":** one short section for Winner Takes All, Last Trader Standing, the 27 scenarios, the bosses, chests and the wheel, and the monthly cash cups that are coming.
+- The bosses are one row again, with their new portraits. The picture shown when the site is shared matches the new banner.
+
 ## Closed beta (server and website): the first 100 players, and one button to start
 
 - **The first 100 players to register are in.** Then registration closes by itself, on the website, in the game and through Google. A deleted player frees their spot, and the owner's own accounts take none.
