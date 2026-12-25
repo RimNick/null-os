@@ -275,7 +275,8 @@ export function CandleChart(props: {
     const c = canvas.current!;
     const dpr = window.devicePixelRatio || 1;
     const cw = Math.round(size.w * dpr), ch = Math.round(size.h * dpr);
-    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const resized = c.width !== cw || c.height !== ch; // a canvas is empty after this
+    if (resized) { c.width = cw; c.height = ch; }
     const ctx = c.getContext('2d')!;
     cancelAnimationFrame(raf.current); raf.current = 0;
     if (!layout) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch); return; }
@@ -668,7 +669,8 @@ export function CandleChart(props: {
     if (animate && !settled(now)) {
       // Coming out of rest: do not count the idle time as animation time.
       if (now - lastFrame.current > 100) lastFrame.current = now;
-      draw(now);
+      // The next frame draws it, before the screen shows anything. Drawing here as well did the whole chart twice for every price.
+      if (resized) draw(now);
       raf.current = requestAnimationFrame(frame);
     } else { Object.assign(view.current!, target); draw(now); if (award) raf.current = requestAnimationFrame(frame); }
   }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, speed, red, anchor, lift, props.headroom, !exits, props.award, props.calm]); // eslint-disable-line react-hooks/exhaustive-deps

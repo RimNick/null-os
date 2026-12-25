@@ -11,6 +11,12 @@
 - **Results:** Return to lobby lines up with the page on very wide screens, and Watch replay no longer sits on the trade's details.
 - Clan roster, achievements and the Settings menu: names, icons and notes line up.
 
+### Smoother
+
+- **The Play screen and the Academy map redraw much less.** The Find match button had a pulsing glow that its own shape cut off, so nobody saw it, yet the bottom bar was painted again on every frame for it. It is gone. The pulse on the Academy map looks nearly the same and no longer repaints the map.
+- **Boss Battles opens at once.** The faces and trophies are drawn one after another while the screen keeps moving, instead of all eight before anything shows.
+- **Each new price in a match takes about a quarter less work.** The chart was drawn twice for every price.
+
 ## Unreleased: phone
 
 - **Player card on the phone:** the rank badge no longer covers the Season bank, and your avatar no longer sits behind your name on the Profile tab.
