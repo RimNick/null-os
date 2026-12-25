@@ -8,10 +8,11 @@ const DEFAULT_CODE = encodeAvatar(DEFAULT_AVATAR);
 
 /**
  * An avatar code as a PNG data URL (160 px, hard pixel edges). Kept, because lists redraw several times a second.
- * `cut` leaves out the background and the frame, so the person can stand in a scene.
+ * `cut` leaves out the background and the frame, so the person can stand in a scene. `fade` lets the picture run out towards the
+ * bottom, from that part of its height on. It is drawn in, because a CSS mask is worked out again on every frame when the person moves.
  */
-export function avatarUrl(code: string, cut = false): string {
-  const key = cut ? `cut:${code}` : code;
+export function avatarUrl(code: string, cut = false, fade = 0): string {
+  const key = `${cut ? 'cut:' : ''}${fade ? `${fade}:` : ''}${code}`;
   const hit = drawn.get(key);
   if (hit) return hit;
   const c = document.createElement('canvas');
@@ -19,6 +20,11 @@ export function avatarUrl(code: string, cut = false): string {
   const ctx = c.getContext('2d')!;
   const look = decodeAvatar(code) ?? DEFAULT_AVATAR;
   renderAvatar(cut ? { ...look, frame: 'none' } : look, { background: !cut }).forEach((col, i) => { if (col) { ctx.fillStyle = col; ctx.fillRect((i % GRID) * SCALE, Math.floor(i / GRID) * SCALE, SCALE, SCALE); } });
+  if (fade) {
+    const g = ctx.createLinearGradient(0, 0, 0, c.height);
+    g.addColorStop(fade, '#000'); g.addColorStop(0.99, 'transparent');
+    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+  }
   const url = c.toDataURL('image/png');
   if (drawn.size > 1500) drawn.delete(drawn.keys().next().value!);
   drawn.set(key, url);
