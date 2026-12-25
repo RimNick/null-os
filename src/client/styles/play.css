@@ -91,28 +91,50 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 /* ---------- the console ---------- */
 .play-deck { position: relative; border-top: 1px solid color-mix(in srgb, var(--tint) 38%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--bg) 96%, transparent)); }
 .deck-row, .deck-goals { width: min(100% - 2 * var(--side), 1480px); margin: 0 auto; }
-.deck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 28px; padding: 10px 0 9px; }
-.deck-set { min-width: 0; } .deck-set.end { justify-self: end; }
-.deck-set h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; font-family: var(--font-display); font-size: 14px; line-height: 18px; font-weight: 600; white-space: nowrap; }
-.deck-set h2 span { font-family: var(--font-ui); font-weight: 400; font-size: 13px; color: var(--text-dim); }
-.deck-set p { max-width: 400px; margin: 0; font-size: 14px; line-height: 20px; color: var(--text-dim); }
-.deck-pair { display: flex; align-items: center; gap: 14px; }
-.deck-seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 4px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.deck-seg button { display: inline-flex; align-items: baseline; gap: 7px; min-height: 34px; padding: 0 13px; align-items: center; border: 0; background: none; font-family: var(--font-display); font-weight: 600; font-size: 14px; color: var(--text-dim); white-space: nowrap; transition: color 0.15s, background 0.15s; }
-.deck-seg button + button { border-left: 1px solid var(--edge); } .deck-seg button span { font-family: var(--font-ui); font-weight: 400; font-size: 13px; color: var(--text-faint); }
-.deck-seg button:hover:not(:disabled) { color: var(--text); } .deck-seg button.on { color: var(--null-green); background: color-mix(in srgb, var(--null-green) 14%, transparent); box-shadow: inset 0 -2px 0 var(--null-green); } .deck-seg button.on span { color: var(--text-dim); }
-.deck-switch { display: inline-flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; font-size: 13px; color: var(--text-dim); white-space: nowrap; } .deck-switch:hover { color: var(--text); }
+.deck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 28px; padding: 12px 0 10px; }
+.deck-set { min-width: 0; }
+.deck-set h2 { display: flex; align-items: center; gap: 10px; min-height: 22px; margin: 0 0 6px; font-family: var(--font-display); font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; }
+.deck-set h2 > span { font-family: var(--font-ui); font-weight: 400; font-size: 14px; color: var(--text-dim); }
+.deck-set p { max-width: 520px; margin: 0; font-size: 15px; line-height: 21px; color: var(--text-dim); }
+.deck-seg { display: flex; gap: 6px; }
+.deck-seg button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 4px; background: color-mix(in srgb, var(--bg) 70%, transparent); font-family: var(--font-display); font-weight: 600; font-size: 16px; color: var(--text-dim); white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+.deck-seg button span { font-family: var(--font-ui); font-weight: 400; font-size: 14px; color: var(--text-dim); }
+.deck-seg button:hover:not(:disabled) { color: var(--text); border-color: color-mix(in srgb, var(--null-green) 45%, transparent); }
+.deck-seg button.on { color: var(--null-green); border-color: var(--null-green); background: color-mix(in srgb, var(--null-green) 14%, transparent); box-shadow: inset 0 -3px 0 var(--null-green); } .deck-seg button.on span { color: var(--text); }
+.deck-seg::before { border-radius: 4px; }
+.deck-switch { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; padding: 0; border: 0; background: none; font: 400 14px/20px var(--font-ui); color: var(--text-dim); white-space: nowrap; } .deck-switch:hover { color: var(--text); }
 .deck-switch i { position: relative; width: 34px; height: 20px; border-radius: 10px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: background 0.18s; } .deck-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.18s var(--ease); }
 .deck-switch.on { color: var(--text); } .deck-switch.on i { background: var(--null-green); } .deck-switch.on i::after { transform: translateX(14px); background: #0a1208; }
-.deck-go { display: flex; flex-direction: column; align-items: center; gap: 7px; }
-.deck-go .find-match { position: relative; overflow: hidden; min-width: 236px; min-height: 46px; padding: 0 36px; border: 0; border-radius: 0; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); transition: filter 0.18s, transform 0.18s var(--ease); }
-.find-match:not(:disabled):hover { filter: brightness(1.1); } .find-match:not(:disabled):active { transform: scale(0.98); }
-.deck-info { display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 18px; color: var(--text-dim); white-space: nowrap; } .deck-info .link-btn { margin: 0; font-size: 13px; }
+.deck-go { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* Find Match has two faces: bright green with the two slashes of the logo, and dark with corner brackets under the pointer.
+   Both are drawn once and only fade, so the bar is not painted again on every frame. --s is the slant, --b a slash, --g a gap, --k the brackets. */
+.deck-go .btn.primary.find-match, .deck-go .btn.primary.find-match:hover:not(:disabled) { background: none; box-shadow: none; }
+.deck-go .find-match { --s: 21px; --b: 15px; --g: 12px; --k: 22px; --lead: calc(2 * (var(--b) + var(--g))); position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 330px; height: 76px; padding: 0 0 0 var(--lead); border: 0; border-radius: 0; }
+.find-match::before, .find-match::after { content: ''; position: absolute; z-index: -1; inset: 0; transition: opacity 0.18s; }
+.find-match::before { background: var(--null-green);
+  clip-path: polygon(0 100%, var(--s) 0, calc(var(--s) + var(--b)) 0, var(--b) 100%, calc(var(--b) + var(--g)) 100%, calc(var(--s) + var(--b) + var(--g)) 0, calc(var(--s) + 2 * var(--b) + var(--g)) 0, calc(2 * var(--b) + var(--g)) 100%, var(--lead) 100%, calc(var(--s) + var(--lead)) 0, 100% 0, calc(100% - var(--s)) 100%); }
+.find-match::after { --l: linear-gradient(var(--null-green) 0 0); opacity: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--null-green) 45%, transparent);
+  background: var(--l) 0 0 / var(--k) 4px, var(--l) 0 0 / 4px var(--k), var(--l) 100% 0 / var(--k) 4px, var(--l) 100% 0 / 4px var(--k), var(--l) 0 100% / var(--k) 4px, var(--l) 0 100% / 4px var(--k), var(--l) 100% 100% / var(--k) 4px, var(--l) 100% 100% / 4px var(--k), color-mix(in srgb, var(--null-green) 13%, var(--bg)); background-repeat: no-repeat; }
+.find-match b, .find-match > span { white-space: nowrap; transition: color 0.18s, transform 0.18s var(--ease); }
+.find-match b { font-family: var(--font-display); font-weight: 700; font-size: 27px; line-height: 31px; letter-spacing: 0.05em; text-transform: uppercase; } .find-match > span { font-weight: 600; font-size: 14px; line-height: 18px; }
+/* Searching (set by the Lobby) keeps the dark face; the button then cancels. */
+.find-match:is(:hover, :focus-visible, .searching):not(:disabled)::before { opacity: 0; } .find-match:is(:hover, :focus-visible, .searching):not(:disabled)::after { opacity: 1; }
+.find-match:is(:hover, :focus-visible, .searching):not(:disabled) :is(b, span) { transform: translateX(calc(var(--lead) / -2)); } .find-match:is(:hover, :focus-visible, .searching):not(:disabled) b { color: var(--null-green); } .find-match:is(:hover, :focus-visible, .searching):not(:disabled) > span { color: var(--text); }
+.find-match:not(:disabled):active { transform: scale(0.98); } .reduced-motion .find-match :is(b, span) { transition: none; }
+.deck-info { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 18px; color: var(--text-dim); white-space: nowrap; } .deck-info .link-btn { margin: 0; font-size: 14px; }
 
-.deck-goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--edge); }
-.goal { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding: 5px 16px; border: 0; background: none; text-align: left; color: var(--text); transition: background 0.15s; } .goal + .goal { border-left: 1px solid var(--edge); } .goal:first-child { padding-left: 0; } .goal:last-child { padding-right: 0; }
-.goal b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 17px; font-weight: 550; } .goal.season b { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--gold); } .goal > span { flex: none; font-size: 13px; color: var(--text-dim); } .goal:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.goal-bar { position: absolute; left: 0; right: 0; top: -1px; height: 2px; } .goal-bar i { display: block; height: 100%; background: var(--null-green); } .goal.season .goal-bar i { background: var(--gold); } .goal.done > span { color: var(--null-green); font-weight: 600; }
+.deck-goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 12px; }
+.goal { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 6px 12px 6px 10px; border: 1px solid var(--edge); border-radius: 4px; background: color-mix(in srgb, var(--surface-2) 82%, transparent); text-align: left; color: var(--text); transition: border-color 0.15s; } .goal:hover { border-color: color-mix(in srgb, var(--null-green) 45%, transparent); }
+.goal-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 4px; color: var(--text-dim); background: color-mix(in srgb, var(--text) 8%, transparent); } .goal-ic .icon { width: 22px; height: 22px; }
+.goal-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .goal-text small { font-size: 13px; line-height: 16px; color: var(--text-dim); }
+.goal b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 17px; font-weight: 600; text-wrap: balance; }
+.goal em { flex: none; font: 600 15px/20px var(--font-display); color: var(--gold); white-space: nowrap; }
+.goal-bar { display: block; height: 6px; margin: 2px 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--text) 14%, transparent); } .goal-bar i { display: block; height: 100%; background: var(--null-green); }
+.goal.done .goal-ic { background: var(--null-green); color: #0a1208; } .goal.done em { color: var(--null-green); }
+.goal.done:not(.claimed) { border-color: color-mix(in srgb, var(--null-green) 60%, transparent); } .goal.done:not(.claimed) em { padding: 4px 9px; border-radius: 3px; background: var(--null-green); color: #0a1208; }
+.goal.season { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 16%, var(--bg)), color-mix(in srgb, var(--bg) 80%, transparent)); } .goal.season:hover { border-color: var(--gold); }
+.goal.season b { font-family: var(--font-display); font-size: 16px; line-height: 19px; color: var(--gold); } .goal.season .goal-bar i { background: var(--gold); }
+.goal-lv { flex: none; display: grid; place-items: center; width: 42px; height: 42px; background: var(--gold); color: #171205; font: 700 19px/1 var(--font-display); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 
 /* ---------- side column ---------- */
 .play-side { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--edge); background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 78%, var(--bg)), var(--bg)); }
@@ -133,17 +155,36 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 .invite-row { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--edge); border-radius: 4px; background: var(--plate); text-align: left; color: var(--text); transition: border-color 0.15s, background 0.15s; } .invite-row:hover { border-color: var(--null-green); background: var(--surface-2); } .invite-row .avatar { grid-row: 1 / 3; } .invite-row b { align-self: end; font-size: 15px; font-weight: 600; } .invite-row span { align-self: start; font-size: 13px; color: var(--text-dim); }
 
 /* ---------- sizes ---------- */
-@media (max-width: 1800px) { .deck-row { gap: 18px; } .deck-go .find-match { min-width: 226px; } .deck-info > span:not(.tag) { display: none; } }
 @media (max-height: 1000px) { .friend { min-height: 38px; } .side-people { flex: none; } }
 @media (max-height: 760px) { .side-people { flex: 0 1 auto; } }
 @media (min-width: 2400px) { .play-main { --side: 48px; } .play-cards { --gap: 20px; } }
-@media (max-width: 1500px) { html:not(.stage-mode) .play { grid-template-columns: minmax(0, 1fr) 256px; } html:not(.stage-mode) .play-scene { right: 256px; } html:not(.stage-mode) .play-main { --side: 18px; } html:not(.stage-mode) .play-cards { --gap: 10px; } html:not(.stage-mode) .deck-row { gap: 16px; } html:not(.stage-mode) .deck-set h2 span, html:not(.stage-mode) .deck-seg button span { display: none; } html:not(.stage-mode) .deck-seg button { padding: 0 9px; font-size: 13px; } html:not(.stage-mode) .deck-pair { gap: 10px; } html:not(.stage-mode) .deck-go .find-match { min-width: 200px; min-height: 46px; padding: 0 24px; font-size: 18px; } html:not(.stage-mode) .deck-info > span:not(.tag) { display: none; } html:not(.stage-mode) .goal { padding: 5px 12px; } html:not(.stage-mode) .side-activity .act-row { padding: 5px 12px; gap: 7px; } html:not(.stage-mode) .side-activity .act-title { font-size: 12px; } html:not(.stage-mode) .side-activity .act-sub { white-space: nowrap; font-size: 11.5px; } html:not(.stage-mode) .mode-tile { padding: 0 14px; } html:not(.stage-mode) .mode-tile b { font-size: 16px; line-height: 21px; } html:not(.stage-mode) .mode-tile span { font-size: 13px; line-height: 18px; } html:not(.stage-mode) .mode-tile small { font-size: 12px; } html:not(.stage-mode) .deck-switch { font-size: 13px; } }
-@media (max-height: 860px) { html:not(.stage-mode) .play-main > .ticker { display: none; } html:not(.stage-mode) .mode-tile { height: 62px; } html:not(.stage-mode) .mode-tile small { display: none; } html:not(.stage-mode) .play-modes { margin-top: 12px; } html:not(.stage-mode) .goal { min-height: 40px; } }
+@media (max-width: 1500px) { html:not(.stage-mode) .play { grid-template-columns: minmax(0, 1fr) 256px; } html:not(.stage-mode) .play-scene { right: 256px; } html:not(.stage-mode) .play-main { --side: 18px; } html:not(.stage-mode) .play-cards { --gap: 10px; } html:not(.stage-mode) .side-activity .act-row { padding: 5px 12px; gap: 7px; } html:not(.stage-mode) .side-activity .act-title { font-size: 12px; } html:not(.stage-mode) .side-activity .act-sub { white-space: nowrap; font-size: 11.5px; } html:not(.stage-mode) .mode-tile { padding: 0 14px; } html:not(.stage-mode) .mode-tile b { font-size: 16px; line-height: 21px; } html:not(.stage-mode) .mode-tile span { font-size: 13px; line-height: 18px; } html:not(.stage-mode) .mode-tile small { font-size: 12px; } }
+@media (max-height: 860px) { html:not(.stage-mode) .play-main > .ticker { display: none; } html:not(.stage-mode) .mode-tile { height: 62px; } html:not(.stage-mode) .mode-tile small { display: none; } html:not(.stage-mode) .play-modes { margin-top: 12px; } }
 .play-main > .ticker[hidden] { display: none; }
 .reduced-motion .play-place, .reduced-motion .mode-art { animation: none; transition: none; }
 @container (max-width: 212px) { .pbanner-bank span { display: none; } }
-@media (max-width: 1240px) { html:not(.stage-mode) .play { grid-template-columns: minmax(0, 1fr) 236px; } html:not(.stage-mode) .play-scene { right: 236px; } html:not(.stage-mode) .side-activity .act-time { display: none; } html:not(.stage-mode) .friend { gap: 8px; } html:not(.stage-mode) .friend .btn { padding: 0 7px; font-size: 12px; } html:not(.stage-mode) .deck-row { gap: 10px; } html:not(.stage-mode) .deck-seg button { padding: 0 8px; font-size: 13px; } html:not(.stage-mode) .deck-go .find-match { min-width: 170px; padding: 0 20px; font-size: 17px; } html:not(.stage-mode) .deck-info .tag { display: none; } html:not(.stage-mode) .mode-tile b { font-size: 15px; white-space: nowrap; } html:not(.stage-mode) .mode-tile span { font-size: 12px; white-space: nowrap; } html:not(.stage-mode) .mode-art { opacity: 0.3; } }
+@media (max-width: 1240px) { html:not(.stage-mode) .play { grid-template-columns: minmax(0, 1fr) 236px; } html:not(.stage-mode) .play-scene { right: 236px; } html:not(.stage-mode) .side-activity .act-time { display: none; } html:not(.stage-mode) .friend { gap: 8px; } html:not(.stage-mode) .friend .btn { padding: 0 7px; font-size: 12px; } html:not(.stage-mode) .mode-tile b { font-size: 15px; white-space: nowrap; } html:not(.stage-mode) .mode-tile span { font-size: 12px; white-space: nowrap; } html:not(.stage-mode) .mode-art { opacity: 0.3; } }
 
 /* Your rank badge in place of your avatar. */
 .pbanner .pbanner-badge { width: min(98cqw, 58cqh); image-rendering: auto; } .pbanner-badge.live { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); }
 .pbanner-swap { top: 46px; }
+
+/* The console: roomier on ultrawide and 1440p screens, tighter in small windows. */
+@media (max-width: 2000px) { .deck-row { gap: 22px; } .deck-set h2 > span, .deck-info > span:not(.tag) { display: none; } }
+@media (min-width: 2400px) and (min-height: 1200px) {
+  .deck-row, .deck-goals { width: min(100% - 2 * var(--side), 2080px); } .deck-row { gap: 48px; padding: 20px 0 16px; }
+  .deck-set h2 { gap: 12px; margin-bottom: 10px; font-size: 18px; line-height: 24px; } .deck-set h2 > span, .deck-switch, .deck-info, .deck-info .link-btn { font-size: 15px; } .deck-set p { font-size: 17px; line-height: 24px; max-width: 640px; }
+  .deck-seg button { min-height: 54px; font-size: 18px; } .deck-seg button span { font-size: 15px; }
+  .deck-go { gap: 10px; } .deck-go .find-match { --s: 26px; --b: 18px; --g: 18px; --k: 28px; width: 460px; height: 96px; } .find-match b { font-size: 34px; line-height: 38px; } .find-match > span { font-size: 15px; line-height: 20px; }
+  .deck-goals { gap: 12px; padding-bottom: 18px; } .goal { min-height: 72px; padding: 10px 18px 10px 14px; gap: 14px; } .goal b { font-size: 16px; line-height: 20px; } .goal-text small { font-size: 14px; line-height: 18px; } .goal em { font-size: 16px; }
+  .goal-ic { width: 44px; height: 44px; } .goal-ic .icon { width: 28px; height: 28px; } .goal.season b { font-size: 18px; line-height: 22px; } .goal-lv { width: 52px; height: 52px; font-size: 24px; }
+}
+@media (max-width: 1500px) {
+  html:not(.stage-mode) .deck-row { gap: 14px; } html:not(.stage-mode) .deck-seg { gap: 4px; } html:not(.stage-mode) .deck-seg button { padding: 0 4px; font-size: 14px; } html:not(.stage-mode) .deck-seg button span { font-size: 13px; } html:not(.stage-mode) .deck-set h2 { font-size: 15px; } html:not(.stage-mode) .deck-switch { font-size: 13px; }
+  html:not(.stage-mode) .deck-go .find-match { --s: 17px; --b: 11px; --g: 9px; --k: 18px; width: 262px; } html:not(.stage-mode) .find-match b { font-size: 22px; line-height: 26px; } html:not(.stage-mode) .find-match > span { font-size: 13px; line-height: 16px; } html:not(.stage-mode) .deck-set p { font-size: 13px; line-height: 17px; }
+  html:not(.stage-mode) .goal { padding: 5px 8px; gap: 8px; } html:not(.stage-mode) .deck-goals { grid-template-columns: 0.8fr repeat(3, minmax(0, 1fr)); } html:not(.stage-mode) .goal-ic { display: none; } html:not(.stage-mode) .goal b { font-size: 13px; line-height: 16px; } html:not(.stage-mode) .goal em { font-size: 13px; } html:not(.stage-mode) .goal.done:not(.claimed) em { padding: 3px 6px; }
+}
+@media (max-height: 860px) {
+  html:not(.stage-mode) .deck-row { padding: 8px 0 7px; } html:not(.stage-mode) .deck-go { gap: 5px; } html:not(.stage-mode) .deck-go .find-match { height: 58px; } html:not(.stage-mode) .deck-seg button { min-height: 38px; }
+  html:not(.stage-mode) .goal { min-height: 48px; } html:not(.stage-mode) .goal-lv { width: 36px; height: 36px; font-size: 16px; } html:not(.stage-mode) .deck-goals { padding-bottom: 8px; }
+}

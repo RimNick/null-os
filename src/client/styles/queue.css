@@ -34,7 +34,6 @@
 .reduced-motion .ns-ring { animation: none; }
 .nav-search .ns-cancel { padding: 0 30px 0 12px; color: var(--text-dim); } .nav-search .ns-cancel:hover { color: var(--text); }
 .nav-search.float { position: fixed; left: 50%; bottom: 20px; z-index: 40; margin: 0; transform: translateX(-50%); }
-.play-deck .deck-info > .deck-search { display: inline; }
 /* "Match found" can come up on any tab, over anything that is open there. */
 .app > .qm-back { z-index: 420; }
 @media (max-width: 1500px) { .nav-search:not(.float) { margin: 0 12px; } .nav-search:not(.float) .ns-open { gap: 8px; padding: 0 6px 0 18px; } .nav-search:not(.float) .ns-open span { font-size: 14px; } .nav-search:not(.float) .ns-cancel { padding: 0 26px 0 8px; } }
