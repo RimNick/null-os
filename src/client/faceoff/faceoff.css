@@ -29,7 +29,7 @@
 .mine { --lit: var(--null-green); } .theirs { --lit: #ff7d74; }
 .fo-art > svg, .fo-art > canvas, .fo-frame { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: none; }
 .fo-face img, .fo-mate img { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border: 0; border-radius: 0; background: none; }
-.fo-lead > .fo-face { position: absolute; z-index: 2; left: 50%; top: calc(var(--u) * 17); width: calc(var(--u) * 54); margin-left: calc(var(--u) * -27); mask-image: linear-gradient(#000 86%, transparent 99%); animation: fo-slam 0.42s var(--hard) calc(var(--t-card) - 0.12s) both; }
+.fo-lead > .fo-face { position: absolute; z-index: 2; left: 50%; top: calc(var(--u) * 17); width: calc(var(--u) * 54); margin-left: calc(var(--u) * -27); animation: fo-slam 0.42s var(--hard) calc(var(--t-card) - 0.12s) both; }
 .fo-lead > .fo-face::before { content: ''; position: absolute; inset: 0 4%; background: radial-gradient(closest-side, color-mix(in srgb, var(--lit) 34%, transparent), transparent); } .fo-strip .fo-face::before { content: ''; position: absolute; inset: 4% 6% 0; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5) 60%, transparent); }
 .fo-lead > .fo-face img { position: relative; will-change: transform; animation: fo-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
 .fo-who { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--u) * 66); display: flex; flex-direction: column; align-items: center; animation: fo-up 0.4s var(--ease) calc(var(--t-card) + 0.12s) both; }
@@ -42,7 +42,7 @@
 
 /* Teammates stand at the leader's shoulders. */
 .fo-mate { --size: calc(var(--u) * (30 - var(--deep) * 5)); position: absolute; margin: 0; width: var(--size); left: calc(50% - var(--size) / 2 + var(--side) * var(--spread) * var(--u) * (21 + var(--deep) * 6)); top: calc(var(--u) * (27 - var(--deep) * 15)); z-index: calc(1 - var(--deep)); animation: fo-slam 0.4s var(--hard) calc(var(--t-card) + 0.1s + var(--i) * 0.07s) both; }
-.fo-mate img { filter: brightness(0.82) drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.7)); mask-image: linear-gradient(#000 80%, transparent 98%); } .fo-mate figcaption { position: absolute; left: 50%; bottom: 100%; margin-bottom: -0.4em; transform: translateX(-50%); font: 600 max(12px, calc(var(--u) * 1.9)) / 1.2 var(--font-display); white-space: nowrap; color: #e6eee8; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.fo-mate img { filter: brightness(0.82) drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.7)); } .fo-mate figcaption { position: absolute; left: 50%; bottom: 100%; margin-bottom: -0.4em; transform: translateX(-50%); font: 600 max(12px, calc(var(--u) * 1.9)) / 1.2 var(--font-display); white-space: nowrap; color: #e6eee8; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .fo-lead.mates-1 .fo-mate { --side: 1; }
 .fo-team { font: 600 calc(var(--u) * 3) / 1.2 var(--font-display); color: var(--lit); } .fo-lead > .fo-team { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--u) * 14.2); text-align: center; text-shadow: 0 2px 6px #000; animation: fo-up 0.4s var(--ease) var(--t-card) both; }
 .duel .theirs .fo-team { animation-delay: var(--t-to); }
@@ -54,7 +54,7 @@
 .fo-lamp { position: absolute; inset: 0; background: radial-gradient(ellipse 95% 46% at 50% 52%, color-mix(in srgb, var(--lamp) 62%, transparent), transparent), linear-gradient(180deg, color-mix(in srgb, var(--lamp) 26%, transparent), transparent 45%); }
 .fo-strip::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; box-shadow: inset 0 0 0 2px var(--lamp); animation: fo-flash 0.4s ease-out var(--at) backwards; }
 .fo-strip .fo-face { --w: min(44cqh, calc((100cqw - var(--seam)) / 4.1)); position: absolute; left: 50%; top: calc(75cqh - var(--w) / 2); width: var(--w); margin: calc(var(--w) * -0.5) 0 0 calc(var(--w) * -0.5); transform: skewX(var(--lean)); }
-.fo-strip .fo-face { mask-image: linear-gradient(#000 82%, transparent 99%); } .fo-strip .fo-face img { position: relative; will-change: transform; animation: fo-breathe 3.6s ease-in-out calc(var(--i) * -0.7s) infinite; transform-origin: 50% 100%; }
+.fo-strip .fo-face img { position: relative; will-change: transform; animation: fo-breathe 3.6s ease-in-out calc(var(--i) * -0.7s) infinite; transform-origin: 50% 100%; }
 /* The last strip runs on past the edge of the window, because the edge does not lean. */
 .fo-strip:last-of-type { flex-basis: var(--cut); } .fo-strip:last-of-type .fo-face { left: calc(50% - var(--cut) / 2); } .fo-strip:last-of-type .fo-tag { right: var(--cut); }
 .fo-tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 14cqh 4px 11cqh; background: linear-gradient(transparent, rgba(4, 7, 6, 0.9) 46%); } .fo-tag > div { display: grid; justify-items: center; gap: 0.3cqh; transform: skewX(var(--lean)); text-align: center; }
