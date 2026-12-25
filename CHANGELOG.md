@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.63 (2026-12-25): Look around while you search
 
 ### Replays of your best trades
 
@@ -22,17 +22,7 @@
 - **Chart:** your profit, "You paid", "You bought", "You sold", trader portraits and news marks no longer land on top of each other.
 - **Match and results, in a small window:** your team's place no longer runs into the menu, the connection note covers nothing, and the numbers at the top of the results have room.
 
-## Unreleased: phone
-
-- **Player card on the phone:** the rank badge no longer covers the Season bank, and your avatar no longer sits behind your name on the Profile tab.
-- **Small phones held sideways:** the mode, length and chart buttons are no longer cut off.
-
-## NULL Mobile 0.4.4 (2026-12-25): the phone app catches up
-
-- **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.
-- Installs over 0.4.3 and keeps your progress. versionCode 404.
-
-## Next PC update: a new Play bar
+### A new Play bar
 
 - **The bar at the bottom of the Play screen is bigger and easier to read.** It has two rows: format, Find Match and match length on top, your season level and today's challenges as cards below. On ultrawide screens it uses more of the width.
 - **New Find Match button:** a bright green rectangle that turns dark with corner brackets while the mouse is over it. It also says what it starts, such as "Ranked · Solo · Blitz, 5 min".
@@ -45,6 +35,16 @@
 - What you picked (match type, format, length, stake) stays fixed until the search ends. Starting something else, such as a boss battle or a bot match, ends the search.
 - If the connection drops, or someone joins or leaves your party, the search stops and the game says so. Before, it could look as if it was still searching.
 - The phone still shows the search over the whole screen.
+
+## Unreleased: phone
+
+- **Player card on the phone:** the rank badge no longer covers the Season bank, and your avatar no longer sits behind your name on the Profile tab.
+- **Small phones held sideways:** the mode, length and chart buttons are no longer cut off.
+
+## NULL Mobile 0.4.4 (2026-12-25): the phone app catches up
+
+- **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.
+- Installs over 0.4.3 and keeps your progress. versionCode 404.
 
 ## 0.3.62 (2026-12-25): No more stutter when the mouse moves
 
