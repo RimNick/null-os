@@ -121,7 +121,7 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
 /* avatar maker held sideways: the person and the list of parts stay put, only the parts scroll */
 @media (orientation: landscape) {
   html.mobile .page.av-page { padding: 0; max-width: none; } html.mobile .av-layout { grid-template-columns: minmax(230px, 7fr) 118px minmax(0, 11fr); gap: 0 14px; align-items: start; }
-  html.mobile .av-stage { position: sticky; top: 50px; height: calc(100dvh - 62px); } html.mobile .av-stage .stage { --you: min(200px, calc(100dvh - 210px)); min-height: 0; padding: 0; } html.mobile .av-stage .stage-top { display: none; } html.mobile .av-stage .stage-cloth { bottom: 96px; width: min(70%, 220px); }
+  html.mobile .av-stage { position: sticky; top: 50px; height: calc(100dvh - 62px); } html.mobile .av-stage .stage { --you: min(200px, calc(100dvh - 210px)); min-height: 0; padding: 0; } html.mobile .av-stage .stage-top { display: none; }
   html.mobile .av-deck { padding: 10px; gap: 6px; } html.mobile .av-acts { gap: 6px; grid-template-columns: repeat(3, 40px) minmax(0, 1fr); } html.mobile .av-tool, html.mobile .av-acts .av-save { height: 42px; min-height: 42px; font-size: 15px; letter-spacing: 0; }
   html.mobile .av-tabs { position: sticky; top: 50px; height: calc(100dvh - 62px); box-sizing: border-box; overflow-y: auto; gap: 8px; padding: 6px 0; scrollbar-width: none; } html.mobile .av-tabs button { height: 36px; flex: none; }
   html.mobile .av-scroll { padding: 0; } html.mobile .av-head { padding: 4px 0 10px; } html.mobile .av-head h2 { font-size: 20px; line-height: 26px; }

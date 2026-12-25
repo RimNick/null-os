@@ -81,10 +81,12 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
         </div>
 
         <div className="hf-you">
-          <div className="hf-arch"><BannerArt id={look.banner} uid="hall" pattern={look.pattern} accent={look.accent} /></div>
-          <div className="hf-frame"><RankFrame tier={effectiveBorder(profile)} /></div>
-          <RankAura tier={effectiveBorder(profile)} />
-          <img src={avatarUrl(look.avatar, true)} alt="" draggable={false} />
+          <div className="hf-pic">
+            <div className="hf-arch"><BannerArt id={look.banner} uid="hall" pattern={look.pattern} accent={look.accent} /></div>
+            <div className="hf-frame"><RankFrame tier={effectiveBorder(profile)} /></div>
+            <RankAura tier={effectiveBorder(profile)} />
+            <img src={avatarUrl(look.avatar, true)} alt="" draggable={false} />
+          </div>
           <div className="hf-base">
             <h1 style={nameFit(profile.name, clanTag)}>{clanTag && <span className="mono">[{clanTag}]</span>}{profile.name}</h1>
             {titleName(profile.title) && <b>{titleName(profile.title)}</b>}

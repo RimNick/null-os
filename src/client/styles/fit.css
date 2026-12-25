@@ -17,9 +17,16 @@
   html:not(.stage-mode) .goal b { font-size: 12px; line-height: 14px; -webkit-line-clamp: 3; }
 }
 
+@media (max-height: 860px) { .chat-log { -webkit-mask: linear-gradient(transparent, #000 16px); mask: linear-gradient(transparent, #000 16px); } } /* older lines fade out instead of being sliced */
+
 /* Match */
+@media (max-width: 1400px) {
+  .match:has(.ko-stat.danger) .m-top > .m-score { gap: 13px; } .match:has(.ko-stat.danger) .m-stat.big > span:not(.caps) { font-size: 19px; } .match .ko-stat.danger .m-sub { font-size: 12.5px; letter-spacing: -0.03em; }
+  .match .m-center .tabs button { padding-inline: 7px; font-size: 13px; }
+}
 .m-stat.big > span:not(.caps) { white-space: nowrap; }
 @media (max-width: 1400px) { .match .m-tools > [data-testid='tour-open'] { display: none; } } /* still in the menu */
+@media (max-width: 1500px) { .match .m-stat .m-of { display: none; } }
 .match .tp-types button { min-width: 0; padding-inline: 2px; }
 .match .tp-fire::before { content: ''; position: absolute; z-index: -1; inset: -6px -20px -10px; background: color-mix(in srgb, var(--surface) 40%, var(--bg)); } /* what scrolls under the pinned button stays hidden */
 .news-desk .nd-list, .match .order-entry { overflow-x: hidden; }
@@ -29,13 +36,24 @@
   .match .lb-row { grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 5px; padding: 0 10px 0 8px; } .match .lb-row .nm { gap: 5px; }
   .match .lb-row .nm .tag { padding: 0 2px; font-size: 9px; line-height: 13px; }
   .match .rv-call { padding: 0 8px; gap: 8px; }
+  .match .chart-sym { flex: none; gap: 8px; } .match .chart-px { gap: 6px; font-size: 18px; white-space: nowrap; } .match .chart-px .chg-pill { padding-inline: 6px; } .match .chart-bar .btn.small { padding: 0 8px; } .match .chart-bar .seg button { padding: 0 6px; }
 }
 @media (max-height: 920px) { .match .rv-call b { display: block; font-size: 13px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; } }
 
 @media (min-width: 1700px) { .match .toast-stack { left: 354px; } } @media (min-width: 2300px) { .match .toast-stack { left: 452px; } } /* over the chart, not the leaderboard */
+body:has(.online-hud) .match .tp-adv-toggle .faint { display: none; } /* the connection note sits there */
 
 /* Results */
 @media (min-width: 2300px) { html:not(.mobile) .rh-rank { width: 400px; } }
+@media (max-width: 1560px) {
+  html:not(.mobile) .results .rh-stats { gap: 18px; padding-inline: 18px; } html:not(.mobile) .results .rh-stat { flex: none; min-width: 0; } html:not(.mobile) .results .rh-stat .caps { white-space: nowrap; }
+  html:not(.mobile) .results .rh-v { font-size: 21px; line-height: 28px; } html:not(.mobile) .results .rh-s { font-size: 12.5px; }
+}
+@media (max-width: 1400px) {
+  html:not(.mobile) .results > .results-hero { gap: 0 16px; } html:not(.mobile) .rh-figure { width: 138px; height: 138px; } html:not(.mobile) .results .rh-title h1 { font-size: 42px; }
+  html:not(.mobile) .results .rh-v { font-size: 18.5px; } html:not(.mobile) .results .rh-stats { gap: 16px; padding-inline: 14px; }
+}
+.rank-bar-top > * { white-space: nowrap; }
 .hl-card.best:has(.rp-open) { padding-bottom: 58px; }
 
 /* Elsewhere */

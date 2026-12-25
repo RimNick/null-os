@@ -10,6 +10,10 @@
 - **Play:** the mode cards, recent results and challenges show their whole text.
 - **Results:** Return to lobby lines up with the page on very wide screens, and Watch replay no longer sits on the trade's details.
 - Clan roster, achievements and the Settings menu: names, icons and notes line up.
+- **You fill your banner:** on the profile, in the Collection and in the avatar maker, the banner is now measured from your character. It was often twice as tall as you, most of all on big screens.
+- **Before a match:** the banner behind each player is wider and fades out above the name, so no line runs through it. In 5v5, teammates' names no longer cover the faces behind them, and long names stay whole.
+- **Chart:** your profit, "You paid", "You bought", "You sold", trader portraits and news marks no longer land on top of each other.
+- **Match and results, in a small window:** your team's place no longer runs into the menu, the connection note covers nothing, and the numbers at the top of the results have room.
 
 ## Unreleased: phone
 
@@ -20,6 +24,7 @@
 
 - **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.
 - Installs over 0.4.3 and keeps your progress. versionCode 404.
+
 ## 0.3.62 (2026-12-25): No more stutter when the mouse moves
 
 ### Smoother

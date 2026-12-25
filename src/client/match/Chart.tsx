@@ -360,6 +360,22 @@ export function CandleChart(props: {
     ctx.font = `${wide ? 14 : 11}px ${P.mono}`;
     ctx.textBaseline = 'middle';
     const tagY = y(V.close);
+    const climb = props.climb;
+    // Where the big number stands: above the price while the trade is up, below it while it is down, so it stays off its own line.
+    const readBelow = losing ? true : !climbing ? tagY < plotBottom - volH - 70 : tagY < TOP + 70 || (big && !!props.headroom && y(V.over) - 30 - V.lift - 60 < TOP - 14); // or it would hide behind the news
+    const readH = wide ? 82 : 60, readX = Math.min(plotW - 6, x(data.length - 1) + (big ? edge - 8 : 10)); // its two lines, always whole inside the chart
+    let readY = y(V.over) + (readBelow ? 1 : -1) * ((wide ? 44 : 30) + V.lift);
+    if (big && readBelow && climbing) readY = Math.max(readY, y(Math.min(...shown.slice(-Math.ceil(150 / effW)).map((d) => d.low))) + 12); // under a rising price: clear of the candles it came from
+    readY = readBelow ? Math.min(readY, plotBottom - readH) : big ? Math.max(readY, readH + (wide ? 36 : 28)) : readY; // and under the line of prices at the top
+    // Everything written on the chart claims its box, so no two of them end up on top of each other.
+    type Box = [left: number, top: number, right: number, bottom: number];
+    const hits = (p: Box, q: Box) => p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1];
+    const taken: Box[] = [], solid: Box[] = []; // solid: the big number and the price you paid, which nothing may cover
+    if (big && climb && b === 0) {
+      const size = (wide ? [48, 54, 60, 72] : low ? [28, 28, 34, 34] : [36, 40, 44, 50])[Math.max(0, earnRank(climb.earn) - earnRank('green'))] ?? 50, w = Math.max(wide ? 130 : 90, signedUsd(climb.pnl).length * size * 0.62);
+      solid.push(readBelow ? [readX - w, readY, readX, readY + readH] : [readX - w, readY - readH, readX, readY]);
+      taken.push(...solid);
+    }
     const step = priceStep(V.hi - V.lo, priceH / (big ? 130 : 84));
     for (let p = Math.ceil(V.lo / step) * step; p <= V.hi; p += step) {
       const yy = Math.round(y(p)) + 0.5;
@@ -400,7 +416,8 @@ export function CandleChart(props: {
       ctx.fillStyle = big ? alpha(P.silver, 0.6) : alpha(P.gold, 0.75);
       ctx.font = `${wide ? 13 : 10}px ${P.mono}`;
       const lx = x(openIdx) + 4 + 70 > plotW ? x(openIdx) - effW / 2 - 72 : x(openIdx) + 4;
-      ctx.fillText(big ? 'Start' : 'MATCH OPEN', lx, big ? plotBottom - volH - 14 : plotBottom - volH - 6);
+      const ly = big ? plotBottom - volH - 14 : plotBottom - volH - 6, at: Box = [lx - 2, ly - 10, lx + 44, ly + 4];
+      if (!big || !solid.some((q) => hits(q, at))) { ctx.fillText(big ? 'Start' : 'MATCH OPEN', lx, ly); if (big) taken.push(at); }
     }
     // bollinger
     if (bb) {
@@ -463,7 +480,11 @@ export function CandleChart(props: {
       if (h.time < first) continue;
       const i = Math.min(data.length - 1, Math.floor((h.time - first) / tfMs));
       const major = h.major === 'live';
-      if (big) { newsBadge(ctx, x(i), plotBottom - 20, major, P, plotW, TOP); continue; }
+      if (big) {
+        const at: Box = [x(i) - 13, plotBottom - 33, x(i) + 13, plotBottom - 7];
+        if (!solid.some((q) => hits(q, at))) { newsBadge(ctx, x(i), plotBottom - 20, major, P, plotW, TOP); taken.push(at); }
+        continue;
+      }
       ctx.strokeStyle = major ? alpha(P.gold, 0.7) : alpha(P.silver, 0.18);
       ctx.setLineDash(major ? [] : [2, 3]);
       ctx.beginPath(); ctx.moveTo(x(i), 40); ctx.lineTo(x(i), plotBottom - 12); ctx.stroke();
@@ -526,7 +547,6 @@ export function CandleChart(props: {
     }
     ctx.textAlign = 'left';
     // the climb: this trade's path from its entry price to now, in the colour of what it is earning
-    const climb = props.climb;
     if (climb && b === 0) {
       const col = big ? tone : earnColor(P, climb.earn);
       const n = shown.length - 1;
@@ -545,7 +565,11 @@ export function CandleChart(props: {
         ctx.beginPath(); ctx.moveTo(x(n0), base); ctx.lineTo(plotW, base); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
         const label = `You paid ${fmtPrice(climb.avg)}`;
         ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
-        ctx.fillStyle = alpha(P.text, 0.85); ctx.fillText(label, plotW - 14, base + (climb.pnl >= 0 && base - y(V.close) < 44 ? 14 : -14)); // clear of the candles, and of portraits below the line 
+        const ly = base + (climb.pnl >= 0 && base - y(V.close) < 44 ? 14 : -14), lw = ctx.measureText(label).width, box = (r: number): Box => [r - lw - 4, ly - 9, r + 4, ly + 9];
+        const lx = solid.some((q) => hits(q, box(plotW - 14))) ? solid[0][0] - 12 : plotW - 14; // beside the big number when it is in the way
+        solid.push(box(lx)); taken.push(box(lx));
+        ctx.fillStyle = alpha(P.bg, 0.72); ctx.beginPath(); ctx.roundRect(lx - lw - 4, ly - 9, lw + 8, 18, 4); ctx.fill();
+        ctx.fillStyle = alpha(P.text, 0.85); ctx.fillText(label, lx, ly); // clear of the candles, and of portraits below the line 
         ctx.textAlign = 'left';
       } else {
       const trace = () => {
@@ -565,28 +589,42 @@ export function CandleChart(props: {
     }
     if (big) {
       // Who traded here: small portraits for the others, a larger one for you. Bought below the price, sold above it.
-      const size0 = wide ? 30 : 20, used: Array<[number, number]> = [];
+      const size0 = wide ? 30 : 20, used: Array<[number, number]> = [], notes: Array<{ text: string; px: number; py: number; ring: string }> = [];
       const pin = (code: string, i: number, price: number, buy: boolean, mine: boolean, below: boolean, note?: string) => {
         const im = face(code, redraw), sz = mine ? size0 * 1.5 : size0, px = x(i);
         const near = shown.slice(Math.max(0, i - 1), i + 2); // clear of the candles next to it as well
         let py = below ? Math.max(y(Math.min(...near.map((d) => d.low))), y(price)) + sz / 2 + 14 : Math.min(y(Math.max(...near.map((d) => d.high))), y(price)) - sz / 2 - 14;
         while (used.some(([ux, uy]) => Math.abs(ux - px) < sz * 1.05 && Math.abs(uy - py) < sz * 1.05)) py += (below ? 1 : -1) * 6;
         used.push([px, py]);
-        if (note) used.push([px, py + (below ? 1 : -1) * (sz / 2 + 14)]); // nobody stands on your label
+        const spot: Box = [px - sz / 2 - 3, py - sz / 2 - 3, px + sz / 2 + 3, py + sz / 2 + 3];
+        const covered = solid.some((q) => hits(q, spot)); // under the big number or the price you paid: only the arrow stays
+        if (note && !covered) used.push([px, py + (below ? 1 : -1) * (sz / 2 + 14)]); // nobody stands on your label
         const ring = buy ? P.buy : P.sell, edgeY = below ? py - sz / 2 : py + sz / 2;
         ctx.globalAlpha = mine ? 1 : 0.9;
         ctx.fillStyle = ring; ctx.beginPath(); ctx.moveTo(px - 5, edgeY); ctx.lineTo(px + 5, edgeY); ctx.lineTo(px, edgeY + (below ? -8 : 8)); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (covered) return;
+        taken.push(spot);
+        ctx.globalAlpha = mine ? 1 : 0.9;
         ctx.beginPath(); ctx.roundRect(px - sz / 2 - 2, py - sz / 2 - 2, sz + 4, sz + 4, 7); ctx.fill();
         ctx.save(); ctx.beginPath(); ctx.roundRect(px - sz / 2, py - sz / 2, sz, sz, 5); ctx.clip();
         ctx.fillStyle = P.bg; ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
         ctx.imageSmoothingEnabled = false; if (im) ctx.drawImage(im, px - sz / 2, py - sz / 2, sz, sz);
         ctx.restore();
-        if (note && !(low && losing && below) && py + sz / 2 + 22 < plotBottom) { ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ring; ctx.fillText(note, px, py + (below ? 1 : -1) * (sz / 2 + 14)); ctx.textAlign = 'left'; }
+        if (note && !(low && losing && below) && py + sz / 2 + 22 < plotBottom) notes.push({ text: note, px, py: py + (below ? 1 : -1) * (sz / 2 + 14), ring });
         ctx.globalAlpha = 1;
       };
       const at = (t0: number) => Math.floor((t0 - first) / tfMs);
       for (const m of props.markers) { const i = at(m.time); if (i < 0 || i >= shown.length) continue; const isBuy = (m.kind === 'entry') !== !!m.short; pin(props.me ?? '', i, m.price, isBuy, true, isBuy, isBuy ? 'You bought' : 'You sold'); }
       for (const v of props.rivals ?? []) { const i = at(v.time); if (i >= 0 && i < shown.length) pin(v.avatar, i, v.price, v.buy, false, v.buy); }
+      // Your labels last, the newest first, and only where there is room for them.
+      ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const n of notes.reverse()) {
+        const w = ctx.measureText(n.text).width / 2 + 3, box: Box = [n.px - w, n.py - 8, n.px + w, n.py + 8];
+        if (box[0] < 0 || taken.some((q) => hits(q, box))) continue;
+        taken.push(box); ctx.fillStyle = n.ring; ctx.fillText(n.text, n.px, n.py);
+      }
+      ctx.textAlign = 'left';
     }
     // last price line + tag (the tag glides with the candle)
     const lastCol = V.close >= real.open ? (big ? P.barUp : P.up) : big ? P.barDown : P.down;
@@ -632,11 +670,8 @@ export function CandleChart(props: {
     scale.current = { lo: V.lo, hi: V.hi, top: TOP, h: priceH, plotW, bottom: plotBottom, tagY, tagH };
     follow.current?.();
     if (climbEl.current) {
-      // Above the price while the trade is up, below it while it is down, so the number stays off its own line.
-      const below = losing ? true : !climbing ? tagY < plotBottom - volH - 70 : tagY < TOP + 70;
-      const readY = y(V.over) + (below ? 1 : -1) * ((wide ? 44 : 30) + V.lift), readH = wide ? 82 : 60; // its two lines, always whole inside the chart
-      climbEl.current.style.transform = `translate(${Math.min(plotW - 6, x(data.length - 1) + (big ? edge - 8 : 10))}px, ${below ? Math.min(readY, plotBottom - readH) : readY}px)`;
-      climbEl.current.classList.toggle('below', below);
+      climbEl.current.style.transform = `translate(${readX}px, ${readY}px)`;
+      climbEl.current.classList.toggle('below', readBelow);
     }
     if (liveDot.current) liveDot.current.style.transform = `translate(${x(data.length - 1)}px, ${tagY}px)`;
     for (const f of freshRef.current) {
