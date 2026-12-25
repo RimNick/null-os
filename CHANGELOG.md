@@ -1,5 +1,14 @@
 # Changelog
 
+## Next PC update
+
+### Replays of your best trades
+
+- **Online matches now save every winning trade.** A trade you still held when an online match ended (Casual, Ranked and the rest) never became a clip. After a lost connection, trades from early in the match could be missing too.
+- **Matches with the Autopilot now save clips.** Before, switching it on once meant none at all, not even of the trades you opened yourself. Clips of trades the Autopilot opened say "Autopilot" in the picture, in the list and in the words for X.
+- **Matches you left early save clips too.**
+- Matches already played cannot be turned into clips afterwards.
+
 ## 0.3.62 (2026-12-25): No more stutter when the mouse moves
 
 ### Smoother

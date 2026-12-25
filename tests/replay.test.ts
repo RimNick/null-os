@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { beats, buildClip, clipsOf, KEEP, playhead, pnlAt, priceAt, rankClips, samples, type ReplayClip } from '../src/core/scoring/replay';
 import { customHistoricalMatchConfig, DEFAULT_CUSTOM_RULES, matchConfigFor, type MatchConfig } from '../src/core/config';
 import { LocalMatch, type MatchMode } from '../src/core/match/match';
+import { pilotOrderId } from '../src/core/match/pilot-share';
 import { HistoricalMarketSession } from '../src/core/market/historical';
 import { heldFor, honesty } from '../src/client/replay/draw';
 import { postText } from '../src/client/replay/share';
@@ -69,12 +70,17 @@ describe('trade replays (0.3.57)', () => {
     expect(b.end).toBeLessThan(14);
   });
 
-  it('keeps your own winners only, never the Autopilot\'s or those of a match you left', () => {
-    const m = start('casual', 'replay-win'); for (const symbol of ['BTC', 'ETH', 'SOL', 'DOGE']) { go(m, { symbol, quantity: 1000 / m.market.quote(symbol).ask }); }
-    const r = finish(m), won = r.player.trades.filter((t) => t.netPnl > 0).length;
-    expect(clipsOf(m, r, AT)).toHaveLength(won);
-    expect(clipsOf(m, { ...r, autopilot: ['X'] }, AT)).toEqual([]);
-    expect(clipsOf(m, { ...r, forfeited: true }, AT)).toEqual([]);
+  it('keeps every winner, of a match you left too, and marks what the Autopilot opened', () => {
+    const m = start('casual', 'replay-win'); ['BTC', 'ETH', 'SOL', 'DOGE'].forEach((symbol, i) => go(m, { symbol, quantity: 1000 / m.market.quote(symbol).ask, ...(i % 2 ? { side: 'sell' as const, short: true as const } : {}) }));
+    const r = finish(m), won = r.player.trades.filter((t) => t.netPnl > 0);
+    expect(won.length).toBeGreaterThan(0);
+    expect(clipsOf(m, { ...r, autopilot: ['X'], forfeited: true }, AT)).toHaveLength(won.length);
+    expect(clipsOf(m, r, AT).some((c) => c.pilot)).toBe(false);
+    const { symbol } = won[0], order = m.player.account.orders.find((o) => o.symbol === symbol)!;
+    order.clientOrderId = pilotOrderId(m.player.id, 1);
+    const clips = clipsOf(m, r, AT);
+    expect(clips.filter((c) => c.pilot).map((c) => c.symbol)).toEqual([symbol]);
+    for (const c of clips) expect(/Autopilot/.test(postText(c))).toBe(!!c.pilot);
   });
 
   it('ranks by share of the starting money, once each, and stays small', () => {

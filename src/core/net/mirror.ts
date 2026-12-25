@@ -28,6 +28,8 @@ export class MirrorMarketSession implements MarketSession {
   private bars: Float64Array[];
   /** Earliest tick with a known bar, per asset. */
   private have: number[];
+  /** Bars known before missed frames, per asset: they count again once the gap is filled. */
+  private before: Array<{ from: number; to: number } | undefined> = [];
   private frame: Float64Array;
   private _tick: number;
   private _headlines: Headline[] = [];
@@ -70,6 +72,8 @@ export class MirrorMarketSession implements MarketSession {
         for (let f = 0; f < BAR_STRIDE; f++) dst[t * BAR_STRIDE + f] = bars[src + f];
       }
       this.have[ai] = Math.min(this.have[ai], Math.max(0, barsFrom));
+      const b = this.before[ai];
+      if (b && this.have[ai] <= b.to + 1) { this.have[ai] = Math.min(this.have[ai], b.from); this.before[ai] = undefined; }
     });
   }
 
@@ -77,7 +81,7 @@ export class MirrorMarketSession implements MarketSession {
   applyFrame(tickIndex: number, frame: Float64Array, headlines?: Headline[], events?: RevealedEvent[]) {
     if (tickIndex < this._tick) return;
     // A gap means we missed frames (e.g. reconnect): bars in the gap stay unknown until history is fetched.
-    if (tickIndex > this._tick + 1) for (let i = 0; i < this.assets.length; i++) this.have[i] = Math.max(this.have[i], tickIndex);
+    if (tickIndex > this._tick + 1) for (let i = 0; i < this.assets.length; i++) { this.before[i] ??= { from: this.have[i], to: this._tick }; this.have[i] = Math.max(this.have[i], tickIndex); }
     this._tick = tickIndex;
     this.frame = frame;
     this.writeFrameBars(tickIndex, frame);

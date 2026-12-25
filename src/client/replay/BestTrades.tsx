@@ -22,7 +22,7 @@ export function BestTrades({ profile, still, phone, onPlay }: { profile: Profile
   const [open, setOpen] = useState<ReplayClip | null>(null);
   if (!clips.length) return phone
     ? <p className="m-empty">Your best trades from now on land here as clips you can watch and share.</p>
-    : <div className="me-empty tall"><Empty icon="chart" title="No clips yet" action={onPlay && <button className="btn primary big" onClick={onPlay}>Play a match</button>}>Close a trade in profit and finish the match. Your best trades land here as clips you can watch, save and share.</Empty></div>;
+    : <div className="me-empty tall"><Empty icon="chart" title="No clips yet" action={onPlay && <button className="btn primary big" onClick={onPlay}>Play a match</button>}>Make a profit on a trade in any match, Casual included. When the match ends, your best trades land here as clips you can watch, save and share.</Empty></div>;
   return (
     <>
       <div className={`bt-grid ${phone ? 'phone' : ''}`} data-testid="best-trades">
@@ -31,7 +31,7 @@ export function BestTrades({ profile, still, phone, onPlay }: { profile: Profile
             <button className="bt-watch" onClick={() => setOpen(c)} aria-label={`Watch ${c.symbol}, ${signedUsd(c.pnl)}`}><Still clip={c} who={who} /><span>Watch</span></button>
             <div className="bt-facts">
               <b>{i + 1}. {c.symbol}{positionTag(c) ? ` ${positionTag(c)}` : ''}</b><b className="mono up">{signedUsd(c.pnl)}</b>
-              <span>{modeName(c.mode)}, held {heldFor(c)}</span><span className="mono">{signedPct(c.ret, 1)}</span>
+              <span>{modeName(c.mode)}, {c.pilot ? 'Autopilot, ' : ''}held {heldFor(c)}</span><span className="mono">{signedPct(c.ret, 1)}</span>
             </div>
             <button className="bt-x" onClick={() => removeReplay(c.id)} aria-label={`Remove the ${c.symbol} clip`} title="Remove this clip">×</button>
           </article>
