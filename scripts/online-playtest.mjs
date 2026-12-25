@@ -36,7 +36,7 @@ for (const [i, p] of pages.entries()) { await p.waitForSelector('[data-testid=ba
 await wait(800);
 await shot(0, '01-lobby-online');
 for (const p of pages) await p.click('[data-testid=find-match]');
-await pages[0].waitForSelector('[data-testid=online-searching]', { timeout: 10000 });
+await pages[0].waitForSelector('[data-testid=search-status]', { timeout: 10000 });
 await shot(0, '02-searching');
 for (const p of pages) await p.waitForSelector('[data-testid=online-match-found]', { timeout: 30000 });
 await shot(0, '03-match-found');

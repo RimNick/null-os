@@ -38,6 +38,14 @@
 - **New Find Match button:** a bright green rectangle that turns dark with corner brackets while the mouse is over it. It also says what it starts, such as "Ranked · Solo · Blitz, 5 min".
 - Challenges with more than one step show how far you are, and a finished one shows "Claim" on a green label.
 
+### Look around while you search
+
+- **You can use the whole game while it looks for a match.** The search no longer covers the screen. It runs in the menu bar, where Play stands, with its time and a cross to cancel it, on every tab. On the Play screen, Find Match becomes "Cancel search" and shows how many seats are taken.
+- **"Match found" comes up wherever you are**, on top of anything you have open, now with its sound online too. Accept and you go straight into the match.
+- What you picked (match type, format, length, stake) stays fixed until the search ends. Starting something else, such as a boss battle or a bot match, ends the search.
+- If the connection drops, or someone joins or leaves your party, the search stops and the game says so. Before, it could look as if it was still searching.
+- The phone still shows the search over the whole screen.
+
 ## 0.3.62 (2026-12-25): No more stutter when the mouse moves
 
 ### Smoother

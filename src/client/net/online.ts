@@ -62,6 +62,8 @@ export type OnlineSnapshot = {
   players: LobbyPlayer[];
   queues: Record<string, number>;
   searching: Extract<ServerMsg, { t: 'queue'; state: 'searching' }> | null;
+  /** When this search began, on this device's clock. */
+  searchingSince: number;
   found: (Extract<ServerMsg, { t: 'matchFound' }> & { at: number; accepted: boolean }) | null;
   notice: string | null;
   match: RemoteMatch | null;
@@ -101,7 +103,7 @@ class OnlineService {
 
   constructor() {
     const prefs = typeof localStorage !== 'undefined' ? loadOnlinePrefs() : { ...DEFAULT_ONLINE };
-    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, loot: null, avatar: null, finish: null, remote: [], off: [], calledOff: null, rematch: null };
+    this.snap = { prefs, status: 'offline', error: null, url: '', serverName: null, markets: ['synthetic'], rttMs: null, bank: null, players: [], queues: {}, searching: null, searchingSince: 0, found: null, notice: null, match: null, account: null, needAccount: false, live: [], friends: [], party: null, invite: null, announcements: [], cosmetics: null, loot: null, avatar: null, finish: null, remote: [], off: [], calledOff: null, rematch: null };
     try { const u = normaliseServerUrl(prefs.server); if (u) { this.snap.account = loadSession(httpBase(u)); if (this.snap.account && trustedServer(u)) this.snap.cosmetics = loadCosmetics(httpBase(u)); } } catch { /* invalid address */ }
     setCosmetics(this.snap.cosmetics);
   }
@@ -110,6 +112,7 @@ class OnlineService {
   getSnapshot = () => this.snap;
   private set(p: Partial<OnlineSnapshot>) {
     if ('account' in p && p.account?.token !== this.snap.account?.token && !('cosmetics' in p)) p = { ...p, cosmetics: null };
+    if (p.searching && !this.snap.searching) p = { ...p, searchingSince: Date.now() };
     this.snap = { ...this.snap, ...p };
     if ('cosmetics' in p) setCosmetics(this.snap.cosmetics);
     for (const l of this.listeners) l();
@@ -121,6 +124,11 @@ class OnlineService {
     this.set({ prefs });
     if (!prefs.enabled) this.stop();
     else if (who) this.start(who.name, who.rank, p.server !== undefined);
+  }
+
+  /** The server forgets a search when the connection drops, so it must not go on here. */
+  private lostSearch(): Partial<OnlineSnapshot> {
+    return this.snap.searching || (this.snap.found && !this.snap.match) ? { searching: null, found: null, notice: 'The connection dropped, so the search stopped.' } : {};
   }
 
   /** Connect (or keep the current connection) for this player. */
@@ -136,7 +144,7 @@ class OnlineService {
     this.who = { name, rank };
     this.set({ url, error: null, account, needAccount: false });
     this.offs.push(
-      net.onStatus((s) => this.set({ ...(s === 'online' ? {} : { loot: null }), status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
+      net.onStatus((s) => this.set({ ...(s === 'online' ? {} : { loot: null, ...this.lostSearch() }), status: s, error: net.lastError, serverName: net.serverInfo?.name ?? this.snap.serverName, markets: net.serverInfo?.markets ?? this.snap.markets, bank: net.bank ?? this.snap.bank })) as unknown as () => void,
       net.on('welcome', (m) => { this.set({ off: [], bank: m.bank, rematch: this.snap.rematch && { ...this.snap.rematch, wanted: false, closed: 'The connection dropped, so the rematch is off.' }, avatar: trustedServer(url) ? m.avatar ?? null : null, finish: trustedServer(url) ? m.finish ?? null : null, serverName: m.server.name, markets: m.server.markets }); void this.refreshFriends(); }),
       net.on('lobby', (m) => this.set({ players: m.players, queues: m.queues, live: m.live ?? [] })),
       net.on('pong', () => this.set({ rttMs: net.rttMs })),
@@ -358,19 +366,22 @@ class OnlineService {
     const sent = r.closed ? false : this.net?.send({ t: 'rematch', matchId: r.matchId, want });
     this.set({ rematch: !want ? null : sent ? { ...r, wanted: true } : { ...r, closed: r.closed ?? 'Not connected to the online server.' } });
   }
+  /** Doing something that ends a search. Says so to the server first, so the whole party hears it. */
+  leaveSearch() { if (this.snap.searching) this.unqueue(); }
   unqueue() { this.net?.send({ t: 'unqueue' }); this.set({ searching: null }); }
   accept() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'accept', matchId: f.matchId }); this.set({ found: { ...f, accepted: true } }); }
   decline() { const f = this.snap.found; if (!f) return; this.net?.send({ t: 'decline', matchId: f.matchId }); this.set({ found: null }); }
   /** 0.3.10: watch a live match read-only (no id: the busiest). The server answers with a matchStart. */
   spectate(matchId?: string, seatId?: string) {
+    this.leaveSearch();
     if (!this.net?.send({ t: 'spectate', matchId, seatId })) { this.set({ notice: 'Not connected to the online server.' }); return false; }
     this.set({ notice: null });
     return true;
   }
   /** 0.3.11 parties. */
   partyInvite(name: string) { if (!this.net?.send({ t: 'partyInvite', name })) this.set({ notice: 'Not connected to the online server.' }); }
-  partyAnswer(accept: boolean) { const i = this.snap.invite; if (!i) return; this.net?.send({ t: accept ? 'partyAccept' : 'partyDecline', partyId: i.partyId }); this.set({ invite: null }); }
-  partyLeave() { this.net?.send({ t: 'partyLeave' }); this.set({ party: null }); }
+  partyAnswer(accept: boolean) { const i = this.snap.invite; if (!i) return; if (accept) this.leaveSearch(); this.net?.send({ t: accept ? 'partyAccept' : 'partyDecline', partyId: i.partyId }); this.set({ invite: null }); }
+  partyLeave() { this.leaveSearch(); this.net?.send({ t: 'partyLeave' }); this.set({ party: null }); }
   notify(text: string) { this.set({ notice: text }); }
   unspectate() { this.net?.send({ t: 'unspectate' }); }
   clearNotice() { this.set({ notice: null }); }
