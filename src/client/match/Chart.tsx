@@ -580,7 +580,7 @@ export function CandleChart(props: {
         ctx.fillStyle = P.bg; ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
         ctx.imageSmoothingEnabled = false; if (im) ctx.drawImage(im, px - sz / 2, py - sz / 2, sz, sz);
         ctx.restore();
-        if (note && py + sz / 2 + 22 < plotBottom) { ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ring; ctx.fillText(note, px, py + (below ? 1 : -1) * (sz / 2 + 14)); ctx.textAlign = 'left'; }
+        if (note && !(low && losing && below) && py + sz / 2 + 22 < plotBottom) { ctx.font = `600 ${wide ? 14 : 11}px ${P.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ring; ctx.fillText(note, px, py + (below ? 1 : -1) * (sz / 2 + 14)); ctx.textAlign = 'left'; }
         ctx.globalAlpha = 1;
       };
       const at = (t0: number) => Math.floor((t0 - first) / tfMs);
@@ -633,7 +633,8 @@ export function CandleChart(props: {
     if (climbEl.current) {
       // Above the price while the trade is up, below it while it is down, so the number stays off its own line.
       const below = losing ? true : !climbing ? tagY < plotBottom - volH - 70 : tagY < TOP + 70;
-      climbEl.current.style.transform = `translate(${Math.min(plotW - 6, x(data.length - 1) + (big ? edge - 8 : 10))}px, ${y(V.over) + (below ? 1 : -1) * ((wide ? 44 : 30) + V.lift)}px)`;
+      const readY = y(V.over) + (below ? 1 : -1) * ((wide ? 44 : 30) + V.lift), readH = wide ? 82 : 60; // its two lines, always whole inside the chart
+      climbEl.current.style.transform = `translate(${Math.min(plotW - 6, x(data.length - 1) + (big ? edge - 8 : 10))}px, ${below ? Math.min(readY, plotBottom - readH) : readY}px)`;
       climbEl.current.classList.toggle('below', below);
     }
     if (liveDot.current) liveDot.current.style.transform = `translate(${x(data.length - 1)}px, ${tagY}px)`;

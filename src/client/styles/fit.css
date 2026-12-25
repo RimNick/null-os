@@ -1,0 +1,44 @@
+/* Fit and finish for the PC screens: names, labels and buttons that were cut off or ran into each other.
+   Loaded last, desktop only. Checked at 1280 x 720 (the smallest window), 1600 x 900 at 130% and 3440 x 1440. */
+
+/* A long name shrinks to fit its line. --chars comes from nameFit(). */
+.pbanner-name { font-size: clamp(10px, calc(136cqw / var(--chars, 10)), clamp(16px, 9.6cqw, 25px)); }
+.pbanner .pbanner-clan { margin-right: 4px; }
+.hf-base { container-type: inline-size; }
+.hf-base h1 { --most: 44px; white-space: nowrap; overflow-wrap: normal; font-size: min(var(--most), calc(150cqw / var(--chars, 10))); }
+.hf-base h1 span { margin-right: 0.3em; font-size: 0.7em; }
+@media (min-height: 1080px) { .hf-base h1 { --most: 60px; } }
+@media (max-height: 860px) { .hf-base h1 { --most: 32px; } }
+
+/* Play */
+@media (max-width: 1500px) {
+  html:not(.stage-mode) .mode-tile { padding: 0 12px; } html:not(.stage-mode) .mode-tile b { font-size: 15px; line-height: 18px; white-space: nowrap; }
+  html:not(.stage-mode) .mode-tile span { font-size: 12px; line-height: 14px; text-wrap: balance; } html:not(.stage-mode) .mode-tile .mode-art { opacity: 0.28; } html:not(.stage-mode) .mode-tile.on .mode-art { opacity: 0.6; }
+  html:not(.stage-mode) .goal b { font-size: 12px; line-height: 14px; -webkit-line-clamp: 3; }
+}
+
+/* Match */
+.m-stat.big > span:not(.caps) { white-space: nowrap; }
+@media (max-width: 1400px) { .match .m-tools > [data-testid='tour-open'] { display: none; } } /* still in the menu */
+.match .tp-types button { min-width: 0; padding-inline: 2px; }
+.match .tp-fire::before { content: ''; position: absolute; z-index: -1; inset: -6px -20px -10px; background: color-mix(in srgb, var(--surface) 40%, var(--bg)); } /* what scrolls under the pinned button stays hidden */
+.news-desk .nd-list, .match .order-entry { overflow-x: hidden; }
+.chart-big .chart-ohlc { padding: 1px 6px; margin: -1px -6px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+@media (max-width: 1340px) {
+  .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 256px minmax(0, 1fr) 316px; }
+  .match .lb-row { grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 5px; padding: 0 10px 0 8px; } .match .lb-row .nm { gap: 5px; }
+  .match .lb-row .nm .tag { padding: 0 2px; font-size: 9px; line-height: 13px; }
+  .match .rv-call { padding: 0 8px; gap: 8px; }
+}
+@media (max-height: 920px) { .match .rv-call b { display: block; font-size: 13px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; } }
+
+@media (min-width: 1700px) { .match .toast-stack { left: 354px; } } @media (min-width: 2300px) { .match .toast-stack { left: 452px; } } /* over the chart, not the leaderboard */
+
+/* Results */
+@media (min-width: 2300px) { html:not(.mobile) .rh-rank { width: 400px; } }
+.hl-card.best:has(.rp-open) { padding-bottom: 58px; }
+
+/* Elsewhere */
+.set-nav p { margin-inline: 0; }
+.app-body .me-ach article { justify-content: flex-start; }
+@media (max-width: 1500px) { .clan-card.me .clan-card-face { bottom: 38%; width: min(120cqw, 400px); } }

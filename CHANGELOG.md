@@ -1,8 +1,20 @@
 # Changelog
 
+## Next PC update
+
+### Everything fits
+
+- **Match, in a small window:** your place no longer runs into How to play, coin and player names are readable, all five order types fit, and nothing shows through under the Buy button.
+- **Match:** the big profit number always stays inside the chart and off the "You bought" label, the price line above the candles is readable over them, and "Closed 50%" no longer covers the leaderboard on very wide screens.
+- **Long names shrink to fit** on your card, on the profile and beside a clan tag, instead of being cut or split over two lines.
+- **Play:** the mode cards, recent results and challenges show their whole text.
+- **Results:** Return to lobby lines up with the page on very wide screens, and Watch replay no longer sits on the trade's details.
+- Clan roster, achievements and the Settings menu: names, icons and notes line up.
+
 ## Unreleased: phone
 
 - **Player card on the phone:** the rank badge no longer covers the Season bank, and your avatar no longer sits behind your name on the Profile tab.
+- **Small phones held sideways:** the mode, length and chart buttons are no longer cut off.
 
 ## NULL Mobile 0.4.4 (2026-12-25): the phone app catches up
 

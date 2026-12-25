@@ -85,7 +85,7 @@ export function ActivityFeed({ profile, journal, clan, limit = 8 }: { profile: P
     for (const h of profile.history) {
       const label = FORMATS[h.format as MatchFormat]?.label ?? h.format;
       out.push({ at: Date.parse(h.at), icon: h.victory ? '♛' : '◆', tone: h.victory ? 'gold' : 'down',
-        title: `${h.victory ? 'Victory' : 'Defeat'} in ${label} · ${(FORMATS[h.format as MatchFormat]?.teamSize ?? 1) > 1 ? 'you placed ' : ''}${h.placement}${['th', 'st', 'nd', 'rd'][h.placement % 10 > 3 || [11, 12, 13].includes(h.placement % 100) ? 0 : h.placement % 10]} of ${h.competitors}`,
+        title: `${h.victory ? 'Victory' : 'Defeat'}, ${label} · ${(FORMATS[h.format as MatchFormat]?.teamSize ?? 1) > 1 ? 'you ' : ''}${h.placement}${['th', 'st', 'nd', 'rd'][h.placement % 10 > 3 || [11, 12, 13].includes(h.placement % 100) ? 0 : h.placement % 10]} of ${h.competitors}`,
         sub: `${h.profit !== undefined ? signedUsd(h.profit) : signedPct(h.netReturn)} · ${h.lp >= 0 ? '+' : ''}${h.lp} LP` });
     }
     for (const [id, at] of Object.entries(profile.achievements)) {

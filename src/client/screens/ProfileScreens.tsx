@@ -8,7 +8,7 @@ import { Spark } from '../components/Spark';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { rankLabel, type RankTier } from '../../core/scoring/ranks';
-import { myBanner } from '../components/Banner';
+import { myBanner, nameFit } from '../components/Banner';
 import { avatarUrl } from '../components/Avatar';
 import { AchievementIcon, BannerArt, RankAura, RankFrame, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
@@ -86,7 +86,7 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
           <RankAura tier={effectiveBorder(profile)} />
           <img src={avatarUrl(look.avatar, true)} alt="" draggable={false} />
           <div className="hf-base">
-            <h1>{clanTag && <span className="mono">[{clanTag}]</span>}{profile.name}</h1>
+            <h1 style={nameFit(profile.name, clanTag)}>{clanTag && <span className="mono">[{clanTag}]</span>}{profile.name}</h1>
             {titleName(profile.title) && <b>{titleName(profile.title)}</b>}
             {profile.motto && <p>{profile.motto}</p>}
             {!clanName && !profile.motto && <p>No clan yet</p>}
