@@ -280,4 +280,28 @@ describe('online match server with simulated clients', () => {
     expect(ann.match!.player.teamId).toBe(ben.match!.player.teamId);
     ann.net.disconnect(); ben.net.disconnect();
   }, 30_000);
+
+  it('party: a change in the party ends a running search, and everyone who was searching hears it', async () => {
+    const [cat, dan] = [bot('Cat'), bot('Dan')];
+    let party: any = null, invite: any = null;
+    const searching: Record<string, boolean> = {}, why: Record<string, string> = {};
+    cat.net.on('party', (m) => { party = m.party; });
+    dan.net.on('partyInvite', (m) => { invite = m; });
+    for (const [n, b] of [['cat', cat], ['dan', dan]] as const) b.net.on('queue', (m) => { searching[n] = m.state === 'searching'; if (m.state === 'idle') why[n] = m.reason ?? ''; });
+    cat.net.connect(); dan.net.connect();
+    await until(() => cat.net.online && dan.net.online, 5000, 'welcome');
+    cat.net.send({ t: 'partyInvite', name: 'dan' });
+    await until(() => !!invite, 3000, 'invite');
+    cat.net.send({ t: 'queue', format: 'five', preset: 'quick' });
+    await until(() => searching.cat, 3000, 'cat searching');
+    dan.net.send({ t: 'partyAccept', partyId: invite.partyId });
+    await until(() => party?.members.length === 2 && searching.cat === false, 3000, 'joining ends the search');
+    expect(why.cat).toBe('Dan joined the party, so the search stopped.');
+    cat.net.send({ t: 'queue', format: 'five', preset: 'quick' });
+    await until(() => searching.cat && searching.dan, 3000, 'both searching');
+    dan.net.send({ t: 'partyLeave' });
+    await until(() => !searching.cat && !searching.dan, 3000, 'leaving ends the search');
+    expect(why.cat).toBe('Dan left the party, so the search stopped.');
+    cat.net.disconnect(); dan.net.disconnect();
+  }, 30_000);
 });

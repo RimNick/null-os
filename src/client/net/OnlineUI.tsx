@@ -6,7 +6,7 @@ import { FORMATS } from '../../core/match/match';
 import { normaliseServerUrl } from './connection';
 import type { RemoteMatch } from './RemoteMatch';
 import { Avatar, avatarOf } from '../components/Avatar';
-import { QueueFound, QueueSearching } from '../components/QueueMoment';
+import { QueueFound } from '../components/QueueMoment';
 import { queueTitle } from '../../core/net/protocol';
 import { usd } from '../format';
 import '../match/pot.css';
@@ -62,13 +62,22 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
   );
 }
 
-/** Queue, match-found and notice modals for online play. */
+/** What a running online search says about itself. */
+export function searchNote(s: { humans: number; seats: number; startsInMs: number }): string {
+  if (!s.seats) return 'Joining the queue…';
+  const secs = Math.ceil(s.startsInMs / 1000);
+  return `${s.humans} of ${s.seats} seats taken, ${secs > 0 ? `bots join in ${secs}s` : 'starting…'}`;
+}
+
+/** Match-found, invite and notice modals for online play. The search itself is in the menu bar (SearchStatus). */
 export function OnlineModals({ avatar: mine }: { avatar?: string }) {
   const s = useOnline();
   const [now, setNow] = useState(Date.now());
   const invitedAt = s.match ? undefined : s.invite?.at;
   useEffect(() => { if (invitedAt) emitAudio('social.invite'); }, [invitedAt]);
-  useEffect(() => { if (!s.searching && !s.found) return; const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, [s.searching, s.found]);
+  const foundId = s.found?.matchId;
+  useEffect(() => { if (foundId) emitAudio('match.found'); }, [foundId]); // you may be on another tab
+  useEffect(() => { if (!foundId) return; setNow(Date.now()); const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, [foundId]);
   if (s.found) {
     const left = Math.max(0, (s.found.at + s.found.deadlineMs - now) / 1000);
     const teams = FORMATS[s.found.format].teams;
@@ -97,13 +106,6 @@ export function OnlineModals({ avatar: mine }: { avatar?: string }) {
         <p className="dim">Join their party to queue together. In team formats you play on the same team; in Solo you share the match as rivals. The party leader starts the search.</p>
         <div className="queue-btns"><button className="btn primary" onClick={() => online.partyAnswer(true)} data-testid="party-accept">Join party</button><button className="btn" onClick={() => online.partyAnswer(false)}>Decline</button></div>
       </div></div>
-    );
-  }
-  if (s.searching) {
-    const secs = Math.ceil(s.searching.startsInMs / 1000);
-    return (
-      <QueueSearching avatar={mine} title="Finding players" mode="Online" testId="online-searching" cancel={() => online.unqueue()}
-        note={<>{s.searching.seats ? `${s.searching.humans} of ${s.searching.seats} seats taken by real players` : 'Joining the queue…'}{s.searching.seats > 0 && <><br />{secs > 0 ? `Bots fill the empty seats in ${secs}s.` : 'Starting…'}</>}</>} />
     );
   }
   if (s.notice && !s.match) {

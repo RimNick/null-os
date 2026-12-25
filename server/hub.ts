@@ -446,9 +446,8 @@ export class Hub {
     if (!accept || until < Date.now()) { this.sendParty(party); if (accept) this.send(c, { t: 'error', code: 'party', message: 'That invite has expired.' }); return; }
     if (party.members.length >= PARTY_RULES.maxSize) return this.send(c, { t: 'error', code: 'party', message: 'That party is full.' });
     this.leaveParty(p.id);
-    this.leaveQueue(p.id);
     // Joining a party that is already searching would split it: take the party out of the queue.
-    for (const m of party.members) this.leaveQueue(m);
+    this.endSearch([p.id, ...party.members], `${p.name} joined the party, so the search stopped.`);
     party.members.push(p.id);
     this.partyOf.set(p.id, party.id);
     this.sendParty(party);
@@ -459,8 +458,8 @@ export class Hub {
     const party = this.parties.get(this.partyOf.get(playerId) ?? '');
     this.partyOf.delete(playerId);
     if (!party) return;
+    this.endSearch(party.members, `${this.store.get(playerId)?.name ?? 'A player'} left the party, so the search stopped.`);
     party.members = party.members.filter((m) => m !== playerId);
-    for (const m of party.members) this.leaveQueue(m);
     if (this.online.has(playerId)) this.sendTo(playerId, { t: 'party', party: null });
     if (party.members.length <= 1 && ![...party.invited.values()].some((u) => u > Date.now())) {
       for (const m of party.members) { this.partyOf.delete(m); this.sendTo(m, { t: 'party', party: null }); }
@@ -665,13 +664,21 @@ export class Hub {
     this.tickQueues();
   }
 
-  private leaveQueue(playerId: string) {
+  /** Take these players out of the queue and tell the ones who were searching why. */
+  private endSearch(players: string[], reason: string) {
+    for (const m of players) if (this.leaveQueue(m)) this.sendTo(m, { t: 'queue', state: 'idle', reason });
+  }
+
+  /** True when the player was in a queue. */
+  private leaveQueue(playerId: string): boolean {
+    let was = false;
     for (const q of this.queues.values()) {
       const n = q.entries.length;
       q.entries = q.entries.filter((e) => e.playerId !== playerId);
-      if (q.entries.length !== n) this.lobbyDirty = true;
+      if (q.entries.length !== n) this.lobbyDirty = was = true;
       if (!q.entries.length) q.formAt = null;
     }
+    return was;
   }
 
   private seatsFor(format: MatchFormat) { const f = FORMATS[format]; return f.teams * f.teamSize; }

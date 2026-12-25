@@ -5,6 +5,7 @@ import { signedUsd } from '../format';
 import { Avatar } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
 import { Icon } from '../components/Icon';
+import { SearchStatus, type Search } from '../components/QueueMoment';
 
 export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev' | 'avatar' | 'loot';
 /** Nav entries that are not built yet (none since 0.3.4; kept so a future area can be marked Planned). */
@@ -17,13 +18,13 @@ const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'chest' | 'gear']
 export const NAV_ORDER: readonly NavTarget[] = ['play', ...LEFT.map(([t]) => t), 'dev', 'profile', 'collection', 'avatar', 'loot', 'settings'];
 
 /** The menu bar (0.3.35): Play stands apart on the left, places to go in the middle, everything about you on the right. */
-export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [] }: { /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
+export function TopNav({ active, profile, onNav, clanTag, badges, developer, off = [], search }: { /** A search for a match is running: it takes the place of Play. */ search?: Search; /** 0.3.32: areas the NULL team switched off. */ off?: string[]; active: NavTarget; profile: Profile; onNav: (t: NavTarget) => void; clanTag?: string; badges?: Partial<Record<NavTarget, number>>; /** 0.3.22: developer grant verified on this PC. */ developer?: boolean }) {
   const bank = seasonBank(profile);
   const cls = (t: NavTarget, extra = '') => `nav-item ${extra} ${active === t || (t === 'collection' && active === 'avatar') ? 'on' : ''} ${PLANNED[t] ? 'planned' : ''}`;
   const badge = (t: NavTarget) => !!badges?.[t] && <span className="nav-badge mono" title={`${badges[t]} ready to ${t === 'loot' ? 'open or collect' : 'claim'}`}>{badges[t]}</span>;
   return (
     <header className="topnav">
-      <button className={cls('play', 'nav-play')} data-nav="play" onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>
+      {search ? <SearchStatus search={search} on={active === 'play'} onOpen={() => onNav('play')} /> : <button className={cls('play', 'nav-play')} data-nav="play" onClick={() => onNav('play')} aria-current={active === 'play' ? 'page' : undefined}><NullMark size={30} /><span>Play</span></button>}
       <nav className="topnav-main" aria-label="Main">
         {LEFT.filter(([t]) => !off.includes(t)).map(([t, label]) => <button key={t} data-nav={t} className={cls(t)} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}>{label}{PLANNED[t] && <span className="nav-soon">Planned</span>}{badge(t)}</button>)}
         {developer && <button className={cls('dev', 'nav-dev')} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
