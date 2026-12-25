@@ -106,21 +106,20 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
 .deck-switch i { position: relative; width: 34px; height: 20px; border-radius: 10px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: background 0.18s; } .deck-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.18s var(--ease); }
 .deck-switch.on { color: var(--text); } .deck-switch.on i { background: var(--null-green); } .deck-switch.on i::after { transform: translateX(14px); background: #0a1208; }
 .deck-go { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-/* Find Match has two faces: bright green with the two slashes of the logo, and dark with corner brackets under the pointer.
-   Both are drawn once and only fade, so the bar is not painted again on every frame. --s is the slant, --b a slash, --g a gap, --k the brackets. */
+/* Find Match has two faces: bright green, and dark with corner brackets under the pointer. Same rectangle.
+   Both are drawn once and only fade, so the bar is not painted again on every frame. --k is the length of a bracket. */
 .deck-go .btn.primary.find-match, .deck-go .btn.primary.find-match:hover:not(:disabled) { background: none; box-shadow: none; }
-.deck-go .find-match { --s: 21px; --b: 15px; --g: 12px; --k: 22px; --lead: calc(2 * (var(--b) + var(--g))); position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 330px; height: 76px; padding: 0 0 0 var(--lead); border: 0; border-radius: 0; }
+.deck-go .find-match { --k: 22px; position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 330px; height: 76px; padding: 0; border: 0; border-radius: 0; }
 .find-match::before, .find-match::after { content: ''; position: absolute; z-index: -1; inset: 0; transition: opacity 0.18s; }
-.find-match::before { background: var(--null-green);
-  clip-path: polygon(0 100%, var(--s) 0, calc(var(--s) + var(--b)) 0, var(--b) 100%, calc(var(--b) + var(--g)) 100%, calc(var(--s) + var(--b) + var(--g)) 0, calc(var(--s) + 2 * var(--b) + var(--g)) 0, calc(2 * var(--b) + var(--g)) 100%, var(--lead) 100%, calc(var(--s) + var(--lead)) 0, 100% 0, calc(100% - var(--s)) 100%); }
+.find-match::before { background: var(--null-green); }
 .find-match::after { --l: linear-gradient(var(--null-green) 0 0); opacity: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--null-green) 45%, transparent);
   background: var(--l) 0 0 / var(--k) 4px, var(--l) 0 0 / 4px var(--k), var(--l) 100% 0 / var(--k) 4px, var(--l) 100% 0 / 4px var(--k), var(--l) 0 100% / var(--k) 4px, var(--l) 0 100% / 4px var(--k), var(--l) 100% 100% / var(--k) 4px, var(--l) 100% 100% / 4px var(--k), color-mix(in srgb, var(--null-green) 13%, var(--bg)); background-repeat: no-repeat; }
-.find-match b, .find-match > span { white-space: nowrap; transition: color 0.18s, transform 0.18s var(--ease); }
+.find-match b, .find-match > span { white-space: nowrap; transition: color 0.18s; }
 .find-match b { font-family: var(--font-display); font-weight: 700; font-size: 27px; line-height: 31px; letter-spacing: 0.05em; text-transform: uppercase; } .find-match > span { font-weight: 600; font-size: 14px; line-height: 18px; }
 /* Searching (set by the Lobby) keeps the dark face; the button then cancels. */
 .find-match:is(:hover, :focus-visible, .searching):not(:disabled)::before { opacity: 0; } .find-match:is(:hover, :focus-visible, .searching):not(:disabled)::after { opacity: 1; }
-.find-match:is(:hover, :focus-visible, .searching):not(:disabled) :is(b, span) { transform: translateX(calc(var(--lead) / -2)); } .find-match:is(:hover, :focus-visible, .searching):not(:disabled) b { color: var(--null-green); } .find-match:is(:hover, :focus-visible, .searching):not(:disabled) > span { color: var(--text); }
-.find-match:not(:disabled):active { transform: scale(0.98); } .reduced-motion .find-match :is(b, span) { transition: none; }
+.find-match:is(:hover, :focus-visible, .searching):not(:disabled) b { color: var(--null-green); } .find-match:is(:hover, :focus-visible, .searching):not(:disabled) > span { color: var(--text); }
+.find-match:not(:disabled):active { transform: scale(0.98); }
 .deck-info { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 18px; color: var(--text-dim); white-space: nowrap; } .deck-info .link-btn { margin: 0; font-size: 14px; }
 
 .deck-goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 12px; }
@@ -175,13 +174,13 @@ button.pbanner-body { cursor: pointer; } .pbanner.empty button.pbanner-body:hove
   .deck-row, .deck-goals { width: min(100% - 2 * var(--side), 2080px); } .deck-row { gap: 48px; padding: 20px 0 16px; }
   .deck-set h2 { gap: 12px; margin-bottom: 10px; font-size: 18px; line-height: 24px; } .deck-set h2 > span, .deck-switch, .deck-info, .deck-info .link-btn { font-size: 15px; } .deck-set p { font-size: 17px; line-height: 24px; max-width: 640px; }
   .deck-seg button { min-height: 54px; font-size: 18px; } .deck-seg button span { font-size: 15px; }
-  .deck-go { gap: 10px; } .deck-go .find-match { --s: 26px; --b: 18px; --g: 18px; --k: 28px; width: 460px; height: 96px; } .find-match b { font-size: 34px; line-height: 38px; } .find-match > span { font-size: 15px; line-height: 20px; }
+  .deck-go { gap: 10px; } .deck-go .find-match { --k: 28px; width: 460px; height: 96px; } .find-match b { font-size: 34px; line-height: 38px; } .find-match > span { font-size: 15px; line-height: 20px; }
   .deck-goals { gap: 12px; padding-bottom: 18px; } .goal { min-height: 72px; padding: 10px 18px 10px 14px; gap: 14px; } .goal b { font-size: 16px; line-height: 20px; } .goal-text small { font-size: 14px; line-height: 18px; } .goal em { font-size: 16px; }
   .goal-ic { width: 44px; height: 44px; } .goal-ic .icon { width: 28px; height: 28px; } .goal.season b { font-size: 18px; line-height: 22px; } .goal-lv { width: 52px; height: 52px; font-size: 24px; }
 }
 @media (max-width: 1500px) {
   html:not(.stage-mode) .deck-row { gap: 14px; } html:not(.stage-mode) .deck-seg { gap: 4px; } html:not(.stage-mode) .deck-seg button { padding: 0 4px; font-size: 14px; } html:not(.stage-mode) .deck-seg button span { font-size: 13px; } html:not(.stage-mode) .deck-set h2 { font-size: 15px; } html:not(.stage-mode) .deck-switch { font-size: 13px; }
-  html:not(.stage-mode) .deck-go .find-match { --s: 17px; --b: 11px; --g: 9px; --k: 18px; width: 262px; } html:not(.stage-mode) .find-match b { font-size: 22px; line-height: 26px; } html:not(.stage-mode) .find-match > span { font-size: 13px; line-height: 16px; } html:not(.stage-mode) .deck-set p { font-size: 13px; line-height: 17px; }
+  html:not(.stage-mode) .deck-go .find-match { --k: 18px; width: 262px; } html:not(.stage-mode) .find-match b { font-size: 22px; line-height: 26px; } html:not(.stage-mode) .find-match > span { font-size: 13px; line-height: 16px; } html:not(.stage-mode) .deck-set p { font-size: 13px; line-height: 17px; }
   html:not(.stage-mode) .goal { padding: 5px 8px; gap: 8px; } html:not(.stage-mode) .deck-goals { grid-template-columns: 0.8fr repeat(3, minmax(0, 1fr)); } html:not(.stage-mode) .goal-ic { display: none; } html:not(.stage-mode) .goal b { font-size: 13px; line-height: 16px; } html:not(.stage-mode) .goal em { font-size: 13px; } html:not(.stage-mode) .goal.done:not(.claimed) em { padding: 3px 6px; }
 }
 @media (max-height: 860px) {

@@ -3,7 +3,7 @@
 ## Next PC update: a new Play bar
 
 - **The bar at the bottom of the Play screen is bigger and easier to read.** It has two rows: format, Find Match and match length on top, your season level and today's challenges as cards below. On ultrawide screens it uses more of the width.
-- **New Find Match button:** bright green with the two slashes of the logo, and dark with corner brackets while the mouse is over it. It also says what it starts, such as "Ranked · Solo · Blitz, 5 min".
+- **New Find Match button:** a bright green rectangle that turns dark with corner brackets while the mouse is over it. It also says what it starts, such as "Ranked · Solo · Blitz, 5 min".
 - Challenges with more than one step show how far you are, and a finished one shows "Claim" on a green label.
 
 ## 0.3.62 (2026-12-25): No more stutter when the mouse moves
