@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.61 (2026-12-25): Smoother scenery and lighter menus
+## Next PC update
 
 ### Everything fits
 
@@ -11,14 +11,6 @@
 - **Results:** Return to lobby lines up with the page on very wide screens, and Watch replay no longer sits on the trade's details.
 - Clan roster, achievements and the Settings menu: names, icons and notes line up.
 
-### Smoother
-
-- **The scenery now moves as fast as your screen.** The city, avatars, specks and animated banners draw with every picture of the screen (175 a second at 175 Hz) instead of about 60. A PC that cannot keep up draws half as many, then a quarter, and phones stay at about 30.
-- **The match intro is lighter again.** The fade under each portrait is part of the picture now, instead of a mask that was worked out on every frame, and the sparks draw a little less often on fast screens.
-- **The Play screen and the Academy map redraw much less.** The Find match button had a pulsing glow that its own shape cut off, so nobody saw it, yet the bottom bar was painted again on every frame for it. It is gone. The pulse on the Academy map looks nearly the same and no longer repaints the map.
-- **Boss Battles opens at once.** The faces and trophies are drawn one after another while the screen keeps moving, instead of all eight before anything shows.
-- **Each new price in a match takes about a quarter less work.** The chart was drawn twice for every price.
-
 ## Unreleased: phone
 
 - **Player card on the phone:** the rank badge no longer covers the Season bank, and your avatar no longer sits behind your name on the Profile tab.
@@ -28,6 +20,16 @@
 
 - **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.
 - Installs over 0.4.3 and keeps your progress. versionCode 404.
+
+## 0.3.61 (2026-12-25): Smoother scenery and lighter menus
+
+### Smoother
+
+- **The scenery now moves as fast as your screen.** The city, avatars, specks and animated banners draw with every picture of the screen (175 a second at 175 Hz) instead of about 60. A PC that cannot keep up draws half as many, then a quarter, and phones stay at about 30.
+- **The match intro is lighter again.** The fade under each portrait is part of the picture now, instead of a mask that was worked out on every frame, and the sparks draw a little less often on fast screens.
+- **The Play screen and the Academy map redraw much less.** The Find match button had a pulsing glow that its own shape cut off, so nobody saw it, yet the bottom bar was painted again on every frame for it. It is gone. The pulse on the Academy map looks nearly the same and no longer repaints the map.
+- **Boss Battles opens at once.** The faces and trophies are drawn one after another while the screen keeps moving, instead of all eight before anything shows.
+- **Each new price in a match takes about a quarter less work.** The chart was drawn twice for every price.
 
 ## 0.3.60 (2026-12-25): Smoother on fast screens
 
