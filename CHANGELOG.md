@@ -20,6 +20,11 @@
 
 - **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.
 - Installs over 0.4.3 and keeps your progress. versionCode 404.
+## 0.3.62 (2026-12-25): No more stutter when the mouse moves
+
+### Smoother
+
+- **Moving the mouse on the home screen no longer makes it stutter.** The city leans away from the pointer, and every movement of the mouse drew nearly the whole picture again. It still leans, but now only its position changes, once for every picture of the screen.
 
 ## 0.3.61 (2026-12-25): Smoother scenery and lighter menus
 
