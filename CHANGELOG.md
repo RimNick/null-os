@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: phone
+
+- **Player card on the phone:** the rank badge no longer covers the Season bank, and your avatar no longer sits behind your name on the Profile tab.
+
 ## NULL Mobile 0.4.4 (2026-12-25): the phone app catches up
 
 - **The Android app now has everything up to 0.3.60**, including the smoother screens and lighter matches. The last phone build was 0.4.3.

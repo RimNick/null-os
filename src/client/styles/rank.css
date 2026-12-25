@@ -55,5 +55,5 @@
 @media (max-width: 1500px) { .hf .hf-plate.rank .rank-mark { width: 104px; height: 104px; margin: -4px -4px -4px -12px; } .page .hf .hf-plate.rank h2 { font-size: 22px; line-height: 30px; } }
 
 /* phone */
-.ph-emblem { position: absolute; z-index: 1; bottom: 6px; left: 6px; } .mh-rank .rank-mark { align-self: center; margin-right: -2px; }
+.ph-emblem { position: absolute; z-index: 1; top: 4px; right: 4px; } .mh-rank .rank-mark { align-self: center; margin-right: -2px; }
 .hf .hf-plate.rank p { text-wrap: balance; }
