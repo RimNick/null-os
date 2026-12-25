@@ -46,7 +46,7 @@ export function FaceOff({ match, profile, clanTag, short, still, onOpen, onDone 
     if (!cv || !c) return;
     let t0 = 0;
     const lands = plan.pack ? Array.from({ length: count }, (_, i) => landing(i)) : [];
-    return onBeat((now) => { t0 ||= now; paintSparks(cv, c, (now - t0) / 1000, beats, plan.pack, lands, plan.pack && plan.rivals.length > 1 ? 0.17 : plan.pack ? 0.25 : 0.5); });
+    return onBeat((now) => { t0 ||= now; paintSparks(cv, c, (now - t0) / 1000, beats, plan.pack, lands, plan.pack && plan.rivals.length > 1 ? 0.17 : plan.pack ? 0.25 : 0.5); }, true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const teams = plan.pack && plan.rivals.length > 1;

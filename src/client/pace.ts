@@ -1,11 +1,11 @@
 /**
- * One clock for everything that moves by itself in the scenery: the city, avatars, specks and banners (0.3.58).
+ * One clock for everything that moves by itself in the scenery: the city, avatars, specks, banners and the sparks of the match intro.
  *
- * They used to draw 30 pictures a second, each on its own timer. Next to menus that move at the speed of a 144 or 175 Hz screen
- * that looks choppy however fast the PC is. Now they share one beat: every n-th picture of the screen, so the steps are even, about
- * 60 a second. A PC that cannot keep up, and a phone (battery), get about 30.
+ * It draws with every picture of the screen, so the scenery moves as smoothly as the menus in front of it. It was held to about 30
+ * and then 60 a second before: on a 175 Hz screen both look choppy, however fast the PC is (measured on one, 0.3.60). Above 190 Hz
+ * it draws every second picture. A PC that cannot keep up gets half as many, then a quarter, and a phone (battery) about 30.
  */
-const SAMPLE = 40, HOLD = 20_000, LONGEST = 300_000;
+const SAMPLE = 40, HOLD = 10_000, LONGEST = 120_000, FEWEST = 28;
 
 export class Pace {
   private gaps: number[] = [];
@@ -13,12 +13,20 @@ export class Pace {
   private count = 0;
   /** Milliseconds between two pictures of this screen, as measured. */
   private screen = 1000 / 60;
+  /** How many times the work has been halved, and until when. */
+  private halved = 0;
   private slowUntil = 0;
   private hold = HOLD;
   constructor(private gentle = false) {}
 
   /** How many pictures of the screen go by for each one drawn. */
-  every(now: number) { return Math.max(1, Math.round((this.gentle || now < this.slowUntil ? 1000 / 30 : 1000 / 60) / this.screen)); }
+  every(now: number) {
+    const hz = 1000 / this.screen;
+    if (this.gentle) return Math.max(1, Math.round(hz / 30));
+    let n = hz > 190 ? 2 : 1;
+    if (now < this.slowUntil) for (let i = 0; i < this.halved && hz / (n * 2) >= FEWEST; i++) n *= 2;
+    return n;
+  }
 
   /** Call once for every picture of the screen; true when the scenery should draw. */
   beat(now: number): boolean {
@@ -36,22 +44,30 @@ export class Pace {
     // The fastest it has been, easing off slowly in case the window has moved to a slower screen.
     this.screen = this.screen > usual ? usual : Math.min(usual, this.screen * 1.03);
     const late = g.filter((x) => x > this.screen * 1.6).length / SAMPLE;
-    if (late > 0.3 && now >= this.slowUntil) { this.slowUntil = now + this.hold; this.hold = Math.min(LONGEST, this.hold * 2); }
+    if (late > 0.3) {
+      // Still late with half the work: halve it again. Late again after a rest: rest longer next time.
+      this.halved = now < this.slowUntil ? Math.min(2, this.halved + 1) : 1;
+      if (now >= this.slowUntil) { this.slowUntil = now + this.hold; this.hold = Math.min(LONGEST, this.hold * 2); }
+    }
     this.gaps = [];
   }
 }
 
 type Draw = (now: number) => void;
-const draws = new Set<Draw>();
-let raf = 0, pace: Pace | null = null;
+/** Each drawing, and whether it is heavy: those skip every other beat on a fast screen. */
+const draws = new Map<Draw, boolean>();
+let raf = 0, pace: Pace | null = null, last = 0, odd = false;
 function frame(now: number) {
   raf = requestAnimationFrame(frame);
   pace ??= new Pace(document.documentElement.classList.contains('mobile'));
-  if (pace.beat(now)) for (const d of draws) d(now);
+  if (!pace.beat(now)) return;
+  odd = now - last < 11 && !odd; // under 11 ms between beats: more than 90 a second
+  last = now;
+  for (const [d, heavy] of draws) if (!heavy || !odd) d(now);
 }
-/** Draws on the shared beat until the returned function is called. */
-export function onBeat(draw: Draw): () => void {
-  draws.add(draw);
+/** Draws on the shared beat until the returned function is called. `heavy` is for large light effects that come on top of a busy screen. */
+export function onBeat(draw: Draw, heavy = false): () => void {
+  draws.set(draw, heavy);
   if (!raf) raf = requestAnimationFrame(frame);
   return () => { draws.delete(draw); if (!draws.size && raf) { cancelAnimationFrame(raf); raf = 0; } };
 }
