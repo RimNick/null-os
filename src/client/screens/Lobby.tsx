@@ -10,6 +10,7 @@ import { POT_RULES } from '../../core/match/pot';
 import { potRange, StakePicker, stakeProblem } from '../match/Pot';
 import { EmptySlot, myBanner, PlayerBanner } from '../components/Banner';
 import { Particles } from '../components/Particles';
+import { followPointer } from '../home/drift';
 import { CityLife } from '../home/CityLife';
 import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
 import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
@@ -209,19 +210,14 @@ export function Lobby(props: {
   });
 
   // The city shifts a little against the pointer, as if you were standing in front of it.
-  const scene = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (calm) { scene.current?.style.removeProperty('--mx'); scene.current?.style.removeProperty('--my'); return; }
-    const move = (e: PointerEvent) => { const s = scene.current?.style; s?.setProperty('--mx', String(1 - (2 * e.clientX) / window.innerWidth)); s?.setProperty('--my', String(1 - (2 * e.clientY) / window.innerHeight)); };
-    window.addEventListener('pointermove', move, { passive: true });
-    return () => window.removeEventListener('pointermove', move);
-  }, [calm]);
+  const drift = useRef<HTMLDivElement>(null);
+  useEffect(() => (calm ? undefined : followPointer(drift.current!)), [calm]);
 
   const goals = props.goals ?? [];
   const xp = seasonXp(profile);
   return (
     <div className={`play mode-${props.queueMode}`}>
-      <div className="play-scene" aria-hidden ref={scene}><div className="city-drift"><CityScene /><CityLife still={calm} /></div><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
+      <div className="play-scene" aria-hidden><div className="city-drift" ref={drift}><CityScene /><CityLife still={calm} /></div><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
       <main className="play-main">
         <MarketTicker still={props.reducedMotion} />
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Next PC update
+
+### Smoother
+
+- **Moving the mouse on the home screen no longer makes it stutter.** The city leans away from the pointer, and every movement of the mouse drew nearly the whole picture again. It still leans, but now only its position changes, once for every picture of the screen.
+
 ## 0.3.61 (2026-12-25): Smoother scenery and lighter menus
 
 ### Smoother
