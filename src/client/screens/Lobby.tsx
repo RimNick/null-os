@@ -1,7 +1,8 @@
 import { ActivityFeed, MarketTicker } from '../components/Alive';
 import { Avatar, avatarOf } from '../components/Avatar';
 import type { Clan, JournalEntry } from '../state/local';
-import type { ChallengeView } from '../state/challenges';
+import { challengeIcon, type ChallengeView } from '../state/challenges';
+import { Icon } from '../components/Icon';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { RANK_TIERS, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
@@ -215,6 +216,9 @@ export function Lobby(props: {
 
   const goals = props.goals ?? [];
   const xp = seasonXp(profile);
+  /** What the button starts, so nobody queues for the wrong match. */
+  const summary = winner ? `${mode.label} · ${usd(props.stake, 0)}` : standing ? mode.label
+    : [mode.label, FORMATS[format].label, props.preset === 'blitz' ? 'Blitz, 5 min' : props.preset === 'standard' ? 'Standard, 15 min' : 'Test length'].join(' · ');
   return (
     <div className={`play mode-${props.queueMode}`}>
       <div className="play-scene" aria-hidden><div className="city-drift" ref={drift}><CityScene /><CityLife still={calm} /></div><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
@@ -256,7 +260,7 @@ export function Lobby(props: {
 
             <div className="deck-go">
               <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking || waiting || !!blocked || partied} data-testid="find-match">
-                {checking ? 'Ready check…' : waiting ? 'Leader starts' : bots ? 'Play now' : 'Find Match'}
+                <b>{checking ? 'Ready check…' : waiting ? 'Leader starts' : bots ? 'Play now' : 'Find Match'}</b><span>{summary}</span>
               </button>
               <div className="deck-info">
                 {props.historical
@@ -270,29 +274,36 @@ export function Lobby(props: {
 
             {winner ? <div className="deck-set end"><h2>First place takes everyone's money</h2><p>You trade with your {usd(props.stake, 0)}. The pot starts at {potRange(props.stake)}. Lose and your stake is gone. Make {POT_RULES.minTrades} trades to win.</p></div>
               : standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
-              <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span></h2>
-              <div className="deck-pair">
-                <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">
-                  {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
-                    <button key={k} role="radio" aria-checked={props.preset === k} className={props.preset === k ? 'on' : ''} onClick={() => props.setPreset!(k)} disabled={checking} data-testid={`mode-${k}`}>{k === 'blitz' ? 'Blitz' : 'Standard'}<span>{k === 'blitz' ? '5 min' : '15 min'}</span></button>
-                  ))}
-                </div>
-                {props.setMultiAsset && !props.historical && <button className={`deck-switch ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={checking} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list"><i aria-hidden />Stocks, FX, gold</button>}
+              <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span>
+                {props.setMultiAsset && !props.historical && <button className={`deck-switch ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={checking} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list"><i aria-hidden />Stocks, FX, gold</button>}</h2>
+              <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">
+                {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
+                  <button key={k} role="radio" aria-checked={props.preset === k} className={props.preset === k ? 'on' : ''} onClick={() => props.setPreset!(k)} disabled={checking} data-testid={`mode-${k}`}>{k === 'blitz' ? 'Blitz' : 'Standard'}<span>{k === 'blitz' ? '5 min' : '15 min'}</span></button>
+                ))}
               </div>
             </div>}
           </div>
 
           <div className="deck-goals" data-testid="season-strip">
             <button className="goal season" onClick={() => props.onNav?.('season')}>
-              <b>{CURRENT_SEASON.name}, level {seasonLevel(profile)}</b><span>{xpIntoLevel(xp)} / {XP_PER_LEVEL} XP</span>
-              <i className="goal-bar"><i style={{ width: `${(xpIntoLevel(xp) / XP_PER_LEVEL) * 100}%` }} /></i>
+              <span className="goal-lv" aria-hidden>{seasonLevel(profile)}</span>
+              <span className="goal-text"><b>{CURRENT_SEASON.name}</b>
+                <span className="goal-bar"><i style={{ width: `${(xpIntoLevel(xp) / XP_PER_LEVEL) * 100}%` }} /></span>
+                <small>Level {seasonLevel(profile)} · {xpIntoLevel(xp)} / {XP_PER_LEVEL} XP</small></span>
             </button>
-            {goals.map((g) => (
-              <button key={g.id} className={`goal ${g.done ? 'done' : ''}`} onClick={() => props.onNav?.('season')} title={`Today's challenge: ${g.text}`}>
-                <b>{g.text}</b><span>{g.claimed ? 'Claimed' : g.done ? `Claim ${g.xp} XP` : `+${g.xp} XP`}</span>
-                <i className="goal-bar"><i style={{ width: `${Math.max(0, Math.min(1, g.have / g.need)) * 100}%` }} /></i>
-              </button>
-            ))}
+            {goals.map((g) => {
+              const have = Math.max(0, Math.min(g.have, g.need)), [text, note] = g.text.split(/ \((.+)\)$/);
+              return (
+                <button key={g.id} className={`goal ${g.done ? 'done' : ''} ${g.claimed ? 'claimed' : ''}`} onClick={() => props.onNav?.('season')} title={`Today's challenge: ${g.text}`}>
+                  <span className="goal-ic"><Icon name={challengeIcon(g)} /></span>
+                  <span className="goal-text"><b>{text}</b>
+                    {/* A bar only says something when there are steps to count. */}
+                    {g.need > 1 && !g.done && <span className="goal-bar"><i style={{ width: `${(have / g.need) * 100}%` }} /></span>}
+                    {g.need > 1 && !g.done ? <small>{Math.floor(have)} of {g.need}</small> : note && <small>{note[0]!.toUpperCase() + note.slice(1)}</small>}</span>
+                  <em>{g.claimed ? 'Claimed' : g.done ? `Claim ${g.xp} XP` : `+${g.xp} XP`}</em>
+                </button>
+              );
+            })}
           </div>
         </footer>
       </main>

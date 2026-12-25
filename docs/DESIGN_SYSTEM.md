@@ -42,7 +42,7 @@ Styles: `styles/play.css`. Art: `components/lobbyArt.tsx`. What each reference t
 - Fortnite: the players themselves fill the scene, so an avatar is shown large, never as a small icon.
 - Overwatch: modes are big pictures you choose between, not a row of small tabs.
 
-Size (owner found the first version too large): the five cards take about 78% of the row and stop at 210px wide at every window size, and the tiles and console stop at 1480px. The owner plays maximised on a 3440px ultrawide, so check 3440x1400 first and never enlarge things for wide windows, so the background stays visible around them. Do not let the cards fill the screen.
+Size (owner found the first version too large): the five cards take about 78% of the row and stop at 210px wide at every window size, and the mode tiles stop at 1480px. The console may grow to 2080px on wide, tall windows (owner picked that size 2026-12-25). The owner plays maximised on a 3440px ultrawide, so check 3440x1400 first and never enlarge anything else for wide windows, so the background stays visible around them. Do not let the cards fill the screen.
 
 Background (0.3.47, owner's pick of three): a city at night across the water, `CityScene` in `components/lobbyArt.tsx`. The night is a fixed cool teal; only the light (haze, windows, ripples) takes `--tint`.
 
@@ -53,6 +53,7 @@ Rules to reuse on other screens:
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.
 - Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest (12px only for second lines), sentence case.
 - Say each fact once. Rank, bank and form live on the player's card.
+- The bar at the bottom (owner picked it 2026-12-25): two rows, queue settings around Find Match, then season level and challenges as cards. Find Match is bright green with the slashes of the logo; under the pointer it turns dark with corner brackets, and `.searching` keeps that dark face. Only opacity changes, nothing in the bar repeats.
 
 ## The finishing pass (Unreleased, owner: "this has to look like a professional client")
 - `styles/polish.css` then `styles/dialogs.css` load last, desktop only. Shared with the phone: `coin.css`, `loading.css`, `queue.css`. The phone's own version of this style is `mobile/client-m.css`.

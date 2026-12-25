@@ -152,3 +152,6 @@ export function claim(s: ChallengeState, p: Profile, id: string, academy: Academ
   const profile: Profile = { ...p, season: { ...p.season, xp: (p.season.xp ?? 0) + v.xp } };
   return { state, profile };
 }
+
+/** The icon of a challenge, picked from its text. Shared by the Season page and the Play bar. */
+export const challengeIcon = (c: ChallengeView) => (c.done ? 'check' : /profit|\$/i.test(c.text) ? 'chart' : /drill|Academy/i.test(c.text) ? 'target' : /half|win|first/i.test(c.text) ? 'trophy' : /trade|drawdown/i.test(c.text) ? 'target' : 'swords');
