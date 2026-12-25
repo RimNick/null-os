@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.62 (2026-12-25): No more stutter when the mouse moves
 
 ### Smoother
 
