@@ -231,7 +231,7 @@ function header(ctx: CanvasRenderingContext2D, c: ReplayClip, who: Who, look: Lo
   coin(ctx, c.symbol, 112, 92, 40);
   ctx.textAlign = 'left'; ctx.fillStyle = look.text; ctx.font = `600 54px ${FONT}`; ctx.fillText(c.symbol, 176, 94);
   const w = ctx.measureText(c.symbol).width, tag = positionTag(c);
-  ctx.fillStyle = look.dim; ctx.font = `500 32px ${FONT}`; ctx.fillText([tag, modeName(c.mode)].filter(Boolean).join('  '), 176 + w + 26, 97);
+  ctx.fillStyle = look.dim; ctx.font = `500 32px ${FONT}`; ctx.fillText([tag, modeName(c.mode), c.pilot && 'Autopilot'].filter(Boolean).join('  '), 176 + w + 26, 97);
   ctx.textAlign = 'right'; ctx.fillStyle = look.text; ctx.font = `600 38px ${FONT}`; ctx.fillText(who.name, who.portrait ? 1756 : 1850, 95);
   if (who.portrait) { ctx.imageSmoothingEnabled = false; ctx.drawImage(who.portrait, 1776, 54, 76, 76); }
   ctx.restore();

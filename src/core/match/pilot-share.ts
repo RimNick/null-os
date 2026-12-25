@@ -3,13 +3,16 @@ import type { CompletedTrade, Fill, Order } from '../trading/types';
 /** Order ids the Autopilot uses for a seat. Only the match itself places these. */
 export const pilotOrderId = (seatId: string, n: number) => `${seatId}-ap${n}`;
 
+/** The ids of the orders the Autopilot placed for a seat. */
+export const pilotOrders = (seatId: string, orders: Order[]) => new Set(orders.filter((o) => o.clientOrderId.startsWith(`${seatId}-ap`)).map((o) => o.id));
+
 /**
  * What the Autopilot earned: the net result of each finished trade, times the share of it the Autopilot opened. A trade
  * belongs to whoever opened it, so closing one yourself, or a stop closing it, does not change whose it was.
  * Fills are walked in order; the fill that empties a position is the one that finished its trade.
  */
 export function pilotProfit(seatId: string, a: { fills: Fill[]; orders: Order[]; trades: CompletedTrade[] }): number {
-  const prefix = `${seatId}-ap`, mine = new Set(a.orders.filter((o) => o.clientOrderId.startsWith(prefix)).map((o) => o.id));
+  const mine = pilotOrders(seatId, a.orders);
   if (!mine.size) return 0;
   const open = new Map<string, { qty: number; bought: number; paid: number; byPilot: number }>();
   const left = [...a.trades];

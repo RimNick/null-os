@@ -5,7 +5,7 @@ import { signedPct, signedUsd } from '../format';
 export const inApp = () => !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 export const fileName = (c: ReplayClip) => `null-${c.symbol.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.round(c.pnl)}-${c.at.slice(0, 10)}.mp4`;
 /** Says that it is paper money, like the picture does. */
-export const postText = (c: ReplayClip) => `${signedUsd(c.pnl)} (${signedPct(c.ret, 1)}) on ${c.symbol} in NULL. Paper trading, no real money.`;
+export const postText = (c: ReplayClip) => `${signedUsd(c.pnl)} (${signedPct(c.ret, 1)}) on ${c.symbol} in NULL${c.pilot ? ', traded by the Autopilot' : ''}. Paper trading, no real money.`;
 
 export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob), a = document.createElement('a');

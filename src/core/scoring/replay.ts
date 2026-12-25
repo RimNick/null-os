@@ -1,6 +1,7 @@
 import type { MatchMode, MatchResult } from '../match/match';
 import type { Candle } from '../market/types';
-import { isEntry, type Fill, type FillReason } from '../trading/types';
+import { pilotOrders } from '../match/pilot-share';
+import { isEntry, type Fill, type FillReason, type Order } from '../trading/types';
 import { classifyTrade, type TradeTier } from './tiers';
 
 /**
@@ -21,6 +22,8 @@ export type ReplayClip = {
   /** Where historical prices came from. */
   source?: string;
   short?: true; boost?: number;
+  /** The Autopilot opened it, or part of it. Always said on the clip. */
+  pilot?: true;
   pnl: number; ret: number;
   /** What went into the trade, fees included. */
   cost: number;
@@ -48,7 +51,7 @@ type ReplayMatch = {
   config: { market: { tickSeconds: number }; startingCapital: number; acceleration: number };
   setup: { seed: string };
   market: { candles(symbol: string, timeframeSeconds: number, limit?: number): Candle[]; sessionTicks: number };
-  player: { account: { fills: Fill[] } };
+  player: { id: string; account: { fills: Fill[]; orders: Order[] } };
 };
 type Trade = MatchResult['player']['trades'][number];
 const round = (v: number) => Number(v.toPrecision(7));
@@ -72,10 +75,11 @@ export function buildClip(m: ReplayMatch, r: MatchResult, t: Trade, at: string):
   const fills = m.player.account.fills.filter((f) => f.symbol === t.symbol && f.time >= t.openedTime && f.time <= t.closedTime);
   const mine = ownFills(fills, t);
   if (!mine.length) return null;
+  const pilots = pilotOrders(m.player.id, m.player.account.orders);
   return {
     v: 1, id: `${m.setup.seed}:${t.id}`, at, symbol: t.symbol, mode: m.mode, market: r.provenance.kind,
     ...(r.provenance.kind === 'historical' ? { source: r.provenance.providerName } : {}),
-    ...(t.short ? { short: true as const } : {}), ...(t.boost ? { boost: t.boost } : {}),
+    ...(t.short ? { short: true as const } : {}), ...(t.boost ? { boost: t.boost } : {}), ...(mine.some((f) => isEntry(f) && pilots.has(f.orderId)) ? { pilot: true as const } : {}),
     pnl: Math.round(t.netPnl * 100) / 100, ret: Math.round(t.netReturn * 1e5) / 1e5, cost: round(t.entryCost), capital: m.config.startingCapital,
     tier: classifyTrade(t), closedBy: t.closedBy, entry: round(t.avgEntryPrice), exit: round(t.avgExitPrice), heldMs, speed: m.config.acceleration, per,
     bars: bars.flatMap((c) => [round(c.open), round(c.high), round(c.low), round(c.close)]),
@@ -83,6 +87,7 @@ export function buildClip(m: ReplayMatch, r: MatchResult, t: Trade, at: string):
   };
 }
 
+const pnlOf = (fills: Fill[], t: Trade) => fills.reduce((a, x) => a - x.fee + (isEntry(x) === !!t.short ? 1 : -1) * x.price * x.quantity, 0);
 /** One trade can end and the next begin in the same tick: keep the fills from this trade's first buy to the sale that emptied it. */
 function ownFills(fills: Fill[], t: Trade): Fill[] {
   let run: Fill[] = [], q = 0;
@@ -90,11 +95,16 @@ function ownFills(fills: Fill[], t: Trade): Fill[] {
     if (isEntry(f)) q += f.quantity; else if (!run.length) continue; else q -= f.quantity;
     run.push(f);
     if (q > f.quantity * 1e-6) continue;
-    const pnl = run.reduce((a, x) => a - x.fee + (isEntry(x) === !!t.short ? 1 : -1) * x.price * x.quantity, 0);
-    if (f.time === t.closedTime && (Math.abs(pnl - t.netPnl) < 0.01 || t.closedBy === 'wiped')) return run;
+    if (f.time === t.closedTime && (Math.abs(pnlOf(run, t) - t.netPnl) < 0.01 || t.closedBy === 'wiped')) return run;
     run = []; q = 0;
   }
-  return [];
+  // Online, the sale at the end of the match is in the result but not among the fills the player was sent: work it out from the trade.
+  if (!run.length || q <= 0) return [];
+  const sum = (open: boolean, of: (f: Fill) => number) => run.reduce((a, f) => a + (isEntry(f) === open ? of(f) : 0), 0);
+  const last: Fill = { ...run[run.length - 1], id: `${t.id}-end`, orderId: '', side: t.short ? 'buy' : 'sell', quantity: q, time: t.closedTime, tick: t.closedTick, reason: t.closedBy,
+    price: (t.avgExitPrice * sum(true, (f) => f.quantity) - sum(false, (f) => f.quantity * f.price)) / q, fee: Math.max(0, t.fees - run.reduce((a, f) => a + f.fee, 0)) };
+  const all = [...run, last];
+  return last.price > 0 && (t.closedBy === 'wiped' || Math.abs(pnlOf(all, t) - t.netPnl) < 0.01) ? all : [];
 }
 
 export const samples = (c: ReplayClip) => c.bars.length / 4;
@@ -143,8 +153,7 @@ const PER_MATCH = 5;
 export const clipScore = (c: ReplayClip) => c.pnl / c.capital;
 export const rankClips = (list: ReplayClip[]) => [...list].sort((a, b) => clipScore(b) - clipScore(a) || b.at.localeCompare(a.at)).filter((c, i, l) => l.findIndex((x) => x.id === c.id) === i).slice(0, KEEP);
 
-/** The clips of a finished match, best first. Your own winning trades only: none when the Autopilot traded or you left early. */
+/** The clips of a finished match, best first: every kind of match, also with the Autopilot (its trades are marked) or left early. */
 export function clipsOf(m: ReplayMatch, r: MatchResult, at: string): ReplayClip[] {
-  if (r.autopilot?.length || r.forfeited) return [];
   return [...r.player.trades].filter((t) => t.netPnl > 0).sort((a, b) => b.netPnl - a.netPnl).slice(0, PER_MATCH).flatMap((t) => buildClip(m, r, t, at) ?? []);
 }
