@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.61 (2026-12-25): Smoother scenery and lighter menus
 
 ### Smoother
 
