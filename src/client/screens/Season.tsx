@@ -10,7 +10,7 @@ import { SubNav } from '../components/SubNav';
 import { BannerArt } from '../components/art';
 import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
-import { resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
+import { challengeIcon, resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
 import { BankTab, BoardTab } from '../season/SeasonBank';
 import { badgesOf } from '../state/cosmetics';
@@ -232,7 +232,7 @@ function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void })
   const fmt = (n: number) => (c.money ? usd(n, 0) : String(Math.floor(n)));
   return (
     <div className={`ch-row ${c.done ? 'done' : ''} ${c.claimed ? 'claimed' : ''}`} data-testid={`challenge-${c.id}`}>
-      <span className="ch-ic" style={{ ['--p' as string]: `${(have / c.need) * 100}%` }}><Icon name={c.done ? 'check' : /profit|\$/i.test(c.text) ? 'chart' : /drill|Academy/i.test(c.text) ? 'target' : /half|win|first/i.test(c.text) ? 'trophy' : /trade|drawdown/i.test(c.text) ? 'target' : 'swords'} size={46} /></span>
+      <span className="ch-ic" style={{ ['--p' as string]: `${(have / c.need) * 100}%` }}><Icon name={challengeIcon(c)} size={46} /></span>
       <div className="ch-main">
         <span className="ch-text">{c.text}</span>
         <div className="ch-bar"><i style={{ width: `${(have / c.need) * 100}%` }} /></div>
