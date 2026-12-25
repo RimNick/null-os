@@ -1,5 +1,12 @@
 # Changelog
 
+## Next PC update
+
+### Fixed
+
+- **Match, Simple and Advanced view on a big window:** coin names no longer sit on top of their prices, and the change is no longer cut off. Standard view was not affected.
+- **Coin list on smaller windows:** a change of +100% or more fits, and the longest prices stay clear of the name.
+
 ## 0.3.63 (2026-12-25): Look around while you search
 
 ### Replays of your best trades
