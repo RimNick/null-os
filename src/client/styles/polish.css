@@ -24,7 +24,7 @@
 
 /* coin list */
 .asset-row { grid-template-columns: 16px 28px minmax(0, 1fr) auto 66px; gap: 9px; padding: 0 14px 0 9px; }
-@media (max-width: 1500px) { .asset-row { grid-template-columns: 14px 24px minmax(0, 1fr) auto 56px; gap: 7px; padding: 0 10px 0 7px; } .asset-row .cn-badge { width: 24px; height: 24px; --cs: 24px !important; } }
+@media (max-width: 1500px) { .asset-row { grid-template-columns: 14px 24px minmax(0, 1fr) auto minmax(56px, auto); gap: 7px; padding: 0 10px 0 7px; } .asset-row .cn-badge { width: 24px; height: 24px; --cs: 24px !important; } }
 .asset-id .faint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asset-row b { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
 .star { padding: 0; }
@@ -279,7 +279,7 @@ body:has(.big-news) .moment-stack { top: 316px; }
 /* the chart header is always one row */
 .match:not(.mode-advanced) .chart-bar { flex-wrap: nowrap; } .chart-sym { min-width: 0; } .chart-nm { min-width: 0; } .chart-nm .faint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1500px) { .chart-bar { gap: 6px 10px; padding: 0 12px; } .chart-bar .seg button { padding: 0 8px; } .chart-px { font-size: 20px; } .chart-bar .btn.small { padding: 0 10px; } }
-@media (max-width: 1340px) { .asset-row { grid-template-columns: 14px 22px minmax(38px, 1fr) auto 50px; gap: 5px; padding: 0 8px 0 6px; } .asset-row .asset-px, .asset-row .asset-px.long { font-size: 12.5px; } .asset-row .cn-badge { width: 22px; height: 22px; --cs: 22px !important; } }
+@media (max-width: 1340px) { .asset-row { grid-template-columns: 14px 22px minmax(38px, 1fr) auto minmax(50px, auto); gap: 5px; padding: 0 8px 0 6px; } .asset-row .asset-px, .asset-row .asset-px.long { font-size: 12.5px; } .asset-row .cn-badge { width: 22px; height: 22px; --cs: 22px !important; } }
 /* what the match gave you (chest, wheel progress): its own row under the header, never squeezed in beside the buttons */
 .res-strip { grid-column: 1 / -1; margin: 0 calc(-1 * max(28px, (100vw - 1640px) / 2)); padding: 10px max(28px, calc((100vw - 1640px) / 2)); border-top: 1px solid var(--edge); background: color-mix(in srgb, var(--bg) 45%, transparent); }
 .res-strip .loot-line { padding: 0; border: 0; background: none; } .res-strip .loot-line > span:not(.loot-thirds) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }

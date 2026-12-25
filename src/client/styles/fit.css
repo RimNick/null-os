@@ -29,7 +29,7 @@
 @media (max-width: 1500px) { .match .m-stat .m-of { display: none; } }
 .match .tp-types button { min-width: 0; padding-inline: 2px; }
 .match .tp-fire::before { content: ''; position: absolute; z-index: -1; inset: -6px -20px -10px; background: color-mix(in srgb, var(--surface) 40%, var(--bg)); } /* what scrolls under the pinned button stays hidden */
-.news-desk .nd-list, .match .order-entry { overflow-x: hidden; }
+.news-desk .nd-list, .match .order-entry, .m-right:has(.news-desk) .order-entry { overflow-x: hidden; }
 .chart-big .chart-ohlc { padding: 1px 6px; margin: -1px -6px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 78%, transparent); }
 @media (max-width: 1340px) {
   .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 256px minmax(0, 1fr) 316px; }
