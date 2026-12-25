@@ -22,3 +22,21 @@
   .qm-ring { grid-row: 1 / span 6; margin: 0; }
   .modal.qm .queue-btns { align-items: stretch; margin-top: 14px; } .modal.qm > .btn { justify-self: start; } .qm-note { margin-bottom: 10px; }
 }
+
+/* A search on PC, in the menu bar where Play stands, so every tab can be used meanwhile. Same outline as Play. */
+.nav-search { --ns: color-mix(in srgb, var(--null-green) 18%, var(--bg)); flex: none; display: flex; align-items: stretch; height: 48px; margin: 0 20px 0 16px; background: var(--ns); color: var(--null-green); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%, 8px 50%); }
+.nav-search button { display: flex; align-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
+.nav-search button:hover { background: color-mix(in srgb, var(--null-green) 16%, transparent); }
+.nav-search button:focus-visible { outline: 2px solid var(--null-green); outline-offset: -4px; }
+.ns-open { gap: 10px; padding: 0 12px 0 20px; font: 600 16px / 20px var(--font-display); }
+.ns-open b { min-width: 40px; text-align: left; font-size: 15px; font-weight: 600; color: var(--text); }
+.ns-ring { width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--null-green) 28%, transparent); border-top-color: var(--null-green); animation: spin 1.1s linear infinite; }
+.reduced-motion .ns-ring { animation: none; }
+.nav-search .ns-cancel { padding: 0 30px 0 12px; color: var(--text-dim); } .nav-search .ns-cancel:hover { color: var(--text); }
+.nav-search.float { position: fixed; left: 50%; bottom: 20px; z-index: 40; margin: 0; transform: translateX(-50%); }
+/* "Match found" can come up on any tab, over anything that is open there. */
+.app > .qm-back { z-index: 420; }
+@media (max-width: 1500px) { .nav-search:not(.float) { margin: 0 12px; } .nav-search:not(.float) .ns-open { gap: 8px; padding: 0 6px 0 18px; } .nav-search:not(.float) .ns-open span { font-size: 14px; } .nav-search:not(.float) .ns-cancel { padding: 0 26px 0 8px; } }
+@media (max-width: 1320px) { .nav-search:not(.float) .ns-open span { display: none; } }
+/* What you picked is fixed until the search ends. */
+.play-deck .deck-seg button:disabled:not(.on), .play-deck .deck-switch:disabled, .play-modes .mode-tile:disabled:not(.on) { opacity: 0.5; cursor: default; }

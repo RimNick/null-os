@@ -47,9 +47,7 @@
   background: radial-gradient(closest-side, var(--surface) 0 calc(100% - 4px), transparent calc(100% - 3px)), conic-gradient(var(--null-green) calc(var(--p, 1) * 360deg), var(--line-strong) 0); }
 .found .accept-ring { animation: ring-in 0.5s var(--spring) both; }
 @keyframes ring-in { from { opacity: 0; transform: scale(0.7); } }
-.find-match { position: relative; overflow: hidden; }
-.find-match::after, .tp-submit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
-.find-match:not(:disabled):hover::after { transform: translateX(120%); transition: transform 0.6s var(--ease); }
+.tp-submit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
 .friend-dot, .live-dot { will-change: opacity; }
 
 /* ---------- entering a match: the desk assembles around the chart ---------- */

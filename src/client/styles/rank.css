@@ -37,14 +37,13 @@
 .rf-side { top: 50%; width: 26%; } .rf-side.l { left: 0; transform: translate(-50%, -50%); } .rf-side.r { right: 0; transform: translate(50%, -50%); }
 .rf-glow { position: absolute; inset: -7% -14%; z-index: -1; background: radial-gradient(closest-side, var(--rf-light) 30%, transparent); opacity: calc(var(--rf-glow) * 0.55); }
 
-/* the stage behind your avatar hangs just under the bar, with no room for a skyline */
-.stage-set .stage-cloth { margin-top: 30px; } .stage-cloth .rf-top { display: none; } .stage-cloth .rf-corner { width: 30%; }
+/* the banner behind your avatar has no room for a skyline */
+.stage-cloth .rf-top { display: none; } .stage-cloth .rf-corner { width: 30%; }
 
 /* the profile hall: the rank's frame around the arch, its skyline behind you */
-.hf-frame { position: absolute; inset: 44px 9% 40px; border: 5px solid var(--metal); border-bottom: 0; box-shadow: inset 0 0 0 5px rgba(4, 8, 6, 0.75), inset 0 0 0 6px color-mix(in srgb, var(--metal) 50%, transparent); }
+.hf-frame { position: absolute; left: 50%; bottom: -12px; width: calc(var(--you) * 1.08); height: calc(var(--you) * 1.04 + 12px); transform: translateX(-50%); border: 5px solid var(--metal); border-bottom: 0; box-shadow: inset 0 0 0 5px rgba(4, 8, 6, 0.75), inset 0 0 0 6px color-mix(in srgb, var(--metal) 50%, transparent); }
 .hf-frame .rf-corner { width: 21%; } .hf-frame .rf-top { display: none; } .hf-frame .rf-side { width: 15%; top: 40%; } .hf-frame .rf-glow { display: none; }
-.hf .hf-arch { inset: 44px 9% 40px; }
-.hf-you .rank-aura { position: absolute; left: calc(9% + 5px); right: calc(9% + 5px); bottom: 96px; aspect-ratio: 1; clip-path: inset(-40% 0 0 0); } .rank-aura svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hf-you .rank-aura { position: absolute; left: calc(50% - var(--you) * 0.54 + 5px); width: calc(var(--you) * 1.08 - 10px); bottom: 0; aspect-ratio: 1; clip-path: inset(-40% 0 0 0); } .rank-aura svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ra-glow { position: absolute; inset: -12%; background: radial-gradient(closest-side, var(--ra-light), transparent); opacity: var(--ra-glow); }
 .fx-full .ra-halo { animation: ra-turn 90s linear infinite; will-change: transform; } @keyframes ra-turn { to { transform: rotate(360deg); } }
 .fx-full .ra-lit { animation: rk-breathe 4s ease-in-out infinite; } .fx-full .rank-aura .rk-bar { animation: rk-tick calc(3.4s + var(--t) * 3s) cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i) * -0.9s) infinite; }
@@ -55,5 +54,5 @@
 @media (max-width: 1500px) { .hf .hf-plate.rank .rank-mark { width: 104px; height: 104px; margin: -4px -4px -4px -12px; } .page .hf .hf-plate.rank h2 { font-size: 22px; line-height: 30px; } }
 
 /* phone */
-.ph-emblem { position: absolute; z-index: 1; bottom: 6px; left: 6px; } .mh-rank .rank-mark { align-self: center; margin-right: -2px; }
+.ph-emblem { position: absolute; z-index: 1; top: 4px; right: 4px; } .mh-rank .rank-mark { align-self: center; margin-right: -2px; }
 .hf .hf-plate.rank p { text-wrap: balance; }

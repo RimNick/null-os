@@ -9,6 +9,9 @@ import { avatarUrl } from './Avatar';
 import { AchievementIcon, BannerArt, MetalGradient, RankFrame, RankMark } from './art';
 import { Icon } from './Icon';
 
+/** How many letters a name line holds (the clan tag is set smaller), so fit.css can shrink a long one instead of cutting it. */
+export const nameFit = (name: string, clanTag?: string) => ({ ['--chars' as string]: Math.max(1, name.length + (clanTag ? (clanTag.length + 3) * 0.8 : 0)) });
+
 export type BannerProps = {
   uid: string;
   name: string;
@@ -73,7 +76,7 @@ export function PlayerBanner(p: BannerProps) {
         {p.onSwap && <button className="pbanner-edit pbanner-swap" onClick={p.onSwap} title={p.badge ? 'Show your avatar on your card' : 'Show your rank badge in place of your avatar'} data-testid="swap-badge"><Icon name={p.badge ? 'user' : 'trophy'} size={14} />{p.badge ? 'Show avatar' : 'Show rank badge'}</button>}
         {p.onRemove && <button className="pbanner-edit pbanner-remove" onClick={p.onRemove}>Remove</button>}
         <div className="pbanner-content">
-          <div className="pbanner-name">{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
+          <div className="pbanner-name" style={nameFit(p.name, p.clanTag)}>{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
           {p.title && <div className="pbanner-title">{p.title}</div>}
           <div className="pbanner-rank" style={{ color: `var(--rank-${p.rank.tier.toLowerCase()}, var(--silver))` }}>{p.rankText ?? rankLabel(p.rank)}{!p.rankText && p.rank.division !== null && <span>{p.rank.lp} LP</span>}</div>
           {!p.rankText && p.rank.division !== null && <span className="pbanner-lp" title={`${p.rank.lp} of 100 LP to the next division`}><i style={{ width: `${Math.min(100, p.rank.lp)}%` }} /></span>}

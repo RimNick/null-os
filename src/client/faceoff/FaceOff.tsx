@@ -118,7 +118,7 @@ function Strip({ p, i, at }: { p: FacePlayer; i: number; at: number }) {
       <div className="fo-lamp" />
       <div className="fo-face"><img src={cut(p.avatar, 0.82)} alt="" draggable={false} /></div>
       <div className="fo-tag"><div>
-        <b>{p.name}</b>
+        <b style={{ '--word': Math.max(...p.name.split(' ').map((w) => w.length)) } as CSSProperties}>{p.name}</b>
         <span style={p.tier ? { color: `var(--rank-${p.tier.toLowerCase()})` } : undefined}>{p.line}</span>
         {p.best && <span className="up">Best {signedUsd(Math.round(p.best.pnl)).replace(/\.00$/, '')}</span>}
       </div></div>

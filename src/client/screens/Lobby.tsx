@@ -1,7 +1,8 @@
 import { ActivityFeed, MarketTicker } from '../components/Alive';
 import { Avatar, avatarOf } from '../components/Avatar';
 import type { Clan, JournalEntry } from '../state/local';
-import type { ChallengeView } from '../state/challenges';
+import { challengeIcon, type ChallengeView } from '../state/challenges';
+import { Icon } from '../components/Icon';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { RANK_TIERS, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
@@ -61,6 +62,8 @@ export function Lobby(props: {
   /** Calm effects or reduced motion: the home screen keeps still. */
   calm?: boolean;
   onFindMatch: () => void;
+  /** A search is running (PC): Find Match cancels it, and what you picked stays as it is until it ends. */
+  search?: { note: string; cancel: () => void };
   /** Desktop app only: open Settings → Market data (first-run hint for historical sessions). */
   onOpenMarketData?: () => void;
   /** Open another area (Personal Trading, Workshop, Clans) from the lobby tiles. */
@@ -101,6 +104,7 @@ export function Lobby(props: {
   const [inviting, setInviting] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  const { search } = props, locked = checking || !!search;
   const [chat, setChat] = useState<ChatMsg[]>([{ from: 'NULL', text: 'Party chat stays on this PC. The friends shown are simulated demo players.', system: true }]);
   const [draft, setDraft] = useState('');
   const chatRef = useRef<HTMLDivElement>(null);
@@ -151,7 +155,12 @@ export function Lobby(props: {
   const standing = isFixedMode(props.queueMode);
   /** Winner Takes All: why you cannot enter right now. */
   const blocked = winner ? stakeProblem(bank, props.stake) : null;
+  /** A double click on Find Match must not start a search and cancel it. */
+  const pressed = useRef(0);
   const startReadyCheck = () => {
+    if (Date.now() - pressed.current < 500) return;
+    pressed.current = Date.now();
+    if (search) { search.cancel(); return; }
     if (bots) { props.onPlayBots?.(); return; } // nobody to wait for
     emitAudio('lobby.ready');
     if (party.length === 0 || standing || props.online) {
@@ -200,13 +209,13 @@ export function Lobby(props: {
     }
     if (!props.online && party[i]) {
       const m = party[i];
-      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={checking ? m.ready : undefined} onRemove={checking ? undefined : () => remove(m.id)} /></div>;
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={m.rank} border={m.rank.tier} avatar={avatarOf({ name: m.name, isBot: true })} banner={m.banner} featured={m.featured} tag="Simulated" ready={checking ? m.ready : undefined} onRemove={locked ? undefined : () => remove(m.id)} /></div>;
     }
     const invited = pending[i - inParty];
     if (invited) return <div key={`p${invited}`} className="play-place" style={place(at)}><EmptySlot uid={`p${i}`} inTeam label={invited} note="Invited, waiting for an answer" /></div>;
     const inTeam = at < size;
     const note = inTeam ? (props.online ? 'Open to other players, or a bot' : 'A bot plays here for now') : next === format ? undefined : `Switches to ${FORMATS[next].label}`;
-    return <div key={`e${i}`} className="play-place" style={place(at)}><EmptySlot uid={`e${i}`} inTeam={inTeam} label="Invite" note={note} onInvite={checking ? undefined : () => setInviting(true)} /></div>;
+    return <div key={`e${i}`} className="play-place" style={place(at)}><EmptySlot uid={`e${i}`} inTeam={inTeam} label="Invite" note={note} onInvite={locked ? undefined : () => setInviting(true)} /></div>;
   });
 
   // The city shifts a little against the pointer, as if you were standing in front of it.
@@ -215,6 +224,9 @@ export function Lobby(props: {
 
   const goals = props.goals ?? [];
   const xp = seasonXp(profile);
+  /** What the button starts, so nobody queues for the wrong match. */
+  const summary = winner ? `${mode.label} · ${usd(props.stake, 0)}` : standing ? mode.label
+    : [mode.label, FORMATS[format].label, props.preset === 'blitz' ? 'Blitz, 5 min' : props.preset === 'standard' ? 'Standard, 15 min' : 'Test length'].join(' · ');
   return (
     <div className={`play mode-${props.queueMode}`}>
       <div className="play-scene" aria-hidden><div className="city-drift" ref={drift}><CityScene /><CityLife still={calm} /></div><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
@@ -224,7 +236,7 @@ export function Lobby(props: {
         <h1 className="sr-only">Play {mode.label}</h1>
         <div className="play-modes" role="radiogroup" aria-label="Match type">
           {props.modes.map((m) => (
-            <button key={m.id} role="radio" aria-checked={m.id === props.queueMode} className={`mode-tile mode-${m.id} ${m.id === props.queueMode ? 'on' : ''}`} onClick={() => props.setQueueMode(m.id)} disabled={checking} title={m.note} data-testid={`queue-${m.id}`}>
+            <button key={m.id} role="radio" aria-checked={m.id === props.queueMode} className={`mode-tile mode-${m.id} ${m.id === props.queueMode ? 'on' : ''}`} onClick={() => props.setQueueMode(m.id)} disabled={locked} title={m.note} data-testid={`queue-${m.id}`}>
               <ModeArt mode={m.id} />
               <b>{m.label}</b><span>{m.line}</span><small>{m.stake}</small>
             </button>
@@ -243,20 +255,20 @@ export function Lobby(props: {
         <footer className="play-deck">
           <div className="deck-row">
             {winner ? <div className="deck-set"><h2>Your stake <span>from your Seasonal Bank</span></h2>
-              <StakePicker className="deck-seg" stake={props.stake} setStake={props.setStake} bank={bank} disabled={checking} />
+              <StakePicker className="deck-seg" stake={props.stake} setStake={props.setStake} bank={bank} disabled={locked} />
               {(partied || blocked) && <p className="deck-why" data-testid="stake-problem">{partied ? 'Everyone plays for themselves here. Leave your party to enter.' : blocked}</p>}</div>
               : standing ? <div className="deck-set"><h2>How it works</h2><p>Eight traders start together. After two minutes, last place is knocked out every minute until one is left.</p></div> : <div className="deck-set">
               <h2>Format <span>{FORMATS[format].description}</span></h2>
               <div className="deck-seg" role="radiogroup" aria-label="Party format">
                 {(Object.keys(FORMATS) as MatchFormat[]).map((f) => (
-                  <button key={f} role="radio" aria-checked={format === f} className={`format ${format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)} disabled={checking} title={FORMATS[f].description}>{FORMATS[f].label}</button>
+                  <button key={f} role="radio" aria-checked={format === f} className={`format ${format === f ? 'on' : ''}`} onClick={() => props.setFormat(f)} disabled={locked} title={FORMATS[f].description}>{FORMATS[f].label}</button>
                 ))}
               </div>
             </div>}
 
             <div className="deck-go">
-              <button className="btn primary find-match" onClick={startReadyCheck} disabled={checking || waiting || !!blocked || partied} data-testid="find-match">
-                {checking ? 'Ready check…' : waiting ? 'Leader starts' : bots ? 'Play now' : 'Find Match'}
+              <button className={`btn primary find-match ${search ? 'searching' : ''}`} onClick={startReadyCheck} disabled={checking || (!search && (waiting || !!blocked || partied))} data-testid="find-match">
+                <b>{checking ? 'Ready check…' : search ? 'Cancel search' : waiting ? 'Leader starts' : bots ? 'Play now' : 'Find Match'}</b><span>{search ? search.note : summary}</span>
               </button>
               <div className="deck-info">
                 {props.historical
@@ -270,29 +282,36 @@ export function Lobby(props: {
 
             {winner ? <div className="deck-set end"><h2>First place takes everyone's money</h2><p>You trade with your {usd(props.stake, 0)}. The pot starts at {potRange(props.stake)}. Lose and your stake is gone. Make {POT_RULES.minTrades} trades to win.</p></div>
               : standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
-              <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span></h2>
-              <div className="deck-pair">
-                <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">
-                  {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
-                    <button key={k} role="radio" aria-checked={props.preset === k} className={props.preset === k ? 'on' : ''} onClick={() => props.setPreset!(k)} disabled={checking} data-testid={`mode-${k}`}>{k === 'blitz' ? 'Blitz' : 'Standard'}<span>{k === 'blitz' ? '5 min' : '15 min'}</span></button>
-                  ))}
-                </div>
-                {props.setMultiAsset && !props.historical && <button className={`deck-switch ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={checking} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list"><i aria-hidden />Stocks, FX, gold</button>}
+              <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span>
+                {props.setMultiAsset && !props.historical && <button className={`deck-switch ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={locked} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list"><i aria-hidden />Stocks, FX, gold</button>}</h2>
+              <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">
+                {(['standard', 'blitz'] as MatchLengthPreset[]).map((k) => (
+                  <button key={k} role="radio" aria-checked={props.preset === k} className={props.preset === k ? 'on' : ''} onClick={() => props.setPreset!(k)} disabled={locked} data-testid={`mode-${k}`}>{k === 'blitz' ? 'Blitz' : 'Standard'}<span>{k === 'blitz' ? '5 min' : '15 min'}</span></button>
+                ))}
               </div>
             </div>}
           </div>
 
           <div className="deck-goals" data-testid="season-strip">
             <button className="goal season" onClick={() => props.onNav?.('season')}>
-              <b>{CURRENT_SEASON.name}, level {seasonLevel(profile)}</b><span>{xpIntoLevel(xp)} / {XP_PER_LEVEL} XP</span>
-              <i className="goal-bar"><i style={{ width: `${(xpIntoLevel(xp) / XP_PER_LEVEL) * 100}%` }} /></i>
+              <span className="goal-lv" aria-hidden>{seasonLevel(profile)}</span>
+              <span className="goal-text"><b>{CURRENT_SEASON.name}</b>
+                <span className="goal-bar"><i style={{ width: `${(xpIntoLevel(xp) / XP_PER_LEVEL) * 100}%` }} /></span>
+                <small>Level {seasonLevel(profile)} · {xpIntoLevel(xp)} / {XP_PER_LEVEL} XP</small></span>
             </button>
-            {goals.map((g) => (
-              <button key={g.id} className={`goal ${g.done ? 'done' : ''}`} onClick={() => props.onNav?.('season')} title={`Today's challenge: ${g.text}`}>
-                <b>{g.text}</b><span>{g.claimed ? 'Claimed' : g.done ? `Claim ${g.xp} XP` : `+${g.xp} XP`}</span>
-                <i className="goal-bar"><i style={{ width: `${Math.max(0, Math.min(1, g.have / g.need)) * 100}%` }} /></i>
-              </button>
-            ))}
+            {goals.map((g) => {
+              const have = Math.max(0, Math.min(g.have, g.need)), [text, note] = g.text.split(/ \((.+)\)$/);
+              return (
+                <button key={g.id} className={`goal ${g.done ? 'done' : ''} ${g.claimed ? 'claimed' : ''}`} onClick={() => props.onNav?.('season')} title={`Today's challenge: ${g.text}`}>
+                  <span className="goal-ic"><Icon name={challengeIcon(g)} /></span>
+                  <span className="goal-text"><b>{text}</b>
+                    {/* A bar only says something when there are steps to count. */}
+                    {g.need > 1 && !g.done && <span className="goal-bar"><i style={{ width: `${(have / g.need) * 100}%` }} /></span>}
+                    {g.need > 1 && !g.done ? <small>{Math.floor(have)} of {g.need}</small> : note && <small>{note[0]!.toUpperCase() + note.slice(1)}</small>}</span>
+                  <em>{g.claimed ? 'Claimed' : g.done ? `Claim ${g.xp} XP` : `+${g.xp} XP`}</em>
+                </button>
+              );
+            })}
           </div>
         </footer>
       </main>
@@ -315,7 +334,7 @@ export function Lobby(props: {
                   <div key={f.id} className="friend">
                     <Avatar code={avatarOf({ name: f.name, isBot: true })} size={36} />
                     <div><b>{f.name}</b><span>{here ? 'In your party' : 'Simulated player'}</span></div>
-                    <button className="btn small" disabled={here || standing || party.length >= PARTY_PLACES - 1 || checking} onClick={() => invite(f)}>{here ? 'Joined' : 'Invite'}</button>
+                    <button className="btn small" disabled={here || standing || party.length >= PARTY_PLACES - 1 || locked} onClick={() => invite(f)}>{here ? 'Joined' : 'Invite'}</button>
                   </div>
                 );
               })}

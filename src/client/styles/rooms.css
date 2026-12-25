@@ -17,13 +17,12 @@
   .app-body > .page.lo { max-width: 2200px; grid-template-columns: 460px minmax(0, 1fr) 460px; gap: 0 32px; }
   .app-body > .page.co-page, .app-body > .page.av-page { max-width: 2200px; } .app-body > .page.co-page { grid-template-columns: 440px minmax(0, 1fr); gap: 56px; }
   .app-body > .page.loot-page { max-width: 1960px; }
-  .stage-cloth, .av-stage .stage-cloth { width: auto; max-width: 74%; aspect-ratio: 200 / 420; }
+  .stage-plate, .av-deck { width: min(560px, 100%); }
   .lo-slot { grid-template-columns: 140px minmax(0, 1fr); gap: 24px; padding-inline: 22px; } .lo-pic { max-height: 170px; } .lo-pic .avatar { width: 136px; height: 136px; } .lo-pic .pennant { max-height: 170px; } .lo-pic.wide .finish-canvas { width: 140px; height: 134px; } .lo-ic { width: 116px; height: 116px; } .lo-ic .icon { width: 40px; height: 40px; }
   .lo-txt > small, .lo-note { font-size: 16px; line-height: 21px; } .lo-txt > b { font-size: 24px; line-height: 29px; } .lo-next b { font-size: 16px; } .lo-next li > div > span { font-size: 14.5px; }
   .av-layout { grid-template-columns: minmax(0, 10fr) 200px minmax(0, 13fr); gap: 0 36px; } .av-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; } .av-tabs button { height: 38px; font-size: 16px; } .av-tile { font-size: 15px; }
   .co-tiles { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; } .co-art { width: 120px; height: 238px; } .co-rows { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
 }
-@media (min-width: 2300px) and (min-height: 1180px) { .lo .stage, .av-stage .stage { --you: 640px; } }
 @media (min-height: 1100px) { .loot-stage .chest-art { inset: 5% 0 auto; height: calc(94% - 178px); } }
 
 /* ---------- the match: coins and leaderboard are read at a glance, so big windows give them room (the chart keeps the rest) ---------- */
