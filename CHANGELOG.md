@@ -1,6 +1,6 @@
 # Changelog
 
-## Next PC update
+## 0.3.64 (2026-12-25): Coin names and prices stay apart
 
 ### Fixed
 
