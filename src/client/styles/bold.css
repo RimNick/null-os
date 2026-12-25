@@ -82,8 +82,6 @@
 /* ---------- small actions ---------- */
 .fx-full .btn:not(:disabled):active, .fx-full .tp-side button:active, .fx-full .asset-row:active { transform: scale(0.955); }
 .fx-full .btn.primary:not(:disabled):hover, .fx-full .tp-submit:not(:disabled):hover { box-shadow: 0 0 26px color-mix(in srgb, var(--null-green) 45%, transparent); }
-.fx-full .find-match:not(:disabled) { animation: breathe 2.4s ease-in-out infinite; }
-@keyframes breathe { 50% { box-shadow: 0 0 54px color-mix(in srgb, var(--null-green) 55%, transparent); } }
 .fx-full .pos-card.earn-purple:not(.sold), .fx-full .pos-card.earn-gold:not(.sold) { border-color: color-mix(in srgb, var(--earn) 60%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--earn) 24%, transparent); }
 .fx-full .moment-txt b { font-size: 21px; line-height: 26px; } .fx-full .moment-icon { width: 46px; height: 46px; font-size: 22px; }
 .fx-full .queue.found { border-color: var(--null-green); box-shadow: 0 0 90px color-mix(in srgb, var(--null-green) 32%, transparent); }
