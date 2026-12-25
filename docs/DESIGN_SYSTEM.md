@@ -53,7 +53,7 @@ Rules to reuse on other screens:
 - `--tint` is the colour of the current mode (gold Ranked, amethyst Casual, crimson Last Trader Standing, blue Bots). It lights scenery and selected tiles. Green stays for the main action and gains.
 - Corners 3 to 4px, `--edge` hairlines, `--font-display` for names and choices, Inter 13px or larger for the rest (12px only for second lines), sentence case.
 - Say each fact once. Rank, bank and form live on the player's card.
-- The bar at the bottom (owner picked it 2026-12-25): two rows, queue settings around Find Match, then season level and challenges as cards. Find Match is bright green with the slashes of the logo; under the pointer it turns dark with corner brackets, and `.searching` keeps that dark face. Only opacity changes, nothing in the bar repeats.
+- The bar at the bottom (owner picked it 2026-12-25): two rows, queue settings around Find Match, then season level and challenges as cards. Find Match is a plain bright green rectangle (no slants or slashes, owner 2026-12-25); under the pointer it turns dark with corner brackets, and `.searching` keeps that dark face. Only opacity changes, nothing in the bar repeats.
 
 ## The finishing pass (Unreleased, owner: "this has to look like a professional client")
 - `styles/polish.css` then `styles/dialogs.css` load last, desktop only. Shared with the phone: `coin.css`, `loading.css`, `queue.css`. The phone's own version of this style is `mobile/client-m.css`.
