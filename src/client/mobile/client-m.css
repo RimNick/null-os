@@ -60,7 +60,7 @@ html.mobile { --font-display: 'Chakra Petch', Inter, system-ui, sans-serif; --ed
 .ms-chal li b { grid-column: 1 / -1; font: 600 16px / 21px var(--font-display); } .ms-chal .ms-xp { grid-row: 2; font-size: 14px; color: var(--gold); } .ms-chal em { grid-row: 2; font-size: 14px; } .ms-chal .ms-bar { grid-column: 1 / -1; } .ms-chal button { grid-row: 2; border-radius: 3px; font: 600 15px / 20px var(--font-display); }
 
 /* profile */
-.mpf { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 16px; align-items: start; } .mpf > .ph { position: sticky; top: 50px; min-height: calc(100dvh - 68px); } .mpf .ph-figure { bottom: 61%; width: 136px; } .mpf .ph::after { background: linear-gradient(180deg, transparent 24%, rgba(7, 11, 8, 0.93) 52%); }
+.mpf { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 16px; align-items: start; } .mpf > .ph { position: sticky; top: 50px; min-height: calc(100dvh - 68px); } .mpf .ph-figure { left: auto; right: 4px; top: 4px; bottom: auto; width: 74px; transform: none; } .mpf .ph-emblem { display: none; } .mpf .ph h1, .mpf .ph-rank { margin-right: 84px; } .mpf .ph::after { background: linear-gradient(180deg, transparent 24%, rgba(7, 11, 8, 0.93) 52%); }
 .mr-grid { gap: 1px; background: var(--edge); border: 1px solid var(--edge); } .mr-grid div { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px; border-radius: 0; background: #0b110d; } .mr-grid span { font-size: 13px; color: var(--mm); } .mr-grid b { font: 600 19px / 24px var(--font-display); }
 
 /* learn */
@@ -102,7 +102,7 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
   .m-main { padding: 0 16px 16px; } .mh { height: 48px; margin: 0 -16px 12px; padding: 0 16px; }
   .mp { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: calc(100dvh - 137px - env(safe-area-inset-bottom)); gap: 14px; }
   .mpf { grid-template-columns: minmax(0, 1fr); } .mpf > .ph { position: relative; top: 0; min-height: 0; }
-  .mp > .ph, .mpf > .ph { min-height: 184px; align-items: stretch; } .mp .ph-figure, .mpf .ph-figure { left: 0; bottom: 0; width: 176px; transform: none; } .ph::after, .mpf .ph::after { background: linear-gradient(90deg, transparent 30%, rgba(7, 11, 8, 0.88) 50%); }
+  .mp > .ph, .mpf > .ph { min-height: 184px; align-items: stretch; } .mp .ph-figure, .mpf .ph-figure { left: 0; right: auto; top: auto; bottom: 0; width: 176px; transform: none; } .mpf .ph h1, .mpf .ph-rank { margin-right: 0; } .ph::after, .mpf .ph::after { background: linear-gradient(90deg, transparent 30%, rgba(7, 11, 8, 0.88) 50%); }
   .mp .ph-text, .mpf .ph-text { display: flex; flex-direction: column; justify-content: center; margin-left: 176px; width: auto; flex: 1; padding: 16px 16px 16px 6px; }
   .mp-modes { grid-template-columns: 1fr 1fr; } .mp-mode:last-child:nth-child(odd) { grid-column: span 2; } .mp-mode { height: 88px; } .mp-mode b { font-size: 19px; line-height: 24px; } .mp-mode span { font-size: 14px; }
   .mp-mode.mode-winner b { font-size: 17px; } .mode-winner .mode-art { right: -36px; }
@@ -121,7 +121,7 @@ html.mobile .unlock-toast > div { flex: 1 1 auto; } html.mobile .unlock-toast b 
 /* avatar maker held sideways: the person and the list of parts stay put, only the parts scroll */
 @media (orientation: landscape) {
   html.mobile .page.av-page { padding: 0; max-width: none; } html.mobile .av-layout { grid-template-columns: minmax(230px, 7fr) 118px minmax(0, 11fr); gap: 0 14px; align-items: start; }
-  html.mobile .av-stage { position: sticky; top: 50px; height: calc(100dvh - 62px); } html.mobile .av-stage .stage { --you: min(200px, calc(100dvh - 210px)); min-height: 0; padding: 0; } html.mobile .av-stage .stage-top { display: none; } html.mobile .av-stage .stage-cloth { bottom: 96px; width: min(70%, 220px); }
+  html.mobile .av-stage { position: sticky; top: 50px; height: calc(100dvh - 62px); } html.mobile .av-stage .stage { --you: min(200px, calc(100dvh - 210px)); min-height: 0; padding: 0; } html.mobile .av-stage .stage-top { display: none; }
   html.mobile .av-deck { padding: 10px; gap: 6px; } html.mobile .av-acts { gap: 6px; grid-template-columns: repeat(3, 40px) minmax(0, 1fr); } html.mobile .av-tool, html.mobile .av-acts .av-save { height: 42px; min-height: 42px; font-size: 15px; letter-spacing: 0; }
   html.mobile .av-tabs { position: sticky; top: 50px; height: calc(100dvh - 62px); box-sizing: border-box; overflow-y: auto; gap: 8px; padding: 6px 0; scrollbar-width: none; } html.mobile .av-tabs button { height: 36px; flex: none; }
   html.mobile .av-scroll { padding: 0; } html.mobile .av-head { padding: 4px 0 10px; } html.mobile .av-head h2 { font-size: 20px; line-height: 26px; }
@@ -134,3 +134,13 @@ html.mobile body .loot-page .btn, html.mobile body .loot-full .btn, html.mobile 
 
 /* settings: volume rows */
 .mo-vol { cursor: pointer; } .mo-vol > span { flex: 1; white-space: nowrap; } .mo-row.mo-vol input { flex: 0 1 300px; width: auto; min-width: 110px; height: 44px; margin: 0; accent-color: var(--ma); } .mo-vol b { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Formatting: the badge stays off your name upright, and the smallest phones sideways get a tighter layout. */
+.ph dd { white-space: nowrap; }
+@media (orientation: portrait) { .ph .ph-emblem { left: 4px; right: auto; } .ph .ph-text { min-width: 0; } .ph dl { gap: 8px; } .ph dd { font-size: 14px; } }
+@media (orientation: landscape) and (max-width: 640px) {
+  .mp { grid-template-columns: 172px minmax(0, 1fr); gap: 10px; } .mpf { grid-template-columns: 200px minmax(0, 1fr); gap: 10px; }
+  .mp .ph-text, .mpf .ph-text { padding: 10px; } .ph h1 { font-size: 18px; line-height: 22px; } .ph dl { gap: 8px; } .ph dd { font-size: 13px; }
+  .mpf .mr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mp-mode { padding-inline: 6px; } .mp-mode b { font-size: 12px; white-space: nowrap; } .mp-mode .mode-art { display: none; }
+  .mp-seg button { padding-inline: 2px; font-size: 13px; } .mp-seg button span, .mp-row h2 span, .mp-two h2 span { display: none; }
+  .mm-quote > .cn-badge, .mm-quote > em { display: none; } .mm-quote { gap: 6px; } .mm-quote > b, .mm-quote > span { font-size: 14px; } .mm-tf button { padding-inline: 5px; }
+}

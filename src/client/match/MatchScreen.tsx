@@ -634,7 +634,7 @@ export function MatchScreen(props: {
             : personal
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
             : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`} data-place><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
-              <span className="mono">{ordinal(standings.place)} <span className="m-sub">of {match.competitors.length}{fmt.teamSize > 1 ? ` · team ${ordinal(standings.teamPlace)}` : ''}</span></span>
+              <span className="mono">{ordinal(standings.place)} <span className="m-sub"><span className={fmt.teamSize > 1 ? 'm-of' : undefined}>of {match.competitors.length}{fmt.teamSize > 1 ? ' · ' : ''}</span>{fmt.teamSize > 1 ? `team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
           {!watching && <KnockoutStat match={match} />}
           {!watching && <PotStat match={match} />}

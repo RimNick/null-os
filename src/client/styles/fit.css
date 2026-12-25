@@ -1,0 +1,62 @@
+/* Fit and finish for the PC screens: names, labels and buttons that were cut off or ran into each other.
+   Loaded last, desktop only. Checked at 1280 x 720 (the smallest window), 1600 x 900 at 130% and 3440 x 1440. */
+
+/* A long name shrinks to fit its line. --chars comes from nameFit(). */
+.pbanner-name { font-size: clamp(10px, calc(152cqw / var(--chars, 10)), clamp(16px, 9.6cqw, 25px)); }
+.pbanner .pbanner-clan { margin-right: 4px; }
+.hf-base { container-type: inline-size; }
+.hf-base h1 { --most: 44px; white-space: nowrap; overflow-wrap: normal; font-size: min(var(--most), calc(150cqw / var(--chars, 10))); }
+.hf-base h1 span { margin-right: 0.3em; font-size: 0.7em; }
+@media (min-height: 1080px) { .hf-base h1 { --most: 60px; } }
+@media (max-height: 860px) { .hf-base h1 { --most: 32px; } }
+
+/* Play */
+@media (max-width: 1500px) {
+  html:not(.stage-mode) .mode-tile { padding: 0 12px; } html:not(.stage-mode) .mode-tile b { font-size: 15px; line-height: 18px; white-space: nowrap; }
+  html:not(.stage-mode) .mode-tile span { font-size: 12px; line-height: 14px; text-wrap: balance; } html:not(.stage-mode) .mode-tile .mode-art { opacity: 0.28; } html:not(.stage-mode) .mode-tile.on .mode-art { opacity: 0.6; }
+  html:not(.stage-mode) .goal b { font-size: 12px; line-height: 14px; -webkit-line-clamp: 3; }
+}
+
+@media (max-height: 860px) { .chat-log { -webkit-mask: linear-gradient(transparent, #000 16px); mask: linear-gradient(transparent, #000 16px); } } /* older lines fade out instead of being sliced */
+
+/* Match */
+@media (max-width: 1400px) {
+  .match:has(.ko-stat.danger) .m-top > .m-score { gap: 13px; } .match:has(.ko-stat.danger) .m-stat.big > span:not(.caps) { font-size: 19px; } .match .ko-stat.danger .m-sub { font-size: 12.5px; letter-spacing: -0.03em; }
+  .match .m-center .tabs button { padding-inline: 7px; font-size: 13px; }
+}
+.m-stat.big > span:not(.caps) { white-space: nowrap; }
+@media (max-width: 1400px) { .match .m-tools > [data-testid='tour-open'] { display: none; } } /* still in the menu */
+@media (max-width: 1500px) { .match .m-stat .m-of { display: none; } }
+.match .tp-types button { min-width: 0; padding-inline: 2px; }
+.match .tp-fire::before { content: ''; position: absolute; z-index: -1; inset: -6px -20px -10px; background: color-mix(in srgb, var(--surface) 40%, var(--bg)); } /* what scrolls under the pinned button stays hidden */
+.news-desk .nd-list, .match .order-entry { overflow-x: hidden; }
+.chart-big .chart-ohlc { padding: 1px 6px; margin: -1px -6px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+@media (max-width: 1340px) {
+  .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 256px minmax(0, 1fr) 316px; }
+  .match .lb-row { grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 5px; padding: 0 10px 0 8px; } .match .lb-row .nm { gap: 5px; }
+  .match .lb-row .nm .tag { padding: 0 2px; font-size: 9px; line-height: 13px; }
+  .match .rv-call { padding: 0 8px; gap: 8px; }
+  .match .chart-sym { flex: none; gap: 8px; } .match .chart-px { gap: 6px; font-size: 18px; white-space: nowrap; } .match .chart-px .chg-pill { padding-inline: 6px; } .match .chart-bar .btn.small { padding: 0 8px; } .match .chart-bar .seg button { padding: 0 6px; }
+}
+@media (max-height: 920px) { .match .rv-call b { display: block; font-size: 13px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; } }
+
+@media (min-width: 1700px) { .match .toast-stack { left: 354px; } } @media (min-width: 2300px) { .match .toast-stack { left: 452px; } } /* over the chart, not the leaderboard */
+body:has(.online-hud) .match .tp-adv-toggle .faint { display: none; } /* the connection note sits there */
+
+/* Results */
+@media (min-width: 2300px) { html:not(.mobile) .rh-rank { width: 400px; } }
+@media (max-width: 1560px) {
+  html:not(.mobile) .results .rh-stats { gap: 18px; padding-inline: 18px; } html:not(.mobile) .results .rh-stat { flex: none; min-width: 0; } html:not(.mobile) .results .rh-stat .caps { white-space: nowrap; }
+  html:not(.mobile) .results .rh-v { font-size: 21px; line-height: 28px; } html:not(.mobile) .results .rh-s { font-size: 12.5px; }
+}
+@media (max-width: 1400px) {
+  html:not(.mobile) .results > .results-hero { gap: 0 16px; } html:not(.mobile) .rh-figure { width: 138px; height: 138px; } html:not(.mobile) .results .rh-title h1 { font-size: 42px; }
+  html:not(.mobile) .results .rh-v { font-size: 18.5px; } html:not(.mobile) .results .rh-stats { gap: 16px; padding-inline: 14px; }
+}
+.rank-bar-top > * { white-space: nowrap; }
+.hl-card.best:has(.rp-open) { padding-bottom: 58px; }
+
+/* Elsewhere */
+.set-nav p { margin-inline: 0; }
+.app-body .me-ach article { justify-content: flex-start; }
+@media (max-width: 1500px) { .clan-card.me .clan-card-face { bottom: 38%; width: min(120cqw, 400px); } }

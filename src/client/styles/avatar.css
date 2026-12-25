@@ -7,7 +7,7 @@
 .av-stage { display: flex; min-width: 0; min-height: 0; } .av-stage .stage { flex: 1; min-height: 560px; }
 .av-row { display: grid; grid-template-columns: auto 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: min(300px, 100%); padding: 7px 14px 7px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: color-mix(in srgb, var(--bg) 82%, transparent); font-size: 14px; }
 .av-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--null-green); } .av-row > span { color: var(--text-dim); font-size: 13px; }
-.av-stage .stage { padding-bottom: 20px; } .av-stage .stage-cloth { height: auto; bottom: 74px; }
+.av-stage .stage { padding-bottom: 20px; }
 .av-deck { position: relative; z-index: 3; display: grid; gap: 10px; width: min(460px, 100%); padding: 14px 16px; border-top: 2px solid var(--metal); border-radius: 0 0 8px 8px; background: color-mix(in srgb, var(--bg) 93%, var(--metal)); }
 .av-acts { display: grid; grid-template-columns: repeat(3, 48px) minmax(0, 1fr); gap: 8px; }
 .av-tool { display: grid; place-items: center; height: 48px; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: color-mix(in srgb, var(--surface-2) 92%, transparent); color: var(--text); transition: border-color 0.15s, background 0.15s; }
@@ -64,7 +64,6 @@
 .app-body > .page.av-page { flex: 1; min-height: 0; width: 100%; max-width: 1760px; padding-top: 0; padding-bottom: 0; }
 .app-body > .av-page .av-layout { height: 100%; } .app-body > .av-page .av-stage .stage { min-height: 0; } .app-body > .av-page .av-scroll { flex: 1; overflow-y: auto; padding-right: 12px; }
 @media (max-width: 1400px) { .av-layout { grid-template-columns: minmax(340px, 8fr) 146px minmax(0, 12fr); gap: 0 20px; } }
-@media (min-height: 860px) and (min-width: 761px) { .av-stage .stage { --you: 440px; } }
 @media (max-height: 800px) { .av-tabs { gap: 10px; padding: 16px 0; } .av-tabs button { height: 28px; font-size: 14px; } .av-head { padding: 16px 0 12px; } }
 
 /* Phones: the person stays on screen above the choices; tabs and colours scroll sideways. */
@@ -72,7 +71,7 @@
   .av-page { --line: #24352a; --line-strong: #3a5443; --radius: 8px; --font-display: inherit; }
   .page.av-page { padding: 4px 0 12px; } .av-title { display: block; margin-bottom: 8px; } .av-page .av-title h1 { font-size: 24px; font-weight: 700; letter-spacing: 0; text-transform: none; line-height: 30px; margin: 0; } .av-title p { margin: 0; font-size: 13px; line-height: 18px; color: var(--text-dim); }
   .av-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .av-stage { position: sticky; top: 46px; z-index: 5; background: #0b120d; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } .av-stage .stage { min-height: 0; padding: 0; } .av-page .av-stage .stage-cloth { bottom: 88px; } .av-deck { padding: 10px; border-radius: 0; } .av-stage .stage-you.framed { width: 168px; height: 168px; margin-bottom: 12px; }
+  .av-stage { position: sticky; top: 46px; z-index: 5; background: #0b120d; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } .av-stage .stage { min-height: 0; padding: 0; } .av-deck { padding: 10px; border-radius: 0; }
   .av-stage .stage-top { display: none; } .av-stage .stage-you { margin-top: 6px; }
   .av-deck { gap: 6px; } .av-acts { grid-template-columns: repeat(3, 44px) minmax(0, 1fr); gap: 6px; } .av-page .av-tool { border: 1px solid var(--line-strong); background: #14201a; } .av-tool, .av-acts .av-save { height: 44px; min-height: 44px; } .av-acts .av-save { font-size: 15px; letter-spacing: 0; }
   .av-locked { font-size: 12.5px; line-height: 17px; } .av-note { font-size: 13px; }
