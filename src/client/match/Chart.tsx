@@ -8,9 +8,11 @@ import { RollNum } from './fx';
 import { earnRank, RARITY_NAME, type Climb, type Earn } from './climb';
 import { ExitGrips, type ChartExits, type ChartScale } from './ExitGrips';
 import { isAbove, type ExitKind } from './exits';
-import { drawBar, drawEdge } from './bars';
+import { drawEdge } from './bars';
+import { drawBlock, drawHalo, drawHead, drawLand, drawVolume, flash, run, running, snap, TURN_MS } from './litBars';
+import type { GraphFx } from './graphFx';
 import { face, holdRange, isFalling, paceOf, trendAt, type Range, type RivalMark, type Trend } from './chartScene';
-import { drawAward, drawRibbon, RIBBON_LOOKS, type Award } from './ribbon';
+import { drawAward, RIBBON_LOOKS, type Award } from './ribbon';
 
 export type ChartIndicators = { ema20: boolean; ema50: boolean; bollinger: boolean; volume: boolean };
 export type ChartStyle = 'candles' | 'line';
@@ -162,6 +164,16 @@ export function CandleChart(props: {
   const climbEl = useRef<HTMLDivElement>(null);
   const fxEls = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  // The light behind the match graph. Without it (calm effects, reduced motion, no WebGL) the candles and the land under them stay.
+  /** When the newest bar began and when your trade did, on the screen's own clock. */
+  const turned = useRef(-1e9), entered = useRef<{ from: number; at: number } | null>(null), glowBox = useRef<HTMLDivElement>(null), glow = useRef<GraphFx | null>(null);
+  const [lively, setLively] = useState(false), moves = big && !props.calm && !props.reducedMotion;
+  useEffect(() => {
+    if (!moves) return;
+    let gone = false;
+    void import('./graphFx').then((m) => (gone || !glowBox.current ? null : m.graphFx(glowBox.current))).then((f) => { if (gone) f?.destroy(); else { glow.current = f; setLively(!!f); } });
+    return () => { gone = true; glow.current?.destroy(); glow.current = null; setLively(false); };
+  }, [moves]);
   /** The scale as last drawn, and what is pinned to it (ExitGrips). */
   const scale = useRef<ChartScale | null>(null);
   const follow = useRef<(() => void) | null>(null);
@@ -171,6 +183,8 @@ export function CandleChart(props: {
   /** When the light of the trade just closed was lit. */
   const lit = useRef<{ id: string; at: number } | null>(null);
   const [pull, setPull] = useState<ExitKind | null>(null);
+  /** Where a trade is on the chart as last drawn. */
+  const spot = useRef<((m: ChartMarker) => { x: number; y: number }) | null>(null);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.max(200, e.contentRect.width), h: Math.max(160, e.contentRect.height) }));
@@ -188,6 +202,9 @@ export function CandleChart(props: {
     const born = Date.now();
     setFresh((f) => [...f, ...add.map((m) => ({ ...m, born }))]);
     setBack(0);
+    // The scale is read a moment later, once the chart has moved to the live price.
+    const buys = add.filter((m) => m.kind === 'entry'), m = add[add.length - 1];
+    setTimeout(() => { const at = spot.current?.(m); if (!at || !glow.current) return; const P = palette(), win = m.tier && m.tier !== 'crimson'; glow.current.burst(at.x, at.y, buys.length ? [P.buy, mix(P.buy, '#ffffff', 0.7), P.buy] : win ? [tierColor(P, m.tier), P.gold, '#ffffff'] : [P.sell, P.silver], buys.length ? 0.8 : win ? 1.25 : 0.5); }, 60);
     setTimeout(() => setFresh((f) => f.filter((x) => x.born !== born)), 1900);
   }, [props.markers, props.reducedMotion, props.staticView]);
 
@@ -308,14 +325,14 @@ export function CandleChart(props: {
     trend.current = trendAt(restart ? null : trend.current, newest.time, newest.close);
     target.fall = +isFalling(trend.current, newest.open);
     if (!animate || restart) {
-      view.current = { ...target };
+      view.current = { ...target }; turned.current = -1e9;
       if (restart) { born.current.clear(); revealAt.current = animate ? performance.now() : 0; }
     } else if (b === 0 && newest.time > was!.time) {
       const added = Math.round((newest.time - was!.time) / tfMs);
       // The window only slides once the plot is full; before that a new candle just appears on the right.
       view.current!.shift = data.length >= count ? Math.min(3, added) * effW + Math.min(effW, view.current!.shift) : 0;
       view.current!.close = view.current!.high = view.current!.low = real.open;
-      view.current!.vol = 0;
+      view.current!.vol = 0; turned.current = performance.now();
     } else if (b !== 0) Object.assign(view.current!, { close: real.close, high: real.high, low: real.low, vol: real.volume, shift: 0 });
     series.current = { tf: props.timeframeSec, time: newest.time, open: newest.open };
     const stamp = (key: string) => { if (!born.current.has(key)) born.current.set(key, restart || !animate ? 0 : performance.now()); };
@@ -326,9 +343,12 @@ export function CandleChart(props: {
     const award = big && b === 0 ? props.award ?? null : null;
     if (!award) lit.current = null;
     else if (lit.current?.id !== award.id) lit.current = { id: award.id, at: performance.now() };
+    /** Up or down over the last few bars: the colour of the light, which should not turn with every price. */
+    const moodUp = newest.close >= props.candles[Math.max(0, props.candles.length - 6)].open;
     const redraw = () => { if (!raf.current) raf.current = requestAnimationFrame(frame); };
     /** Match look: what came before your trade steps back. Without a trade, only the oldest candles do. */
     const from = props.climb && b === 0 ? idxOf(props.climb.from) : null;
+    if (from === null) entered.current = null; else if (entered.current?.from !== props.climb!.from) entered.current = { from: props.climb!.from, at: performance.now() };
     const fade = (i: number) => (!big ? 1 : from !== null ? (i < from ? 0.5 : 1) : 0.5 + 0.5 * Math.min(1, i / Math.max(1, data.length * 0.5)));
     const draw = (now: number) => {
     const V = view.current!;
@@ -449,9 +469,18 @@ export function CandleChart(props: {
       trace();
       ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 1;
     } else if (big) {
-      shown.forEach((d, i) => {
-        ctx.globalAlpha = fade(i);
-        drawBar(ctx, { x: x(i), w: bodyW, open: y(d.open), close: y(d.close), high: y(d.high), low: y(d.low), up: d.close >= d.open }, { up: P.barUp, down: P.barDown });
+      const bars = shown.map((d, i) => ({ x: x(i), w: bodyW, open: y(d.open), close: y(d.close), high: y(d.high), low: y(d.low), up: d.close >= d.open }));
+      const n = shown.length - 1, live = b === 0, moody = moodUp ? P.barUp : P.barDown;
+      drawLand(ctx, bars.map((q) => [q.x, q.close] as [number, number]), effW, plotBottom, moody);
+      ctx.globalCompositeOperation = 'lighter';
+      bars.forEach((q, i) => { if (from !== null && i >= from) drawHalo(ctx, q, q.up ? P.barUp : P.barDown, i === n && live ? 22 : 16); });
+      ctx.globalCompositeOperation = 'source-over';
+      if (!volH) { const most = Math.max(...shown.map((d) => d.volume)) || 1; shown.forEach((d, i) => drawVolume(ctx, x(i), bodyW, plotBottom, d.volume / most, bars[i].up ? P.barUp : P.barDown, wide ? 58 : 38)); }
+      // What came before your trade stands back; the bar still moving takes the colour of the climb or the fall.
+      const since = moves && live ? now - turned.current : 1e9, mine = moves && from !== null && entered.current ? now - entered.current.at : -1;
+      bars.forEach((q, i) => {
+        const now_ = i === n && live, lit_ = i === n - 1 ? flash(since) : 0;
+        drawBlock(ctx, q, now_ ? mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall) : q.up ? P.barUp : P.barDown, { back: now_ ? 0 : 1 - fade(i), white: Math.max(lit_ * 0.55, from !== null && i >= from ? run(i - from, n - from + 1, mine) * 0.35 : 0), wide: now_ ? snap(since) : 1 + lit_ * 0.15 });
       });
       ctx.globalAlpha = 1;
     } else {
@@ -629,7 +658,7 @@ export function CandleChart(props: {
     // last price line + tag (the tag glides with the candle)
     const lastCol = V.close >= real.open ? (big ? P.barUp : P.up) : big ? P.barDown : P.down;
     // The moving bar is solid light, and so is the bar you sold on while its rarity shows.
-    if (big && b === 0 && style !== 'line') drawRibbon(ctx, { x: x(data.length - 1), w: bodyW, price: tagY, open: y(real.open) }, mix(mix(P.up, P.hot, hot), P.barDown, V.fall), { size: wide ? 1.4 : 1 });
+    if (big && b === 0 && style !== 'line') drawHead(ctx, x(data.length - 1), bodyW, tagY, plotW, mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall), wide ? 1.5 : 1);
     if (award && lit.current) {
       const i = Math.max(0, Math.min(data.length - 1, idxOf(award.time))), d = shown[i], ends = [y(d.close), y(d.open)], up = !lastFill?.short;
       // It starts at the end your portrait hangs over, and stretches away from it.
@@ -638,7 +667,7 @@ export function CandleChart(props: {
     if (big && b === 0 && style === 'line') drawEdge(ctx, x(data.length - 1) - bodyW / 2, x(data.length - 1) + bodyW / 2, tagY, (white, a) => alpha(mix(tone, '#ffffff', white), a), wide ? 1.5 : 1);
     ctx.strokeStyle = alpha(lastCol, big ? 0.7 : 0.45);
     ctx.setLineDash(big ? [] : [2, 3]);
-    ctx.beginPath(); ctx.moveTo(big ? x(data.length - 1) : 0, tagY); ctx.lineTo(plotW, tagY); ctx.stroke();
+    if (!big || style === 'line') { ctx.beginPath(); ctx.moveTo(big ? x(data.length - 1) : 0, tagY); ctx.lineTo(plotW, tagY); ctx.stroke(); }
     ctx.setLineDash([]);
     ctx.restore();
     ctx.fillStyle = lastCol;
@@ -666,6 +695,8 @@ export function CandleChart(props: {
       ctx.fillStyle = P.bg;
       ctx.fillText(tl, x(hover.i) - 16, plotBottom + axisH / 2);
     }
+    glow.current?.set({ w: plotW, h: plotBottom, x: x(data.length - 1), y: tagY, barW: bodyW, mood: moodUp ? P.barUp : P.barDown, live: mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall), falling: V.fall > 0.5, heat: Math.min(1, Math.abs(pace) * 1.1), on: b === 0 });
+    spot.current = (m) => ({ x: x(Math.max(0, Math.min(data.length - 1, idxOf(m.time)))), y: y(m.price) });
     // DOM overlays follow the same picture
     scale.current = { lo: V.lo, hi: V.hi, top: TOP, h: priceH, plotW, bottom: plotBottom, tagY, tagH };
     follow.current?.();
@@ -686,6 +717,7 @@ export function CandleChart(props: {
         || Math.abs(V.high - target.high) * px > 0.2 || Math.abs(V.low - target.low) * px > 0.2 || V.shift > 0.2 || Math.abs(V.top - target.top) > 0.2 || Math.abs(V.glow - target.glow) > 0.01 || Math.abs(V.red - target.red) > 0.01 || Math.abs(V.fall - target.fall) > 0.01 || Math.abs(V.over - target.over) * px > 0.2 || Math.abs(V.lift - target.lift) > 0.2 || Math.abs(V.vol - target.vol) > vmax * 0.01) return false;
       if (revealAt.current && now - revealAt.current < REVEAL_MS) return false;
       for (const t of born.current.values()) if (t && now - t < POP_MS) return false;
+      if (moves && style !== 'line' && (now - turned.current < TURN_MS || (entered.current && running(now - entered.current.at)))) return false;
       return true;
     };
     const frame = (now: number) => {
@@ -708,7 +740,7 @@ export function CandleChart(props: {
       if (resized) draw(now);
       raf.current = requestAnimationFrame(frame);
     } else { Object.assign(view.current!, target); draw(now); if (award) raf.current = requestAnimationFrame(frame); }
-  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, speed, red, anchor, lift, props.headroom, !exits, props.award, props.calm]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, layout, size, effW, count, props.indicators, props.markers, props.headlines, hover, props.candles, props.sessionOpen, props.levels, props.highlights, style, offset, props.themeKey, props.reducedMotion, fresh, props.climb, props.rivals, props.me, big, speed, red, anchor, lift, props.headroom, !exits, props.award, props.calm, lively]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hoverCandle = hover !== null ? data[hover.i] : data[data.length - 1];
   const hoverMarker = hover && layout ? props.markers.find((m) => m.time >= layout.first && layout.idxOf(m.time) === hover.i) : undefined;
@@ -718,7 +750,7 @@ export function CandleChart(props: {
   return (
     <div
       ref={wrap}
-      className={`chart-wrap ${pull ? 'pulling' : ''} ${big ? `chart-big ${wide ? 'chart-wide' : low ? 'chart-low' : ''}` : ''}`}
+      className={`chart-wrap ${pull ? 'pulling' : ''} ${lively ? 'chart-lit' : ''} ${big ? `chart-big ${wide ? 'chart-wide' : low ? 'chart-low' : ''}` : ''}`}
       data-testid="chart"
       onWheel={(e) => { if (!props.staticView) setCandleW((w) => Math.max(3, Math.min(40, (w || usualW) + (e.deltaY < 0 ? 1 : -1)))); }}
       onMouseDown={(e) => { if (!props.staticView) drag.current = { x: e.clientX, back: b }; }}
@@ -736,6 +768,7 @@ export function CandleChart(props: {
       onMouseLeave={() => { setHover(null); drag.current = null; }}
       onDoubleClick={() => setBack(0)}
     >
+      {moves && <div ref={glowBox} className="graph-fx" aria-hidden />}
       <canvas ref={canvas} style={{ width: size.w, height: size.h }} />
       {hoverCandle && (!props.staticView || hover) && (
         <div className="chart-ohlc mono">
