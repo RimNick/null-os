@@ -19,6 +19,10 @@
 - **Its own sounds:** the wheel and bolts as it opens, one flick of paper per note climbing in pitch as it fills, and a heavy door at the end.
 - In Ranked, Casual, Last Trader Standing and when you win the pot in Winner Takes All, on PC and phone. After the Autopilot's half is taken off, what is left goes into the vault. A match that lost money shows the bank on the results as before. Calm effects and reduced motion leave the vault out.
 
+### A graph that moves
+
+- **The match graph moves** (PC). Candles are plain solid blocks that move: a new one snaps into place, a finished one flashes, and light runs through the ones in your trade. A soft glow and a small fire sit at the live price, and a trade throws a few gems. Prices, portraits and your profit stay on top. With Calm effects or reduced motion the blocks hold still and the light is off.
+
 ### Smoother home screen
 
 - **The home screen runs smoother** on PCs without a strong graphics card. The film grain over the whole window was redrawn with every frame; it is now part of the backgrounds and looks the same.

@@ -280,6 +280,9 @@ body:has(.big-news) .moment-stack { top: 316px; }
 
 /* The match chart: a dim city behind it that takes the mood of the price. */
 .chart-big { --glow-hot: #ffe23d; background: color-mix(in srgb, var(--bg) 82%, #000); }
+/* The light behind the candles (match/graphFx.ts), and the older rings and sparks it replaces. */
+.graph-fx, .chart-wrap .graph-fx canvas { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+.chart-lit .chart-fill-fx :is(.ring, .spark-bit, .beam) { display: none; }
 .chart-big .climb-edge { box-shadow: none; }
 .chart-big .earn-loss { --earn: var(--bar-down); }
 .chart-big .climb { --size: 36px; --num: var(--earn); } .chart-big .climb.earn-teal { --size: 40px; } .chart-big .climb.earn-purple { --size: 44px; } .chart-big .climb.earn-gold { --size: 50px; --num: var(--glow-hot); }
