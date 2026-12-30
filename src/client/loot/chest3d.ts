@@ -98,9 +98,12 @@ export const hinged = (p: V3, h: V3, open: number, turnOnly = false): V3 => { co
 const KEY = unit([-0.38, 0.66, -0.78]), RIM = unit([0.8, 0.35, 0.25]);
 /** Draw the model `N` cells wide. */
 export function render(m: Model, N: number, pose: Pose): Sprite {
-  const W = Math.ceil(N * 1.9), H = Math.ceil(N * 2.4), ox = Math.round(W / 2), oy = Math.round(H * 0.62), data = new Uint8ClampedArray(W * H * 4), depth = new Float32Array(W * H), rgb = shine(pose.light), own = shine(pose.glow);
-  for (const q of m.quads) {
-    const P = q.p.map((p) => { const [x, y, d] = place(q.lid ? hinged(p, m.hinge, pose.open) : p, pose.yaw); return [ox + x * N, oy + y * N, d] as V3; });
+  // The picture is as large as the chest in this pose, so no horn or crown is ever cut off.
+  const pts = m.quads.map((q) => q.p.map((p) => place(q.lid ? hinged(p, m.hinge, pose.open) : p, pose.yaw))); let l0 = 0, r0 = 0, t0 = 0, b0 = 0;
+  for (const q of pts) for (const [x, y] of q) { l0 = Math.min(l0, x); r0 = Math.max(r0, x); t0 = Math.min(t0, y); b0 = Math.max(b0, y); }
+  const ox = Math.ceil(-l0 * N) + 3, oy = Math.ceil(-t0 * N) + 3, W = ox + Math.ceil(r0 * N) + 3, H = oy + Math.ceil(b0 * N) + 3, data = new Uint8ClampedArray(W * H * 4), depth = new Float32Array(W * H), rgb = shine(pose.light), own = shine(pose.glow);
+  for (const [qi, q] of m.quads.entries()) {
+    const P = pts[qi].map(([x, y, d]) => [ox + x * N, oy + y * N, d] as V3);
     if (q.solid && (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[2][0] - P[0][0]) * (P[1][1] - P[0][1]) <= 0 && (P[2][0] - P[0][0]) * (P[3][1] - P[0][1]) - (P[3][0] - P[0][0]) * (P[2][1] - P[0][1]) <= 0) continue;
     const rot = (v: V3) => spin(q.lid ? hinged(v, m.hinge, pose.open, true) : v, pose.yaw), Ns = q.n.map(rot), T = rot(unit(sub(q.p[1], q.p[0]))), B = rot(unit(sub(q.p[3], q.p[0]))), g = q.uv, UV = g.length === 8 ? [[g[0], g[1]], [g[2], g[3]], [g[4], g[5]], [g[6], g[7]]] : [[g[0], g[1]], [g[2], g[1]], [g[2], g[3]], [g[0], g[3]]], t = q.tex;
     for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) {
