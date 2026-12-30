@@ -22,7 +22,7 @@
 - **Surfaces look like what they are:** fur falls in locks, scales overlap, feathers have a shaft, and horns and gold shine.
 - **Glowing eyes light the face around them,** and the light from behind is a soft edge instead of a white line.
 - The trophies are cast from the new figures.
-- **Kevin is redesigned from scratch:** black suit, black gloves, heavy dark glasses with a price line mirrored in them, a wave of white hair and a pointed beard. His office is dark now and lit in green. The mug stands on the desk.
+- **Kevin is a businessman now:** black suit, white shirt, striped green tie, square dark glasses, a side parting and a gold watch. He kept the mug.
 
 ### Avatar items that move, and rarity
 

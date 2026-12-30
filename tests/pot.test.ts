@@ -172,6 +172,8 @@ describe('on the server', () => {
     const c = await client('Ed', 3_000), d = await client('Flo', 3_000);
     enter(c); enter(d);
     await until(() => !!c.match && !!d.match, 'shared match');
+    // At 60 times speed this match lasts 10 seconds. Hold its clock, or a busy computer lets it end before it is called off.
+    srv.hub.rooms.get(d.match!.matchId)!.stop();
     c.net.send({ t: 'leave' });
     await until(() => !!c.result, 'c left');
     expect(bankOf(c)).toBe(2_000);
