@@ -1,7 +1,7 @@
 /* Hands-on trading: exits pulled on the chart (ExitGrips) and the buy button you hold to put in more (useCharge). */
 .chart-wrap.pulling, .chart-wrap.pulling * { cursor: grabbing !important; }
-.xg { position: absolute; inset: 0; pointer-events: none; z-index: 3; --axis: 78px; --tag: 20px; user-select: none; -webkit-user-select: none; }
-.chart-wide .xg { --axis: 112px; --tag: 30px; }
+.xg { position: absolute; inset: 0; pointer-events: none; z-index: 3; --axis: var(--price-scale, 78px); --tag: 20px; user-select: none; -webkit-user-select: none; }
+.chart-wide .xg { --axis: var(--price-scale, 112px); --tag: 30px; }
 .xg-tab, .xg-line, .xg-pill, .xg-tag { pointer-events: auto; touch-action: none; cursor: grab; }
 .xg-row, .xg-tab { --xc: var(--up); }
 .xg .stop { --xc: var(--down); }

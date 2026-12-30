@@ -8,14 +8,14 @@
 .fx-dot.coin { width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d8, var(--c) 45%, color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--c) 70%, #000); }
 
 /* ---------- the full-screen hit ---------- */
-.hit { --hc: var(--amethyst); position: fixed; inset: 0; z-index: 69; pointer-events: none; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--bg) 84%, transparent) 0 22%, color-mix(in srgb, var(--bg) 40%, transparent) 58%, color-mix(in srgb, var(--hc) 22%, transparent)); animation: fade-in 0.14s ease both; transition: opacity 0.24s ease; }
+.hit { --hc: var(--amethyst); position: fixed; inset: 0; z-index: 69; pointer-events: none; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--bg) 95%, transparent) 0 26%, color-mix(in srgb, var(--bg) 40%, transparent) 58%, color-mix(in srgb, var(--hc) 22%, transparent)); animation: fade-in 0.14s ease both; transition: opacity 0.24s ease; }
 .hit.out { opacity: 0; }
 .hit-gold, .hit-lead { --hc: var(--gold); } .hit-mega { --hc: #ffb13d; }
 .hit-rays { position: absolute; left: 50%; top: 46%; width: 1500px; height: 1500px; margin: -750px; border-radius: 50%; opacity: 0.5;
   background: repeating-conic-gradient(color-mix(in srgb, var(--hc) 34%, transparent) 0 7deg, transparent 7deg 20deg); mask-image: radial-gradient(circle, #000 8%, transparent 62%); animation: rays 14s linear infinite, fade-half 0.5s ease both; }
 @keyframes rays { to { transform: rotate(180deg); } }
 @keyframes fade-half { from { opacity: 0; } }
-.hit-big { background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--bg) 80%, transparent) 0 14%, transparent 44%); }
+.hit-big { background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--bg) 94%, transparent) 0 20%, transparent 50%); }
 .hit-big .hit-rays { opacity: 0.24; }
 .hit-box { position: relative; display: grid; justify-items: center; margin-top: -8vh; text-align: center; }
 .hit-title { display: flex; font-size: 54px; line-height: 1.1; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hc); text-shadow: 0 0 34px color-mix(in srgb, var(--hc) 60%, transparent), 0 3px 0 color-mix(in srgb, var(--hc) 35%, #000); }

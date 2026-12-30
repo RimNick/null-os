@@ -298,6 +298,8 @@ body:has(.big-news) .moment-stack { top: 316px; }
 /* The big live number is a neon sign: the game's own lettering as a pale lit tube, with its colour spilling around it. Digits share one width, so it does not jitter as it climbs. */
 .num-cells { display: inline-block; white-space: nowrap; } .num-cells i { display: inline-block; font-style: normal; text-align: center; } .num-cells i.d { width: 0.66em; }
 .chart-big .climb-usd { font-family: var(--font-display); font-weight: 500; line-height: 1.12; color: color-mix(in srgb, var(--num) 26%, #fff); text-shadow: 0 0 0.04em var(--num), 0 0 0.1em var(--num), 0 0 0.24em var(--num), 0 0 0.6em color-mix(in srgb, var(--num) 70%, transparent), 0 0 1.1em color-mix(in srgb, var(--num) 40%, transparent); } .chart-big .climb-ret { font-family: var(--font-display); background: none; }
+/* A little shade behind it, so it also reads where a candle has no room to give. */
+.chart-big .climb-read::before { content: ''; position: absolute; inset: -4px -6px -2px -10px; z-index: -1; background: color-mix(in srgb, var(--bg) 62%, transparent); filter: blur(6px); }
 /* The live price is the neon edge the canvas draws on the moving bar; this only marks the place for effects. */
 .chart-big .chart-live { visibility: hidden; }
 .chart-big .chart-live::after { display: none; }

@@ -107,8 +107,16 @@
 .cl-camp b { letter-spacing: 0; }
 .switch i::after, .deck-switch i::after { border-radius: 0; }
 
+/* The big win: the website's lettering, its figures all one width so they do not jump about while they count. Sized by the window. */
+.hit-title { font-family: var(--font-display); font-weight: 900; font-size: min(54px, 6.4vh, 5vw); letter-spacing: 0.03em; }
+.hit-gold .hit-title, .hit-lead .hit-title { font-size: min(72px, 8.4vh, 6.4vw); } .hit-mega .hit-title { font-size: min(96px, 10.6vh, 8vw); }
+.hit-usd { font-family: var(--font-display); font-weight: 900; font-size: min(104px, 12vh, 9vw); line-height: 1.05; margin-top: 0.12em; } .hit-usd .d { width: 0.62em; }
+.hit-gold .hit-usd { font-size: min(132px, 15vh, 11vw); } .hit-mega .hit-usd { font-size: min(164px, 18vh, 13vw); }
+.hit-sub { margin-top: 6px; } .hit-sub .mono { font-family: var(--font-display); font-weight: 700; font-size: 1.2em; }
+
 /* ---------- small windows ---------- */
 @media (max-width: 1500px) {
+  .match > .moment-stack, body .moment-stack { left: 38%; } /* clear of the live profit at the end of the graph */
   .page h1, .page-head h1, .section-head h1 { font-size: 40px; }
   .page.settings-page h1 { font-size: 32px; }
   .hf-base h1 { font-size: 46px; }

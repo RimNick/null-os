@@ -37,7 +37,7 @@ export function BigHit({ hit, onDone }: { hit: Hit; onDone: () => void }) {
       <div className="hit-rays" aria-hidden />
       <div className="hit-box">
         <div className="hit-title">{[...hit.title].map((c, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{c === ' ' ? '\u00a0' : c}</span>)}</div>
-        {hit.pnl !== undefined && <div className="hit-usd mono">{signedUsd(landed ? hit.pnl : v)}</div>}
+        {hit.pnl !== undefined && <div className="hit-usd num-cells">{[...signedUsd(landed ? hit.pnl : v)].map((c, i) => <i key={i} className={c >= '0' && c <= '9' ? 'd' : ''}>{c}</i>)}</div>}
         <div className="hit-sub">{hit.sub}{hit.ret !== undefined && <b className="mono"> {signedPct(hit.ret)}</b>}</div>
         {(hit.streak ?? 0) >= 2 && <div className="hit-streak">{hit.streak} wins in a row</div>}
       </div>
