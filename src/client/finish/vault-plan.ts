@@ -24,8 +24,8 @@ export function landed(t: number): number {
   while (n < VAULT.notes && landing(n) <= t) n++;
   return n;
 }
-/** A bigger win is a thicker bundle: 1 to 4 notes travel together. */
-export const bundle = (gain: number) => (gain >= 5000 ? 4 : gain >= 1500 ? 3 : gain >= 400 ? 2 : 1);
+/** A bigger win flies in as banded wads instead of loose notes: the share of the 36 that are wads. */
+export const wads = (gain: number) => (gain >= 2000 ? 1 : gain >= 500 ? 0.75 : gain >= 100 ? 0.4 : 0.1);
 
 /** What this match put into the Seasonal Bank, or 0 when it added nothing: a loss, an unranked mode, or no bank to show. */
 export function bankGain(r: Pick<MatchResult, 'mode'>, before?: number, after?: number): number {

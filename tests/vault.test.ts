@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { render } from '../src/client/loot/chest3d';
+import { DOOR, PILE, PILES, safe, swing, WHEEL } from '../src/client/finish/vaultModel';
 import { AUDIO_FILES } from '../src/client/audio/engine';
 import { bankGain, landed, landing, VAULT } from '../src/client/finish/vault-plan';
 
@@ -24,5 +26,14 @@ describe('money into the Seasonal Bank', () => {
     for (const e of ['bank.open', 'bank.pour', 'bank.shut'] as const) { expect(AUDIO_FILES).toContain(e); expect(existsSync(`public/assets/audio/${e}.ogg`)).toBe(true); }
     const py = readFileSync('scripts/audio/render_audio.py', 'utf8');
     expect(py).toContain(`n, span, ease = ${VAULT.notes}, ${+(VAULT.last - VAULT.first).toFixed(3)}, ${VAULT.ease}`);
+  });
+  it('draws the door and the cash into the kept picture exactly as if the whole safe were drawn', () => {
+    const m = safe(), frame = { l: -1.2, r: 1.8, t: -1.2, b: 1 }, pose = { yaw: -0.34, open: 0, beat: 1, light: [255, 190, 84] as [number, number, number], glow: [186, 255, 134] as [number, number, number], move: swing(1, 0.4) };
+    const base = { frame, ...render(m, 60, pose, undefined, frame) }, before = base.data.slice();
+    const show = (p: number) => p === DOOR || p === WHEEL || p < PILE + 6, a = render(m, 60, { ...pose, show }, base), b = render(m, 60, { ...pose, show });
+    const solid = (s: { data: Uint8ClampedArray }) => { let n = 0; for (let i = 3; i < s.data.length; i += 4) if (s.data[i]) n++; return n; };
+    expect(solid(a)).toBe(solid(b));
+    expect(base.data).toEqual(before);
+    expect(new Set(m.quads.map((q) => q.part).filter((p) => p >= PILE)).size).toBe(PILES);
   });
 });

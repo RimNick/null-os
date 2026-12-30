@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { emitAudio, primeAudio, stopAudio } from '../audio/hooks';
 import { signedUsd } from '../format';
-import { paintVault } from './vault';
+import { paintVault, readyVault } from './vault';
 import { landed, VAULT } from './vault-plan';
 import './vault.css';
 
-const MAX_PIXELS = 2_400_000;
+const MAX_PIXELS = 5_000_000;
 
 /**
  * What you earned flies out of the number and into the vault of your Seasonal Bank, which shuts on it. Every note that
@@ -30,7 +30,8 @@ export function VaultStage({ gain, before, after, skip, onDone }: { gain: number
       if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
       // Offsets, not the box on screen: the phone preview scales the whole stage.
       const b = sum.current;
-      if (b && t < VAULT.first) from = { y: (b.offsetTop + b.offsetHeight * 0.6) * k, wide: Math.min(b.offsetWidth, w * 0.5) * k };
+      if (b && t < VAULT.first) from = { y: (b.offsetTop + b.offsetHeight * 1.02) * k, wide: Math.min(b.offsetWidth, w * 0.5) * k };
+      if (ctx && t < 0.04) { readyVault(W, H); last = performance.now(); }
       if (ctx) paintVault(ctx, W, H, t, gain, from);
       setN(landed(t));
       if (t >= VAULT.slam) setShut(true);

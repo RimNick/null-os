@@ -67,7 +67,8 @@ Order: final tally, winner's moment (only when someone else came first), your Vi
 
 Only after a match that added to the Seasonal Bank. Times are in `src/client/finish/vault-plan.ts` (`VAULT`); the picture is a function of time in `vault.ts`.
 
-- 0.4 s the door swings open; 1.2 to 2.6 s 36 notes land, each one sooner after the last; 2.98 s the door slams; 5 s on to the next screen. A bigger win flies in thicker bundles, never for longer.
+- 0.4 s the door swings open; 1.2 to 2.6 s 36 notes land, each one sooner after the last; 2.98 s the door slams; 5 s on to the next screen. A bigger win has more banded wads and fewer loose notes, never takes longer.
+- The safe and the cash are models for the chests' pixel renderer (`finish/vaultModel.ts`, `loot/chest3d.ts`), because a smooth vector vault clashed with the rest of the art (owner, 2026-12-30). Everything moves in whole cells. Smooth light only for the glow inside, on the floor and on the mark; no rays, shock rings or flashes.
 - Every landing moves both numbers, so what you earned and what the bank gained always add up. Skipping jumps to the slam and leaves 1.4 s to read the total.
 - Paper notes only, no coins or chips. **Calm** and **reduced motion:** no vault, the bank is on the result card.
 
