@@ -1,13 +1,15 @@
 # Changelog
 
-## Next PC update: more bounties
+## 0.3.65 (2026-12-30): New look, more bounties
+
+### More bounties
 
 - **Challenges anyone can win.** A few times a match a clock starts and the best trade, the most profit or the first $100 trade wins $150. Everyone starts level, so last place can win it too.
 - **Bigger bounties on the leader:** $250, $500, $1,000 and $2,000 instead of $100, $200, $300 and $500.
 - **Bounties on rivals.** A trader on a hot streak carries $200. Get ahead of them and stay there to collect it. They have a flame on the leaderboard.
 - In Casual, Last Trader Standing and bot matches, on PC and phone. Never in Ranked or Winner Takes All. Online matches need the updated server.
 
-## Unreleased: the PC program looks like the website
+### The PC program looks like the website
 
 - **One look for the website and the game.** Names, titles and buttons use the website's tall capitals, reading text and numbers use its other two typefaces, and all three now come with the program instead of depending on what Windows has installed.
 - **Square corners everywhere** instead of a mix of 2 to 14 pixels, with one fine green edge, light from above on panels, and the website's light film grain.
