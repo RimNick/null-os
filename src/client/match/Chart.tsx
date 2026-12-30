@@ -9,7 +9,7 @@ import { earnRank, RARITY_NAME, type Climb, type Earn } from './climb';
 import { ExitGrips, type ChartExits, type ChartScale } from './ExitGrips';
 import { isAbove, type ExitKind } from './exits';
 import { drawEdge } from './bars';
-import { Cells, drawHalo, drawHead, drawLand } from './litBars';
+import { drawBlock, drawHalo, drawHead, drawLand, drawVolume, flash, run, running, snap, TURN_MS } from './litBars';
 import type { GraphFx } from './graphFx';
 import { face, holdRange, isFalling, paceOf, trendAt, type Range, type RivalMark, type Trend } from './chartScene';
 import { drawAward, RIBBON_LOOKS, type Award } from './ribbon';
@@ -165,7 +165,8 @@ export function CandleChart(props: {
   const fxEls = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   // The light behind the match graph. Without it (calm effects, reduced motion, no WebGL) the candles and the land under them stay.
-  const cells = useRef<Cells | null>(null), glowBox = useRef<HTMLDivElement>(null), glow = useRef<GraphFx | null>(null);
+  /** When the newest bar began and when your trade did, on the screen's own clock. */
+  const turned = useRef(-1e9), entered = useRef<{ from: number; at: number } | null>(null), glowBox = useRef<HTMLDivElement>(null), glow = useRef<GraphFx | null>(null);
   const [lively, setLively] = useState(false), moves = big && !props.calm && !props.reducedMotion;
   useEffect(() => {
     if (!moves) return;
@@ -324,14 +325,14 @@ export function CandleChart(props: {
     trend.current = trendAt(restart ? null : trend.current, newest.time, newest.close);
     target.fall = +isFalling(trend.current, newest.open);
     if (!animate || restart) {
-      view.current = { ...target };
+      view.current = { ...target }; turned.current = -1e9;
       if (restart) { born.current.clear(); revealAt.current = animate ? performance.now() : 0; }
     } else if (b === 0 && newest.time > was!.time) {
       const added = Math.round((newest.time - was!.time) / tfMs);
       // The window only slides once the plot is full; before that a new candle just appears on the right.
       view.current!.shift = data.length >= count ? Math.min(3, added) * effW + Math.min(effW, view.current!.shift) : 0;
       view.current!.close = view.current!.high = view.current!.low = real.open;
-      view.current!.vol = 0;
+      view.current!.vol = 0; turned.current = performance.now();
     } else if (b !== 0) Object.assign(view.current!, { close: real.close, high: real.high, low: real.low, vol: real.volume, shift: 0 });
     series.current = { tf: props.timeframeSec, time: newest.time, open: newest.open };
     const stamp = (key: string) => { if (!born.current.has(key)) born.current.set(key, restart || !animate ? 0 : performance.now()); };
@@ -347,6 +348,7 @@ export function CandleChart(props: {
     const redraw = () => { if (!raf.current) raf.current = requestAnimationFrame(frame); };
     /** Match look: what came before your trade steps back. Without a trade, only the oldest candles do. */
     const from = props.climb && b === 0 ? idxOf(props.climb.from) : null;
+    if (from === null) entered.current = null; else if (entered.current?.from !== props.climb!.from) entered.current = { from: props.climb!.from, at: performance.now() };
     const fade = (i: number) => (!big ? 1 : from !== null ? (i < from ? 0.5 : 1) : 0.5 + 0.5 * Math.min(1, i / Math.max(1, data.length * 0.5)));
     const draw = (now: number) => {
     const V = view.current!;
@@ -473,11 +475,13 @@ export function CandleChart(props: {
       ctx.globalCompositeOperation = 'lighter';
       bars.forEach((q, i) => { if (from !== null && i >= from) drawHalo(ctx, q, q.up ? P.barUp : P.barDown, i === n && live ? 22 : 16); });
       ctx.globalCompositeOperation = 'source-over';
-      const px = (cells.current ??= new Cells()); px.begin(plotW, plotBottom);
-      if (!volH) { const most = Math.max(...shown.map((d) => d.volume)) || 1; shown.forEach((d, i) => px.lamps(x(i), bodyW, plotBottom - 1, d.volume / most, bars[i].up ? P.barUp : P.barDown)); }
+      if (!volH) { const most = Math.max(...shown.map((d) => d.volume)) || 1; shown.forEach((d, i) => drawVolume(ctx, x(i), bodyW, plotBottom, d.volume / most, bars[i].up ? P.barUp : P.barDown, wide ? 58 : 38)); }
       // What came before your trade stands back; the bar still moving takes the colour of the climb or the fall.
-      bars.forEach((q, i) => px.bar(q, i === n && live ? mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall) : q.up ? P.barUp : P.barDown, i === n && live ? 2 : from !== null ? (i < from ? 0 : 1) : (fade(i) - 0.5) * 1.4));
-      px.paint(ctx);
+      const since = moves && live ? now - turned.current : 1e9, mine = moves && from !== null && entered.current ? now - entered.current.at : -1;
+      bars.forEach((q, i) => {
+        const now_ = i === n && live, lit_ = i === n - 1 ? flash(since) : 0;
+        drawBlock(ctx, q, now_ ? mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall) : q.up ? P.barUp : P.barDown, { back: now_ ? 0 : 1 - fade(i), white: Math.max(lit_ * 0.85, from !== null && i >= from ? run(i - from, n - from + 1, mine) * 0.6 : 0), wide: now_ ? snap(since) : 1 + lit_ * 0.25, ring: lit_ });
+      });
       ctx.globalAlpha = 1;
     } else {
       shown.forEach((d, i) => {
@@ -713,6 +717,7 @@ export function CandleChart(props: {
         || Math.abs(V.high - target.high) * px > 0.2 || Math.abs(V.low - target.low) * px > 0.2 || V.shift > 0.2 || Math.abs(V.top - target.top) > 0.2 || Math.abs(V.glow - target.glow) > 0.01 || Math.abs(V.red - target.red) > 0.01 || Math.abs(V.fall - target.fall) > 0.01 || Math.abs(V.over - target.over) * px > 0.2 || Math.abs(V.lift - target.lift) > 0.2 || Math.abs(V.vol - target.vol) > vmax * 0.01) return false;
       if (revealAt.current && now - revealAt.current < REVEAL_MS) return false;
       for (const t of born.current.values()) if (t && now - t < POP_MS) return false;
+      if (moves && style !== 'line' && (now - turned.current < TURN_MS || (entered.current && running(now - entered.current.at)))) return false;
       return true;
     };
     const frame = (now: number) => {
