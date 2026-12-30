@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.66 (2026-12-30): A bank safe, a moving graph and fairer bounties
+## Unreleased
 
 ### Every page tidied up
 
@@ -10,6 +10,8 @@
 - **Tabs open at the top** of the page, not where the last one was scrolled to, and pages no longer show through the tab bar.
 - **Smaller windows:** the menu stays on one line and keeps its icon labels, long names shrink to fit instead of being cut off, the match shows more coins, and the Autopilot models stand in even boxes.
 - The "new items" pop-up stays out of the match search and line-up, and leaves sooner.
+
+## 0.3.66 (2026-12-30): A bank safe, a moving graph and fairer bounties
 
 ### Bounties have to be earned
 
