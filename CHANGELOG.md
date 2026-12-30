@@ -7,10 +7,6 @@
 - **No bounty for sitting still.** The $200 on a hot trader went to anyone they fell behind, even a player who never traded. Now you have to make money yourself and pass them.
 - The leader's bounty needs a profit from trading. Bounty money no longer counts towards it.
 
-### Website: back to the previous design
-
-- The V49 redesign is taken out and the website is as it was before it (V48), front page, pictures and all. Nothing in the game or on the server changes.
-
 ### Your winnings go into the bank
 
 - **A safe takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the safe, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.
