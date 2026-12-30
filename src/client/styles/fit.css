@@ -5,7 +5,7 @@
 .pbanner-name { font-size: clamp(10px, calc(140cqw / var(--chars, 10)), clamp(16px, 9.6cqw, 25px)); }
 .pbanner .pbanner-clan { margin-right: 4px; }
 .hf-base { container-type: inline-size; }
-.hf-base h1 { --most: 44px; white-space: nowrap; overflow-wrap: normal; font-size: min(var(--most), calc(138cqw / var(--chars, 10))); }
+.hf-base h1 { --most: 44px; white-space: nowrap; overflow-wrap: normal; font-size: min(var(--most), calc(122cqw / var(--chars, 10))); }
 .hf-base h1 span { margin-right: 0.3em; font-size: 0.7em; }
 @media (min-height: 1080px) { .hf-base h1 { --most: 60px; } }
 @media (max-height: 860px) { .hf-base h1 { --most: 32px; } }
