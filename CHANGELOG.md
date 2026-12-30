@@ -9,6 +9,10 @@
 - **Its own sounds:** the wheel and bolts as it opens, one flick of paper per note climbing in pitch as it fills, and a heavy door at the end.
 - In Ranked, Casual, Last Trader Standing and when you win the pot in Winner Takes All, on PC and phone. After the Autopilot's half is taken off, what is left goes into the vault. A match that lost money shows the bank on the results as before. Calm effects and reduced motion leave the vault out.
 
+### Smoother home screen
+
+- **The home screen runs smoother** on PCs without a strong graphics card. The film grain over the whole window was redrawn with every frame; it is now part of the backgrounds and looks the same.
+
 ## 0.3.65 (2026-12-30): New look, more bounties
 
 ### More bounties
