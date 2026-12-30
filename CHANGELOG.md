@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased sample: the website's look on the PC client (not approved)
+
+- Titles, reading text and numbers use the website's three typefaces, now bundled with the app, with its square edges, green light and film grain. All of it is in `src/client/styles/sitelook.css`; without that file and its lines in `main.tsx` the client looks as before.
+- Covers Play, Profile and Workshop. Other pages only pick up the typefaces. The phone is unchanged.
+
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart
 
 ### Fixed
