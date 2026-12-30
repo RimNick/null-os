@@ -36,7 +36,7 @@ Write small corners as `border-radius: var(--r, 4px)`: `--r` is 0 on the PC, and
 ## Client layout (0.3.35, owner chose League of Legends as the base)
 Styles are in `styles/client.css`, loaded last and on the desktop only. The phone has its own screens in `mobile/`.
 - **Menu bar** (`screens/TopNav.tsx`): Play button left, main tabs, icon tabs (Profile, Collection, Settings), avatar and name right.
-- **Section strip** (`components/SubNav.tsx`): every tab with more than one section uses this one component. Do not add tab rows inside a page.
+- **Section strip** (`components/SubNav.tsx`): every tab with more than one section uses this one component. Do not add tab rows inside a page. Exception: Clans uses the menu on the left in `screens/Clans.tsx` (`.hq-side`), because each line there also shows the state of its section.
 - **Backdrop** (`components/Backdrop.tsx`): one lit scene behind every page, tinted per tab.
 - **Surfaces:** content sits on the backdrop. Use a filled plate (`--plate`, `--edge`, 4px corners) only for things you act on or compare. A coloured left or top edge carries state (won, live, gold).
 - **One main thing per page**, large and lit (war, boss, championship, next reward), with the rest quieter around it.

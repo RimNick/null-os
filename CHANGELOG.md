@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### A new clans page
+
+- **One menu that says what is going on.** Your clan's crest, level and six clear places (Home, Clan War, Members, Medals, Cups, Edit banner) stay on the left, and each shows its state: "You trail by $275", "2 of 3 weekly goals done", "1 of 9 earned". "Play for the clan" is always there.
+- **Home** shows everything at once: the war and what it takes to get ahead, weekly goals, the medals you are closest to, who is in the hall, and a **clan log** of matches, levels and medals.
+- **Clan War** also shows next week's rival and the results of past weeks. A week whose matches may have dropped off the saved history is left out instead of shown with a wrong score.
+- **Members:** the simulated members say how they trade, which is how those bots really play.
+- **Medals:** all nine, with how far off each next one is, and the clan's own numbers.
+- **Founding and editing** use the whole page, with a "Surprise me" button for the crest.
+- Fills the window from small laptops to ultrawide. Corrected wording: every match counts for the clan except Bots and custom lobbies, not only Ranked. Scores, XP and medals work as before.
+
 ### Your winnings go into the bank
 
 - **A safe takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the safe, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.

@@ -26,14 +26,13 @@
 .cl-you h1, .page.cl .cl-lesson h2, .cl-next b, .cl-go, .cl .cl-dot, .cl-camp b, .ac-won b, .ac-prizes h2, .ac-prizes b, .bs-tag, .bs h1, .bs h2, 
 .bs-tname, .bs-fight, .bs-tally b, .bs-roster b, .bi-title span, .bi-title h1, .bi-you b, .res-boss .rb-trophy b, .gm-head h2, .fo-name, .fo-rank, 
 .fo-facts dd, .fo-mate figcaption, .fo-team, .fo-tag b, .fo-head h2, .fo-foot p, .outcome .fin-text h1, .bks-stamp, .loot-page h1, .loot-page h2, 
-.loot-full h1, .loot-full h2, .loot-pic.title b, .emo-tray header b, .xg .xg-tab, .xg-pill b, .rp-btn, .bt-watch span, .bt-facts b, .page .wr h2, 
-.wr-mid h1, .wr-go, .wr-card h3, .cm-side h1, .cm .clan-field > span, .cm-save, .cups-prize b, .cups-card-top b, .cups-champion b, .dk-glass h1, 
+.loot-full h1, .loot-full h2, .loot-pic.title b, .emo-tray header b, .xg .xg-tab, .xg-pill b, .rp-btn, .bt-watch span, .bt-facts b, .cm-save, .cups-prize b, .cups-card-top b, .cups-champion b, .dk-glass h1, 
 .dk-glass h2, .dk-markets b, .dk-times button, .dk-go, .dk-note h2, .dk-sum h1, .page.dk .dk-note h2, .page .hf-plate h2, .hf-plate h3, .hf-plate dd b, 
 .hf-base h1, .hf-base > b, .hf-cards b, .app-body .ch-pot b, .bot-kinds b, .bot-coins b, .bot-allin b, .bot-tabs button, .bot-q h3, .bot-greed button, 
 .bot-facts dd, .bot-run, .bench > b, .sb-place b, .sb-podium i span, .sb-n, .sb-big, .sb-step-card b, :is(.m-main, .mr) .season-art-t, .queue h2, 
 .page h1, .unavailable h1, .settle-box h2, .outcome h1, .results-title h1, .rh-title h1, .pause-overlay h2, .av-acts .av-save, .av-group > span, 
-.av-looks h3, .av-page h3, .nav-item, .topnav .nav-item, .subnav button, .page-head h1, .btn.big, .clans h2, .clan-side b, .clan-vs, .clan-card h3, 
-.clan-diamond b, .clan-medal > b, .cups-off h3, .cups-facts b, .page h2, .season-how dt, .season-art-t, .season-n, .panel-h h3, .page .panel-h h3, 
+.av-looks h3, .av-page h3, .nav-item, .topnav .nav-item, .subnav button, .page-head h1, .btn.big, .clans h2, 
+.clan-diamond b, .cups-off h3, .cups-facts b, .page h2, .season-how dt, .season-art-t, .season-n, .panel-h h3, .page .panel-h h3, 
 .me-row > div:nth-child(2) b, .me-sum dd, .me-page .pf-charts .panel.pad > .caps:first-child, .me-ach b, .si-panel .si-form h1, .si-panel .si-wait h1, 
 .si-art-copy.si-art-copy h2, .set-nav button, .set-pane > .panel.pad > .caps:first-child, .shop-tpls b, .shop-steps li::before, .shop-mine b, 
 .workshop .ws-item b, .workshop .ws-rule-t, .workshop .ws-name, .ac-top dd, .academy .ac-quiz h3, .bn-kicker, .cn-badge i, .nil-text b, .lo-txt > b, 
@@ -45,8 +44,7 @@
 .ap-model-h b, .ap-feed-h, .ap-mine > .caps, .intel-h b, .fin-text > .caps, .ty-head .caps, .ty-head h2, .ty-names > span, .ty-foot strong, .ty-place, 
 .rv-card .caps, .victory .rh-title h1, .defeat .rh-title h1, .results.personal .rh-title h1, .rh-go .btn, .res-chal .tag, .results-tabs button, 
 .results .panel-h h3, .hl-big b, .st2-place, .st2-name, .lp-row b, .rank-now, .hl-list b, .coach-head h2, .coach-h, .unlock-toast b, 
-.unlock-toast .btn, .season-chal .ch-text, .season-chal .ch-xp, .season-chal .ch-row > .btn, .season-shield, .season-badge b, .season-now dd, 
-.clan-role, .set-body .acct-head b, .set-body .acct-box .btn.primary, .dr .panel-h h3, .dr-side h3.dr-q, .dr-actions .btn, .dr-grade, .ws-plain .caps, 
+.unlock-toast .btn, .season-chal .ch-text, .season-chal .ch-xp, .season-chal .ch-row > .btn, .season-shield, .season-badge b, .season-now dd, .set-body .acct-head b, .set-body .acct-box .btn.primary, .dr .panel-h h3, .dr-side h3.dr-q, .dr-actions .btn, .dr-grade, .ws-plain .caps, 
 .loot-page .btn, .loot-act .btn, .season-page .btn, .chart-big .climb-usd, .chart-big .climb-ret, .nd-live, .nd-head h4, .modal.qm h2, 
 .modal.qm .queue-btns .btn.primary, .ns-open, .coach-grade, .gt-card h2, .gt-go button, .tw-reel > div, .tw-title h1 { text-transform: uppercase; letter-spacing: 0.03em; }
 .page h1, .page-head h1, .section-head h1 { font-weight: 900; font-size: 52px; line-height: 0.95; letter-spacing: 0.005em; }
@@ -97,7 +95,7 @@
 
 /* the big words on a screen carry the heaviest cut */
 .bs h1, .bi-title h1, .page.cl .cl-lesson h2, .cl-you h1, .fo-name, .fo-head h2, .outcome h1, .ty-head h2, .queue h2, .modal h2, .modal.qm h2, .gm-head h2,
-.rh-title h1, .victory .rh-title h1, .defeat .rh-title h1, .results.personal .rh-title h1, .wr-mid h1, .cm-side h1, .tw-title h1, .rank-now, .si-panel .si-form h1, .si-panel .si-wait h1 { font-weight: 800; letter-spacing: 0.01em; }
+.rh-title h1, .victory .rh-title h1, .defeat .rh-title h1, .results.personal .rh-title h1, .tw-title h1, .rank-now, .si-panel .si-form h1, .si-panel .si-wait h1 { font-weight: 800; letter-spacing: 0.01em; }
 .page.cl .cl-you h1 { margin-top: 8px; }
 
 /* ---------- the match ---------- */
