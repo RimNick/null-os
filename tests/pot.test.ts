@@ -110,7 +110,8 @@ it('the same two players meet for a pot a few times a day at most', () => {
 
 describe('on the server', () => {
   let srv: Awaited<ReturnType<typeof startServer>>;
-  beforeAll(async () => { srv = await startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: dir(), QUEUE_WAIT_SECONDS: '0.5', ACCEPT_SECONDS: '5', TIME_SCALE: '60', ACCOUNTS: 'optional' }, () => {}); });
+  const start = (speed: string) => startServer({ PORT: '0', HOST: '127.0.0.1', DATA_DIR: dir(), QUEUE_WAIT_SECONDS: '0.5', ACCEPT_SECONDS: '5', TIME_SCALE: speed, ACCOUNTS: 'optional' }, () => {});
+  beforeAll(async () => { srv = await start('60'); });
   afterAll(async () => { await srv?.close(); });
   const until = async (ok: () => boolean, what: string) => { const t0 = Date.now(); while (!ok()) { if (Date.now() - t0 > 25_000) throw new Error(`timed out: ${what}`); await new Promise((r) => setTimeout(r, 20)); } };
   type C = { net: NetClient; found: Array<Extract<ServerMsg, { t: 'matchFound' }>>; result: Extract<ServerMsg, { t: 'result' }> | null; match: RemoteMatch | null; reason: string; id: string };
@@ -159,6 +160,8 @@ describe('on the server', () => {
   }, 40_000);
 
   it('rivals over the daily limit get separate matches, and a called-off match returns a leaver their stake', async () => {
+    // At 60 times speed a match is over in 10 seconds, and on a busy computer that can be before this test calls it off.
+    await srv.close(); srv = await start('1');
     const a = await client('Cy', 5_000), b = await client('Di', 5_000);
     for (let i = 0; i < POT_RULES.sameRivalPerDay; i++) srv.hub.store.metForPot([a.id, b.id]);
     enter(a); enter(b);
@@ -172,8 +175,6 @@ describe('on the server', () => {
     const c = await client('Ed', 3_000), d = await client('Flo', 3_000);
     enter(c); enter(d);
     await until(() => !!c.match && !!d.match, 'shared match');
-    // At 60 times speed this match lasts 10 seconds. Hold its clock, or a busy computer lets it end before it is called off.
-    srv.hub.rooms.get(d.match!.matchId)!.stop();
     c.net.send({ t: 'leave' });
     await until(() => !!c.result, 'c left');
     expect(bankOf(c)).toBe(2_000);
