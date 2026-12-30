@@ -5,6 +5,7 @@ import { sparks } from '../components/sparks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xpIntoLevel, type SeasonRecap, type TrackReward } from '../state/progression';
+import { Medal, TitlePlate } from '../components/Reward';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { BannerArt } from '../components/art';
@@ -90,7 +91,7 @@ function Track({ profile }: { profile: Profile }) {
             const fill = lv <= level ? 100 : lv === level + 1 ? (into / XP_PER_LEVEL) * 100 : 0;
             return (
               <button key={lv} className={cls} disabled={!r} onClick={() => setPicked(lv)} aria-label={r ? `Level ${lv}: ${r.name}` : `Level ${lv}`}>
-                <span className="season-card">{r && <><RewardArt r={r} /><span className="season-card-n">{rewardName(r)}</span>{lv <= level && <span className="season-tick"><Icon name="check" size={14} /></span>}</>}</span>
+                <span className="season-card">{r && <><RewardArt r={r} /><span className="season-card-n">{r.kind === 'title' ? 'Title' : rewardName(r)}</span>{lv <= level && <span className="season-tick"><Icon name="check" size={14} /></span>}</>}</span>
                 <span className="season-line"><i style={{ width: `${fill}%` }} /></span>
                 <span className="season-n">{lv}</span>
               </button>
@@ -108,8 +109,8 @@ export function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; fac
   const uid = `${big ? 'big' : 'st'}-${r.id}`;
   if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{face}</span>;
   if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{face}</span>;
-  if (r.kind === 'badge') return <span className="season-art-m"><svg viewBox="0 0 24 24" aria-hidden><path d="M12 1.5 20.5 6v6c0 5-4 8.7-8.5 10.5C7.5 20.7 3.5 17 3.5 12V6Z" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d="M12 6.5l1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800L8.600 17l.7-3.800-2.800-2.700 3.800-.5Z" fill="currentColor" /></svg></span>;
-  return <span className="season-art-t">{big ? rewardName(r) : 'Title'}</span>;
+  if (r.kind === 'badge') return <span className="season-art-m"><Medal id={r.id} /></span>;
+  return <span className="season-art-p"><TitlePlate name={rewardName(r)} big={big} /></span>;
 }
 
 function History({ profile, onRecap }: { profile: Profile; onRecap: (r: SeasonRecap) => void }) {
@@ -122,7 +123,7 @@ function History({ profile, onRecap }: { profile: Profile; onRecap: (r: SeasonRe
         <div className="season-badges">
           {Object.entries(BADGES).map(([k, b]) => {
             const at = Number(b.name.match(/Level (\d+)/)?.[1] ?? 0), have = badges.some((x) => x.replace(/^s\d+_/, 's0_') === k) || (at > 0 && level >= at);
-            return <div key={k} className={`season-badge tone-${b.tone} ${have ? 'got' : 'off'}`}><BadgeShield mark={at ? String(at) : '★'} /><b>{b.name.replace(/^Season 0 · /, '')}</b>
+            return <div key={k} className={`season-badge tone-${b.tone} ${have ? 'got' : 'off'}`}><Medal id={k} /><b>{b.name.replace(/^Season 0 · /, '')}</b>
               <span>{have ? 'Earned' : at ? `${at - level} levels to go` : 'Finish the season'}</span></div>;
           })}
           {badges.filter((b) => !(b.replace(/^s\d+_/, 's0_') in BADGES) || !b.startsWith('s0_')).map((b) => <div key={b} className="season-badge got"><Badge id={b} /></div>)}
@@ -151,19 +152,7 @@ export function Badge({ id }: { id: string }) {
   const key = id.replace(/^s\d+_/, 's0_');
   const b = BADGES[key];
   const season = id.match(/^s(\d+)_/)?.[1] ?? '0';
-  return <span className={`badge tone-${b?.tone ?? 'silver'}`} title={b?.name.replace('Season 0', `Season ${season}`) ?? id}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2L20 6V12C20 17 16 20.5 12 22C8 20.5 4 17 4 12V6Z" fill="currentColor" /></svg>{b?.name.replace('Season 0', `Season ${season}`) ?? id}</span>;
-}
-
-/** A season badge at full size: a shield in the badge's own metal with the level it marks. */
-function BadgeShield({ mark }: { mark: string }) {
-  return (
-    <svg className="season-shield" viewBox="0 0 100 116" aria-hidden>
-      <path d="M50 3 95 22V58C95 86 74 104 50 113 26 104 5 86 5 58V22Z" fill="color-mix(in srgb, currentColor 18%, var(--bg))" stroke="currentColor" strokeWidth="4" />
-      <path d="M50 14 85 29V58C85 80 69 94 50 102 31 94 15 80 15 58V29Z" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
-      <path d="M50 14V102C31 94 15 80 15 58V29Z" fill="currentColor" fillOpacity="0.1" />
-      <text x="50" y="72" textAnchor="middle" fontSize="38" fontWeight="600" fill="currentColor">{mark}</text>
-    </svg>
-  );
+  return <span className={`badge tone-${b?.tone ?? 'silver'}`} title={b?.name.replace('Season 0', `Season ${season}`) ?? id}><Medal id={id} />{b?.name.replace('Season 0', `Season ${season}`) ?? id}</span>;
 }
 
 /** End-of-season (or season-so-far) recap. */

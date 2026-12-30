@@ -18,6 +18,9 @@
 - **The profile card** you save as a picture uses the program's own lettering, and long names no longer reach the rank badge.
 - Pausing Personal Trading with the menu open shows only the menu. The shortcut help names the right settings page, and the coach's amounts have their commas.
 - Text no longer sits on scenery: Kevin's sign, the workshop lamps and the note on the trading desk. Labels on the drill charts stay readable over candles. The practice market shows a chart instead of dice.
+- **Titles and season badges are drawn as rewards.** Titles are brass name plates. The badges are pixel art shields: silver at level 10, gold with wings at 20, a crown and stones at 30, and a wreath for finishing the season.
+- **Bounty cards and emotes stay out of the way** (PC). In smaller windows a bounty card takes the place of the bounty strip, not the coin list. An emote stays inside its own row on the leaderboard.
+- **The final tally is easier to read:** names, places and amounts are bigger, in the website's lettering.
 
 ## Website V51: the whole site again
 

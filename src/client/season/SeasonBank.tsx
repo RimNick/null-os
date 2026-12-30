@@ -5,6 +5,7 @@ import { seasonBanner, seasonItemName, type SeasonBannerId } from '../../core/se
 import { CURRENT_SEASON, MILESTONES, nextMilestone, PRIZE_RULES, SEASON_PRIZES, type BoardRow, type Milestone, type SeasonBoard, type SeasonStep } from '../../core/season/season';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { BannerArt } from '../components/art';
+import { TitlePlate } from '../components/Reward';
 import { Icon } from '../components/Icon';
 import { ChestArt } from '../loot/art';
 import { ordinal, signedUsd, usd } from '../format';
@@ -54,7 +55,7 @@ function RewardArt({ m, big }: { m: Milestone; big?: boolean }) {
   const banner = bannerOf(m.items), title = titleOf(m.items), chest = RARITY_ORDER.find((r) => m.chests?.[r]);
   if (banner) return <span className="season-art-b"><BannerArt id={banner} uid={`sb-${banner}`} still={!big} /></span>;
   if (chest) return <ChestMark rarity={chest} count={m.chests![chest]!} />;
-  return <span className="season-art-t">{big ? title : 'Title'}</span>;
+  return <span className="season-art-p"><TitlePlate name={title ?? ''} big={big} /></span>;
 }
 
 // ---------------------------------------------------------------- shared pieces
@@ -114,7 +115,7 @@ export function BankTab({ onSignIn, onPlay, onBoard }: Go) {
             const has = reached.includes(m.at), isNext = m.at === next?.at;
             return (
               <button key={m.at} className={`season-step sb-step ${has ? 'got' : ''} ${isNext ? 'next' : ''} ${shown.at === m.at ? 'on' : ''}`} onClick={() => pick(m.at)} aria-label={`${usd(m.at, 0)}: ${rewardNames(m).join(' and ')}${has ? ', reached' : ''}`}>
-                <span className="season-card"><RewardArt m={m} /><span className="season-card-n">{titleOf(m.items) && !bannerOf(m.items) ? titleOf(m.items) : rewardNames(m)[0]}</span>{has && <span className="season-tick"><Icon name="check" size={14} /></span>}</span>
+                <span className="season-card"><RewardArt m={m} /><span className="season-card-n">{titleOf(m.items) && !bannerOf(m.items) ? 'Title' : rewardNames(m)[0]}</span>{has && <span className="season-tick"><Icon name="check" size={14} /></span>}</span>
                 <span className="season-line"><i style={{ width: `${has ? 100 : isNext ? part * 100 : 0}%` }} /></span>
                 <span className="season-n mono">{usd(m.at, 0)}</span>
               </button>

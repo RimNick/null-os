@@ -664,7 +664,6 @@ export function MatchScreen(props: {
       </header>
 
       <aside className="m-left">
-        <BountyShow match={match} bold={!!props.bold && !props.reducedMotion} />
         <section className="panel discover" data-tour="markets">
           <div className="panel-h"><h3>Coins</h3><span className="faint">{m.assets.length} to choose from</span></div>
           <div className="disc-controls">
@@ -695,6 +694,7 @@ export function MatchScreen(props: {
           </div>
         </section>
         {boss && <BossGoal match={match} />}
+        <BountyShow match={match} bold={!!props.bold && !props.reducedMotion} />
         <HuntBar match={match} />
         <BountyBar match={match} />
         {!personal && !(boss && match.competitors.length === 1) && (
