@@ -102,6 +102,24 @@ Sign-up and sign-in are rate limited (12 a minute per address). `CORS_ORIGIN` (d
 call the API; list origins separated by commas to lock it to your site. The website's account centre uses this API when
 opened with `?api=https://your-server` (it remembers the address); without it the site runs a labelled in-browser preview.
 
+## Online clans (after 0.3.65)
+
+Kept in `clans.json` in the data folder. Free for every account, one clan each, up to 50 members. Online matches settled by this server count for the clan of the player, except Winner Takes All. Rules: `src/core/clans/online.ts`.
+
+| Call | Who | Body and answer |
+|---|---|---|
+| `GET /api/clans?sort=season or week&q=` | anyone | the top 50 as `{ clans, total, mine }` |
+| `GET /api/clans/view?id=` | anyone | `{ clan }` with its members as callsigns |
+| `GET /api/clans/mine` | account | `{ clan }` with invite code and log, or `null` |
+| `POST /api/clans/create` | account | `{ name, tag, motto, color, shape, symbol, open }` |
+| `POST /api/clans/join` | account | `{ id }` for an open clan, or `{ code }` |
+| `POST /api/clans/leave` | member | the last one out closes the clan |
+| `POST /api/clans/edit` | founder | look, `motto`, `open`, `newCode: true` |
+| `POST /api/clans/role` | founder | `{ callsign, role: officer, member or founder }` |
+| `POST /api/clans/kick` | founder, officers for members | `{ callsign }` |
+
+The admin panel lists the clans on its Clan Cups tab and can remove one. The switch "clans" turns all of it off.
+
 ## Clan Cups, Supporter and the Monthly Championship (0.3.12)
 
 | Route | Who | Body |

@@ -93,6 +93,15 @@ describe('bounties on rivals', () => {
     expect(r.t.view().rivals).toEqual([]);
   });
 
+  it('a rival falling past someone who sits still pays nobody', () => {
+    const r = rival(); r.lead('a');
+    hot(r, 'b'); r.run(1, start);
+    r.run(60, { ...start, b: 9900 });
+    expect(r.t.paid).toEqual([]);
+    r.run(b.holdSeconds + 1, { ...start, b: 9900, c: 10_110 }); // now they earned something themselves
+    expect(r.t.paid).toMatchObject([{ by: 'c', from: 'b' }]);
+  });
+
   it('tiny wins do not count, and one Mega win is enough', () => {
     const r = rival(); r.lead('a');
     for (let i = 0; i < 6; i++) r.trade('b', 5);
@@ -140,6 +149,15 @@ describe('in a match', () => {
       const got = [...v.claims, ...v.paid!].filter((p) => p.by === x.id).reduce((a, p) => a + p.amount, 0);
       expect(r.competitors.find((y) => y.id === x.id)!.bounty ?? 0).toBeCloseTo(got, 6);
       expect(x.account.checkInvariants()).toEqual([]);
+    }
+  }, 60000);
+
+  it('a player who never trades is never paid', () => {
+    const c = withModeRules(matchConfigFor('quick'), 'casual');
+    for (let i = 0; i < 12; i++) {
+      const m = new LocalMatch({ seed: `idle-${i}`, format: 'solo', mode: 'casual', config: c, playerName: 'Me' });
+      m.skipPrep();
+      expect(m.skipToEnd().player.bounty ?? 0).toBe(0);
     }
   }, 60000);
 

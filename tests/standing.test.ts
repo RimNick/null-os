@@ -159,6 +159,13 @@ describe('the bounty on the leader (0.3.40)', () => {
     expect(r.t.view()).toMatchObject({ holder: 'b', level: 1 });
   });
 
+  it('bounty money alone is not a profit: a leader needs one from trading', () => {
+    const t = new BountyTracker(cfg, total), order: Standing[] = [{ id: 'a', teamId: 0, equity: 10_200, bonus: 200, trades: [] }, { id: 'b', teamId: 1, equity: 9900, trades: [] }];
+    for (let i = 1; i <= 60 * perSecond; i++) t.step(i, i, order);
+    expect(t.view().level).toBe(0);
+    expect(t.finish(total, order)).toBeNull();
+  });
+
   it('two traders swapping first cannot farm it', () => {
     const r = rig();
     for (let i = 0; i < 12; i++) r.run(20, i % 2 ? { a: 10500, b: 10600 } : { a: 10700, b: 10600 });

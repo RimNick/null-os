@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Real clans: find one, join, leave, top clans
+
+- **Top clans.** A list of the real clans on the server, by what their members earned this season or this week, with search. Open a clan to see who is in it. Only real players' clans are on it, so it is empty until the first one is founded.
+- **Join** an open clan with one click, or any clan with its invite code. Up to 50 players each.
+- **Leave clan** is always at the bottom of the clan menu, for every kind of clan, and asks once. If the founder leaves, the longest-serving officer (or else member) takes over.
+- **Founding a clan while signed in makes a real one**, with an invite code to send to friends. The founder can edit the banner, close the clan to strangers, make a new code, name officers, remove members and hand the clan over.
+- **Home of an online clan** shows the race against the clan ahead of you this week, your members and who is online, and a log with names. No simulated members or rival there.
+- Online matches count, won or lost, from the day a member joins. Winner Takes All, matches against bots and custom lobbies don't.
+- Guests keep a clan on this device, with simulated members as before. "Take it online" founds it on the server, starting at level 1.
+- The NULL team can remove a clan in the admin panel and switch online clans off.
+
 ### A new clans page
 
 - **One menu that says what is going on.** Your clan's crest, level and six clear places (Home, Clan War, Members, Medals, Cups, Edit banner) stay on the left, and each shows its state: "You trail by $275", "2 of 3 weekly goals done", "1 of 9 earned". "Play for the clan" is always there.
@@ -11,6 +22,11 @@
 - **Medals:** all nine, with how far off each next one is, and the clan's own numbers.
 - **Founding and editing** use the whole page, with a "Surprise me" button for the crest.
 - Fills the window from small laptops to ultrawide. Corrected wording: every match counts for the clan except Bots and custom lobbies, not only Ranked. Scores, XP and medals work as before.
+
+### Bounties have to be earned
+
+- **No bounty for sitting still.** The $200 on a hot trader went to anyone they fell behind, even a player who never traded. Now you have to make money yourself and pass them.
+- The leader's bounty needs a profit from trading. Bounty money no longer counts towards it.
 
 ### Website V49: a new look
 

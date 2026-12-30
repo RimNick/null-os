@@ -85,8 +85,8 @@ export class BountyTracker {
     this.closed = sessionTick > this.closeAt;
     if (this.closed) { this.calm(); return null; }
     const top = order[0];
-    // First place counts only with a profit, so nobody leads by not playing.
-    if (!top || top.equity <= this.config.startingCapital) { this.calm(); return null; }
+    // First place counts only with a profit from trading (bounty money left out), so nobody leads by not playing.
+    if (!top || top.equity - (top.bonus ?? 0) <= this.config.startingCapital) { this.calm(); return null; }
     if (!this.holder) this.crown(top.id);
     if (top.id === this.holder) {
       this.held++;
@@ -111,7 +111,7 @@ export class BountyTracker {
   finish(tick: number, order: Standing[]): BountyClaim | null {
     this.calm();
     this.closed = true;
-    if (!this.holder || !this.level || order[0]?.id !== this.holder || order[0].equity <= this.config.startingCapital) return null;
+    if (!this.holder || !this.level || order[0]?.id !== this.holder || order[0].equity - (order[0].bonus ?? 0) <= this.config.startingCapital) return null;
     const claim: BountyClaim = { by: this.holder, from: this.holder, level: this.level, amount: this.amount, tick };
     this.claims.push(claim);
     this.crown(null);
