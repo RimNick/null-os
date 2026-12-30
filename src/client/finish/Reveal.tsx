@@ -9,6 +9,8 @@ import { ordinal, signedUsd, upDown, usd } from '../format';
 import { RankBar, RankUp, useCountUp } from '../screens/ResultsFx';
 import { FinishCanvas, useLanded } from './Finish';
 import { BankStage } from './BankStage';
+import { VaultStage } from './VaultStage';
+import { bankGain } from './vault-plan';
 import { sceneOf } from './scenes';
 import { PotCard } from '../match/Pot';
 import { TallyReveal } from './TallyReveal';
@@ -41,7 +43,7 @@ function WinnerMoment({ result: r, onDone }: { result: MatchResult; onDone: () =
 
 /**
  * Full-screen reveal after a match: the final tally, the winner, then your own victory or defeat with your animation, your
- * numbers and, after a promotion, the new rank. Click or any key skips ahead. `calm` goes straight to a still outcome.
+ * numbers, your earnings going into the Seasonal Bank and, after a promotion, the new rank. Click or any key skips ahead. `calm` goes straight to a still outcome.
  */
 export function RevealSequence(props: {
   result: MatchResult; finish: FinishPair; art: (tier: Rank['tier'], size: number, division?: number | null) => ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
@@ -52,11 +54,14 @@ export function RevealSequence(props: {
   const kind = r.victory ? 'win' : 'loss', id = props.finish[kind], scene = sceneOf(kind, id);
   const tally = !props.calm && !r.forfeited && !r.midMatch && r.competitors.length > 1;
   const winner = tally && !boss && (pl.teamPlacement ? pl.teamPlacement > 1 : pl.placement > 1);
-  const [stage, setStage] = useState<'tally' | 'winner' | 'outcome' | 'rank' | 'bank'>(tally ? 'tally' : 'outcome');
+  const [stage, setStage] = useState<'tally' | 'winner' | 'outcome' | 'rank' | 'bank' | 'vault'>(tally ? 'tally' : 'outcome');
   const [step, setStep] = useState(0);
   /** Autopilot profits go into the bank at half: shown on its own, last, so it never looks like part of the result. */
   const halved = !!r.autopilotCut;
   const [bankEnd, setBankEnd] = useState(false);
+  /** What the vault takes in. Nothing to show after a loss, in an unranked mode, or with calm effects. */
+  const gain = props.calm ? 0 : bankGain(r, props.bankBefore, props.bankAfter);
+  const [vaultEnd, setVaultEnd] = useState(false);
   const me = useMemo(() => avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }), [r]); // eslint-disable-line react-hooks/exhaustive-deps
   const outcome = useRef(props.onOutcome), done = useRef(props.onDone);
   outcome.current = props.onOutcome; done.current = props.onDone;
@@ -67,15 +72,17 @@ export function RevealSequence(props: {
     const ts = [setTimeout(() => outcome.current(), hit), ...[0, 900, 1700, 2600, 4400].map((ms, i) => setTimeout(() => setStep((s) => Math.max(s, i + 1)), hit + ms))];
     return () => ts.forEach(clearTimeout);
   }, [stage, hit]);
-  const leave = () => { if (stage === 'bank') done.current(); else if (halved) setStage('bank'); else if (props.promoted && !props.calm && stage !== 'rank') setStage('rank'); else done.current(); };
+  /** After the outcome, in this order, whatever applies: the Autopilot's half, the vault, the new rank. */
+  const later = [halved && 'bank', gain > 0 && 'vault', props.promoted && !props.calm && 'rank'].filter(Boolean) as Array<'bank' | 'vault' | 'rank'>;
+  const leave = () => { const next = later[later.indexOf(stage as 'bank') + 1]; if (next) setStage(next); else done.current(); };
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
-    if (step < 5 || stage === 'bank') return;
-    const t = setTimeout(() => leaveRef.current(), stage === 'rank' ? 4200 : props.promoted && !props.calm ? 1200 : 4000);
+    if (step < 5 || stage === 'bank' || stage === 'vault') return;
+    const t = setTimeout(() => leaveRef.current(), stage === 'rank' ? 4200 : props.promoted && !props.calm && !gain ? 1200 : gain ? 2400 : 4000);
     return () => clearTimeout(t);
   }, [step, stage]); // eslint-disable-line react-hooks/exhaustive-deps
-  const advance = () => (stage === 'bank' ? (bankEnd ? leave() : setBankEnd(true)) : stage === 'tally' || stage === 'winner' ? setStage('outcome') : step < 5 ? setStep(5) : leave());
+  const advance = () => (stage === 'bank' ? (bankEnd ? leave() : setBankEnd(true)) : stage === 'vault' ? (vaultEnd ? leave() : setVaultEnd(true)) : stage === 'tally' || stage === 'winner' ? setStage('outcome') : step < 5 ? setStep(5) : leave());
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.repeat) return; e.preventDefault(); advance(); };
     window.addEventListener('keydown', k);
@@ -93,8 +100,9 @@ export function RevealSequence(props: {
         {stage === 'tally' && <><Particles count={40} /><TallyReveal result={r} onDone={() => setStage(winner ? 'winner' : 'outcome')} /></>}
         {stage === 'winner' && <WinnerMoment result={r} onDone={() => setStage('outcome')} />}
         {stage === 'rank' && <><Particles count={50} /><div className="outcome-inner"><RankUp before={props.rankBefore} after={props.rankAfter} art={props.art} /></div></>}
-        {stage === 'bank' && <BankStage result={r} bankBefore={props.bankBefore} bankAfter={props.bankAfter} calm={props.calm} skip={bankEnd} onDone={() => done.current()} />}
-        <div className="startup-skip rv-hint">{stage === 'rank' || bankEnd ? 'Click or press any key to see your match review' : 'Click or press any key to skip'}</div>
+        {stage === 'bank' && <BankStage result={r} bankBefore={props.bankBefore} bankAfter={props.bankAfter} calm={props.calm} skip={bankEnd} vault={gain > 0} onDone={leave} />}
+        {stage === 'vault' && <VaultStage gain={gain} before={props.bankBefore ?? 0} after={props.bankAfter ?? 0} skip={vaultEnd} onDone={leave} />}
+        <div className="startup-skip rv-hint">{later[later.length - 1] === stage && (stage === 'rank' || (stage === 'bank' && bankEnd) || (stage === 'vault' && vaultEnd)) ? 'Click or press any key to see your match review' : 'Click or press any key to skip'}</div>
       </div>
     );
   }
@@ -124,9 +132,9 @@ export function RevealSequence(props: {
             <div className="caps">{r.pot ? 'Match profit' : 'Profit'}</div>
             <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{signedUsd(all ? profit : money)}</div>
             <div className="rv-sub">{upDown(pl.metrics.netReturn)} on {usd(pl.metrics.startingCapital, 0)}</div>
-            {props.bankAfter !== undefined && !halved && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
+            {props.bankAfter !== undefined && !halved && !gain && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
           </div>
-          {r.pot && <PotCard result={r} on={step >= 4} bankAfter={props.bankAfter} />}
+          {r.pot && <PotCard result={r} on={step >= 4} bankAfter={gain ? undefined : props.bankAfter} />}
           {ranked && (
             <div className={`rv-card ${step >= 4 ? 'in' : ''}`}>
               <div className="caps">League Points</div>
@@ -136,7 +144,7 @@ export function RevealSequence(props: {
           )}
         </div>
       </div>
-      <div className={`startup-skip rv-hint ${all ? 'ready' : ''}`}>{all ? 'Click or press any key to see your match review' : 'Click or press any key to skip'}</div>
+      <div className={`startup-skip rv-hint ${all ? 'ready' : ''}`}>{all ? (later.length ? 'Click or press any key to go on' : 'Click or press any key to see your match review') : 'Click or press any key to skip'}</div>
     </div>
   );
 }

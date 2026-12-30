@@ -21,6 +21,8 @@ export type AudioEvent =
   | 'emote.laugh' | 'emote.easy' | 'emote.cheer' | 'emote.cash' | 'emote.shock' | 'emote.panic' | 'emote.cry' | 'emote.respect'
   // The face-off before a match: hits and air only, the music carries the notes
   | 'intro.card' | 'intro.slash' | 'intro.rival' | 'intro.versus' | 'intro.gates'
+  // The match's earnings going into the Seasonal Bank: the vault opens, the notes riffle in, the door shuts
+  | 'bank.open' | 'bank.pour' | 'bank.shut'
   | 'cosmetic.equip' | 'cosmetic.unlock' | 'profile.level_up';
 
 /** Where a sound belongs: each has its own volume. The line-up and the results count as the match. */
@@ -39,5 +41,12 @@ export function onAudio(l: Listener) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
+/** Cuts a sound that is still playing, when the player skips what it belongs to. */
+type Control = { stop: (e: AudioEvent) => void; prime: (e: AudioEvent) => void };
+let control: Control | null = null;
+export const controlAudio = (c: Control) => { control = c; };
+export const stopAudio = (e: AudioEvent) => control?.stop(e);
+/** Loads sounds ahead, for a moment where the sound must start on the exact frame. */
+export const primeAudio = (...es: AudioEvent[]) => es.forEach((e) => control?.prime(e));
 /** One sound at the volume of that place, after its slider is moved: from the menus you would not hear a match otherwise. */
 export const previewPlace = (place: AudioPlace) => emitAudio(place === 'match' ? 'order.filled' : 'ui.confirm', { place });

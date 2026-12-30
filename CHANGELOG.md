@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Your winnings go into the bank
+
+- **A vault takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the vault, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.
+- **Its own sounds:** the wheel and bolts as it opens, one flick of paper per note climbing in pitch as it fills, and a heavy door at the end.
+- In Ranked, Casual, Last Trader Standing and when you win the pot in Winner Takes All, on PC and phone. After the Autopilot's half is taken off, what is left goes into the vault. A match that lost money shows the bank on the results as before. Calm effects and reduced motion leave the vault out.
+
 ## 0.3.65 (2026-12-30): New look, more bounties
 
 ### More bounties
