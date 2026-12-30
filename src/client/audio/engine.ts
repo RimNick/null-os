@@ -1,4 +1,4 @@
-import { onAudio, type AudioEvent, type AudioPlace } from './hooks';
+import { controlAudio, onAudio, type AudioEvent, type AudioPlace } from './hooks';
 import { installAutoCues } from './autoCues';
 import { configureMusic } from './music';
 
@@ -76,16 +76,24 @@ export const AUDIO_FILES: AudioEvent[] = [
   'ui.hover', 'ui.tab', 'ui.panel.open', 'ui.panel.close', 'ui.toggle.on', 'ui.toggle.off',
   'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect',
   'intro.card', 'intro.slash', 'intro.rival', 'intro.versus', 'intro.gates',
+  'bank.open', 'bank.pour', 'bank.shut',
   'social.message', 'social.invite', 'clan.action', 'queue.cancel', 'cosmetic.equip', 'cosmetic.unlock', 'profile.level_up',
 ];
 const fileEls = new Map<AudioEvent, HTMLAudioElement>();
+/** The last one started of each cue, for `stopAudio`. */
+const sounding = new Map<AudioEvent, HTMLAudioElement>();
 
-function tryFile(e: AudioEvent, vol: number): boolean {
-  if (!AUDIO_FILES.includes(e)) return false;
+function fileOf(e: AudioEvent): HTMLAudioElement {
   let el = fileEls.get(e);
   if (!el) { el = new Audio(`assets/audio/${e}.ogg`); el.preload = 'auto'; fileEls.set(e, el); }
+  return el;
+}
+function tryFile(e: AudioEvent, vol: number): boolean {
+  if (!AUDIO_FILES.includes(e)) return false;
+  const el = fileOf(e);
   try {
     const n = el.cloneNode() as HTMLAudioElement; n.volume = Math.min(1, vol);
+    sounding.set(e, n); n.onended = () => { if (sounding.get(e) === n) sounding.delete(e); };
     const p = n.play();
     // If the file fails (missing codec, autoplay block), fall back to the tone once.
     if (p && typeof p.catch === 'function') p.catch(() => { fileFailed.add(e); });
@@ -169,6 +177,7 @@ let unsub: (() => void) | null = null;
 export function configureAudio(s: { enabled: boolean; master: number; wire: number; menus?: number; matches?: number; music?: boolean; musicVolume?: number }) {
   settings = { enabled: s.enabled, master: s.master, wire: s.wire, places: { menu: s.menus ?? 1, match: s.matches ?? 1 } };
   unsub ??= onAudio((e, payload) => play(e, payload)) as () => void;
+  controlAudio({ stop: (e) => { sounding.get(e)?.pause(); sounding.delete(e); }, prime: (e) => { if (settings.enabled && AUDIO_FILES.includes(e)) fileOf(e); } });
   installAutoCues();
   configureMusic((s.music ?? true) ? Math.min(1, (s.musicVolume ?? 0.35) * s.master) : 0, settings.places);
 }

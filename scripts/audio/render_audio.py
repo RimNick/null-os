@@ -97,7 +97,7 @@ SFX_LOUDNESS = {'faint': -24.0, 'quiet': -18.0, 'normal': -14.0, 'big': -12.0}
 FAINT = {'ui.hover', 'ui.tab', 'ui.toggle.on', 'ui.toggle.off'}  # very frequent: kept well under everything else
 QUIET = {'intro.rival', 'ui.navigate', 'ui.panel.close', 'social.message', 'emote.laugh', 'emote.easy', 'emote.cheer', 'emote.cash', 'emote.shock', 'emote.panic', 'emote.cry', 'emote.respect', 'order.submitted', 'order.cancelled', 'trade.entry', 'results.lp.modifier', 'match.countdown',
          'wire.headline', 'startup.flicker'}
-BIG = {'intro.card', 'intro.versus', 'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
+BIG = {'bank.shut', 'intro.card', 'intro.versus', 'cosmetic.unlock', 'profile.level_up', 'match.found', 'match.live.start', 'match.prep.start', 'match.end', 'trade.exit.amethyst', 'trade.exit.gold',
        'results.victory', 'results.defeat', 'results.promotion', 'startup.wordmark', 'wire.big'}
 def kweight(x):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -247,6 +247,30 @@ def intro_sfx():
     write('intro.gates', reverb(mix(0.8 * hx_air(0.8, 250, 2600, 'arc'), 0.5 * boom(0.4, 110, 40, 1.0)), 1.2, 0.25))
     _hx_rng, rng = keep
 
+# ---------------- Money into the Seasonal Bank ----------------
+# Steel, paper and air. The riffle is one flick per note on the timetable in src/client/finish/vault-plan.ts (VAULT: 36
+# notes over 1.4 s, ease 0.7), climbing a C major scale as the vault fills; the door then shuts on a C. No coins or
+# slot-machine sounds. Own noise generators, so rendering these never alters another file.
+def bank_sfx():
+    global _hx_rng, rng
+    keep = _hx_rng, rng; _hx_rng = np.random.default_rng(365); rng = np.random.default_rng(366)
+    # The wheel ratchets round, the bolts draw back, the heavy door swings.
+    ratchet = [a(i * 0.045, hx_tap(620 + 25 * i, 0.03, 0.3) * 0.5) for i in range(7)]
+    write('bank.open', reverb(mix(*ratchet, a(0.33, mix(thump(0.16, 170, 65, 0.9), 0.35 * hx_air(0.09, 700, 2600, 'puff'))), a(0.36, 0.55 * hx_air(0.5, 250, 1700, 'arc')), a(0.42, 0.2 * hx_rise(0.4, 98, 147))), 0.9, 0.18))
+    n, span, ease = 36, 1.4, 0.7
+    scale = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]
+    buf = np.zeros(int((span + 0.7) * SR))
+    for i in range(n):
+        k = i / (n - 1); at_s = span * k ** ease
+        place(buf, hx_air(0.045, 900, 3800, 'puff') * (0.7 + 0.3 * rng.random()), at_s)                   # paper
+        place(buf, marimba(note(scale[int(k * (len(scale) - 1) + 0.5)]), 0.2, 1.7) * (0.3 + 0.25 * k), at_s)  # and its note
+        if i % 4 == 0: place(buf, thump(0.06, 200, 110, 0.3), at_s)
+    write('bank.pour', tail(reverb(buf, 0.7, 0.14), 0.05))
+    bolts = [a(0.16 + i * 0.05, mix(thump(0.07, 260, 120, 0.45), 0.4 * hx_tap(780 - 60 * i, 0.04, 0.3))) for i in range(3)]
+    ringing = [a(0.08 + i * 0.03, g * hx_bell(note(m), 1.3)) for i, (m, g) in enumerate([(60, 0.32), (67, 0.26), (72, 0.24), (76, 0.18)])]
+    write('bank.shut', reverb(mix(thump(0.5, 140, 38, 1.2), 0.6 * hx_air(0.25, 160, 1600, 'puff'), *bolts, *ringing), 1.5, 0.26))
+    _hx_rng, rng = keep
+
 def sfx():
     # UI
     write('ui.navigate', marimba(note(79), 0.08, 1.6))
@@ -357,3 +381,4 @@ if __name__ == '__main__':
     if what in ('all', 'sfx', 'emotes'): emote_sfx()
     if what in ('all', 'music'): music()
     if what in ('all', 'sfx', 'intro'): intro_sfx()
+    if what in ('all', 'sfx', 'bank'): bank_sfx()

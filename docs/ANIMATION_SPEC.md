@@ -56,12 +56,21 @@ An arc turns around your avatar (1.5 s a turn). When a match is found the ring i
 
 ## The grand reveal (0.3.38)
 
-Order: final tally, winner's moment (only when someone else came first), your Victory or Defeat, then a new rank. A click, tap or key moves on. Desktop, phone, ranked, casual, custom and boss matches use the same sequence. Personal Trading has none.
+Order: final tally, winner's moment (only when someone else came first), your Victory or Defeat, then the money going into the bank, then a new rank. A click, tap or key moves on. Desktop, phone, ranked, casual, custom and boss matches use the same sequence. Personal Trading has none.
 
 - **Tally:** 0.5 s level, 2.2 s adding winning trades, then places settle from last to first, slower towards the top. At most about 13 s with ten places.
 - **Animations:** `src/client/finish/wins.ts` and `losses.ts`. Each one has `hit` (when the title and sound land) and `still` (the second used for its thumbnail). They never cover the avatar's face for long, and the title stays readable over them.
-- **Rules:** no coins, reels or other casino pictures, and no new sounds. A loss animation may be funny but never mocks the player.
+- **Rules:** no coins, reels or other casino pictures. The only sounds of its own are the vault's (the owner asked for them). A loss animation may be funny but never mocks the player.
 - **Calm:** no tally or animation, a still avatar with the result. **Reduced motion:** straight to the match review.
+
+### Money into the bank
+
+Only after a match that added to the Seasonal Bank. Times are in `src/client/finish/vault-plan.ts` (`VAULT`); the picture is a function of time in `vault.ts`.
+
+- 0.4 s the door swings open; 1.2 to 2.6 s 36 notes land, each one sooner after the last; 2.98 s the door slams; 5 s on to the next screen. A bigger win has more banded wads and fewer loose notes, never takes longer.
+- The safe and the cash are models for the chests' pixel renderer (`finish/vaultModel.ts`, `loot/chest3d.ts`), because a smooth vector vault clashed with the rest of the art (owner, 2026-12-30). Everything moves in whole cells. Smooth light only for the glow inside, on the floor and on the mark; no rays, shock rings or flashes.
+- Every landing moves both numbers, so what you earned and what the bank gained always add up. Skipping jumps to the slam and leaves 1.4 s to read the total.
+- Paper notes only, no coins or chips. **Calm** and **reduced motion:** no vault, the bank is on the result card.
 
 ## Bounties and knockouts (0.3.40)
 

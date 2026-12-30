@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Your winnings go into the bank
+
+- **A safe takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the safe, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.
+- **Drawn like the new chests:** a green steel safe in detailed pixel art with gold trim, emeralds and a round door on hinges, and cash that tumbles through the air and stacks up inside. A bigger win flies in as banded wads instead of loose notes.
+- **Its own sounds:** the wheel and bolts as it opens, one flick of paper per note climbing in pitch as it fills, and a heavy door at the end.
+- In Ranked, Casual, Last Trader Standing and when you win the pot in Winner Takes All, on PC and phone. After the Autopilot's half is taken off, what is left goes into the vault. A match that lost money shows the bank on the results as before. Calm effects and reduced motion leave the vault out.
+
 ## 0.3.65 (2026-12-30): New look, more bounties
 
 ### More bounties
