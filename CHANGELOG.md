@@ -10,6 +10,14 @@
 - **Tabs open at the top** of the page, not where the last one was scrolled to, and pages no longer show through the tab bar.
 - **Smaller windows:** the menu stays on one line and keeps its icon labels, long names shrink to fit instead of being cut off, the match shows more coins, and the Autopilot models stand in even boxes.
 - The "new items" pop-up stays out of the match search and line-up, and leaves sooner.
+- **Results after Casual, Last Trader Standing and Winner Takes All:** a Season bank in the millions ran under the Rematch button. The numbers now keep their own width and the words beside them wrap.
+- **The Seasonal Bank page shows the real chests** in place of the old flat icons.
+- **Lessons open at their beginning.** Next used to open the following lesson at its quiz.
+- **"Start the tour" starts the tour** straight away, without the first-time welcome.
+- **Order form in a 1600 by 900 window:** the summary, the buy button and Advanced options all fit. The Autopilot note and the "if it moves" table show in taller windows.
+- **The profile card** you save as a picture uses the program's own lettering, and long names no longer reach the rank badge.
+- Pausing Personal Trading with the menu open shows only the menu. The shortcut help names the right settings page, and the coach's amounts have their commas.
+- Text no longer sits on scenery: Kevin's sign, the workshop lamps and the note on the trading desk. Labels on the drill charts stay readable over candles. The practice market shows a chart instead of dice.
 
 ## 0.3.66 (2026-12-30): A bank safe, a moving graph and fairer bounties
 

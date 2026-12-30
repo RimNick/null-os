@@ -285,7 +285,7 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .res-strip .loot-line { padding: 0; border: 0; background: none; } .res-strip .loot-line > span:not(.loot-thirds) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .loot-page .btn, .loot-act .btn, .season-page .btn { border-radius: var(--r, 4px); font-family: var(--font-display); font-weight: 600; }
 .results-hero .sb-step-card { padding: 14px 0; border-top-color: var(--edge); }
-@media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest svg { width: 140px; } }
+@media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest canvas { width: 290px; height: 253px; } }
 
 /* The match chart: a dim city behind it that takes the mood of the price. */
 .chart-big { --glow-hot: #ffe23d; background: color-mix(in srgb, var(--bg) 82%, #000); }

@@ -93,7 +93,7 @@
 html .hf-base h1 { --most: 64px; font-weight: 900; font-size: min(var(--most), calc(134cqw / var(--chars, 10))); }
 .bot-kinds.big b, .bot-allin b { font-weight: 700; font-size: 24px; line-height: 27px; letter-spacing: 0.02em; }
 .bot-allin em { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; }
-.page .hf-plate.bank h2.mono { margin-top: 10px; }
+.page .hf-plate.bank { container-type: inline-size; } .page .hf-plate.bank h2.mono { margin-top: 10px; font-size: min(50px, calc(205cqw / var(--chars, 8))); }
 
 /* the big words on a screen carry the heaviest cut */
 .bs h1, .bi-title h1, .page.cl .cl-lesson h2, .cl-you h1, .fo-name, .fo-head h2, .outcome h1, .ty-head h2, .queue h2, .modal h2, .modal.qm h2, .gm-head h2,
@@ -129,7 +129,8 @@ html .hf-base h1 { --most: 64px; font-weight: 900; font-size: min(var(--most), c
 .rv-big .d, .rh-v .d, .vlt b .d, .bks-total .d, .bks-bank b .d { width: 0.6em; }
 .rv-big { font-size: 54px; line-height: 60px; margin: 4px 0; } .rv-card { width: auto; min-width: 320px; } .rv-row { justify-content: center; }
 .fin .rv-row > .rv-card { box-sizing: border-box; flex: 0 0 auto; }
-.rh-stats { gap: 24px; justify-content: space-evenly; } .rh-stat { flex: none; } .rh-stat .caps, .rh-s { white-space: nowrap; } .rh-v { margin: 3px 0; }
+.rh-stats { gap: 24px; justify-content: space-evenly; } .rh-stat { flex: none; min-width: 0; } .rh-stat .caps, .rh-s { white-space: nowrap; } .rh-v { margin: 3px 0; }
+html:not(.mobile) .results > .results-hero { grid-template-columns: minmax(0, 1fr) max-content auto; } html:not(.mobile) .rh-sub { white-space: normal; } html:not(.mobile) .rh-sub .tw-badge, html:not(.mobile) .rh-sub > .tag { display: table; margin: 6px 0 0; } /* the figures always keep their own width: the words beside them wrap instead */
 .rankup-name { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; }
 .fin-text h1.name { line-height: 1.05; margin: 8px 0 6px; } .fin-sub { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 3.6vh, 38px); }
 .vlt .caps { line-height: 1.3; margin-bottom: 0.7vh; } .vlt b { line-height: 1; } .vlt-bank > span { margin-top: 1.2vh; }
@@ -141,7 +142,7 @@ html .hf-base h1 { --most: 64px; font-weight: 900; font-size: min(var(--most), c
 /* ---------- every page ---------- */
 .subnav { background: var(--bg); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7); } /* solid: a page scrolls under it, never through it */
 .topnav-main .nav-item { white-space: nowrap; }
-.page h1, .page h2, .page h3 { text-wrap: balance; }
+.page h1, .page h2, .page h3 { text-wrap-style: balance; } /* the style only: "text-wrap" would also undo every nowrap */
 .section-head h1, .page-head h1 { margin-bottom: 8px; }
 .stage-plate { container-type: inline-size; }
 .stage-plate h1 { --most: 56px; white-space: nowrap; overflow-wrap: normal; line-height: 1; font-size: min(var(--most), calc(158cqw / var(--chars, 10))); }
@@ -154,10 +155,18 @@ html .hf-base h1 { --most: 64px; font-weight: 900; font-size: min(var(--most), c
   .stage-plate h1 { --most: 40px; }
 }
 @media (max-width: 1320px) { .topnav-main .nav-item { padding: 0 7px; letter-spacing: 0.03em; } .topnav-main .nav-item.on::after { left: 7px; right: 7px; } .topnav .nav-ic { padding: 0 7px; } }
-@media (max-width: 1560px) { .stand2 .st2-row { grid-template-columns: 34px minmax(0, 1fr) 52px 72px; } .rh-sub { white-space: normal; } .rh-sub .tw-badge { display: table; margin: 6px 0 0; } .deck-set.end h2, .deck-set h2 { letter-spacing: 0.02em; white-space: nowrap; } }
+@media (max-width: 1560px) { .stand2 .st2-row { grid-template-columns: 34px minmax(0, 1fr) 52px 72px; } .deck-set.end h2, .deck-set h2 { letter-spacing: 0.02em; white-space: nowrap; } }
 /* A low window: the list of coins gets the room. The search box already says what it is. */
 @media (max-height: 800px) {
   .match .discover > .panel-h { display: none; } .match .disc-controls { padding-top: 8px; }
   .match .bounty-bar { min-height: 0; padding-block: 5px; } .match .bounty-bar:not(:has(strong)) .bb-txt > span { display: none; }
   .match .m-left, .match .m-right { gap: 8px; }
 }
+
+/* The step-by-step help in a match keeps its buttons on one line. */
+.tour-actions .link-btn { white-space: nowrap; flex: none; }
+/* Autopilot's note is on its own tab too: in a low window the order form needs the room more. */
+@media (max-height: 960px) { .m-right:has(.news-desk) .ap-last.faint, .m-right:has(.news-desk) .tp-pay { display: none; } .m-right .news-desk { min-height: 150px; } }
+@media (min-width: 1561px) and (max-width: 2299px) { html:not(.mobile) .results .rh-title h1 { font-size: clamp(52px, 6.4vh, 72px); } html:not(.mobile) .results .rh-stats { gap: 22px; padding-inline: 20px; } html:not(.mobile) .results > .results-hero { column-gap: 28px; } }
+/* Clear of the live price on the right of the chart. */
+@media (max-width: 1500px) { .prep-banner { left: calc(50% - 72px); max-width: 38vw; } }

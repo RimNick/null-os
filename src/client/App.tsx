@@ -625,7 +625,7 @@ export function App() {
   };
 
   // The guided tour: offered once to someone who has never played, and there again in Settings and the menu.
-  const [guide, setGuide] = useState(false);
+  const [guide, setGuide] = useState<false | 'offer' | 'asked'>(false);
   const searching = !!net.searching || queue?.stage === 'searching';
   const matchComing = !!net.found || !!net.match || (!!queue && queue.stage !== 'searching');
   // A match is here: whatever was opened during the search makes room for it.
@@ -638,11 +638,11 @@ export function App() {
   useEffect(() => {
     if (screen.name !== 'nav' || menusBusy) { setGuide(false); return; }
     if (!newHere || searching) return;
-    const t = setTimeout(() => setGuide(true), 900);
+    const t = setTimeout(() => setGuide((g) => g || 'offer'), 900);
     return () => clearTimeout(t);
   }, [screen.name, menusBusy, newHere, searching]);
-  const startGuide = () => { if (!menusBusy) setGuide(true); };
-  const guideOn = guide && screen.name === 'nav' && !menusBusy;
+  const startGuide = () => { if (!menusBusy) setGuide('asked'); };
+  const guideOn = !!guide && screen.name === 'nav' && !menusBusy;
   const guidePlay = net.off.includes('bots') ? undefined : () => { endGuide(); setQueueMode('bots'); startBots(); };
 
   if (mobile) {
@@ -678,7 +678,7 @@ export function App() {
         {screen.name === 'nav' && !guideOn && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
         {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue avatar={myAvatar(profile)} />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
-        {guideOn && <GuidedTour steps={openSteps(PHONE_TOUR, net.off)} tab={mobileTab} tabAt={(t) => `[data-testid="m-tab-${t}"]`} page=".m-main" still={!bold} onGo={(t) => { emitAudio('ui.navigate'); setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} onDone={endGuide} onPlay={guidePlay} />}
+        {guideOn && <GuidedTour steps={openSteps(PHONE_TOUR, net.off)} tab={mobileTab} tabAt={(t) => `[data-testid="m-tab-${t}"]`} page=".m-main" still={!bold} onGo={(t) => { emitAudio('ui.navigate'); setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} onDone={endGuide} onPlay={guidePlay} from={guide === 'asked' ? 1 : 0} />}
         {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
         {loadError && <div className="m-over"><div className="m-card"><h2>Couldn't start</h2><p>{loadError}</p><button className="m-find" onClick={() => setLoadError(null)}>OK</button></div></div>}
       </>
@@ -729,7 +729,7 @@ export function App() {
       {screen.name === 'match' && screen.match instanceof RemoteMatch && <OnlineMatchHud match={screen.match} onStopWatching={screen.match.spectating ? () => stopWatching(screen.match as RemoteMatch, false) : undefined} />}
       {screen.name === 'nav' && playOnline && <OnlineModals avatar={myAvatar(profile)} />}
       {screen.name === 'nav' && navMenu && <GameMenu title="Menu" onClose={() => setNavMenu(false)} settings={settings} setSettings={setSettings} onOpenSettingsPage={() => nav('settings')} onHowToPlay={startGuide} howLabel="Guided tour" />}
-      {guideOn && screen.name === 'nav' && <GuidedTour steps={openSteps(PC_TOUR, net.off)} tab={screen.target} tabAt={(t) => `.topnav [data-nav="${t}"]`} page=".app-body" still={!bold} onGo={nav} onDone={endGuide} onPlay={guidePlay} />}
+      {guideOn && screen.name === 'nav' && <GuidedTour steps={openSteps(PC_TOUR, net.off)} tab={screen.target} tabAt={(t) => `.topnav [data-nav="${t}"]`} page=".app-body" still={!bold} onGo={nav} onDone={endGuide} onPlay={guidePlay} from={guide === 'asked' ? 1 : 0} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
       {screen.name === 'nav' && !guideOn && screen.target !== 'avatar' && !queue && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar', fin ? { collection: 'finish' } : {}); }} onClose={closeToast} />}

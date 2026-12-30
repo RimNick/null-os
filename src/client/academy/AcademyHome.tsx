@@ -34,6 +34,8 @@ export function AcademyScreen(props: { onPlay: () => void; onPersonal: () => voi
   const quizRight = Object.values(prog.quiz).reduce((a, b) => a + b, 0);
   const acc = drillAccuracy(prog);
   const [reading, setReading] = useState(!!props.initialLesson);
+  // Every lesson opens at its beginning, not where the last one was left.
+  useEffect(() => { document.querySelector('.app-body')?.scrollTo(0, 0); }, [lessonId, reading]);
   const openLesson = (id: string) => { setLessonId(id); setReading(true); setTab('course'); };
   const pickTab = (t: Tab) => { if (t === 'course') setReading(false); setTab(t); };
   const map = tab === 'course' && !reading;

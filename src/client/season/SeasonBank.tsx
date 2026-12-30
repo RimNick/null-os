@@ -6,6 +6,7 @@ import { CURRENT_SEASON, MILESTONES, nextMilestone, PRIZE_RULES, SEASON_PRIZES, 
 import { Avatar, avatarOf } from '../components/Avatar';
 import { BannerArt } from '../components/art';
 import { Icon } from '../components/Icon';
+import { ChestArt } from '../loot/art';
 import { ordinal, signedUsd, usd } from '../format';
 import { online, useOnline } from '../net/online';
 import './season-bank.css';
@@ -43,12 +44,7 @@ const titleOf = (items?: string[]) => { const k = items?.find((x) => x.startsWit
 function ChestMark({ rarity, count }: { rarity: LootRarity; count: number }) {
   return (
     <span className="sb-chest" style={{ ['--rc' as string]: RARITY[rarity].color }}>
-      <svg viewBox="0 0 64 52" aria-hidden>
-        <path d="M6 24V17C6 9 13 4 22 4h20c9 0 16 5 16 13v7z" fill="color-mix(in srgb, var(--rc) 34%, #141a17)" stroke="var(--rc)" strokeWidth="2" />
-        <path d="M6 24h52v22a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="color-mix(in srgb, var(--rc) 20%, #0e1310)" stroke="var(--rc)" strokeWidth="2" />
-        <path d="M16 5v44M48 5v44" stroke="var(--rc)" strokeWidth="2" opacity=".55" />
-        <path d="M26 20h12v13l-6 4-6-4z" fill="var(--rc)" /><circle cx="32" cy="26" r="2.2" fill="#0e1310" />
-      </svg>
+      <ChestArt tier={rarity} />
       {count > 1 && <b>×{count}</b>}
     </span>
   );

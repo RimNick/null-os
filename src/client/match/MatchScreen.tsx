@@ -843,7 +843,7 @@ export function MatchScreen(props: {
       {hit && <BigHit key={hit.id} hit={hit} onDone={() => setHit(null)} />}
       {!watching && <OutCard match={match} bold={!!props.bold && !props.reducedMotion} onResults={() => leave.onConfirm()} />}
       <MomentLayer moments={moments} reducedMotion={props.reducedMotion} />
-      {paused && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
+      {paused && !menu && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {intro && match.twist && <TwistIntro match={match} twist={match.twist} calm={!props.bold || props.reducedMotion} onDone={() => setIntro(false)} />}
       {tour && !intro && !props.covered && <Walkthrough onDone={endTour} live={match.phase !== 'prep'} />}

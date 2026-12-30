@@ -7,6 +7,7 @@ import { drillTimeframe } from '../../core/learn/drills';
 import type { MatchView } from '../net/view';
 import type { ReviewData } from '../match/review';
 import { CandleChart } from './CandleChart';
+import { signedUsd } from '../format';
 
 export type CoachData = { report: CoachReport; candles: Record<string, Candle[]>; tf: number };
 
@@ -68,7 +69,7 @@ export function CoachPanel({ data, onLesson, onDrills }: { data: CoachData; onLe
                   <span className={`coach-q q-${t.quality}`}>{t.quality === 'strong' ? 'Good entry' : t.quality === 'weak' ? 'Weak entry' : 'OK entry'}</span>
                   <span className="cell-coin"><Coin symbol={t.trade.symbol} size={24} /><b>{t.trade.symbol}</b></span>
                   {t === r.best && <span className="tag">Best</span>}{t === r.worst && <span className="tag">Worst</span>}
-                  <span className={`mono ${t.trade.netPnl >= 0 ? 'up' : 'down'}`}>{t.trade.netPnl >= 0 ? '+' : '−'}${Math.abs(t.trade.netPnl).toFixed(2)}</span>
+                  <span className={`mono ${t.trade.netPnl >= 0 ? 'up' : 'down'}`}>{signedUsd(t.trade.netPnl)}</span>
                 </button>
               ))}
             </div>

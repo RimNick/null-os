@@ -235,7 +235,7 @@ export function ShortcutHelp({ onClose }: { onClose: () => void }) {
         <div className="sc-grid">
           {SHORTCUTS.map(([k, d]) => <div key={k} className="sc-row"><kbd>{k}</kbd><span>{d}</span></div>)}
         </div>
-        <p className="faint">Shortcuts never trigger while you type in a field (except Enter and Esc). Turn them off in Settings → Display.</p>
+        <p className="faint">Shortcuts never trigger while you type in a field (except Enter and Esc). Turn them off in Settings → Game.</p>
         <button className="btn" onClick={onClose}>Close</button>
       </div>
     </div>

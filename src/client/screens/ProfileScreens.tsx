@@ -73,7 +73,7 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
               <div className="ss-bar"><i style={{ width: `${profile.rank.division === null ? 100 : Math.min(100, profile.rank.lp)}%` }} /></div>
               <p>{profile.rank.division !== null ? `${profile.rank.lp} of 100 LP` : `${profile.rank.lp} LP`}, best {rankLabel(profile.highestRank)}</p></div>
           </section>
-          <section className="hf-plate bank" title="Net earnings this season beyond the $10,000 every match starts with. Goes up and down with your results; resets each season.">
+          <section className="hf-plate bank" style={{ ['--chars' as string]: signedUsd(bank).length }} title="Net earnings this season beyond the $10,000 every match starts with. Goes up and down with your results; resets each season.">
             <span>Seasonal Bank</span><h2 className={`mono ${tone(bank)}`} data-testid="profile-bank">{signedUsd(bank)}</h2>
             {bankLine.length > 1 && <Spark series={[{ values: bankLine.map((v) => v + bankStart), cls: bank >= 0 ? 'up' : 'down' }]} baseline={0} height={96} />}
             <p>{s.matches ? `${s.wins} wins in ${s.matches} matches` : 'Play a ranked match to start it'}</p>

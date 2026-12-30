@@ -53,7 +53,7 @@
 .cc-vol.down { fill: color-mix(in srgb, var(--down) 30%, transparent); }
 .cc-sma { fill: none; stroke: var(--gold); stroke-width: 1.6; opacity: 0.9; }
 .cc-level line { stroke-dasharray: 6 5; stroke-width: 1.2; }
-.cc-level text { font-size: 12px; font-family: var(--font-mono); }
+.cc-level text { font-size: 12px; font-family: var(--font-mono); } .cc-level text, .cc-mark text { paint-order: stroke; stroke: #0b0f16; stroke-width: 4px; stroke-linejoin: round; } /* readable over candles */
 .cc-level.support line { stroke: var(--up); } .cc-level.support text { fill: var(--up); }
 .cc-level.resistance line { stroke: var(--down); } .cc-level.resistance text { fill: var(--down); }
 .cc-level.stop line { stroke: #e0848e; } .cc-level.stop text { fill: #e0848e; }

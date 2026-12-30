@@ -30,7 +30,7 @@ export function OnlineDock({ name, rank, onOpenSettings }: { name: string; rank?
       </div>
       {on && s.status !== 'online' && (
         <div className="od-note">
-          <p className="dim">{s.status === 'error' ? (s.error ?? 'The server did not answer.') : `Connecting to ${s.url || s.prefs.server}…`}</p>
+          <p className="dim">{s.status === 'error' ? (s.error ?? 'The server did not answer.') : 'Connecting to the server…'}</p>
           <button className="link-btn" onClick={onOpenSettings} data-testid="dock-settings">{s.needAccount ? 'Sign in or create an account →' : 'Server address in Settings →'}</button>
         </div>
       )}

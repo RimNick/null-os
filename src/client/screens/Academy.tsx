@@ -85,7 +85,7 @@ export function BasicsView() {
           {l === 'Shortcuts' && <>
             <h2>Keyboard shortcuts</h2>
             <div className="sc-grid">{SHORTCUTS.map(([k, d]) => <div key={k} className="sc-row"><kbd>{k}</kbd><span>{d}</span></div>)}</div>
-            <p className="faint">Turn shortcuts off in Settings → Display.</p>
+            <p className="faint">Turn shortcuts off in Settings → Game.</p>
           </>}
           <div className="ac-foot">
             <button className="btn small" disabled={l === LESSONS[0]} onClick={() => setL(LESSONS[LESSONS.indexOf(l) - 1])}>‹ Previous</button>

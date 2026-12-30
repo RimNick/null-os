@@ -25,8 +25,8 @@ function MarketArt({ kind }: { kind: 'practice' | 'historical' }) {
     <svg className="dk-art" viewBox="0 0 200 150" aria-hidden>
       {[18, 38, 58, 142, 162, 182].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.14 + (i % 3) * 0.05}><rect x={x - 6} y={96 - ((i * 23) % 50)} width="12" height="60" /><rect x={x - 1} y={82 - ((i * 23) % 50)} width="2" height="90" /></g>)}
       {kind === 'practice' ? <>
-        <g transform="rotate(-9 86 88)"><path d="M56 62l30-14 30 14v40l-30 14-30-14z" fill="#0c1510" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" /><path d="M56 62l30 14 30-14M86 76v40" stroke="currentColor" strokeWidth="3" fill="none" /><path d="M86 48l30 14-30 14-30-14z" fill="currentColor" fillOpacity="0.4" /><g fill="currentColor"><ellipse cx="86" cy="62" rx="5" ry="3" /><circle cx="66" cy="78" r="3.4" /><circle cx="76" cy="100" r="3.4" /><circle cx="101" cy="90" r="4" /></g></g>
-        <g transform="rotate(12 124 60) translate(20 -26) scale(.8)"><path d="M100 72l26-12 26 12v36l-26 12-26-12z" fill="#0c1510" stroke="currentColor" strokeWidth="3.4" strokeLinejoin="round" /><path d="M100 72l26 12 26-12M126 84v36" stroke="currentColor" strokeWidth="3.4" fill="none" /><path d="M126 60l26 12-26 12-26-12z" fill="currentColor" fillOpacity="0.4" /><g fill="currentColor"><circle cx="108" cy="88" r="3" /><circle cx="118" cy="104" r="3" /><circle cx="134" cy="106" r="3" /><circle cx="145" cy="86" r="3" /><circle cx="139" cy="96" r="3" /></g></g>
+        <rect x="50" y="22" width="100" height="84" rx="4" fill="#0c1510" stroke="currentColor" strokeWidth="3.6" /><path d="M100 106v14M76 124h48" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        <g fill="currentColor">{[[62, 70, 18], [76, 58, 20], [90, 64, 14], [104, 48, 22], [118, 40, 18], [132, 34, 20]].map(([x, y, h], i) => <g key={x} fillOpacity={i === 2 ? 0.45 : 0.9}><rect x={x} y={y} width="8" height={h} /><rect x={x + 3} y={y - 6} width="2" height={h + 12} /></g>)}</g>
       </> : <>
         <path d="M66 24h68M66 126h68" stroke="currentColor" strokeWidth="8" strokeLinecap="round" /><path d="M74 28h52v14q0 16-20 33 20 17 20 33v14H74v-14q0-16 20-33-20-17-20-33z" fill="#0c1510" stroke="currentColor" strokeWidth="3.6" /><path d="M82 48h36q-4 11-18 23-14-12-18-23zM80 118q4-18 20-24 16 6 20 24z" fill="currentColor" fillOpacity="0.75" /><path d="M100 70v26" stroke="currentColor" strokeWidth="2.4" strokeDasharray="4 4" />
       </>}
@@ -103,7 +103,7 @@ export function PersonalScreen(props: {
             </section>
             <section className="dk-screen dk-main">
               <div className="dk-glass">
-                <header><h1>Next session</h1><span>{usd(START, 0)} of virtual money, just you and the market</span></header>
+                <header><h1>Next session</h1><span>{usd(START, 0)} of virtual money</span></header>
                 <div className="dk-markets" role="radiogroup" aria-label="Market">
                   <button role="radio" aria-checked={!hist} className={`practice ${!hist ? 'on' : ''}`} onClick={() => setHist(false)}><MarketArt kind="practice" /><b>Practice market</b><span>Simulated prices and fictional news</span></button>
                   <button role="radio" aria-checked={hist} className={`real ${hist ? 'on' : ''}`} onClick={() => props.historicalReady && setHist(true)} disabled={!props.historicalReady}
@@ -113,7 +113,7 @@ export function PersonalScreen(props: {
                 <div className="dk-times" role="radiogroup" aria-label="Session length">
                   {LENGTH_CHOICES.map((k) => <button key={k} role="radio" aria-checked={preset === k} className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}>{LEN[k]}</button>)}
                 </div>
-                <p className="dk-dim">{hours(preset)} of market at {len.acceleration}× speed{preset === 'blitz' ? ', with livelier prices' : ''}. Pause whenever you like.</p>
+                <p className="dk-dim">{hours(preset)} of market at {len.acceleration}× speed{preset === 'blitz' ? ', with livelier prices' : ''}. Pause whenever you like. Nothing here touches your rank or your Seasonal Bank.</p>
                 <button className="btn primary dk-go" onClick={() => props.onStart(preset, hist && props.historicalReady)} data-testid="personal-start">Start session</button>
               </div>
             </section>
@@ -126,7 +126,6 @@ export function PersonalScreen(props: {
             </aside>
           </div>
           <DeskTop />
-          <p className="dk-foot">Practice only. Nothing here touches your rank or your Seasonal Bank.</p>
         </>}
         {tab === 'journal' && (j.length === 0 ? <div className="me-empty tall"><Icon name="edit" size={52} /><p>No sessions yet. When one ends it's saved here with its result, and you can note what worked and what didn't.</p><button className="btn primary big" onClick={() => setTab('new')}>Set up a session</button></div> : <>
           <aside className="dk-sum">
