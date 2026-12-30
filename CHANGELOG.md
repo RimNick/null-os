@@ -22,6 +22,7 @@
 - **Surfaces look like what they are:** fur falls in locks, scales overlap, feathers have a shaft, and horns and gold shine.
 - **Glowing eyes light the face around them,** and the light from behind is a soft edge instead of a white line.
 - The trophies are cast from the new figures.
+- **Kevin came back from head office:** an oxblood suit, a gold tie and a mirrored visor on which the line only ever goes up. He kept the mug. His small avatar matches.
 
 ### Avatar items that move, and rarity
 
