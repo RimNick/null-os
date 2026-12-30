@@ -22,6 +22,15 @@ const ART = [
 const TONE: Record<string, string> = { w: '#ffffff', l: '#d2d2d2', m: '#9a9a9a', d: '#626262' };
 const CELL = 8, SPARK = 4, MAX = 2600;
 
+/** The turning shard (four pictures) and the spark, for any effect that throws them. */
+export function shardPictures(P: typeof import('pixi.js')) {
+  const sheet = document.createElement('canvas'); sheet.width = CELL * ART.length; sheet.height = CELL;
+  const g = sheet.getContext('2d')!;
+  ART.forEach((rows, i) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (TONE[ch]) { g.fillStyle = TONE[ch]; g.fillRect(i * CELL + x, y, 1, 1); } })));
+  const base = P.Texture.from(sheet); base.source.scaleMode = 'nearest';
+  return { base, pictures: ART.map((_, i) => new P.Texture({ source: base.source, frame: new P.Rectangle(i * CELL, 0, CELL, CELL) })) };
+}
+
 type Bit = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; spin: number; shard: boolean; floor: number; to?: { x: number; y: number; x0: number; y0: number } };
 
 export async function pixelFx(host: HTMLElement): Promise<PixelFx | null> {
@@ -33,11 +42,7 @@ export async function pixelFx(host: HTMLElement): Promise<PixelFx | null> {
     await app.init({ resizeTo: host, preference: 'webgl', backgroundAlpha: 0, antialias: false, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true, autoStart: false, sharedTicker: false });
     const cv = app.canvas; cv.className = 'pixel-fx'; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
 
-    const sheet = document.createElement('canvas'); sheet.width = CELL * ART.length; sheet.height = CELL;
-    const g = sheet.getContext('2d')!;
-    ART.forEach((rows, i) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (TONE[ch]) { g.fillStyle = TONE[ch]; g.fillRect(i * CELL + x, y, 1, 1); } })));
-    const base = P.Texture.from(sheet); base.source.scaleMode = 'nearest';
-    const pic = ART.map((_, i) => new P.Texture({ source: base.source, frame: new P.Rectangle(i * CELL, 0, CELL, CELL) }));
+    const { base, pictures: pic } = shardPictures(P);
     const box = new P.ParticleContainer({ dynamicProperties: { position: true, vertex: true, uvs: true, color: true, rotation: false }, texture: pic[0] });
     app.stage.addChild(box);
 
