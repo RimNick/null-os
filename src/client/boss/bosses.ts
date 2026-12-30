@@ -137,39 +137,39 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     s.tube([[54, 14, 30, 1.8], [62, 13, 32, 1.8], [70, 17, 30, 1.8]], m('#4c5b62 #93a5ad #d5e3e8 #ffffff'));
     return s;
   },
-  // Kevin: a businessman. Black suit, white shirt, striped green tie, square glasses, a neat side parting, a wristwatch, and his mug.
+  // Kevin: a businessman, slim and neat. Black suit, white shirt, burgundy tie, square glasses, a side parting, a wristwatch, and his mug.
   kevin: () => {
-    const skin = m('#16301c #25502c #39713c #559350 #7cb56c #a8d790'), hair = m('#07150e #0f2a1b #1a4029 #2a5c3b #427a52', 'groove'), mug = hard('#6f756f #a7aea6 #d8ddd5 #ffffff');
-    const suit = m('#040506 #0a0c0e #13171a #1f2529 #30383d #48535a'), lapel = m('#07090a #111517 #1e2428 #313a3f #4b565d'), shirt = m('#6b7478 #a3adb0 #d6dddf #ffffff'), tie = m('#12351d #1f5a2f #2f8145 #4fae62 #86d88f');
-    const s = new Sculpt(128, '#dfffd2');
+    const skin = m('#4a2a20 #7d4c39 #a96f53 #cd9471 #e6b793 #f6d6b8'), hair = m('#0e0908 #1e1411 #32221b #4a3428 #654a39', 'groove'), mug = hard('#6f7275 #a7abae #d8dbdd #ffffff'), lip = m('#6e3a30 #9a5a49 #bd7c66');
+    const suit = m('#040506 #0a0c0e #13171a #1f2429 #30363d #48505a'), lapel = m('#07090a #111417 #1e2328 #31383f #4b545d'), shirt = m('#6b7278 #a3aab0 #d6dadf #ffffff'), tie = m('#2c0a12 #51131f #7a1f2f #a23144 #c9566a');
+    const s = new Sculpt(128, '#ffeedd');
     s.both((b) => {
-      b.tube([[52, 88, 2, 8], [34, 93, 0, 10], [17, 102, -2, 11]], suit).ball(19, 120, 0, 15, 26, 14, suit, 6).ball(36, 114, 2, 22, 24, 14, suit); // shoulders
-      b.ball(40.5, 54, 6, 4.4, 7.5, 5, skin); // ears
-      b.ball(50, 64, 18, 7.5, 6.5, 6, skin); // full cheeks
-      b.tube([[52, 82, 19, 3.4], [56, 88, 25, 3.4], [62, 93, 27, 2.2]], shirt, 0.7); // collar
-      b.tube([[47, 83, 15, 3.4], [44, 94, 23, 5.4], [51, 109, 28, 5.6], [61, 126, 30, 3.2]], lapel, 0.5).tube([[44, 95, 24, 4.2], [36, 92, 23, 2.2], [32, 89, 21, 0.9]], lapel, 0.5);
-      b.tube([[43, 40, 13, 4], [42, 49, 10, 2.6]], hair);
+      b.tube([[56, 88, 2, 5], [45, 92, 1, 6.5], [36, 97, 0, 7.5]], suit).tube([[35, 99, 0, 7.5], [32.5, 112, 0, 7.5], [31.5, 130, 0, 7.5]], suit).ball(50, 112, 2, 14, 26, 12, suit); // narrow, sloping shoulders and slim arms
+      b.ball(46.5, 52, 3, 3, 6, 4, skin); // ears
+      b.tube([[49, 57, 13, 3], [53, 64, 17, 3.2], [57, 71, 17, 3]], skin, 0.8); // cheekbone down to the jaw
+      b.tube([[55, 80, 14, 2.4], [57, 86, 20, 2.8], [62, 91, 23, 1.8]], shirt, 0.7); // collar
+      b.tube([[53, 82, 12, 2.6], [50, 92, 18, 4], [55, 107, 22, 4.2], [62, 124, 24, 2.6]], lapel, 0.5).tube([[50, 93, 19, 3.2], [44, 91, 18, 1.7], [41, 89, 17, 0.8]], lapel, 0.5);
+      b.tube([[48, 40, 10, 3], [47.5, 48, 7, 2]], hair);
     });
-    s.ball(64, 118, 0, 32, 34, 14, suit).ball(64, 102, 6, 18, 24, 14, shirt).ball(64, 81, 4, 12, 14, 12, skin);
-    s.ball(64, 51, 8, 22.5, 26, 19, skin).ball(64, 71, 14, 17, 9.5, 12, skin).ball(64, 63, 29, 4.4, 5.2, 5, skin).ball(64, 77, 24, 6, 4, 5, skin); // round face, nose, chin
-    // A neat side parting: a low side on the left, the rest combed over to the right.
-    s.ball(65, 30, 6, 23, 11, 17, hair).tube([[50, 35, 21, 3.4], [58, 27, 25, 6], [72, 26, 25, 6.4], [83, 33, 19, 5], [86, 41, 13, 3]], hair).tube([[50, 34, 20, 3], [46, 32, 17, 4], [43, 38, 13, 3]], hair);
-    s.both((b) => b.tube([[48, 44.5, 25, 1.3], [54, 43, 28, 1.5], [59, 44.5, 28, 1.1]], hair)); // brows
-    // Square glasses with thick frames and dark green lenses.
-    const lens = '_kkkkkkkkkkkkkkk_/kkkkkkkkkkkkkkkkk/kkggggwwggggwggkk/kkgggwwggggwgggkk/kkggwwggggwggggkk/kkgwwggggwgggggkk/kkggggggggggggdkk/kkggggggggggddgkk/kkkgggggggggggkkk/_kkkkkkkkkkkkkkk_';
-    const key = { k: '#0b0e0f', g: '#1c3a2c', d: '#2b5641', w: '#8fc4a2' };
-    s.px(44, 47, lens, key).px(67, 47, lens, key).px(61, 50, 'kkkkkk/kkkkkk', key).px(39, 50, 'kkkkk/kkkkk', key).px(84, 50, 'kkkkk/kkkkk', key);
-    s.px(54, 72, '_________________d_/ddddddddddddddddddd_/_lllllllllllllll__', { d: '#0b1a10', l: '#a8d790' }); // a polite, empty smile
-    // The tie, with its stripes.
-    s.ball(64, 94, 29, 4.4, 3.8, 4, tie).tube([[64, 98, 28, 2.8], [64, 110, 30, 5], [64, 126, 31, 6]], tie, 0.5);
-    for (let i = 0; i < 6; i++) s.px(60, 99 + i * 5, i ? '______ww/____ww__/__ww____' : '_____w__/___ww___', { w: '#d9f2d6' });
-    s.px(31, 108, 'wwwwwwww/wwwwwwww/vvvvvvvv', { w: '#ffffff', v: '#a3adb0' }); // pocket square
+    s.ball(64, 118, 0, 24, 34, 12, suit).ball(64, 102, 5, 12, 22, 13, shirt).tube([[64, 70, 4, 7.6], [64, 86, 5, 7.8]], skin);
+    s.ball(64, 49, 7, 17, 23, 17, skin).ball(64, 67, 12, 11.5, 9.5, 11, skin).ball(64, 73.5, 19, 5, 3.4, 4.4, skin); // long face, narrow jaw, chin
+    s.tube([[64, 51, 25, 1.6], [64, 57, 28, 2], [64, 61, 29, 2.7]], skin).both((b) => b.ball(61.4, 61.6, 27, 1.8, 1.5, 2, skin)); // straight nose
+    // A short, neat side parting.
+    s.ball(64.5, 32, 5, 17.6, 9, 14, hair).tube([[53, 35, 18, 2.6], [59, 29, 21, 4.4], [70, 28, 21, 4.8], [78, 34, 16, 3.6], [80, 41, 11, 2.4]], hair).tube([[53, 34, 17, 2.2], [50, 34, 14, 2.8], [48, 39, 10, 2.4]], hair);
+    s.both((b) => b.tube([[51, 44.6, 21, 0.9], [55, 43.4, 24, 1.1], [60, 44.6, 24, 0.9]], hair)); // brows
+    // Square glasses, dark lenses.
+    const lens = '_kkkkkkkkkkk_/kggggwwgggggk/kgggwwgggwggk/kggwwgggwgggk/kgggggggggggk/kggggggggggdk/kkggggggggdkk/_kkkkkkkkkkk_';
+    const key = { k: '#0b0c0e', g: '#23282f', d: '#3b434d', w: '#8d99a6' };
+    s.px(48, 47, lens, key).px(67, 47, lens, key).px(61, 49, 'kkkkkk', key).px(45, 49, 'kkk', key).px(80, 49, 'kkk', key);
+    s.tube([[59, 68, 23.4, 0.9], [64, 68.2, 24, 1], [69, 67.8, 23.4, 0.9]], lip).px(58, 68, 'dddddddddddd', { d: '#5a2c24' }); // a polite, flat smile
+    s.ball(64, 92, 24, 3.2, 3, 3.4, tie).tube([[64, 95, 23.5, 2], [64, 108, 25, 3.5], [64, 126, 26, 4.2]], tie, 0.5);
+    for (let i = 0; i < 5; i++) s.px(61, 100 + i * 6, '____w_/__ww__/_w____', { w: '#e6a9b3' });
+    s.px(42, 106, 'wwwwww/vvvvvv', { w: '#ffffff', v: '#a3aab0' }); // pocket square
     // The mug, held up; a cuff and a gold watch on the wrist.
-    s.tube([[116, 128, 24, 12], [108, 115, 33, 8.6]], suit).tube([[108, 114, 36, 7.2], [105, 111, 38, 6.4]], shirt).tube([[106.5, 112.4, 39, 7], [106, 111.8, 39, 7]], GOLD);
-    for (let y = 92; y < 114; y++) s.ball(98, y, 34, 11.4, 2, 10, mug);
-    s.ball(98, 91.5, 36, 10.4, 2.5, 9, m('#1a0f08 #3a2414 #553820')).tube([[87, 97, 34, 2.3], [79, 100, 34, 2.3], [80, 108, 34, 2.3], [88, 110, 34, 2.3]], mug);
-    for (let i = 0; i < 4; i++) s.tube([[109, 97 + i * 4.6, 42, 2.9], [102, 96 + i * 4.6, 46, 2.7]], skin);
-    s.px(89, 99, '__n_n/__n_n/_n_n_/_n_n_/n_n__/n_n__', { n: '#4f8f34' });
+    s.tube([[96, 126, 16, 7.6], [99, 116, 28, 6]], suit).tube([[99.4, 115, 31, 5], [98.6, 112, 33, 4.6]], shirt).tube([[98.4, 112.4, 34, 4.9], [98.2, 111.6, 34, 4.9]], GOLD);
+    for (let y = 94; y < 111; y++) s.ball(91, y, 30, 8.2, 2, 8, mug);
+    s.ball(91, 93.6, 32, 7.4, 2, 7, m('#1a0f08 #3a2414 #553820')).tube([[83, 98, 30, 1.7], [77, 100, 30, 1.7], [77.6, 106, 30, 1.7], [83.6, 108, 30, 1.7]], mug);
+    for (let i = 0; i < 4; i++) s.tube([[99.6, 97.6 + i * 3.7, 36, 2.1], [94, 97 + i * 3.7, 39, 1.9]], skin);
+    s.px(85, 99, '_n_n/_n_n/n_n_/n_n_', { n: '#7a1f2f' });
     return s;
   },
 };
@@ -178,4 +178,4 @@ type Point = [number, number, number, number];
 const made = new Map<BossId, Pixels>();
 export const bossPixels = (id: BossId): Pixels => { let p = made.get(id); if (!p) made.set(id, (p = SCULPT[id]().render())); return p; };
 /** Where the face is, for a portrait: centre and width, on the 128 grid. */
-export const BOSS_FACE: Record<BossId, [x: number, y: number, w: number]> = { bear: [64, 54, 72], bull: [64, 56, 84], whale: [68, 52, 84], phantom: [64, 44, 70], mirage: [64, 52, 82], hydra: [64, 42, 70], swan: [56, 34, 62], kevin: [64, 50, 66] };
+export const BOSS_FACE: Record<BossId, [x: number, y: number, w: number]> = { bear: [64, 54, 72], bull: [64, 56, 84], whale: [68, 52, 84], phantom: [64, 44, 70], mirage: [64, 52, 82], hydra: [64, 42, 70], swan: [56, 34, 62], kevin: [64, 50, 60] };
