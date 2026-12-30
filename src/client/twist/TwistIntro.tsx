@@ -122,6 +122,6 @@ export function paintIntro(cv: HTMLCanvasElement, c: CanvasRenderingContext2D, f
   c.restore();
   // Names, for as long as everyone stands still enough to read them.
   const a = t < 0 ? seg(sec, 0.2, 0.6) : 1 - seg(t, 0, 0.25);
-  if (a > 0) for (const p of s.seats) { c.globalAlpha = a; c.font = `600 ${Math.round(s.S * 0.17)}px 'Chakra Petch', 'Segoe UI', sans-serif`; c.textAlign = 'center'; c.fillStyle = p.me ? '#baff86' : '#cfd8d1'; c.fillText(p.me ? 'You' : p.name, p.x, p.y + s.S * 0.76, s.S * 1.15); }
+  if (a > 0) for (const p of s.seats) { c.globalAlpha = a; c.font = `600 ${Math.round(s.S * 0.17)}px 'NULL Display', 'Chakra Petch', 'Segoe UI', sans-serif`; c.textAlign = 'center'; c.fillStyle = p.me ? '#baff86' : '#cfd8d1'; c.fillText(p.me ? 'You' : p.name, p.x, p.y + s.S * 0.76, s.S * 1.15); }
   c.globalAlpha = 1;
 }

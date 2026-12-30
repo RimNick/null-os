@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased: the PC program looks like the website
+
+- **One look for the website and the game.** Names, titles and buttons use the website's tall capitals, reading text and numbers use its other two typefaces, and all three now come with the program instead of depending on what Windows has installed.
+- **Square corners everywhere** instead of a mix of 2 to 14 pixels, with one fine green edge, light from above on panels, and the website's light film grain.
+- **Every PC screen:** menus, pages, pop-ups, the match, the reveal and the results. Match intros and saved trade clips use the same lettering.
+- Small windows: big titles step down in size so they stay inside their panels.
+- The phone keeps its lettering and corners.
+
+### New foundations and chest effects
+
+- **The PC program runs on Electron 45** instead of 33, which stopped getting security fixes in April 2025.
+- **Chests burst open.** Sparks are drawn in while a chest charges, then pixel shards in the prize's colour fly out, turn, bounce and fade. A rarer prize throws more. Drawn by the graphics card with PixiJS, and off with Calm effects or reduced motion.
+- **All five chests are redrawn** as detailed pixel art, each with its own shape: an old oak trunk with iron straps, a riveted steel strongbox, a violet casket grown over with crystal, a black iron forge chest with horns and glowing cracks, and a gold reliquary with a crown and emeralds. The lids have a quilted lining. What is inside and the odds stay the same.
+- **Your aura comes alive in the lobby.** Embers rise off flames, gold dust circles a halo, petals fall, lightning strikes beside you, and a rarer aura has more of it. Pieces pass behind your avatar and never cross the face. Off with Calm effects or reduced motion.
+- **"Playing NULL" on Discord** (PC): shows which part of the game is open, never your money or your opponents. Can be switched off in Settings, This device. Needs NULL's Discord application id before it appears.
+- **Crash reports** (PC): off until the player turns them on. They hold the error, the version and the Windows version, and leave out names, screenshots and anything typed. Needs a Sentry address before the setting appears.
+
+### Better avatars, same pixel style
+
+- **Every avatar part is lit like a real shape** instead of in flat stripes: rounder heads, folds of light on hats and clothes, a bright rim on the lamp side. This covers all parts, your saved look and simulated opponents, on PC and phone.
+- **Faces** have a proper nose bridge, eye sockets, a lit cheek and a lower lip. Hair and beards have shine and strands.
+- **Hats, hair and chins cast a small shadow,** so they sit on the head instead of beside it. Outlines take a little of the colour they hold.
+- **The Workshop's bots** get the same light.
+- Your avatar, unlocks and saved looks stay exactly what you picked.
+
+### Better bosses, same style
+
+- **All eight bosses have real light and shadow:** a horn, jaw or arm now darkens what is behind it, folds are deeper, and round shapes turn smoothly instead of in a checkerboard.
+- **Surfaces look like what they are:** fur falls in locks, scales overlap, feathers have a shaft, and horns and gold shine.
+- **Glowing eyes light the face around them,** and the light from behind is a soft edge instead of a white line.
+- The trophies are cast from the new figures.
+- **Kevin is a businessman now:** black suit, white shirt, striped burgundy tie, square dark glasses, a side parting and a gold watch. He is slim, with a normal skin tone instead of green. He kept the mug.
+
+### Avatar items that move, and rarity
+
+- **37 new animated items:** among them a burning crown, a rain cloud over your head, a mirror ball, a television head, plasma hair, molten armour, a coat of stars, phoenix wings, a thunderhead, an aquarium and a frame of molten gold. 17 are found in chests, the rest are earned by playing.
+- **133 items you already know move too:** flames burn, screens flicker, coins turn, tears run, backgrounds drift. Whatever you own stays yours.
+- They play on your stage, your profile, match intros, results and win and loss animations. Next to a name an avatar stays still. Calm effects and reduced motion keep everything still.
+- **Every avatar item has a rarity:** Common, Uncommon, Rare, Epic or Legendary, the same five as chests. Chest items keep theirs; earned items are as rare as their task is hard. Rarity changes no chance and no task.
+- **Avatar maker:** each item shows its rarity, the easiest come first, moving items carry a small play mark and play when you point at them, and there is a filter for moving items.
+- **61 more items** in every slot, from a piggy bank, a toaster and a fishbowl for your head to a clockwork crown, a tide coat, fireworks and sky islands. Most of them move, and 11 are found in chests.
+- **Every item was looked at on several heads and the odd ones redrawn:** the ghost keeps your clothes on and is pale instead of skin-coloured, hair fits the visitor's head, the black swan and the cardboard box can be recognised, the top bun is no longer cut off, bright eyes have a dark edge, laser and fire breath pass in front of long hair, and ears and horns no longer stick through hoods and closed helmets.
+- **Four helmets and masks have new designs:** Obsidian helm (was Dark lord), Furnace helm (was Masked heir), Courier helm (was Trooper) and Cage mask (was Goalie mask). If you own one, you keep it.
+- **Emotes** have new drops, coins that turn, confetti that flips, a shine over the dark glasses and a proper thumb. The winner's crown is redrawn with stones and a glint.
+
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart
 
 ### Fixed

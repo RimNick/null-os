@@ -2,6 +2,7 @@ import { StrictMode, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { isMobileDevice } from './mobile/Mobile';
+import { reportError, watchErrors } from './state/services';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
@@ -21,13 +22,23 @@ import desktopPolish from './styles/polish.css?inline';
 import desktopDialogs from './styles/dialogs.css?inline';
 import desktopRooms from './styles/rooms.css?inline';
 import desktopFit from './styles/fit.css?inline';
+import desktopSite from './styles/sitelook.css?inline';
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/chakra-petch/latin-500.css';
 import '@fontsource/chakra-petch/latin-600.css';
+
+watchErrors();
 
 /** Last-resort error boundary: the match itself is recoverable from local storage after a reload. */
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error) { reportError(error); }
   render() {
     if (!this.state.error) return this.props.children;
     return (
@@ -61,7 +72,7 @@ if (isMobileDevice()) document.documentElement.classList.add('mobile');
 else {
   // 0.3.29: the desktop layout and motion rules restyle shared classes (.seg, .btn), so phones never load them.
   const desktop = document.createElement('style');
-  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish + desktopDialogs + desktopRooms + desktopFit;
+  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish + desktopDialogs + desktopRooms + desktopFit + desktopSite;
   document.head.append(desktop);
   fitStage();
   window.addEventListener('resize', fitStage);

@@ -51,12 +51,20 @@ export const LOOT_TITLES: Array<{ id: string; name: string; rarity: LootRarity }
 ];
 
 /** Avatar items by rarity: "slot:id" with its name as drawn in parts-loot.ts. */
-const AVATAR: Array<[string, string, LootRarity]> = [
+const AVATAR: Array<[string, string, LootRarity, 'live'?]> = [
   ['bg:warehouse', 'Supply room', 'common'], ['neck:vaultkey', 'Vault key', 'common'], ['hat:crate', 'Cardboard box', 'common'],
   ['glasses:ledlens', 'LED lenses', 'uncommon'], ['frame:rivets', 'Riveted steel', 'uncommon'], ['bg:neonalley', 'Neon alley', 'uncommon'],
   ['mask:circuitveil', 'Circuit veil', 'rare'], ['aura:comets', 'Comets', 'rare'], ['hat:koi', 'Koi hood', 'rare'],
   ['outfit:stormplate', 'Storm plate', 'epic'], ['frame:serpent', 'Serpent', 'epic'], ['hat:crystalcrown', 'Crystal crown', 'epic'],
   ['aura:blackhole', 'Singularity', 'legendary'], ['hat:dragonhelm', 'Dragon helm', 'legendary'],
+  // Made to move (parts-live.ts).
+  ['glasses:marquee', 'Sign glasses', 'rare', 'live'], ['hat:saucer', 'Saucer', 'rare', 'live'], ['neck:reactor', 'Reactor', 'rare', 'live'], ['bg:synthwave', 'Night drive', 'rare', 'live'], ['mask:voicebox', 'Voice mask', 'rare', 'live'],
+  ['hair:plasma', 'Plasma', 'epic', 'live'], ['eyes:embers', 'Burning eyes', 'epic', 'live'], ['outfit:starcoat', 'Star coat', 'epic', 'live'], ['aura:thunderhead', 'Thunderhead', 'epic', 'live'], ['aura:hologrid', 'Hologram', 'epic', 'live'], ['bg:hyperspace', 'Hyperspace', 'epic', 'live'], ['frame:livewire', 'Live wire', 'epic', 'live'], ['hat:discoball', 'Mirror ball', 'epic', 'live'],
+  ['hat:burningcrown', 'Burning crown', 'legendary', 'live'], ['outfit:moltenplate', 'Molten plate', 'legendary', 'live'], ['aura:phoenix', 'Phoenix wings', 'legendary', 'live'], ['frame:moltengold', 'Molten gold', 'legendary', 'live'],
+  // The second set (parts-more.ts).
+  ['hat:icecream', 'Dropped cone', 'uncommon'], ['neck:bowlight', 'Bow of lights', 'uncommon', 'live'], ['hair:neonstrip', 'Light strip', 'rare', 'live'], ['glasses:kaleido', 'Kaleidoscope', 'rare', 'live'], ['frame:orbitals', 'Runners', 'rare', 'live'],
+  ['hat:lighthouse', 'Lighthouse', 'epic', 'live'], ['aura:shards', 'Floating shards', 'epic', 'live'], ['bg:stainedglass', 'Coloured window', 'epic', 'live'],
+  ['hat:fishbowl', 'Fishbowl', 'legendary', 'live'], ['mask:mirrorface', 'Quicksilver', 'legendary', 'live'], ['outfit:embercloak', 'Ember cloak', 'legendary', 'live'],
 ];
 const FINISH: Array<[string, string, LootRarity]> = [
   ['loss:anvil', 'Heavy Bags', 'rare'], ['loss:abducted', 'Abducted', 'epic'], ['win:portal', 'Through the Gate', 'epic'], ['win:meteor', 'Impact', 'legendary'],
@@ -66,7 +74,7 @@ export type LootDef = { key: string; name: string; rarity: LootRarity; animated?
 export const LOOT: LootDef[] = [
   ...LOOT_BANNERS.map((b): LootDef => ({ key: `banner:${b.id}`, name: b.name, rarity: b.rarity, animated: b.animated, about: b.about })),
   ...LOOT_TITLES.map((t): LootDef => ({ key: `title:${t.id}`, name: t.name, rarity: t.rarity })),
-  ...AVATAR.map(([id, name, rarity]): LootDef => ({ key: `avatar.${id}`, name, rarity })),
+  ...AVATAR.map(([id, name, rarity, live]): LootDef => ({ key: `avatar.${id}`, name, rarity, ...(live ? { animated: true } : {}) })),
   ...FINISH.map(([key, name, rarity]): LootDef => ({ key, name, rarity, animated: true })),
 ];
 const index = new Map(LOOT.map((x) => [x.key, x]));
@@ -78,5 +86,5 @@ export const LOOT_HOW = 'Found in chests.';
 export const LOOT_ITEMS: CosmeticItem[] = LOOT.filter((x) => x.key.startsWith('banner:') || x.key.startsWith('title:')).map((x) => ({ key: x.key, kind: x.key.split(':')[0], name: x.name, how: LOOT_HOW }));
 
 /** What kind of thing it is, in plain words. */
-const KIND: Record<string, string> = { banner: 'Banner', title: 'Title', win: 'Win animation', loss: 'Loss animation', 'avatar.bg': 'Avatar background', 'avatar.neck': 'Avatar neckwear', 'avatar.hat': 'Avatar headwear', 'avatar.glasses': 'Avatar eyewear', 'avatar.frame': 'Avatar frame', 'avatar.mask': 'Avatar mask', 'avatar.aura': 'Avatar aura', 'avatar.outfit': 'Avatar outfit' };
-export const lootKind = (x: LootDef) => { const k = KIND[x.key.split(':')[0]] ?? 'Item'; return x.key.startsWith('banner:') && x.animated ? 'Animated banner' : k; };
+const KIND: Record<string, string> = { banner: 'Banner', title: 'Title', win: 'Win animation', loss: 'Loss animation', 'avatar.bg': 'Avatar background', 'avatar.hair': 'Avatar hair', 'avatar.eyes': 'Avatar eyes', 'avatar.neck': 'Avatar neckwear', 'avatar.hat': 'Avatar headwear', 'avatar.glasses': 'Avatar eyewear', 'avatar.frame': 'Avatar frame', 'avatar.mask': 'Avatar mask', 'avatar.aura': 'Avatar aura', 'avatar.outfit': 'Avatar outfit' };
+export const lootKind = (x: LootDef) => { const k = KIND[x.key.split(':')[0]] ?? 'Item'; return x.animated && (x.key.startsWith('banner:') || x.key.startsWith('avatar.')) ? `Animated ${k.toLowerCase()}` : k; };

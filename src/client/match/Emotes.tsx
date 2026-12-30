@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { EMOTE_RULES, emoteById, emoteFace, EMOTES, type EmoteId } from '../../core/match/emotes';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
 import { Avatar, avatarOf } from '../components/Avatar';
+import { art, type ArtName } from '../components/pixelArt';
 import type { MatchView } from '../net/view';
 import { hasLeft } from './leave';
 import './emotes.css';
@@ -11,30 +12,25 @@ import './emotes.css';
  * one from. Everything stays in the left column (PC) or the lower side panel (phone), clear of the chart and the trade
  * buttons. The expression and the words say it all, so calm effects and reduced motion only lose the movement.
  */
-const INK: Record<string, string> = { k: '#0b120d', w: '#f4f8f2', g: '#edca77', G: '#a97f2c', n: '#baff86', N: '#5f9a4a', b: '#7fd0ff', B: '#3d8fd1', r: '#ff7f86', R: '#b23c48', s: '#f0c39a', S: '#c08a62', p: '#c79bff' };
-/** Pixel art from rows of letters, on the same grid size as the avatar. */
-function Px({ art }: { art: string }) {
-  const rows = art.split('/'), w = Math.max(...rows.map((r) => r.length));
-  return <svg viewBox={`0 0 ${w} ${rows.length}`} shapeRendering="crispEdges" aria-hidden>{rows.flatMap((r, y) => [...r].map((c, x) => (INK[c] ? <rect key={`${x}.${y}`} x={x} y={y} width="1.02" height="1.02" fill={INK[c]} /> : null)))}</svg>;
+/** One pixel prop, on the avatar's own grid. Its drawings play while the emote does. */
+function Px({ name }: { name: ArtName }) {
+  const s = art(name);
+  return <span className="emo-px" style={{ aspectRatio: `${s.w} / ${s.h}`, backgroundImage: `url(${s.url})`, backgroundSize: `${s.frames * 100}% 100%`, '--n': s.frames } as CSSProperties} data-moves={s.frames > 1 || undefined} />;
 }
-const DROP = '__b__/_bbb_/bwbbB/bbbbB/_bBB_', COIN = '_kkkk_/kgwggk/kggGgk/kggGgk/kgGGgk/_kkkk_', BANG = 'kkkk/krrk/krrk/krrk/krrk/kkkk/krrk/kkkk', SPARK = '__w__/__g__/wgwgw/__g__/__w__';
-const SHADES = 'kkkkkkkkkkkkkkkk/kwkkkkk__kwkkkkk/kkwkkkk__kkwkkkk/_kkkkk____kkkkk_';
-const THUMB = '___kk___/__kssk__/__kssk__/_kksskkk/kskssssk/ksksssSk/kskssssk/kskssSSk/_kkkkkk_';
-const TEARS = 'bw/bb/bB/bb/bw/bb/bB/bb/bw/bb';
-/** x, y and width in avatar pixels (40 across). `move` names the animation; `d` its delay in ms. */
-type Prop = { art: string; x: number; y: number; w: number; move: string; d?: number; dx?: number; dy?: number };
+/** Place in avatar pixels (40 across); the width is the picture's own. `move` names the animation; `d` its delay in ms. */
+type Prop = { art: ArtName; x: number; y: number; move: string; d?: number; dx?: number; dy?: number };
 const PROPS: Record<EmoteId, Prop[]> = {
-  laugh: [{ art: DROP, x: 4, y: 15, w: 5, move: 'fling', dx: -9, dy: -7 }, { art: DROP, x: 31, y: 15, w: 5, move: 'fling', dx: 9, dy: -7, d: 220 }],
-  easy: [{ art: SHADES, x: 12, y: 17, w: 16, move: 'drop' }],
-  cheer: [['n', 3, 4, -7, -8], ['g', 33, 3, 7, -8], ['r', 1, 16, -9, 2], ['b', 36, 15, 9, 2], ['p', 9, 0, -3, -10], ['g', 26, 0, 4, -11]].map(([c, x, y, dx, dy], i) => ({ art: `${c}${c}/${c}${c}`, x: x as number, y: y as number, w: 3.2, move: 'burst', dx: dx as number, dy: dy as number, d: i * 45 })),
-  cash: [{ art: COIN, x: 1, y: 1, w: 7, move: 'rain' }, { art: COIN, x: 31, y: 4, w: 7, move: 'rain', d: 260 }, { art: COIN, x: 5, y: 22, w: 6, move: 'rain', d: 480 }, { art: COIN, x: 30, y: 26, w: 6, move: 'rain', d: 140 }],
-  shock: [{ art: BANG, x: 0, y: 2, w: 5.5, move: 'pop' }, { art: BANG, x: 34, y: 2, w: 5.5, move: 'pop', d: 110 }],
-  panic: [{ art: DROP, x: 3, y: 9, w: 5, move: 'fling', dx: -7, dy: 5 }, { art: DROP, x: 32, y: 8, w: 5, move: 'fling', dx: 7, dy: 5, d: 160 }, { art: DROP, x: 29, y: 1, w: 4, move: 'fling', dx: 6, dy: -6, d: 320 }],
-  cry: [{ art: TEARS, x: 14.5, y: 22, w: 2.6, move: 'stream' }, { art: TEARS, x: 23, y: 22, w: 2.6, move: 'stream', d: 120 }],
-  respect: [{ art: THUMB, x: 27, y: 22, w: 13, move: 'thumb' }, { art: SPARK, x: 2, y: 4, w: 6, move: 'pop', d: 260 }],
+  laugh: [{ art: 'drop', x: 2, y: 14, move: 'fling', dx: -9, dy: -7 }, { art: 'drop', x: 31, y: 14, move: 'fling', dx: 9, dy: -7, d: 220 }],
+  easy: [{ art: 'shades', x: 11, y: 16, move: 'drop' }],
+  cheer: ([['scrapN', 2, 3, -7, -8], ['scrapG', 33, 2, 7, -8], ['scrapR', 0, 15, -9, 2], ['scrapB', 35, 14, 9, 2], ['scrapP', 8, -1, -3, -10], ['scrapG', 26, -1, 4, -11], ['scrapB', 1, 25, -8, 5], ['scrapN', 34, 25, 8, 5]] as const).map(([art, x, y, dx, dy], i) => ({ art, x, y, move: 'burst', dx, dy, d: i * 45 })),
+  cash: [{ art: 'coin', x: 0, y: 0, move: 'rain' }, { art: 'coin', x: 29, y: 3, move: 'rain', d: 260 }, { art: 'coin', x: 3, y: 21, move: 'rain', d: 480 }, { art: 'coin', x: 28, y: 25, move: 'rain', d: 140 }],
+  shock: [{ art: 'bang', x: 0, y: 1, move: 'pop' }, { art: 'bang', x: 33, y: 1, move: 'pop', d: 110 }],
+  panic: [{ art: 'drop', x: 2, y: 8, move: 'fling', dx: -7, dy: 5 }, { art: 'drop', x: 31, y: 7, move: 'fling', dx: 7, dy: 5, d: 160 }, { art: 'drop', x: 28, y: 0, move: 'fling', dx: 6, dy: -6, d: 320 }],
+  cry: [{ art: 'tears', x: 13, y: 21, move: 'stream' }, { art: 'tears', x: 22, y: 21, move: 'stream', d: 120 }],
+  respect: [{ art: 'thumb', x: 25, y: 21, move: 'thumb' }, { art: 'spark', x: 1, y: 3, move: 'pop', d: 260 }],
 };
 
-const propsOf = (emote: EmoteId) => PROPS[emote].map((p, i) => <i key={i} className={`emo-prop ${p.move}`} style={{ left: `${p.x * 2.5}%`, top: `${p.y * 2.5}%`, width: `${p.w * 2.5}%`, animationDelay: `${p.d ?? 0}ms`, '--dx': p.dx ?? 0, '--dy': p.dy ?? 0 } as CSSProperties}><Px art={p.art} /></i>);
+const propsOf = (emote: EmoteId) => PROPS[emote].map((p, i) => <i key={i} className={`emo-prop ${p.move}`} style={{ left: `${p.x * 2.5}%`, top: `${p.y * 2.5}%`, width: `${art(p.art).w * 2.5}%`, animationDelay: `${p.d ?? 0}ms`, '--dx': p.dx ?? 0, '--dy': p.dy ?? 0 } as CSSProperties}><Px name={p.art} /></i>);
 /** Only the pixel props of an emote, over an avatar that is drawn elsewhere. Takes the size of its box. */
 export function EmoteProps({ emote }: { emote: EmoteId }) {
   const ref = useRef<HTMLSpanElement>(null);

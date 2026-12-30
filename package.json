@@ -23,28 +23,35 @@
     "server": "vite-node server/main.ts",
     "build:server": "esbuild server/main.ts --bundle --platform=node --target=node20 --format=esm --outfile=server-dist/null-server.mjs --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
     "sim:online": "vite-node scripts/online-sim.ts --",
-    "build:server-desktop": "esbuild server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/null-server.cjs && npm run build:devtrade",
+    "build:server-desktop": "esbuild server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/null-server.cjs && npm run build:devtrade && npm run build:crash",
     "build:devtrade": "esbuild src/node/devtrade/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=desktop/generated/devtrade.cjs",
+    "build:crash": "esbuild src/node/crash/index.ts --bundle --platform=node --target=node22 --format=cjs --external:electron --outfile=desktop/generated/crash.cjs",
     "build:android": "vite build && npx cap sync android && cd android && ./gradlew assembleRelease"
   },
   "devDependencies": {
     "@capacitor/android": "^7.6.11",
+    "@capacitor/browser": "^7.0.5",
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/filesystem": "^7.1.9",
     "@capacitor/share": "^7.0.4",
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/big-shoulders-display": "^6.0.1",
     "@fontsource/chakra-petch": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@sentry/electron": "^8.6.0",
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.7.0",
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.21.5",
     "jsdom": "^25.0.1",
     "mp4-muxer": "^5.2.2",
     "pe-library": "^2.0.3",
+    "pixi.js": "^8.24.0",
     "puppeteer-core": "^26.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -99,8 +106,5 @@
       "category": "Game"
     },
     "afterPack": "scripts/win/afterPack.cjs"
-  },
-  "dependencies": {
-    "@capacitor/browser": "^7.0.5"
   }
 }

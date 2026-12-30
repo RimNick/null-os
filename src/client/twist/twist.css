@@ -35,7 +35,7 @@
 .tw-mood { display: inline-flex; align-items: center; gap: 6px; color: #dfe7e1; }
 .tw-mood i, .tw-badge i { font-style: normal; font-size: 0.72em; letter-spacing: 0; } .tw-mood u, .tw-badge u { text-decoration: none; }
 .tw-mood u:first-child, .tw-badge u:first-child { color: var(--tw-l); } .tw-mood u:last-child, .tw-badge u:last-child { color: var(--tw-r); }
-.tw-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--tw) 60%, transparent); color: var(--tw); background: #0c1310; font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: -5px 0 12px -5px var(--tw-l), 5px 0 12px -5px var(--tw-r); }
+.tw-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: var(--r, 5px); border: 1px solid color-mix(in srgb, var(--tw) 60%, transparent); color: var(--tw); background: #0c1310; font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: -5px 0 12px -5px var(--tw-l), 5px 0 12px -5px var(--tw-r); }
 
 /* Calm effects and reduced motion: the result, still. */
 .tw.calm, .tw.calm .tw-title * { animation: none; }

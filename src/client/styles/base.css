@@ -24,7 +24,7 @@ input, select { font: inherit; color: inherit; }
 .caps { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.72em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--null-green) 12%, transparent); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--null-green) 12%, transparent); border-radius: var(--r, 4px); }
 ::-webkit-scrollbar-track { background: transparent; }
 :focus-visible { outline: 1px solid var(--null-green); outline-offset: 2px; }
 
@@ -47,7 +47,7 @@ input, select { font: inherit; color: inherit; }
 .seg button { background: transparent; border: 0; padding: 6px 12px; color: var(--text-dim); border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: color-mix(in srgb, var(--null-green) 12%, transparent); color: var(--null-green); }
-.tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.72em; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line-strong); color: var(--text-dim); }
+.tag { display: inline-block; padding: 1px 6px; border-radius: var(--r, 3px); font-size: 0.72em; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line-strong); color: var(--text-dim); }
 .tag.sim { border-color: rgba(237, 202, 119, 0.45); color: var(--gold); }
 .tag.bot { border-color: rgba(181, 190, 185, 0.35); color: var(--silver); }
 .tag.hist { border-color: rgba(143, 199, 232, 0.5); color: var(--historical); }

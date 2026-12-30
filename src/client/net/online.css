@@ -28,7 +28,7 @@
 .od-input { background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); padding: 5px 8px; border-radius: var(--radius); width: 220px; }
 .of-seats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 4px; max-width: 520px; }
 .of-team { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); }
-.of-seat { font-size: 12px; padding: 3px 8px; border-radius: 4px; background: var(--surface-2); color: var(--text-faint); }
+.of-seat { font-size: 12px; padding: 3px 8px; border-radius: var(--r, 4px); background: var(--surface-2); color: var(--text-faint); }
 .of-seat.human { color: var(--text); border: 1px solid var(--line-strong); }
 .online-hud { position: fixed; bottom: 8px; right: 12px; z-index: 60; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-strong); color: var(--text-dim); pointer-events: auto; }
 .online-reconnect { position: fixed; top: 0; left: 0; right: 0; z-index: 70; padding: 8px; text-align: center; font-size: 13px; background: color-mix(in srgb, var(--gold) 22%, var(--bg)); color: var(--text); border-bottom: 1px solid var(--gold); }
@@ -44,13 +44,13 @@
 .relay-row b { font-size: 16px; color: var(--null-green); user-select: all; }
 
 /* 0.3.9 account box */
-.acct-box { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line, #1e2a22); border-radius: 10px; }
+.acct-box { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line, #1e2a22); border-radius: var(--r, 10px); }
 .acct-box.needed { border-color: rgba(190,255,120,0.5); background: rgba(190,255,120,0.05); }
 .acct-box.is-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .acct-box.is-in > div { display: grid; gap: 2px; }
 .acct-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .acct-tabs { display: inline-flex; gap: 4px; }
-.acct-tabs button { background: transparent; border: 1px solid transparent; color: var(--text-faint, #7f9488); padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+.acct-tabs button { background: transparent; border: 1px solid transparent; color: var(--text-faint, #7f9488); padding: 4px 8px; border-radius: var(--r, 6px); font-size: 12px; }
 .acct-tabs button.on { border-color: var(--line-strong, #2a3a30); color: var(--text, #e6f0e8); }
 .acct-err { margin: 0; font-size: 13px; }
 .acct-note { margin: 0; font-size: 12px; }
@@ -84,7 +84,7 @@
 .od-party .you { font-weight: 600; }
 
 /* 0.3.14: messages from the NULL team */
-.team-msg { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 80; display: flex; gap: 14px; align-items: center; max-width: min(720px, 92vw); padding: 12px 16px; border-radius: 12px; background: rgba(14, 21, 16, .97); border: 1px solid color-mix(in srgb, var(--null-green) 45%, transparent); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); animation: teamIn .25s ease-out; }
+.team-msg { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 80; display: flex; gap: 14px; align-items: center; max-width: min(720px, 92vw); padding: 12px 16px; border-radius: var(--r, 12px); background: rgba(14, 21, 16, .97); border: 1px solid color-mix(in srgb, var(--null-green) 45%, transparent); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); animation: teamIn .25s ease-out; }
 .team-msg p { margin: 2px 0 0; font-size: 1.02em; }
 .team-msg-mark { color: var(--null-green); font-weight: 800; font-size: 1.4em; }
 @keyframes teamIn { from { opacity: 0; transform: translate(-50%, -10px); } }

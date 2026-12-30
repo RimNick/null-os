@@ -5,7 +5,7 @@ import { ACCENTS } from '../state/progression';
 import type { BaseBannerId } from '../../core/cosmetics/items';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
 import { LOOT_LIGHT } from '../loot/banners';
-import { avatarUrl } from './Avatar';
+import { LivePicture } from './Avatar';
 import { BANNER_STYLE, BannerArt, MetalGradient, RankFrame } from './art';
 import { Particles } from './Particles';
 
@@ -49,8 +49,8 @@ export function Stage({ code, tier, view = 'figure', still, top, mark, children,
       {view !== 'card' && (
         <div className="stage-fig">
           <div className="stage-cloth" aria-hidden><Pennant {...cloth} tier={tier} uid="stage" /></div>
-          {view === 'figure' && (mark ?? <img key={code} className="stage-you" src={avatarUrl(code, true)} alt="Your avatar" draggable={false} />)}
-          {view === 'portrait' && <img key={code} className="stage-you framed" src={avatarUrl(code)} alt="Your avatar with its background and frame" draggable={false} />}
+          {view === 'figure' && (mark ?? <LivePicture key={code} className="stage-you" code={code} cut alt="Your avatar" draggable={false} />)}
+          {view === 'portrait' && <LivePicture key={code} className="stage-you framed" code={code} alt="Your avatar with its background and frame" draggable={false} />}
           {top && <div className="stage-top">{top}</div>}
         </div>
       )}

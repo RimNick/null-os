@@ -1,7 +1,7 @@
 import { LOOT_BANNERS } from '../../core/cosmetics/loot-items';
 import { useEffect, useState } from 'react';
 import { Scene } from '../art/scenes';
-import { avatarUrl, avatarOf } from '../components/Avatar';
+import { avatarOf, LivePicture } from '../components/Avatar';
 import type { MatchView } from '../net/view';
 import { rankLabel } from '../../core/scoring/ranks';
 import { BannerArt } from '../components/art';
@@ -48,7 +48,7 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
   return (
     <div className={`lu-card ${p.isYou ? 'you' : ''} ${prog >= 0.995 ? 'ready' : ''}`} style={{ ['--i' as string]: i }} data-testid="loading-card">
       <div className="lu-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
-      <div className="lu-face"><img src={avatarUrl(p.avatar, true)} alt="" draggable={false} /></div>
+      <div className="lu-face"><LivePicture code={p.avatar} cut alt="" draggable={false} /></div>
       {p.isYou && <span className="lu-you">You</span>}
       <div className="lu-info">
         <b className="lu-name">{p.clanTag && <span>[{p.clanTag}] </span>}{p.name}</b>

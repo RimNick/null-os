@@ -23,7 +23,15 @@ Original geometry is preserved verbatim in `src/client/components/Logo.tsx` and 
 `M30 90L55 38H66L41 90Z M57 90L82 38H93L68 90Z` on a 128 box (tile #090A0C, rx 26).
 
 ## Typography
-Fonts are bundled, nothing is downloaded. Display: `Chakra Petch` (SIL OFL, desktop only, `--font-display`) for names, titles and menus. Reading text: `Inter / Segoe UI Variable`. Numbers in `JetBrains Mono / Cascadia Mono / Consolas` with tabular figures. Licensed brand fonts can be dropped in via the CSS variables.
+Fonts are bundled, nothing is downloaded. The PC uses the website's three (all SIL OFL), set in `styles/sitelook.css`, which loads last:
+- **Names, titles, buttons, tabs:** `NULL Display`, which is Big Shoulders Display drawn at 116% (`size-adjust`), so existing pixel sizes keep their optical size. Weights up to 650 use the 700 cut, heavier ones the 900 cut. Always capitals.
+- **Reading text:** Barlow. Sentence case.
+- **Numbers, facts and small labels:** JetBrains Mono, tabular figures.
+
+A new rule that uses `--font-display` must also be added to the capitals list in `sitelook.css`. The phone keeps Chakra Petch and Inter in sentence case.
+
+## Corners (PC)
+Write small corners as `border-radius: var(--r, 4px)`: `--r` is 0 on the PC, and the phone uses the fallback. Circles and pills keep their own values.
 
 ## Client layout (0.3.35, owner chose League of Legends as the base)
 Styles are in `styles/client.css`, loaded last and on the desktop only. The phone has its own screens in `mobile/`.
@@ -32,7 +40,7 @@ Styles are in `styles/client.css`, loaded last and on the desktop only. The phon
 - **Backdrop** (`components/Backdrop.tsx`): one lit scene behind every page, tinted per tab.
 - **Surfaces:** content sits on the backdrop. Use a filled plate (`--plate`, `--edge`, 4px corners) only for things you act on or compare. A coloured left or top edge carries state (won, live, gold).
 - **One main thing per page**, large and lit (war, boss, championship, next reward), with the rest quieter around it.
-- **Headings** in sentence case. Capitals only in the menu bar and section strip.
+- **Headings, names and buttons** in capitals since the website look (see Typography). Reading text in sentence case.
 - **Clan heraldry** (`components/Crest.tsx`): 4 shapes, 8 symbols and the clan colour. Anything clan-coloured reads `--clan`.
 
 ## Play screen (0.3.42, owner asked for a final-quality lobby)
@@ -72,9 +80,13 @@ Rules to reuse on other screens:
 - Avoid: SaaS dashboards, heavy neon, slot machines, chips, dice or other literal casino props, mascots, military terms.
 
 ## Avatars (0.3.34, owner asked for them)
-- Pixel portraits on a 40×40 grid in the website's style: dark outline, light from the left, muted greens by default. Draw new parts with `src/core/avatar/pen.ts`, never with image files.
+- Pixel portraits on a 40×40 grid in the website's style: dark outline, light from the left, muted greens by default. Draw new parts with `src/core/avatar/pen.ts`, never with image files. Draw areas in flat colour: `shade()` rounds them in up to six steps of light, `outline()` tints the ink with the colour it holds, and `avatarLayers` adds the shadows hats, hair and chins cast. Lines one pixel wide keep their exact colour, so use them for stitches, wires and glints.
 - Beside a name at 20 to 34 px; 80 px and up on profiles, with hard pixel edges. Since 0.3.41 the avatar is also the picture on the player banner, ringed in the rank colour: there are no player icons.
 - **The stage** (`components/Stage.tsx`, 0.3.41) is the one scene for everything a player wears: two lights in the banner's colour, the banner on its rank metal, and the avatar in front, cut out from its background. Collection and the avatar maker share it. Backgrounds, effects and frames show the square portrait instead, and banners, borders and titles show the real player card. Avatar sizes are whole multiples of 40 px.
+- **Moving parts** (`live.ts`, `parts-live.ts`): a part draws itself for frame 0 to 31 (10 a second, 3.2 s) and must come round without a jump. Frame 0 is the still picture used beside names and with calm effects, so it has to look good alone. Move light, fire, water and screens; leave the face readable. Show it with `LivePicture` or `<Avatar live>`, at 72 px and up. In a grid only the item under the pointer or the one worn plays.
+- **Before a part is added,** look at it on a light and a dark skin, with short and long hair, and on an animal head. `ring` puts a dark edge around bright eyes, `over` draws what leaves the face in front of the hair, and `wraps` keeps ears and horns inside a closed hat. Characters are our own: no helmets, masks or outfits that belong to a film, show or game.
+- **Rarity** (`core/cosmetics/rarity.ts`): five steps in the chest colours. Always the word as well as the colour.
+- Small pixel pictures elsewhere (emote props, the crown) are drawn in `components/pixelArt.ts` with the same pen, on the avatar's grid size.
 - Anything locked can be tried on. The stage then says in gold what it is and how to earn it, and nothing is saved.
 - A locked part looks dimmed, with a lock and its task in words. Never sell parts. Only chest items are random (AGENTS.md rule 1d), and their odds are always on show.
 
@@ -116,7 +128,7 @@ adds them only when the phone interface is not in use.
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
 | Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits |
-| Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss |
+| Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss. `sculpt.ts` works out the light, cast shadows, folds, surfaces (`fur`, `scale`, `groove`, `cloth`, `feather`, `shiny`) and the glow of the eyes, so a boss is only shapes and materials |
 | Bots (5) | `art/bots.ts`, `art/BotFigure.tsx` | Pixel androids on the player avatars' 40 × 40 grid, with their pen, light and outline. What the bot buys picks the gear and colour: runner, diver, lookout, old screen, pilot. Greed lights 1 to 5 chest lamps: 4 adds gold trim, 5 is black and gold. Never from results |
 
 ## Page widths (PC)

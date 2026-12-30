@@ -74,7 +74,7 @@ export function botLayers(kind: BotKind, greed = 3): BotLayers {
   const dye = ramp(black ? '#3b3d46' : COLOR[kind]), metal = skinRamp(black ? '#6a6e78' : '#a3b0ab'), trim = g >= 4 ? gold : ramp('#8b9992');
   const light = black ? '#ffc45e' : LIGHT[kind], glass = black ? '#33200a' : GLASS[kind];
   const pen = () => new Pen(dye, metal, trim);
-  const layer = (out: Pen, fn: ((p: Pen) => void) | undefined) => { if (!fn) return; const p = pen(); fn(p); p.shade(dye).shade(trim).shade({ light: metal.light, base: metal.base, dark: metal.dark, deep: metal.deep }).outline(); out.over(p); };
+  const layer = (out: Pen, fn: ((p: Pen) => void) | undefined) => { if (!fn) return; const p = pen(); fn(p); p.shade().outline(); out.over(p); };
   const body = pen(), head = pen(), signal = pen();
   layer(body, k.back);
   layer(body, (p) => p.rect(16, 28, 8, 7, 'S').rect(16, 31, 8, 1, 'z').rect(16, 33, 8, 1, 'z'));

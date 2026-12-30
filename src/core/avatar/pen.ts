@@ -21,11 +21,25 @@ export function mix(a: string, b: string, k: number) {
   const x = rgb(a), y = rgb(b);
   return hex(x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k);
 }
-/** Light, base, dark and deep tones of one colour. Shadows lean to the game's dark green, lights to its pale green. */
-export const ramp = (base: string): Ramp => ({ light: mix(base, '#f4ffe6', 0.38), base, dark: mix(base, '#0a1710', 0.38), deep: mix(base, '#070d0a', 0.64) });
+/** A brighter step of a colour that keeps its hue: plain mixing with white turns dark dyes grey. */
+const lift = (c: string, gain: number, warm: number) => { const [r, g, b] = rgb(c); return mix(hex(r * gain, g * gain, b * gain), '#fff6d8', warm); };
+/** Light, base, dark and deep tones of one colour. Shadows lean to the game's dark green, lights to a warm lamp. */
+export const ramp = (base: string): Ramp => ({ light: lift(base, 1.22, 0.24), base, dark: mix(base, '#0a1720', 0.38), deep: mix(base, '#070d12', 0.64) });
 
-/** Skin keeps its warmth in the light: a pale green highlight turns dark skin grey. */
-export const skinRamp = (base: string): Ramp => ({ light: mix(base, '#ffe6c8', 0.26), base, dark: mix(base, '#160d10', 0.32), deep: mix(base, '#0c0809', 0.58) });
+/** Skin keeps its warmth in the light and turns to wine, not grey, in the shade. */
+export const skinRamp = (base: string): Ramp => ({ light: lift(base, 1.14, 0.13), base, dark: mix(base, inShade(base), 0.36), deep: mix(base, inShade(base), 0.66) });
+
+/** One colour in six steps of light, darkest first: 0 and 1 are in shade, 2 is the colour itself, 3 and 4 are lit, 5 is the bright rim. */
+const steps = (c: string, shadow: string) => [mix(c, shadow, 0.4), mix(c, shadow, 0.2), c, lift(c, 1.1, 0.07), lift(c, 1.2, 0.15), lift(c, 1.28, 0.3)];
+/** Shade on skin is wine red, except on green and blue skin, where that turns to mud. */
+const inShade = (c: string) => { const [r, g, b] = rgb(c); return r >= g && r >= b ? '#260d1a' : '#08161c'; };
+const known = new Map<string, string[]>();
+export function tones(c: string, skin = false): string[] {
+  const key = skin ? `s${c}` : c;
+  let t = known.get(key);
+  if (!t) { if (known.size > 4000) known.clear(); known.set(key, t = steps(c, skin ? inShade(c) : '#0a1420')); }
+  return t;
+}
 
 export type Point = [number, number];
 
@@ -33,10 +47,14 @@ export class Pen {
   readonly px: string[] = new Array(SIZE * SIZE).fill('');
   constructor(private dye: Ramp, private skin: Ramp, private accent: Ramp = dye) {}
 
+  /** A pen that starts from a finished sheet. */
+  static of(px: readonly string[]) { const none = ramp(INK), p = new Pen(none, none); px.forEach((c, i) => { p.px[i] = c; }); return p; }
+
   /** Token or #hex to a colour. '.' erases. */
   col(t: string): string {
     if (t[0] === '#') return t;
     switch (t) {
+      case 'l': return tones(this.skin.base, true)[3]; case 'f': return tones(this.skin.base, true)[1];
       case '.': return '';
       case 'a': return this.dye.base; case 'b': return this.dye.dark; case 'c': return this.dye.light; case 'd': return this.dye.deep;
       case 's': return this.skin.base; case 'S': return this.skin.dark; case 'h': return this.skin.light; case 'z': return this.skin.deep;
@@ -80,24 +98,80 @@ export class Pen {
   }
   cut(x: number, y: number, w: number, h: number) { return this.rect(x, y, w, h, '.'); }
 
-  /** Light from the upper left on every flat dye area: a lit top/left edge and a dark bottom/right edge. */
-  shade(r: Ramp = this.dye) {
+  /**
+   * Light from the upper left, as if the layer were a rounded thing: each area of colour gets up to five steps that follow the shape.
+   * Single-pixel lines keep their exact colour, so stitches, wires and sparkles stay crisp. `only` limits it to one colour; `strands` adds a band of shine and fine locks, for hair.
+   */
+  shade({ only, skin = false, strands = false }: { only?: string; skin?: boolean; strands?: boolean } = {}) {
     const src = [...this.px];
-    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= SIZE || y >= SIZE ? r.base : src[y * SIZE + x]);
+    if (!src.some(Boolean)) return this;
+    const lit = volume(src);
+    const same = (x: number, y: number, c: string) => x < 0 || y < 0 || x >= SIZE || y >= SIZE || src[y * SIZE + x] === c;
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-      if (src[y * SIZE + x] !== r.base) continue;
-      if (!at(x + 1, y) || !at(x, y + 1) || !at(x + 2, y)) this.px[y * SIZE + x] = r.dark;
-      else if (!at(x, y - 1) || !at(x - 1, y)) this.px[y * SIZE + x] = r.light;
+      const i = y * SIZE + x, c = src[i];
+      if (!c || c[0] !== '#' || c === INK || (only && c !== only)) continue;
+      let area = false;
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) if (same(x + dx, y, c) && same(x, y + dy, c) && same(x + dx, y + dy, c)) area = true;
+      if (!area) continue;
+      let t = lit[i];
+      if (strands) {
+        let deep = 0; while (deep < 9 && y - deep > 0 && src[i - (deep + 1) * SIZE]) deep++;
+        if (deep >= 2 && deep <= 3 && x < 24 && (x + deep) % 4 !== 0) t = Math.min(4, t + 1);
+        else if (deep > 3 && (x * 3 + (y >> 2)) % 5 === 0) t = Math.max(0, t - 1);
+      }
+      // The rim: the outermost cells that face the lamp.
+      if (t >= 3 && ((y > 0 && !src[i - SIZE]) || (x > 0 && !src[i - 1]))) t = 5;
+      this.px[i] = tones(c, skin)[t];
     }
     return this;
   }
-  /** One-pixel ink outline around the layer. */
+  /** One-pixel dark outline around the layer. It takes a little of the colour it holds, so hair on skin does not look cut out with a knife. */
   outline(c = INK) {
     const src = [...this.px];
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && src[y * SIZE + x] !== '';
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) this.px[y * SIZE + x] = c;
+    const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < SIZE && y < SIZE ? src[y * SIZE + x] : '');
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      if (at(x, y)) continue;
+      const near = at(x, y + 1) || at(x + 1, y) || at(x - 1, y) || at(x, y - 1);
+      if (near) this.px[y * SIZE + x] = near[0] === '#' ? mix(near, c, 0.84) : c;
+    }
+    return this;
+  }
+  /** A soft shadow on this layer from whatever hangs over it: one or two rows straight below, and a little to the right. */
+  under(over: ReadonlyArray<readonly string[]>, rows = 2, skin = false) {
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < SIZE && over.some((l) => l[y * SIZE + x]);
+    const src = [...this.px];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const i = y * SIZE + x, c = src[i];
+      if (!c || c[0] !== '#' || on(x, y)) continue;
+      let far = 0;
+      for (let d = 1; d <= rows && !far; d++) if (on(x, y - d)) far = d;
+      if (!far && on(x - 1, y)) far = rows;
+      if (far) this.px[i] = mix(c, skin ? inShade(c) : '#0a1420', far === 1 ? 0.36 : 0.2);
+    }
     return this;
   }
   /** Copy another layer on top of this one. */
   over(l: Pen, from = 0) { for (let i = from * SIZE; i < l.px.length; i++) if (l.px[i]) this.px[i] = l.px[i]; return this; }
+}
+
+/** Cells the light softens an edge over. */
+const REACH = 3;
+/** How far the light reaches each cell, 0 to 4: the layer's shape is softened, and its slope then says which way each cell faces. */
+function volume(src: readonly string[]): Uint8Array {
+  const h = Float32Array.from(src, (c) => (c ? 1 : 0)), n = new Float32Array(SIZE);
+  const edge = (v: number) => Math.max(0, Math.min(SIZE - 1, v));
+  const at = (a: Float32Array, x: number, y: number) => a[edge(y) * SIZE + edge(x)];
+  // Two passes of a running average along every row, then along every column.
+  for (let pass = 0; pass < 2; pass++) for (const [step, line] of [[1, SIZE], [SIZE, 1]]) for (let j = 0; j < SIZE; j++) {
+    const from = j * line; let sum = 0;
+    for (let k = -REACH; k <= REACH; k++) sum += h[from + edge(k) * step];
+    for (let i = 0; i < SIZE; i++) { n[i] = sum / (REACH * 2 + 1); sum += h[from + edge(i + REACH + 1) * step] - h[from + edge(i - REACH) * step]; }
+    for (let i = 0; i < SIZE; i++) h[from + i * step] = n[i];
+  }
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const v = (at(h, x + 1, y) - at(h, x - 1, y)) * 0.8 + (at(h, x, y + 1) - at(h, x, y - 1)) * 0.6;
+    out[y * SIZE + x] = v > 0.15 ? 4 : v > 0.075 ? 3 : v < -0.15 ? 0 : v < -0.075 ? 1 : 2;
+  }
+  return out;
 }

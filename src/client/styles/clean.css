@@ -32,13 +32,13 @@
 .invite-item { justify-content: flex-start; }
 
 .seg, .dr-seg { position: relative; display: inline-flex; align-items: stretch; gap: 2px; padding: 3px; min-height: var(--ctl); border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: visible; background: color-mix(in srgb, var(--bg) 60%, transparent); }
-.seg button, .dr-seg button, .m-modes button, .chart-bar .seg button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 0; border-radius: 5px; font-size: 13px; line-height: 1; font-weight: 550; white-space: nowrap; transition: color 0.2s; }
+.seg button, .dr-seg button, .m-modes button, .chart-bar .seg button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 0; border-radius: var(--r, 5px); font-size: 13px; line-height: 1; font-weight: 550; white-space: nowrap; transition: color 0.2s; }
 .seg button:hover:not(:disabled):not(.on) { color: var(--text); }
 .chart-bar .seg, .chart-menu .seg { min-height: var(--ctl-s); padding: 2px; }
 
 .page select, .page input[type='text'], .page input:not([type]), .page input[type='number'], .page input[type='email'], .page input[type='password'], .disc-controls input, .disc-row select, .name-row input, .set-row select, .cups-enter input:not([type]), .cups-host input { height: var(--ctl); padding: 0 12px; font-size: 14px; border-radius: var(--radius); }
 .page select, .disc-row select { padding-right: 8px; }
-.tag { padding: 0 7px; height: 18px; line-height: 16px; font-size: 10.5px; letter-spacing: 0.06em; font-weight: 600; border-radius: 4px; white-space: nowrap; }
+.tag { padding: 0 7px; height: 18px; line-height: 16px; font-size: 10.5px; letter-spacing: 0.06em; font-weight: 600; border-radius: var(--r, 4px); white-space: nowrap; }
 .tabs, .match .tabs { gap: 4px; padding: 0 8px; }
 .modal { padding: 24px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); }
 .modal h2 { margin: 0 0 8px; font-weight: 450; }
@@ -143,7 +143,7 @@
 .tp-px { display: block; }
 .tp-body { padding: 16px; gap: 14px; }
 .tp-side { position: relative; gap: 4px; padding: 4px; border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 60%, transparent); border: 1px solid var(--line-strong); }
-.tp-side button, .tp-side button.on { position: relative; z-index: 1; height: 42px; padding: 0; font-size: 15px; letter-spacing: 0.02em; text-transform: none; border: 0; background: none; border-radius: 5px; }
+.tp-side button, .tp-side button.on { position: relative; z-index: 1; height: 42px; padding: 0; font-size: 15px; letter-spacing: 0.02em; text-transform: none; border: 0; background: none; border-radius: var(--r, 5px); }
 .tp-portions .btn.small { font-size: 13.5px; min-height: 34px; }
 .tp-preview { border-left-width: 1px; border-color: var(--line); background: color-mix(in srgb, var(--text) 2.5%, transparent); font-size: 14px; border-radius: var(--radius); }
 .tp-preview.buy, .tp-preview.sell { border-left-color: var(--line); }

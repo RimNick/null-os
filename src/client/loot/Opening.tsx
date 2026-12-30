@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { lootDef, lootKind } from '../../core/cosmetics/loot-items';
 import { RARITY, RARITY_ORDER, type Prize, type Rarity } from '../../core/loot/loot';
 import { emitAudio } from '../audio/hooks';
+import { pixelFx, type PixelFx } from '../components/pixelFx';
 import { burst, clamp, faceOf, in3, inOut, mix, motes, out3, rays, rgba, seg, shock, type Stage } from '../finish/engine';
 import { myAvatar } from '../state/avatar';
 import type { Profile } from '../state/profile';
 import { ItemArt, useCanvas } from './art';
 import { gain, isWorn, openOne, useLoot, wearItem, type Where } from './bank';
-import { chestGlow, chestName, drawChest } from './chest';
+import { cellOf, chestGlow, chestName, drawChest } from './chest';
 import { fall, pulled, usePull } from '../home/pull';
 
 const CHARGE = 1.5;
@@ -23,7 +24,13 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
   const [prize, setPrize] = useState<Prize | null>(null), [phase, setPhase] = useState<'shut' | 'ask' | 'charge' | 'open'>('shut'), [error, setError] = useState<string | null>(null);
   const at = useRef(performance.now()), alive = useRef(true), me = useRef(profile); me.current = profile;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const head = useRef(0);
+  const head = useRef(0), box = useRef<HTMLDivElement>(null), fx = useRef<PixelFx | null>(null);
+  useEffect(() => {
+    if (still || !box.current) return;
+    let gone = false;
+    void pixelFx(box.current).then((f) => { if (gone) f?.destroy(); else fx.current = f; });
+    return () => { gone = true; fx.current?.destroy(); fx.current = null; };
+  }, [still]);
   const open = async (hand = false) => {
     head.current = hand ? HAND : 0; setError(null); setPrize(null); setPhase('ask');
     try {
@@ -34,6 +41,14 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
     } catch (e) { if (alive.current) { setPhase('shut'); setError((e as Error).message); } }
   };
   useEffect(() => { if (phase !== 'charge') return; const t = setTimeout(() => { at.current = performance.now(); setPhase('open'); }, CHARGE * 1000 * (1 - head.current)); return () => clearTimeout(t); }, [phase]);
+  // Sparks are drawn into the chest while it charges, and shards fly out with the lid: more of them for a rarer prize.
+  useEffect(() => {
+    if (still || !prize || (phase !== 'charge' && phase !== 'open')) return;
+    const w = window.innerWidth, h = window.innerHeight, S = Math.min(w * 0.52, h * 0.44, 470), n = RARITY_ORDER.indexOf(prize.rarity), small = w < 900 ? 0.5 : 1;
+    if (phase === 'charge') { fx.current?.gather(w / 2, h * 0.5, 160 * small, chestGlow(tier), Math.min(w, h) * 0.55); return; }
+    const c = RARITY[prize.rarity].color, floor = Math.min(h * 0.775, h - 96 - S * 0.26) + S * 0.2;
+    fx.current?.burst(w / 2, h * 0.47, (140 + n * n * 90) * small, [c, c, '#ffffff', chestGlow(tier)], 0.8 + n * 0.09, floor);
+  }, [phase, prize, still, tier]);
   useEffect(() => { if (phase === 'open' && prize) emitAudio(SOUND[prize.rarity]); }, [phase, prize]);
   const { pull, hands, clicked } = usePull(() => void open(true), () => emitAudio('ui.panel.open'), () => emitAudio('ui.panel.close'), () => Math.max(90, window.innerHeight * 0.16), phase === 'shut');
   const last = useRef(0);
@@ -54,7 +69,7 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
     if (phase === 'open' && !still) rays(c, x, y - size * 0.25, 16, t * 0.09, Math.max(w, h) * 0.62, light, 0.24 * seg(e, 0.1, 0.8));
     if (phase === 'open' && still) rays(c, x, y - size * 0.25, 16, 0.2, Math.max(w, h) * 0.62, light, 0.2);
     const quake = phase === 'charge' ? in3(clamp(e / CHARGE)) * S * 0.014 : still ? 0 : grip ** 2 * S * 0.012;
-    drawChest(c, x + Math.sin(t * 71) * quake, y + Math.cos(t * 83) * quake * 0.6, size, tier, { t, yaw: phase === 'open' ? mix(-0.36, 0, up) : phase === 'charge' ? mix(-0.36, -0.1, ch) : -0.36 + (still ? 0 : Math.sin(t * 0.8) * 0.22) * (1 - grip * 0.6), charge: phase === 'open' ? 1 - up : Math.max(ch, grip), open: phase === 'open' ? mix(pulled(head.current).open!, 1, out3(seg(e, 0, 0.6))) : pulled(Math.max(grip, head.current && ch)).open, light });
+    drawChest(c, x + Math.sin(t * 71) * quake, y + Math.cos(t * 83) * quake * 0.6, size, tier, { t, cell: cellOf(S), yaw: phase === 'open' ? mix(-0.36, 0, up) : phase === 'charge' ? mix(-0.36, -0.1, ch) : -0.36 + (still ? 0 : Math.sin(t * 0.8) * 0.22) * (1 - grip * 0.6), charge: phase === 'open' ? 1 - up : Math.max(ch, grip), open: phase === 'open' ? mix(pulled(head.current).open!, 1, out3(seg(e, 0, 0.6))) : pulled(Math.max(grip, head.current && ch)).open, light });
     if (phase === 'open' && !still) {
       const n = prize ? RARITY_ORDER.indexOf(prize.rarity) : 0;
       shock(s, 0.02, light, 3 + n, 0.35); burst(s, 0.02, 60 + n * 45, ['#ffffff', light], { reach: 3 + n * 0.7, fall: 1.6, from: -Math.PI / 2, spread: 2.4, len: 1.5 });
@@ -63,7 +78,7 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
     }
   }, !still, [phase, prize]);
   return (
-    <div className={`loot-full opening ${phase}`} style={{ '--r': color } as CSSProperties} role="dialog" aria-modal="true" aria-label={`Open: ${chestName(tier)}`} data-testid="opening">
+    <div ref={box} className={`loot-full opening ${phase}`} style={{ '--r': color } as CSSProperties} role="dialog" aria-modal="true" aria-label={`Open: ${chestName(tier)}`} data-testid="opening">
       <canvas ref={ref} className="opening-canvas" aria-hidden {...hands} onClick={() => phase !== 'open' && clicked() && mainRef.current()} />
       {phase !== 'open' && <header><h1>{chestName(tier)}</h1><p>{where !== state.where ? 'Earned offline on this device.' : left > 1 && phase === 'shut' ? `You have ${left}. Pull the lid up, or press Open.` : phase === 'shut' ? 'Pull the lid up, or press Open.' : '\u00a0'}</p></header>}
       {phase === 'open' && prize && item && (

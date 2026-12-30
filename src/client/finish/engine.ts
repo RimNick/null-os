@@ -1,4 +1,5 @@
-import { decodeAvatar, DEFAULT_AVATAR, renderAvatar } from '../../core/avatar/avatar';
+import { decodeAvatar, DEFAULT_AVATAR, movesIn, renderAvatar } from '../../core/avatar/avatar';
+import { LIVE_FPS, LOOP } from '../../core/avatar/live';
 
 /**
  * Drawing kit for the win and loss animations (0.3.38). Every scene is a pure function of time: the same second always
@@ -24,19 +25,31 @@ export type Scene = {
 };
 
 export const GRID = 40;
-export type Face = { img: HTMLCanvasElement; grey: HTMLCanvasElement; px: Array<string | null> };
+export type Face = { img: HTMLCanvasElement; grey: HTMLCanvasElement; px: Array<string | null>; /** The portrait at a second of its loop, when something on it moves. */ at?: (t: number) => HTMLCanvasElement };
 const faces = new Map<string, Face>();
 export function faceOf(code: string): Face {
   const hit = faces.get(code);
   if (hit) return hit;
-  const px = renderAvatar(decodeAvatar(code) ?? DEFAULT_AVATAR);
+  const look = decodeAvatar(code) ?? DEFAULT_AVATAR, px = renderAvatar(look);
   const img = document.createElement('canvas'), grey = document.createElement('canvas');
   img.width = img.height = grey.width = grey.height = GRID;
   const a = img.getContext('2d')!, b = grey.getContext('2d')!;
   px.forEach((col, i) => { if (col) { a.fillStyle = col; a.fillRect(i % GRID, Math.floor(i / GRID), 1, 1); } });
   b.drawImage(img, 0, 0);
   b.globalCompositeOperation = 'saturation'; b.fillStyle = '#808080'; b.fillRect(0, 0, GRID, GRID);
-  const f = { img, grey, px };
+  const f: Face = { img, grey, px };
+  if (movesIn(look)) {
+    const drawn: HTMLCanvasElement[] = [img];
+    f.at = (t) => {
+      const n = ((Math.floor(t * LIVE_FPS) % LOOP) + LOOP) % LOOP;
+      if (!drawn[n]) {
+        const one = drawn[n] = document.createElement('canvas'); one.width = one.height = GRID;
+        const g = one.getContext('2d')!;
+        renderAvatar(look, { frame: n }).forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % GRID, Math.floor(i / GRID), 1, 1); } });
+      }
+      return drawn[n];
+    };
+  }
   if (faces.size > 60) faces.clear();
   faces.set(code, f);
   return f;
@@ -161,15 +174,15 @@ export function portrait(s: Stage, p: Pose = {}) {
   c.translate(p.x ?? s.x, p.y ?? s.y); c.rotate(p.rot ?? 0); c.scale(p.sx ?? 1, p.sy ?? 1);
   c.globalAlpha *= a;
   if ((p.shadow ?? 1) > 0) { c.fillStyle = rgba('#000000', 0.38 * (p.shadow ?? 1)); c.fillRect(-S / 2 + S * 0.03, -S / 2 + S * 0.05, S, S); }
-  body(c, face, S, p);
+  body(c, face, S, p, s.t);
   c.restore();
 }
 /** Portrait drawn around (0, 0) in the current transform, for scenes that cut it up. */
-export function body(c: CanvasRenderingContext2D, face: Face, S: number, p: Pose = {}) {
+export function body(c: CanvasRenderingContext2D, face: Face, S: number, p: Pose = {}, t = 0) {
   const b = Math.max(1, S * 0.022);
   c.fillStyle = '#0a100c'; c.fillRect(-S / 2 - b, -S / 2 - b, S + b * 2, S + b * 2);
   c.imageSmoothingEnabled = false;
-  c.drawImage(face.img, -S / 2, -S / 2, S, S);
+  c.drawImage(face.at?.(t) ?? face.img, -S / 2, -S / 2, S, S);
   if (p.grey) { const o = c.globalAlpha; c.globalAlpha = o * clamp(p.grey); c.drawImage(face.grey, -S / 2, -S / 2, S, S); c.globalAlpha = o; }
   c.imageSmoothingEnabled = true;
   if (p.tint && p.tintA) { c.fillStyle = rgba(p.tint, p.tintA); c.fillRect(-S / 2, -S / 2, S, S); }
@@ -188,11 +201,6 @@ export function pixels(s: Stage, at: (gx: number, gy: number, i: number) => { x:
     c.fillRect(s.x + q.x * S - r / 2, s.y + q.y * S - r / 2, r, r);
   }
   c.globalAlpha = o;
-}
-/** Small pixel-art picture: rows of digits, 0 = empty, others index `colors` from 1. */
-export function sprite2(c: CanvasRenderingContext2D, rows: string[], colors: string[], x: number, y: number, u: number) {
-  const W = rows[0].length * u;
-  rows.forEach((row, j) => [...row].forEach((ch, i) => { const n = Number(ch); if (n) { c.fillStyle = colors[n - 1]; c.fillRect(x - W / 2 + i * u, y + j * u, u + 0.5, u + 0.5); } }));
 }
 /** The two NULL slashes, centred. */
 export function slashes(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {

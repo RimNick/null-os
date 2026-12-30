@@ -5,7 +5,7 @@ const look = (a: Partial<Avatar>): Avatar => ({ ...DEFAULT_AVATAR, ...a });
 /** Simulated opponents by name. The first eight follow their portraits on the website. */
 export const RIVALS: Record<string, Avatar> = {
   'Darth Trader': look({ hat: 'darklord', hatD: 'null', outfitC: 'ink' }),
-  Kevin: look({ hair: 'side', hairC: 'pine', glasses: 'kevin', outfit: 'tank', outfitC: 'fern', neck: 'chain', neckD: 'null' }),
+  Kevin: look({ skin: 'honey', face: 'long', hair: 'side', hairC: 'brown', glasses: 'square', outfit: 'suit', outfitC: 'ink', outfitD: 'crimson' }),
   'The Last of Funds': look({ hair: 'long', hairC: 'char', beard: 'full', eyes: 'tired', eyesC: 'fern', outfit: 'overalls', outfitC: 'crimson', outfitD: 'ink' }),
   'Gank of America': look({ hat: 'beanie', hatC: 'ink', mask: 'bandana', maskC: 'crimson', maskD: 'wine', outfitC: 'pine' }),
   'Buylo Ren': look({ hat: 'visorknight', hatD: 'amethyst', outfit: 'cape', outfitC: 'ink', outfitD: 'char' }),

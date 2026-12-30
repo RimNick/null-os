@@ -1,12 +1,18 @@
-import { add, air, back, burst, clamp, flame, floor, glow, in3, inOut, mix, motes, out3, pixels, portrait, pulse, rays, rgba, ring, rnd, seg, shock, slashes, sprite2, TAU, wash, type Scene, type Stage } from './engine';
+import { add, air, back, burst, clamp, flame, floor, glow, in3, inOut, mix, motes, out3, pixels, portrait, pulse, rays, rgba, ring, rnd, seg, shock, slashes, TAU, wash, type Scene, type Stage } from './engine';
+import { art } from '../components/pixelArt';
 
 const GREEN = '#baff86', GOLD = '#edca77', PALE = '#fff3cf', AME = '#bd8aff', SILVER = '#b5beb9';
 const PARTY = [GREEN, GOLD, AME, '#8fc7e8', '#fafff5'];
 /** The gentle float every winner settles into. */
 const idle = (s: Stage, from: number) => Math.sin((s.t - from) * 1.5) * s.S * 0.012 * seg(s.t, from, from + 1);
 
-const CROWN = ['1000000100000001', '1100001210000011', '1210012221000121', '1221122321122121', '1222223332222221', '1222233433222221', '1222222332222221', '1333333333333331', '1545154515451541', '1333333333333331', '0111111111111110'];
-export function crown(s: Stage, x: number, y: number, u: number) { sprite2(s.c, CROWN, ['#5b3f14', '#edca77', '#fff0b8', '#bd8aff', '#baff86'], x, y - 11 * u, u); }
+/** The crown stands on (x, y) and is 18 `u` wide. Its glint plays by the clock. */
+export function crown(s: Stage, x: number, y: number, u: number) {
+  const a = art('crown'), W = 18 * u, H = (W * a.h) / a.w, f = Math.floor(s.t * 10) % 32, smooth = s.c.imageSmoothingEnabled;
+  s.c.imageSmoothingEnabled = false;
+  s.c.drawImage(a.canvas, (f < a.frames ? f : a.frames - 1) * a.w, 0, a.w, a.h, x - W / 2, y - H, W, H);
+  s.c.imageSmoothingEnabled = smooth;
+}
 
 function confetti(s: Stage, at: number, side: -1 | 1, n: number, salt: number) {
   const { c, w, h, S } = s, t = s.t - at; if (t <= 0) return;

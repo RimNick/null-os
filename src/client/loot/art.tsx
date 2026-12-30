@@ -37,7 +37,7 @@ export function useCanvas(paint: (c: CanvasRenderingContext2D, w: number, h: num
 
 /** A chest. `live` lets it sway and its lights breathe. */
 export const ChestArt = memo(function ChestArt({ tier, live = false, empty, pose, className = '' }: { tier: Rarity; live?: boolean; empty?: boolean; pose?: ChestPose; className?: string }) {
-  const ref = useCanvas((c, w, h, t) => { const S = Math.min(w * 0.72, h * 0.86); drawChest(c, w / 2, h * 0.56, S, tier, { empty, ...(live ? { t, yaw: -0.36 + Math.sin(t * 0.7) * 0.2 } : {}), ...pose }); }, live, [tier, empty, pose?.open]);
+  const ref = useCanvas((c, w, h, t) => { const S = Math.min(w * 0.69, h * 0.79); drawChest(c, w / 2, h * 0.55, S, tier, { empty, ...(live ? { t, yaw: -0.36 + Math.sin(t * 0.7) * 0.2 } : {}), ...pose }); }, live, [tier, empty, pose?.open]);
   return <canvas ref={ref} className={`chest-art ${className}`} role="img" aria-label={chestName(tier)} />;
 });
 

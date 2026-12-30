@@ -13,7 +13,7 @@ export const mid = (s: Crowd): Stage => at(s, { ...s.seats[0], x: s.x, y: s.y })
 export function all(s: Crowd, pose: (i: number, p: Seat) => Pose & { dx?: number; dy?: number } = () => ({}), edge = '#b5beb9') {
   s.seats.forEach((p, i) => { const q = pose(i, p); portrait(at(s, p), { edge, ...q, ...(p.me ? { edge: ME } : {}), x: p.x + (q.dx ?? 0) * s.S, y: p.y + (q.dy ?? 0) * s.S }); });
 }
-export const FONT = "'Chakra Petch', 'Segoe UI', sans-serif";
+export const FONT = "'NULL Display', 'Chakra Petch', 'Segoe UI', sans-serif";
 export function text(c: CanvasRenderingContext2D, str: string, x: number, y: number, size: number, color: string, a = 1, align: CanvasTextAlign = 'center') {
   if (a <= 0.004) return;
   c.save(); c.globalAlpha *= clamp(a); c.font = `700 ${Math.max(1, size)}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(str, x, y); c.restore();

@@ -2,7 +2,7 @@
 .bb-card { --bc: var(--crimson); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-lg);
   background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 12%, var(--surface)), var(--surface) 65%); transition: border-color .25s var(--ease), transform .25s var(--ease); }
 .bb-pips { display: inline-flex; gap: 3px; }
-.bb-pips i { width: 14px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--bc) 18%, transparent); }
+.bb-pips i { width: 14px; height: 4px; border-radius: var(--r, 2px); background: color-mix(in srgb, var(--bc) 18%, transparent); }
 .bb-pips i.on { background: var(--bc); }
 
 /* In the match: the boss's objective, live */

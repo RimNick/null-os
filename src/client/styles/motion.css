@@ -11,7 +11,7 @@
   .seg > button.on, .dr-seg > button.on, .format-select > .format.on { anchor-name: --seg-on; background: transparent; }
   .seg:has(> .on)::before, .dr-seg:has(> .on)::before, .lobby-deck .format-select:has(> .on)::before {
     content: ''; position: absolute; position-anchor: --seg-on; left: anchor(left); right: anchor(right); top: anchor(top); bottom: anchor(bottom);
-    border-radius: 5px; background: color-mix(in srgb, var(--null-green) 14%, transparent); transition: left 0.28s var(--ease), right 0.28s var(--ease); }
+    border-radius: var(--r, 5px); background: color-mix(in srgb, var(--null-green) 14%, transparent); transition: left 0.28s var(--ease), right 0.28s var(--ease); }
   .lobby-deck .format-select { position: relative; }
   .lobby-deck .format { position: relative; z-index: 1; }
   .dev-venue::before { display: none; }
@@ -68,7 +68,7 @@
 .fly-token.buy { color: #0a1208; background: var(--buy); }
 .fly-token.sell { color: var(--text); background: var(--surface-3); border: 1px solid var(--line-strong); }
 
-.tp-side::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); border-radius: 5px; background: color-mix(in srgb, var(--buy) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--buy) 55%, transparent); transition: transform 0.28s var(--ease), background 0.28s, box-shadow 0.28s; }
+.tp-side::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); border-radius: var(--r, 5px); background: color-mix(in srgb, var(--buy) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--buy) 55%, transparent); transition: transform 0.28s var(--ease), background 0.28s, box-shadow 0.28s; }
 .tp-side.sell::before { transform: translateX(calc(100% + 4px)); background: color-mix(in srgb, var(--sell) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sell) 55%, transparent); }
 .tp-submit { position: relative; overflow: hidden; transition: transform 0.14s var(--ease), background 0.25s, border-color 0.25s, color 0.2s; }
 .tp-said { display: inline-flex; align-items: center; gap: 8px; animation: said-in 0.26s var(--ease) both; }

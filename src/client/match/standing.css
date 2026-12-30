@@ -43,7 +43,7 @@
 .b-photo { padding: 5px; border: 2px solid #3a2413; background: #c4a76f; } .b-photo .avatar { display: block; filter: sepia(0.35) contrast(1.05); }
 .b-name { max-width: 100%; margin-top: 8px; font-size: 22px; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .b-reward { display: flex; align-items: baseline; gap: 8px; } .b-reward span { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; } .b-reward b { font-size: 36px; line-height: 1.1; font-weight: 800; color: #8f1d15; } .b-how { font-size: 12px; }
-.b-stamp { position: absolute; left: 50%; top: 43%; padding: 2px 14px; border: 5px solid #a51f16; border-radius: 6px; color: #a51f16; background: rgba(220, 195, 145, 0.72); font-size: 34px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-14deg); }
+.b-stamp { position: absolute; left: 50%; top: 43%; padding: 2px 14px; border: 5px solid #a51f16; border-radius: var(--r, 6px); color: #a51f16; background: rgba(220, 195, 145, 0.72); font-size: 34px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-14deg); }
 
 /* Movement: full effects only. */
 .bounty-show.bold .b-card.level:not(.wanted) { animation: b-in var(--hold) var(--ease) both; } .bounty-show.bold .b-card.claim { animation: b-in var(--hold) var(--ease) both; }
@@ -81,7 +81,7 @@
 .mm-low .b-poster { width: 100%; height: 118px; padding: 12px 14px 10px 92px; justify-items: start; align-content: center; } .mm-low .b-poster::after { inset: 5px; }
 .mm-low .b-photo { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding: 3px; } .mm-low .b-photo .avatar { width: 62px; height: 62px; }
 .mm-low .b-wanted { font-size: 24px; } .mm-low .b-most, .mm-low .b-how { display: none; } .mm-low .b-name { font-size: 15px; margin-top: 0; } .mm-low .b-reward b { font-size: 24px; } .mm-low .b-reward span { font-size: 11px; } .mm-low .b-stamp { font-size: 20px; border-width: 3px; }
-.mm-top .ko { position: relative; } .mm-top .ko.danger b, .mm-top .ko.danger span { color: #ff8f9a; } .mm-top .ko.hot { background: rgba(255, 90, 105, 0.22); border-radius: 6px; padding: 2px 8px; margin: 0 -8px; }
+.mm-top .ko { position: relative; } .mm-top .ko.danger b, .mm-top .ko.danger span { color: #ff8f9a; } .mm-top .ko.hot { background: rgba(255, 90, 105, 0.22); border-radius: var(--r, 6px); padding: 2px 8px; margin: 0 -8px; }
 .mm-top .bty b { display: flex; align-items: center; gap: 4px; } .mm-top .bty i { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
 .mm .out-back { z-index: 40; } .mm .out-card { padding: 14px 20px; gap: 3px; } .mm .out-card .avatar { width: 64px; height: 64px; } .mm .out-card h2 { font-size: 22px; } .mm .out-bar { bottom: 10px; font-size: 12.5px; padding: 6px 8px 6px 14px; gap: 10px; }
 .deck-how { margin: 6px 0 0; max-width: 340px; font-size: 14px; line-height: 1.45; color: var(--text-dim); } .deck-setup.end .deck-how { text-align: right; margin-left: auto; }

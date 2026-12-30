@@ -19,6 +19,31 @@ if (process.platform === 'linux') process.env.GTK_THEME ||= 'Adwaita:dark';
 const isDev = process.argv.includes('--dev');
 // Test hook: isolate profile + market-data cache (used by scripts/smoke-historical.mjs).
 if (process.env.NULL_USER_DATA) app.setPath('userData', process.env.NULL_USER_DATA);
+// ---------------------------------------------------------------------------
+// 0.3.65: crash reports (off until the player turns them on) and "Playing NULL" on Discord. Both need a public id in services.cjs.
+// ---------------------------------------------------------------------------
+const services = require('./services.cjs');
+const crashFile = () => path.join(app.getPath('userData'), 'crash-reports.json');
+let crash = null;
+// Sentry has to be set up before the program is ready, so it always is, and sends nothing until it is told to.
+if (services.sentryDsn) {
+  try {
+    const m = require('./generated/crash.cjs');
+    let on = false;
+    try { on = JSON.parse(fs.readFileSync(crashFile(), 'utf8')).on === true; } catch { /* never turned on */ }
+    m.startCrashReports(services.sentryDsn, app.getVersion(), on);
+    crash = m;
+  } catch (e) { console.error('Crash reports are not available:', e.message); }
+}
+let discord = null;
+function registerServicesIpc() {
+  ipcMain.handle('null:services', () => ({ discord: !!services.discordApp, crash: !!services.sentryDsn }));
+  ipcMain.handle('null:crash:enable', (_e, on) => { try { fs.writeFileSync(crashFile(), JSON.stringify({ on: on === true })); } catch { /* asked again next time */ } if (crash) crash.allowCrashReports(on === true); });
+  ipcMain.on('null:crash:error', (_e, err) => { if (crash && err && typeof err === 'object') crash.reportWindowError(err); });
+  ipcMain.handle('null:discord:enable', (_e, on) => { if (!services.discordApp) return; discord ??= require('./discord.cjs').createDiscord(services.discordApp); discord.enable(on === true); });
+  ipcMain.on('null:discord:place', (_e, place) => { if (services.discordApp) { discord ??= require('./discord.cjs').createDiscord(services.discordApp); discord.place(String(place)); } });
+}
+
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
 
 function loadState() {
@@ -90,7 +115,7 @@ function createWindow() {
   const tell = (on) => { if (!win.webContents.isDestroyed()) win.webContents.send('null:fullscreen', on); };
   win.on('enter-full-screen', () => tell(true));
   win.on('leave-full-screen', () => { if (behind.maximized && !win.isMaximized()) win.maximize(); tell(false); });
-  win.webContents.on('render-process-gone', () => setTimeout(() => win.reload(), 500));
+  win.webContents.on('render-process-gone', (_e, d) => { if (crash && d.reason !== 'clean-exit') crash.reportGone(d.reason); setTimeout(() => win.reload(), 500); });
   win.on('unresponsive', () => setTimeout(() => { if (!win.isDestroyed()) win.reload(); }, 5000));
   // 0.3.14: only Stripe's hosted Checkout and Customer Portal may open, and only in the system browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -350,6 +375,7 @@ if (!app.requestSingleInstanceLock()) {
     registerMarketDataIpc();
     registerServerIpc();
     registerDevIpc();
+    registerServicesIpc();
     require('./updater.cjs').registerUpdater();
     ipcMain.handle('null:toggle-fullscreen', (e) => {
       const w = BrowserWindow.fromWebContents(e.sender);

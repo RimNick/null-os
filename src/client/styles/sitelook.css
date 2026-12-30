@@ -1,0 +1,117 @@
+/* The website's look on the PC client. Loaded last, desktop only; the phone never sees it.
+   Three voices, the same as website/index.html:
+     NULL Display (Big Shoulders)  names, titles, buttons: capitals
+     Barlow                        everything you read
+     JetBrains Mono                facts, numbers and small labels
+   Square edges, a fine green line, and one light from above on every plate. */
+@font-face { font-family: 'NULL Display'; font-weight: 400 650; font-display: block; size-adjust: 116%; src: url('../../../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'NULL Display'; font-weight: 700 900; font-display: block; size-adjust: 116%; src: url('../../../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2') format('woff2'); }
+/* The Latin files miss some letters player names can hold, so the older face stays as the next choice. */
+:root {
+  --font-display: 'NULL Display', 'Chakra Petch', 'Segoe UI', sans-serif;
+  --font-ui: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+  --edge: #22382a;
+  --edge-2: #2d4935;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --r: 0px; /* every other corner that used to be 2 to 14 pixels */
+  --plate-lit: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--atmos) 30%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, transparent), color-mix(in srgb, var(--bg) 97%, transparent));
+}
+/* Film grain, as on the website: takes the flat feel off large dark areas. */
+.app::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 95; opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ---------- voice 1: capitals, wherever the display face is used ---------- */
+.cl-you h1, .page.cl .cl-lesson h2, .cl-next b, .cl-go, .cl .cl-dot, .cl-camp b, .ac-won b, .ac-prizes h2, .ac-prizes b, .bs-tag, .bs h1, .bs h2, 
+.bs-tname, .bs-fight, .bs-tally b, .bs-roster b, .bi-title span, .bi-title h1, .bi-you b, .res-boss .rb-trophy b, .gm-head h2, .fo-name, .fo-rank, 
+.fo-facts dd, .fo-mate figcaption, .fo-team, .fo-tag b, .fo-head h2, .fo-foot p, .outcome .fin-text h1, .bks-stamp, .loot-page h1, .loot-page h2, 
+.loot-full h1, .loot-full h2, .loot-pic.title b, .emo-tray header b, .xg .xg-tab, .xg-pill b, .rp-btn, .bt-watch span, .bt-facts b, .page .wr h2, 
+.wr-mid h1, .wr-go, .wr-card h3, .cm-side h1, .cm .clan-field > span, .cm-save, .cups-prize b, .cups-card-top b, .cups-champion b, .dk-glass h1, 
+.dk-glass h2, .dk-markets b, .dk-times button, .dk-go, .dk-note h2, .dk-sum h1, .page.dk .dk-note h2, .page .hf-plate h2, .hf-plate h3, .hf-plate dd b, 
+.hf-base h1, .hf-base > b, .hf-cards b, .app-body .ch-pot b, .bot-kinds b, .bot-coins b, .bot-allin b, .bot-tabs button, .bot-q h3, .bot-greed button, 
+.bot-facts dd, .bot-run, .bench > b, .sb-place b, .sb-podium i span, .sb-n, .sb-big, .sb-step-card b, :is(.m-main, .mr) .season-art-t, .queue h2, 
+.page h1, .unavailable h1, .settle-box h2, .outcome h1, .results-title h1, .rh-title h1, .pause-overlay h2, .av-acts .av-save, .av-group > span, 
+.av-looks h3, .av-page h3, .nav-item, .topnav .nav-item, .subnav button, .page-head h1, .btn.big, .clans h2, .clan-side b, .clan-vs, .clan-card h3, 
+.clan-diamond b, .clan-medal > b, .cups-off h3, .cups-facts b, .page h2, .season-how dt, .season-art-t, .season-n, .panel-h h3, .page .panel-h h3, 
+.me-row > div:nth-child(2) b, .me-sum dd, .me-page .pf-charts .panel.pad > .caps:first-child, .me-ach b, .si-panel .si-form h1, .si-panel .si-wait h1, 
+.si-art-copy.si-art-copy h2, .set-nav button, .set-pane > .panel.pad > .caps:first-child, .shop-tpls b, .shop-steps li::before, .shop-mine b, 
+.workshop .ws-item b, .workshop .ws-rule-t, .workshop .ws-name, .ac-top dd, .academy .ac-quiz h3, .bn-kicker, .cn-badge i, .nil-text b, .lo-txt > b, 
+.stage-plate > span, .co-tile b, .co-row b, .co-medal b, .co-seen h3, .co-id b, .co-finish .fp-info b, .modal h2, .custom-modal h2, .recap-modal h2, 
+.modal .btn, .gm-box .btn, .gm-item, .chart-menu .caps, .tour-card h3, .tour-card .btn, .lu-head h2, .lu-you, .lu-name, .pbanner-name, .pbanner-rank, 
+.pbanner-ready, .slot-text b, .mode-tile b, .deck-set h2, .deck-seg button, .find-match b, .goal em, .goal.season b, .goal-lv, 
+.play-side .od-switch button, .side-sec h2, .match .panel-h h3, .m-tags .tag, .m-tools .btn.small, .m-modes button, .asset-row b, .chart-nm b, 
+.prep-text b, .match .tabs button, .pc-id b, .pc-top > b, .tp-sym, .tp-side button, .tp-side button.on, .tp-submit, .tp-adv-toggle b, .ap-card-h .caps, 
+.ap-model-h b, .ap-feed-h, .ap-mine > .caps, .intel-h b, .fin-text > .caps, .ty-head .caps, .ty-head h2, .ty-names > span, .ty-foot strong, .ty-place, 
+.rv-card .caps, .victory .rh-title h1, .defeat .rh-title h1, .results.personal .rh-title h1, .rh-go .btn, .res-chal .tag, .results-tabs button, 
+.results .panel-h h3, .hl-big b, .st2-place, .st2-name, .lp-row b, .rank-now, .hl-list b, .coach-head h2, .coach-h, .unlock-toast b, 
+.unlock-toast .btn, .season-chal .ch-text, .season-chal .ch-xp, .season-chal .ch-row > .btn, .season-shield, .season-badge b, .season-now dd, 
+.clan-role, .set-body .acct-head b, .set-body .acct-box .btn.primary, .dr .panel-h h3, .dr-side h3.dr-q, .dr-actions .btn, .dr-grade, .ws-plain .caps, 
+.loot-page .btn, .loot-act .btn, .season-page .btn, .chart-big .climb-usd, .chart-big .climb-ret, .nd-live, .nd-head h4, .modal.qm h2, 
+.modal.qm .queue-btns .btn.primary, .ns-open, .coach-grade, .gt-card h2, .gt-go button, .tw-reel > div, .tw-title h1 { text-transform: uppercase; letter-spacing: 0.03em; }
+.page h1, .page-head h1, .section-head h1 { font-weight: 900; font-size: 52px; line-height: 0.95; letter-spacing: 0.005em; }
+.page h2 { font-weight: 700; letter-spacing: 0.01em; }
+.nav-item, .topnav .nav-item { font-size: 15px; letter-spacing: 0.1em; }
+.topnav .nav-play span { font-weight: 900; font-size: 22px; }
+.topnav .nav-ic span:not(.nav-badge) { font-size: 11.5px; }
+.subnav button { font-size: 14px; letter-spacing: 0.1em; }
+.me-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.03em; text-transform: uppercase; }
+.btn { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------- voice 3: facts and labels ---------- */
+.me-rank, .mode-tile small, .goal small, .deck-seg button span, .tk-label, .tag, .side-list .friend span, .side-sec > header span,
+.pbanner-rank span, .hf-plate.rank > div > span, .hf-plate.bank > span, .slot-text > span:last-child { font-family: var(--font-mono); }
+.tag { font-size: 10px; letter-spacing: 0.12em; }
+
+/* ---------- Play ---------- */
+.mode-tile b { font-weight: 700; font-size: 21px; line-height: 24px; letter-spacing: 0.02em; white-space: nowrap; } .mode-tile small { white-space: nowrap; }
+@media (max-width: 1760px) { .mode-tile b { font-size: 18px; line-height: 22px; } }
+.mode-tile span { font-size: 14px; }
+.mode-tile small { font-size: 10.5px; }
+.mode-tile.on { box-shadow: inset 0 0 40px color-mix(in srgb, var(--tint) 16%, transparent), 0 0 26px color-mix(in srgb, var(--tint) 20%, transparent); }
+.play-scene::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(46% 52% at 50% 44%, color-mix(in srgb, var(--null-green) 12%, transparent), transparent 72%), linear-gradient(180deg, rgba(6, 10, 8, 0.6), transparent 30%, transparent 62%, rgba(9, 14, 11, 0.78)); }
+.pbanner-name { font-weight: 700; letter-spacing: 0.02em; }
+.pbanner-rank { font-weight: 600; }
+.slot-text b { font-weight: 700; font-size: 21px; }
+.slot-text > span:last-child { font-size: 11px; }
+.deck-set h2, .side-sec > header h2 { font: 700 12px / 20px var(--font-mono); letter-spacing: 0.16em; color: var(--null-green); }
+.deck-seg button span { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.find-match b { font-weight: 900; font-size: 33px; line-height: 34px; letter-spacing: 0.05em; }
+.find-match span { font: 600 14px / 18px var(--font-ui); letter-spacing: 0; text-transform: none; }
+.goal b { font-size: 15px; }
+.goal.season b { font-size: 18px; }
+.friend b { font-size: 15px; font-weight: 600; }
+.side-list .friend span { font-size: 10.5px; }
+
+/* ---------- pages: metal edge and one light from above instead of flat plates ---------- */
+.hf-plate, .bot-kinds.big > button, .bot-allin, .panel { border-color: var(--edge-2); }
+.page .hf-plate { border: 1px solid var(--edge-2); background: var(--plate-lit); }
+.bot-kinds.big > button, .bot-allin { background: var(--plate-lit); }
+.page .hf-plate h2 { font-weight: 900; font-size: 38px; line-height: 40px; }
+.page .hf-plate h2.mono { font-family: var(--font-display); font-size: 50px; line-height: 52px; }
+.hf-base h1 { font-weight: 900; font-size: 64px; }
+.bot-kinds.big b, .bot-allin b { font-weight: 700; font-size: 24px; line-height: 27px; letter-spacing: 0.02em; }
+.bot-allin em { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; }
+.page .hf-plate.bank h2.mono { margin-top: 10px; }
+
+/* the big words on a screen carry the heaviest cut */
+.bs h1, .bi-title h1, .page.cl .cl-lesson h2, .cl-you h1, .fo-name, .fo-head h2, .outcome h1, .ty-head h2, .queue h2, .modal h2, .modal.qm h2, .gm-head h2,
+.rh-title h1, .victory .rh-title h1, .defeat .rh-title h1, .results.personal .rh-title h1, .wr-mid h1, .cm-side h1, .tw-title h1, .rank-now, .si-panel .si-form h1, .si-panel .si-wait h1 { font-weight: 800; letter-spacing: 0.01em; }
+.page.cl .cl-you h1 { margin-top: 8px; }
+
+/* ---------- the match ---------- */
+.tp-sym .faint, .chart-nm .faint { text-transform: none; letter-spacing: 0; }
+.match .panel { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--bg) 94%, var(--surface))); }
+.match .m-top { border-color: var(--edge-2); }
+.cl-camp b { letter-spacing: 0; }
+.switch i::after, .deck-switch i::after { border-radius: 0; }
+
+/* ---------- small windows ---------- */
+@media (max-width: 1500px) {
+  .page h1, .page-head h1, .section-head h1 { font-size: 40px; }
+  .page.settings-page h1 { font-size: 32px; }
+  .hf-base h1 { font-size: 46px; }
+  .page.cl .cl-you h1 { font-size: 27px; }
+  .goal small { font-family: var(--font-ui); font-size: 12px; white-space: nowrap; }
+}

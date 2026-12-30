@@ -3,7 +3,8 @@ import { Sculpt, type Material, type Pixels } from './sculpt';
 
 /** The eight bosses, sculpted. 128 wide; the person faces you, cut off below the chest by the ground of their arena. */
 const m = (ramp: string, tex?: Material['tex'], glow?: boolean): Material => ({ ramp: ramp.split(' '), tex, glow });
-const BONE = m('#3b352c #6d6350 #9d9176 #cbbf9f #ece4cc'), GOLD = m('#3a2708 #7a5516 #b98526 #edca77 #fff0bd'), INK = m('#050706 #0b0f0d #141a17 #1e2622');
+const hard = (ramp: string): Material => ({ ...m(ramp), shiny: true });
+const BONE = hard('#3b352c #6d6350 #9d9176 #cbbf9f #ece4cc'), GOLD = hard('#3a2708 #7a5516 #b98526 #edca77 #fff0bd'), INK = m('#050706 #0b0f0d #141a17 #1e2622');
 const RED = m('#7a1016 #ff3b3b #ffd0b0', undefined, true), AMBER = m('#a05a08 #ffb52e #fff3c4', undefined, true), VIOLET = m('#6a2fc0 #bd8aff #f6ecff', undefined, true), LIME = m('#4b8a18 #d6ff5a #fbffe0', undefined, true), ICE = m('#6b8aa0 #cfe9ff #ffffff', undefined, true);
 
 const SCULPT: Record<BossId, () => Sculpt> = {
@@ -55,7 +56,7 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     return s;
   },
   phantom: () => {
-    const cape = m('#08060f #140f24 #211839 #342656 #4d3a7c #7358ad', 'cloth'), lining = m('#2b0f3f #55207a #8a3fc4 #bd8aff', 'cloth'), mask = m('#4a4458 #827b96 #b8b2c8 #e4dff0 #ffffff');
+    const cape = m('#08060f #140f24 #211839 #342656 #4d3a7c #7358ad', 'cloth'), lining = m('#2b0f3f #55207a #8a3fc4 #bd8aff', 'cloth'), mask = hard('#4a4458 #827b96 #b8b2c8 #e4dff0 #ffffff');
     const s = new Sculpt(128, '#d9b8ff');
     s.both((b) => {
       b.tube([[58, 92, 2, 14], [36, 96, 0, 18], [18, 112, -2, 18], [8, 134, -2, 20]], cape);
@@ -121,7 +122,7 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     return s;
   },
   swan: () => {
-    const plume = m('#050708 #0c1113 #171e21 #262f33 #3c484d #64747a', 'cloth'), beak = m('#4a0d12 #8c1c22 #d8383a #ff8a70');
+    const plume = m('#050708 #0c1113 #171e21 #262f33 #3c484d #64747a', 'feather'), beak = hard('#4a0d12 #8c1c22 #d8383a #ff8a70');
     const s = new Sculpt(128, '#ffffff');
     s.both((b) => {
       for (let i = 0; i < 9; i++) { const a = (-8 - i * 11.5) * (Math.PI / 180), len = 66 - Math.abs(i - 2) * 4.5, x = 46, y = 84, ex = x + Math.sin(a) * len, ey = y - Math.cos(a) * len; b.tube([[x, y, -20 + i * 1.6, 7], [(x + ex) / 2 - 3, (y + ey) / 2 - 2, -20 + i * 1.6, 6.4], [ex, ey, -22 + i * 1.6, 2]], plume, 0.35); }
@@ -136,25 +137,39 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     s.tube([[54, 14, 30, 1.8], [62, 13, 32, 1.8], [70, 17, 30, 1.8]], m('#4c5b62 #93a5ad #d5e3e8 #ffffff'));
     return s;
   },
+  // Kevin: a businessman, slim and neat. Black suit, white shirt, burgundy tie, square glasses, a side parting, a wristwatch, and his mug.
   kevin: () => {
-    const skin = m('#16301c #25502c #39713c #559350 #7cb56c #a8d790'), vest = m('#0d1a10 #1b3a20 #2c5c31 #458446', 'cloth'), hair = m('#0a1f14 #143a24 #1f5535 #327a4c', 'fur'), mug = m('#6f756f #a7aea6 #d8ddd5 #ffffff');
-    const s = new Sculpt(128, '#dfffd2');
+    const skin = m('#4a2a20 #7d4c39 #a96f53 #cd9471 #e6b793 #f6d6b8'), hair = m('#0e0908 #1e1411 #32221b #4a3428 #654a39', 'groove'), mug = hard('#6f7275 #a7abae #d8dbdd #ffffff'), lip = m('#6e3a30 #9a5a49 #bd7c66');
+    const suit = m('#040506 #0a0c0e #13171a #1f2429 #30363d #48505a'), lapel = m('#07090a #111417 #1e2328 #31383f #4b545d'), shirt = m('#6b7278 #a3aab0 #d6dadf #ffffff'), tie = m('#2c0a12 #51131f #7a1f2f #a23144 #c9566a');
+    const s = new Sculpt(128, '#ffeedd');
     s.both((b) => {
-      b.ball(25, 104, -2, 21, 20, 16, skin, 14).tube([[14, 108, 0, 13], [8, 134, 4, 12]], skin).ball(45, 104, 8, 21, 15, 12, skin);
-      b.tube([[46, 84, 10, 5], [40, 98, 18, 5.5], [38, 122, 19, 7]], vest, 0.6).ball(41, 52, 6, 5, 8, 5, skin);
-      b.ball(53, 46, 25, 8, 2.6, 4, hair, -6).tube([[59, 82, 20, 1.8], [50, 92, 21, 1.9], [52, 104, 24, 2], [63, 111, 25, 2]], GOLD);
-      b.ball(52, 63, 20, 7, 6, 6, skin);
+      b.tube([[56, 88, 2, 5], [45, 92, 1, 6.5], [36, 97, 0, 7.5]], suit).tube([[35, 99, 0, 7.5], [32.5, 112, 0, 7.5], [31.5, 130, 0, 7.5]], suit).ball(50, 112, 2, 14, 26, 12, suit); // narrow, sloping shoulders and slim arms
+      b.ball(46.5, 52, 3, 3, 6, 4, skin); // ears
+      b.tube([[49, 57, 13, 3], [53, 64, 17, 3.2], [57, 71, 17, 3]], skin, 0.8); // cheekbone down to the jaw
+      b.tube([[55, 80, 14, 2.4], [57, 86, 20, 2.8], [62, 91, 23, 1.8]], shirt, 0.7); // collar
+      b.tube([[53, 82, 12, 2.6], [50, 92, 18, 4], [55, 107, 22, 4.2], [62, 124, 24, 2.6]], lapel, 0.5).tube([[50, 93, 19, 3.2], [44, 91, 18, 1.7], [41, 89, 17, 0.8]], lapel, 0.5);
+      b.tube([[48, 40, 10, 3], [47.5, 48, 7, 2]], hair);
     });
-    s.ball(64, 124, 2, 34, 24, 16, vest).ball(64, 80, 4, 14, 16, 12, skin).ball(64, 52, 8, 23, 28, 19, skin).ball(64, 72, 16, 15, 10, 12, skin).ball(64, 60, 28, 4.6, 6, 5, skin).ball(64, 113, 27, 5, 5, 3, GOLD);
-    s.ball(66, 28, 8, 25, 13, 18, hair, 8).ball(80, 30, 14, 13, 11, 13, hair, 30).tube([[44, 32, 18, 5], [56, 25, 24, 6], [74, 24, 24, 6.4], [86, 34, 18, 5]], hair).tube([[42, 38, 8, 5], [41, 48, 6, 3]], hair).tube([[86, 38, 8, 5], [87, 48, 6, 3]], hair);
-    s.px(42, 48, 'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk/kwwwkkkkkkkkkkkkkkkk____kkkwwwkkkkkkkkkkkkkk/kwwkkkkkkkkkkkkkkkkk____kkkwwkkkkkkkkkkkkkkk/kkkkkkkkkkkkkkqqkkkk____kkkkkkkkkkkkkkqqkkkk/kkkkkkkkkkkkkqqqkkk______kkkkkkkkkkkkqqqkkk/_kkkkkkkkkkkkqqkkkk______kkkkkkkkkkkkqqkkk_/__kkkkkkkkkkkkkkk________kkkkkkkkkkkkkkk__'.replace(/^k{44}/, 'k'.repeat(44)), { k: '#070b09', w: '#dfe9e2', q: '#33443a' });
-    s.tube([[54, 74, 27, 1.2], [62, 77, 29, 1.3], [72, 75, 28, 1.3], [78, 70, 25, 1]], INK).px(62, 76, 'wwwwwww', { w: '#eef4ea' });
-    // The mug.
-    s.tube([[112, 124, 26, 11], [104, 112, 34, 8]], skin);
-    for (let y = 92; y < 116; y++) s.ball(100, y, 34, 12, 2, 10, mug);
-    s.ball(100, 91.5, 36, 11, 2.6, 9, m('#1a0f08 #3a2414 #553820')).tube([[88, 97, 34, 2.4], [80, 100, 34, 2.4], [81, 109, 34, 2.4], [89, 111, 34, 2.4]], mug);
-    for (let i = 0; i < 4; i++) s.tube([[111, 99 + i * 5, 42, 3], [104, 98 + i * 5, 46, 2.8]], skin);
-    s.px(91, 100, '__n_n/__n_n/_n_n_/_n_n_/n_n__/n_n__', { n: '#4f8f34' });
+    s.ball(64, 118, 0, 24, 34, 12, suit).ball(64, 102, 5, 12, 22, 13, shirt).tube([[64, 70, 4, 7.6], [64, 86, 5, 7.8]], skin);
+    s.ball(64, 49, 7, 17, 23, 17, skin).ball(64, 67, 12, 11.5, 9.5, 11, skin).ball(64, 73.5, 19, 5, 3.4, 4.4, skin); // long face, narrow jaw, chin
+    s.tube([[64, 51, 25, 1.6], [64, 57, 28, 2], [64, 61, 29, 2.7]], skin).both((b) => b.ball(61.4, 61.6, 27, 1.8, 1.5, 2, skin)); // straight nose
+    // A short, neat side parting.
+    s.ball(64.5, 32, 5, 17.6, 9, 14, hair).tube([[53, 35, 18, 2.6], [59, 29, 21, 4.4], [70, 28, 21, 4.8], [78, 34, 16, 3.6], [80, 41, 11, 2.4]], hair).tube([[53, 34, 17, 2.2], [50, 34, 14, 2.8], [48, 39, 10, 2.4]], hair);
+    s.both((b) => b.tube([[51, 44.6, 21, 0.9], [55, 43.4, 24, 1.1], [60, 44.6, 24, 0.9]], hair)); // brows
+    // Square glasses, dark lenses.
+    const lens = '_kkkkkkkkkkk_/kggggwwgggggk/kgggwwgggwggk/kggwwgggwgggk/kgggggggggggk/kggggggggggdk/kkggggggggdkk/_kkkkkkkkkkk_';
+    const key = { k: '#0b0c0e', g: '#23282f', d: '#3b434d', w: '#8d99a6' };
+    s.px(48, 47, lens, key).px(67, 47, lens, key).px(61, 49, 'kkkkkk', key).px(45, 49, 'kkk', key).px(80, 49, 'kkk', key);
+    s.tube([[59, 68, 23.4, 0.9], [64, 68.2, 24, 1], [69, 67.8, 23.4, 0.9]], lip).px(58, 68, 'dddddddddddd', { d: '#5a2c24' }); // a polite, flat smile
+    s.ball(64, 92, 24, 3.2, 3, 3.4, tie).tube([[64, 95, 23.5, 2], [64, 108, 25, 3.5], [64, 126, 26, 4.2]], tie, 0.5);
+    for (let i = 0; i < 5; i++) s.px(61, 100 + i * 6, '____w_/__ww__/_w____', { w: '#e6a9b3' });
+    s.px(42, 106, 'wwwwww/vvvvvv', { w: '#ffffff', v: '#a3aab0' }); // pocket square
+    // The mug, held up; a cuff and a gold watch on the wrist.
+    s.tube([[96, 126, 16, 7.6], [99, 116, 28, 6]], suit).tube([[99.4, 115, 31, 5], [98.6, 112, 33, 4.6]], shirt).tube([[98.4, 112.4, 34, 4.9], [98.2, 111.6, 34, 4.9]], GOLD);
+    for (let y = 94; y < 111; y++) s.ball(91, y, 30, 8.2, 2, 8, mug);
+    s.ball(91, 93.6, 32, 7.4, 2, 7, m('#1a0f08 #3a2414 #553820')).tube([[83, 98, 30, 1.7], [77, 100, 30, 1.7], [77.6, 106, 30, 1.7], [83.6, 108, 30, 1.7]], mug);
+    for (let i = 0; i < 4; i++) s.tube([[99.6, 97.6 + i * 3.7, 36, 2.1], [94, 97 + i * 3.7, 39, 1.9]], skin);
+    s.px(85, 99, '_n_n/_n_n/n_n_/n_n_', { n: '#7a1f2f' });
     return s;
   },
 };
@@ -163,4 +178,4 @@ type Point = [number, number, number, number];
 const made = new Map<BossId, Pixels>();
 export const bossPixels = (id: BossId): Pixels => { let p = made.get(id); if (!p) made.set(id, (p = SCULPT[id]().render())); return p; };
 /** Where the face is, for a portrait: centre and width, on the 128 grid. */
-export const BOSS_FACE: Record<BossId, [x: number, y: number, w: number]> = { bear: [64, 54, 72], bull: [64, 56, 84], whale: [68, 52, 84], phantom: [64, 44, 70], mirage: [64, 52, 82], hydra: [64, 42, 70], swan: [56, 34, 62], kevin: [64, 50, 66] };
+export const BOSS_FACE: Record<BossId, [x: number, y: number, w: number]> = { bear: [64, 54, 72], bull: [64, 56, 84], whale: [68, 52, 84], phantom: [64, 44, 70], mirage: [64, 52, 82], hydra: [64, 42, 70], swan: [56, 34, 62], kevin: [64, 50, 60] };
