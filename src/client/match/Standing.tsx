@@ -102,7 +102,7 @@ export function HuntBar({ match }: { match: MatchView }) {
   if (!r) return null;
   const wait = Math.ceil(r.holdMs / 1000);
   return (
-    <section className={`panel bounty-bar rival ${r.chaser ? 'chased' : ''} ${r.chaser === me || r.on === me ? 'yours' : ''}`} data-testid="rival-bounty" title="A trader on a hot streak carries a bounty. Start behind them, get ahead and stay ahead for a few seconds to collect it. The money comes from the game, never from them.">
+    <section className={`panel bounty-bar rival ${r.chaser ? 'chased' : ''} ${r.chaser === me || r.on === me ? 'yours' : ''}`} data-testid="rival-bounty" title="A trader on a hot streak carries a bounty. Start behind them, make money, get ahead and stay ahead for a few seconds to collect it. The money comes from the game, never from them.">
       <HuntBadge kind="rival" size={28} />
       <span className="bb-txt"><b>{r.on === me ? 'Bounty on you' : `${nameOf(match, r.on)} is hot`}</b>
         <span>{r.chaser === me ? `Stay ahead: yours in ${wait}s` : r.chaser ? `In ${wait}s to ${nameOf(match, r.chaser)}` : r.on === me ? 'Stay ahead of them' : 'Pass them to collect'}</span></span>

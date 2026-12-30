@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Bounties have to be earned
+
+- **No bounty for sitting still.** The $200 on a hot trader went to anyone they fell behind, even a player who never traded. Now you have to make money yourself and pass them.
+- The leader's bounty needs a profit from trading. Bounty money no longer counts towards it.
+
 ### Website V49: a new look
 
 - **The front page is now a character select screen.** Your party stands side by side in big slanted colour panels, cut at the angle of the // in the name, with your seat in the middle. Solo, Duo, Trio and Five, your callsign and Find Match work as before, and the headline is the same.
