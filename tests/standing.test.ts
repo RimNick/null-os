@@ -125,13 +125,13 @@ describe('the bounty on the leader (0.3.40)', () => {
     r.run(60, { a: 9900, b: 9800 });
     expect(r.t.view().level).toBe(0);
     r.run(b.holdSeconds + 1, { a: 10100, b: 9800 });
-    expect(r.t.view()).toMatchObject({ holder: 'a', level: 1, amount: 100 });
+    expect(r.t.view()).toMatchObject({ holder: 'a', level: 1, amount: 250 });
     r.run(cfg.matchSeconds * b.silverShare, { a: 10100, b: 9800 });
-    expect(r.t.view()).toMatchObject({ level: 2, amount: 200 });
+    expect(r.t.view()).toMatchObject({ level: 2, amount: 500 });
     r.run(cfg.matchSeconds * (b.goldShare - b.silverShare), { a: 10100, b: 9800 });
-    expect(r.t.view()).toMatchObject({ level: 3, amount: 300 });
+    expect(r.t.view()).toMatchObject({ level: 3, amount: 1000 });
     r.run(1, { a: 12000, b: 9800 });
-    expect(r.t.view()).toMatchObject({ level: 4, amount: 500 });
+    expect(r.t.view()).toMatchObject({ level: 4, amount: 2000 });
   });
 
   it('three wins in a row make it Silver and a Mega win makes it Gold', () => {
@@ -155,7 +155,7 @@ describe('the bounty on the leader (0.3.40)', () => {
     r.run(b.holdSeconds - 2, { a: 10500, b: 10600 });
     expect(r.t.claims).toEqual([]);
     r.run(3, { a: 10500, b: 10600 });
-    expect(r.t.claims).toMatchObject([{ by: 'b', from: 'a', level: 2, amount: 200 }]);
+    expect(r.t.claims).toMatchObject([{ by: 'b', from: 'a', level: 2, amount: 500 }]);
     expect(r.t.view()).toMatchObject({ holder: 'b', level: 1 });
   });
 
@@ -184,13 +184,13 @@ describe('the bounty on the leader (0.3.40)', () => {
     expect(r.t.finish(r.now(), r.order({ a: 10500, b: 10900 }))).toBeNull();
     const h = rig();
     h.run(cfg.matchSeconds, { a: 10500, b: 10000 });
-    expect(h.t.finish(h.now(), h.order({ a: 10500, b: 10000 }))).toMatchObject({ by: 'a', from: 'a', level: 3, amount: 300 });
+    expect(h.t.finish(h.now(), h.order({ a: 10500, b: 10000 }))).toMatchObject({ by: 'a', from: 'a', level: 3, amount: 1000 });
   });
 
   it('the money comes from the game and every account still adds up', () => {
     for (const seed of ['bm-1', 'bm-2']) {
       const m = play(seed);
-      const r = m.skipToEnd(), claims = m.bounty!.claims;
+      const r = m.skipToEnd(), claims = [...m.bounty!.claims, ...m.bounty!.paid!];
       for (const c of m.competitors) {
         const paid = claims.filter((x) => x.by === c.id).reduce((a, x) => a + x.amount, 0);
         expect(r.competitors.find((x) => x.id === c.id)!.bounty ?? 0).toBeCloseTo(paid, 6);

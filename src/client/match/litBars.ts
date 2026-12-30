@@ -1,7 +1,7 @@
 import type { Bar } from './bars';
 
 /**
- * The match graph's candles (0.3.65): plain solid blocks. What they have to say they say by moving: a new one snaps into place, a finished
+ * The match graph's candles (after 0.3.65): plain solid blocks. What they have to say they say by moving: a new one snaps into place, a finished
  * one flashes, and light runs through the bars of your trade.
  */
 export const CELL = 2;

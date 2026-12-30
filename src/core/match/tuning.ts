@@ -18,7 +18,7 @@ export const TUNING: Record<TuneKey, Row> = {
   bigMoves: { name: 'Explosions, crashes and rumours', unit: '%', normal: 100, min: 0, max: 300 },
   news: { name: 'News and market events', unit: '%', normal: 100, min: 0, max: 400 },
   fees: { name: 'Trading fees', unit: '%', normal: 100, min: 0, max: 500 },
-  bounty: { name: 'Bounty on the leader', unit: '%', normal: 100, min: 0, max: 500, not: 'winner' },
+  bounty: { name: 'Bounty money', unit: '%', normal: 100, min: 0, max: 500, not: 'winner' },
   firstSeconds: { name: 'First knockout after', unit: 'seconds', normal: 120, min: 30, max: 600, only: 'standing' },
   everySeconds: { name: 'Then one knockout every', unit: 'seconds', normal: 60, min: 15, max: 300, only: 'standing' },
 };
@@ -48,7 +48,8 @@ export function tuneConfig(c: MatchConfig, t: MatchTuning, seats = 8): MatchConf
   // A longer or shorter match keeps the same amount of news and big moves per minute.
   const longer = matchSeconds / c.matchSeconds, m = c.market;
   const count = (x: number | undefined, k: TuneKey) => (x === undefined ? undefined : Math.round(x * share(k) * longer));
-  const bounty = c.bounty && !t.noBounty && share('bounty') > 0 ? { ...c.bounty, worth: c.bounty.worth.map((w) => w * share('bounty')) as typeof c.bounty.worth } : undefined;
+  const bounty = c.bounty && !t.noBounty && share('bounty') > 0 ? { ...c.bounty, worth: c.bounty.worth.map((w) => w * share('bounty')) as typeof c.bounty.worth,
+    ...(c.bounty.challenge ? { challenge: { ...c.bounty.challenge, worth: c.bounty.challenge.worth * share('bounty') } } : {}), ...(c.bounty.rival ? { rival: { ...c.bounty.rival, worth: c.bounty.rival.worth * share('bounty') } } : {}) } : undefined;
   return {
     ...c, matchSeconds, knockout, bounty,
     market: {

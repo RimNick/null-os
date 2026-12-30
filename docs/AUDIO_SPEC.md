@@ -55,3 +55,7 @@ Eight files, `emote.<id>.ogg`, under 0.7 s, middle register, at the "quiet" loud
 ## Face-off
 
 `intro.card`, `intro.slash`, `intro.rival`, `intro.versus` and `intro.gates` are impacts and air. Anything with a pitch is a D or an A, so they sit on the match music. Render only these with `NULL_AUDIO=intro`. The full face-off asks for the `intro` music track (silence until its file exists), the short one starts the match music at once.
+
+## Money into the bank
+
+`bank.open`, `bank.pour` and `bank.shut`: steel, paper and air. `bank.pour` has one flick per note on the timetable in `src/client/finish/vault-plan.ts`, climbing C major, so change the file and the timetable together. Render only these with `NULL_AUDIO=bank`. Skipping cuts the riffle (`stopAudio`), and `primeAudio` loads all three ahead so they start on the frame.

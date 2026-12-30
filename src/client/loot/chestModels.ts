@@ -21,9 +21,11 @@ const AMETHYST = ramp('#2a1050', '#46208a', '#6a35bf', '#8d52e6', '#ae78ff', '#c
 const COAL = ramp('#0a0808', '#141010', '#201919', '#2e2524', '#403432', '#574743', '#75615b', '#9c867d'), COAL2 = ramp('#070606', '#0e0b0b', '#171212', '#221b1a', '#302725', '#423633', '#594a46', '#786560');
 const COPPER = ramp('#1f0c07', '#3d180c', '#642a13', '#8f411d', '#ba5f2c', '#dc8645', '#f5b374', '#ffe3bd'), HORN = ramp('#1a1310', '#30231b', '#4c3829', '#6d533b', '#907152', '#b3946f', '#d3b993', '#f0e0c2');
 const EMBER = ramp('#4a1204', '#8a2707', '#cf4a0d', '#f57a1e', '#ffa63f', '#ffcb70', '#ffe9b0', '#ffffff');
-const GOLD = ramp('#241304', '#4b2a08', '#7c4b0f', '#ad731b', '#d79b2c', '#f3c34d', '#ffe48a', '#fffbe0'), GOLD2 = ramp('#1a0e04', '#371f07', '#5d390c', '#875715', '#ae7922', '#cf9c38', '#e9bf5f', '#fbe3a0');
-const LACQUER = ramp('#060706', '#0c0f0d', '#141916', '#1d2520', '#29342d', '#3a4a40', '#5a7163', '#a3bcae'), EMERALD = ramp('#0b3a12', '#17641d', '#2c942c', '#55c43f', '#86ea5c', '#baff86', '#dcffbf', '#ffffff');
-const PLATE = ramp('#070a08', '#0c120f', '#131b16', '#1b2620', '#26342c', '#34473c', '#4a6353', '#6f8f7b');
+export const GOLD = ramp('#241304', '#4b2a08', '#7c4b0f', '#ad731b', '#d79b2c', '#f3c34d', '#ffe48a', '#fffbe0');
+export const GOLD2 = ramp('#1a0e04', '#371f07', '#5d390c', '#875715', '#ae7922', '#cf9c38', '#e9bf5f', '#fbe3a0');
+export const LACQUER = ramp('#060706', '#0c0f0d', '#141916', '#1d2520', '#29342d', '#3a4a40', '#5a7163', '#a3bcae');
+export const EMERALD = ramp('#0b3a12', '#17641d', '#2c942c', '#55c43f', '#86ea5c', '#baff86', '#dcffbf', '#ffffff');
+export const PLATE = ramp('#070a08', '#0c120f', '#131b16', '#1b2620', '#26342c', '#34473c', '#4a6353', '#6f8f7b');
 
 type P2 = [number, number];
 /** A lid outline: an upright lip and then a curve over the top. `n` steps make it round, few make it cut. */
@@ -33,8 +35,8 @@ const longest = (l: P2[]) => l.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l[
 /** Cells from the front edge of a sheet's surface up to a height on its front. */
 const rows = (l: P2[]) => Math.round(longest(l) * D);
 
-const wear = (t: Tex, amount: number, s: number, sx = 3, sy = 3) => t.each((x, y, i) => { t.o[i] += (grain(x, y, sx, sy, s) - 0.5) * amount; });
-const rivet = (t: Tex, x: number, y: number, mat: number, z: number, r = 1.9) => { t.each((X, Y, i) => { const d = Math.hypot(X + 0.5 - x, Y + 0.5 - y); if (d < r + 1 && d >= r) t.o[i] -= 0.16; }, x - r - 1, y - r - 1, r * 2 + 3, r * 2 + 3); t.dome(x, y, r, r, mat, z, 2); };
+export const wear = (t: Tex, amount: number, s: number, sx = 3, sy = 3) => t.each((x, y, i) => { t.o[i] += (grain(x, y, sx, sy, s) - 0.5) * amount; });
+export const rivet = (t: Tex, x: number, y: number, mat: number, z: number, r = 1.9) => { t.each((X, Y, i) => { const d = Math.hypot(X + 0.5 - x, Y + 0.5 - y); if (d < r + 1 && d >= r) t.o[i] -= 0.16; }, x - r - 1, y - r - 1, r * 2 + 3, r * 2 + 3); t.dome(x, y, r, r, mat, z, 2); };
 /** Boards with grain, knots and gaps between them. */
 function boards(w: number, h: number, each: number, s: number) {
   const t = new Tex(w, h, A);
@@ -47,13 +49,13 @@ function boards(w: number, h: number, each: number, s: number) {
   return t;
 }
 /** Beaten or brushed plate. */
-const plate = (w: number, h: number, mat: number, s: number, beaten = 0) => { const t = new Tex(w, h, mat); wear(t, 0.1, s, 14, 1.4); if (beaten) t.each((x, y, i) => { t.z[i] = grain(x, y, 5, 5, s + 1) * beaten; }); return t; };
+export const plate = (w: number, h: number, mat: number, s: number, beaten = 0) => { const t = new Tex(w, h, mat); wear(t, 0.1, s, 14, 1.4); if (beaten) t.each((x, y, i) => { t.z[i] = grain(x, y, 5, 5, s + 1) * beaten; }); return t; };
 /** A raised edge round a surface. */
-const border = (t: Tex, w: number, mat: number, z: number, top = w, foot = w) => { t.rect(0, 0, t.w, top, mat, z); t.rect(0, t.h - foot, t.w, foot, mat, z); t.rect(0, 0, w, t.h, mat, z); t.rect(t.w - w, 0, w, t.h, mat, z); return t; };
+export const border = (t: Tex, w: number, mat: number, z: number, top = w, foot = w) => { t.rect(0, 0, t.w, top, mat, z); t.rect(0, t.h - foot, t.w, foot, mat, z); t.rect(0, 0, w, t.h, mat, z); t.rect(t.w - w, 0, w, t.h, mat, z); return t; };
 /** The shade the lid's lip throws on the top of a wall. */
 const shaded = (t: Tex, deep = 9) => t.each((_x, y, i) => { if (y < deep) t.o[i] -= 0.26 * (1 - y / deep); }, 0, 0, t.w, deep);
 /** The two strokes of the NULL mark, lit. */
-const mark = (t: Tex, cx: number, cy: number, h: number, w = 2.6) => { for (const d of [-w * 1.05, w * 1.05]) for (let y = 0; y < h; y++) { const x = cx + d + (0.5 - y / h) * h * 0.42; t.each((_x, _y, i) => { t.e[i] = 1; t.z[i] -= 0.4; }, Math.round(x - w / 2), Math.round(cy - h / 2) + y, Math.max(2, Math.round(w)), 1); } };
+export const mark = (t: Tex, cx: number, cy: number, h: number, w = 2.6) => { for (const d of [-w * 1.05, w * 1.05]) for (let y = 0; y < h; y++) { const x = cx + d + (0.5 - y / h) * h * 0.42; t.each((_x, _y, i) => { t.e[i] = 1; t.z[i] -= 0.4; }, Math.round(x - w / 2), Math.round(cy - h / 2) + y, Math.max(2, Math.round(w)), 1); } };
 
 /** Walls, floor of light, rim and underside, the same for every chest. */
 function shell(b: Builder, front: Tex, side: Tex, line: P2[], cover: Tex, cap: Tex, rimMat: number, smooth = true) {

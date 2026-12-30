@@ -3,7 +3,7 @@ import { CELL } from './litBars';
 import { shardPictures } from '../components/pixelFx';
 
 /**
- * The light behind the match graph (0.3.65), drawn by the graphics card with PixiJS: a soft glow at
+ * The light behind the match graph (after 0.3.65), drawn by the graphics card with PixiJS: a soft glow at
  * the live price, a small fire on the way up and embers on the way down, and a short burst when you trade. It stays quiet on purpose: the
  * price is what you look at. It lies behind the candles, so it never
  * covers a price, a portrait or your profit. It has one dot for every four on the screen, enlarged, which suits the art and costs little.

@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased: the PC program looks like the website
+## Unreleased
+
+### Your winnings go into the bank
+
+- **A safe takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the safe, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.
+- **Drawn like the new chests:** a green steel safe in detailed pixel art with gold trim, emeralds and a round door on hinges, and cash that tumbles through the air and stacks up inside. A bigger win flies in as banded wads instead of loose notes.
+- **Its own sounds:** the wheel and bolts as it opens, one flick of paper per note climbing in pitch as it fills, and a heavy door at the end.
+- In Ranked, Casual, Last Trader Standing and when you win the pot in Winner Takes All, on PC and phone. After the Autopilot's half is taken off, what is left goes into the vault. A match that lost money shows the bank on the results as before. Calm effects and reduced motion leave the vault out.
+
+### A graph that moves
+
+- **The match graph moves** (PC). Candles are plain solid blocks that move: a new one snaps into place, a finished one flashes, and light runs through the ones in your trade. A soft glow and a small fire sit at the live price, and a trade throws a few gems. Prices, portraits and your profit stay on top. With Calm effects or reduced motion the blocks hold still and the light is off.
+
+## 0.3.65 (2026-12-30): New look, more bounties
+
+### More bounties
+
+- **Challenges anyone can win.** A few times a match a clock starts and the best trade, the most profit or the first $100 trade wins $150. Everyone starts level, so last place can win it too.
+- **Bigger bounties on the leader:** $250, $500, $1,000 and $2,000 instead of $100, $200, $300 and $500.
+- **Bounties on rivals.** A trader on a hot streak carries $200. Get ahead of them and stay there to collect it. They have a flame on the leaderboard.
+- In Casual, Last Trader Standing and bot matches, on PC and phone. Never in Ranked or Winner Takes All. Online matches need the updated server.
+
+### The PC program looks like the website
 
 - **One look for the website and the game.** Names, titles and buttons use the website's tall capitals, reading text and numbers use its other two typefaces, and all three now come with the program instead of depending on what Windows has installed.
 - **Square corners everywhere** instead of a mix of 2 to 14 pixels, with one fine green edge, light from above on panels, and the website's light film grain.
@@ -13,7 +35,6 @@
 - **The PC program runs on Electron 45** instead of 33, which stopped getting security fixes in April 2025.
 - **Chests burst open.** Sparks are drawn in while a chest charges, then pixel shards in the prize's colour fly out, turn, bounce and fade. A rarer prize throws more. Drawn by the graphics card with PixiJS, and off with Calm effects or reduced motion.
 - **All five chests are redrawn** as detailed pixel art, each with its own shape: an old oak trunk with iron straps, a riveted steel strongbox, a violet casket grown over with crystal, a black iron forge chest with horns and glowing cracks, and a gold reliquary with a crown and emeralds. The lids have a quilted lining. What is inside and the odds stay the same.
-- **The match graph moves** (PC). Candles are plain solid blocks that move: a new one snaps into place, a finished one flashes, and light runs through the ones in your trade. A soft glow and a small fire sit at the live price, and a trade throws a few gems. Prices, portraits and your profit stay on top. With Calm effects or reduced motion the blocks hold still and the light is off.
 - **Your aura comes alive in the lobby.** Embers rise off flames, gold dust circles a halo, petals fall, lightning strikes beside you, and a rarer aura has more of it. Pieces pass behind your avatar and never cross the face. Off with Calm effects or reduced motion.
 - **"Playing NULL" on Discord** (PC): shows which part of the game is open, never your money or your opponents. Can be switched off in Settings, This device. Needs NULL's Discord application id before it appears.
 - **Crash reports** (PC): off until the player turns them on. They hold the error, the version and the Windows version, and leave out names, screenshots and anything typed. Needs a Sentry address before the setting appears.

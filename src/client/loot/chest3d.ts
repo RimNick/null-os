@@ -45,7 +45,7 @@ export class Tex {
   }
 }
 
-type Quad = { p: [V3, V3, V3, V3]; n: V3[]; uv: number[]; tex: Tex; lid: boolean; solid: boolean };
+type Quad = { p: [V3, V3, V3, V3]; n: V3[]; uv: number[]; tex: Tex; lid: boolean; solid: boolean; /** Moves on its own, or can be left out (`Pose.move`, `Pose.show`). 0 = the body. */ part: number };
 export type Light = { at: V3; lid: boolean; r: number; a: number };
 export type Model = { quads: Quad[]; lights: Light[]; mats: Array<{ ramp: Ramp; shine: number }>; hinge: V3 };
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -53,11 +53,11 @@ const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l,
 
 /** Puts a model together out of faces, boxes, turned shapes and bent tubes. */
 export class Builder {
-  m: Model; lid = false; private flats = new Map<string, Tex>();
+  m: Model; lid = false; part = 0; private flats = new Map<string, Tex>();
   constructor(mats: Model['mats'], hinge: V3) { this.m = { quads: [], lights: [], mats, hinge }; }
   plain(mat: number, e = 0, o = 0) { const k = `${mat}:${e}:${o}`; let t = this.flats.get(k); if (!t) { t = new Tex(1, 1, mat); t.e[0] = e; t.o[0] = o; this.flats.set(k, t); } return t; }
   /** Corners as seen from outside: top left, top right, bottom right, bottom left. */
-  quad(a: V3, b: V3, c: V3, d: V3, tex: Tex, uv = [0, 0, 1, 1], n?: V3[]) { const f = unit(cross(sub(b, a), sub(d, a))); this.m.quads.push({ p: [a, b, c, d], n: n ?? [f, f, f, f], uv, tex, lid: this.lid, solid: !n }); }
+  quad(a: V3, b: V3, c: V3, d: V3, tex: Tex, uv = [0, 0, 1, 1], n?: V3[]) { const f = unit(cross(sub(b, a), sub(d, a))); this.m.quads.push({ p: [a, b, c, d], n: n ?? [f, f, f, f], uv, tex, lid: this.lid, solid: !n, part: this.part }); }
   /** A box; `front` is the carved surface on the side towards the player. */
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, side: Tex, front = side, top = side) {
     this.quad([x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], front); this.quad([x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0], side); this.quad([x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], side);
@@ -84,7 +84,11 @@ export class Builder {
   light(x: number, y: number, z: number, r: number, a: number) { this.m.lights.push({ at: [x, y, z], lid: this.lid, r, a }); }
 }
 
-export type Pose = { yaw: number; open: number; /** 0 to 1, how bright its own lights are. */ beat: number; light: V3; glow: V3 };
+export type Pose = { yaw: number; open: number; /** 0 to 1, how bright its own lights are. */ beat: number; light: V3; glow: V3; /** Where a part's point (or, with `turnOnly`, a direction on it) is in this pose. */ move?: (p: V3, part: number, turnOnly: boolean) => V3; show?: (part: number) => boolean };
+/** Fixed edges for the picture, in units of size, so several pictures of one model line up. */
+export type Frame = { l: number; r: number; t: number; b: number };
+/** The still parts of a model, drawn once and kept with their depth, so a moving part can be drawn into them. */
+export type Base = { frame: Frame; data: Uint8ClampedArray; depth: Float32Array };
 export type Sprite = { w: number; h: number; /** The cell that sits at the given point. */ ox: number; oy: number; data: Uint8ClampedArray };
 /** Where a point of the model lands, in units of the chest's size. */
 export function place(p: V3, yaw: number): [number, number, number] {
@@ -96,16 +100,17 @@ const spin = (n: V3, yaw: number): V3 => { const cy = Math.cos(yaw), sy = Math.s
 export const hinged = (p: V3, h: V3, open: number, turnOnly = false): V3 => { const a = open * 1.95, c = Math.cos(a), s = Math.sin(a); if (turnOnly) return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; const y = p[1] - h[1], z = p[2] - h[2]; return [p[0], h[1] + y * c - z * s, h[2] + y * s + z * c]; };
 
 const KEY = unit([-0.38, 0.66, -0.78]), RIM = unit([0.8, 0.35, 0.25]);
-/** Draw the model `N` cells wide. */
-export function render(m: Model, N: number, pose: Pose): Sprite {
+/** Draw the model `N` cells wide. With `frame` it makes the base (part 0 only, no outline yet); with `base` it draws only the parts, into a copy of it. */
+export function render(m: Model, N: number, pose: Pose, base?: Base, frame = base?.frame): Sprite & { depth: Float32Array } {
   // The picture is as large as the chest in this pose, so no horn or crown is ever cut off.
-  const pts = m.quads.map((q) => q.p.map((p) => place(q.lid ? hinged(p, m.hinge, pose.open) : p, pose.yaw))); let l0 = 0, r0 = 0, t0 = 0, b0 = 0;
+  const { move, show } = pose, quads = base ? m.quads.filter((q) => q.part && (!show || show(q.part))) : frame ? m.quads.filter((q) => !q.part) : show ? m.quads.filter((q) => !q.part || show(q.part)) : m.quads, pts = quads.map((q) => q.p.map((p) => place(q.part && move ? move(p, q.part, false) : q.lid ? hinged(p, m.hinge, pose.open) : p, pose.yaw))); let l0 = 0, r0 = 0, t0 = 0, b0 = 0;
   for (const q of pts) for (const [x, y] of q) { l0 = Math.min(l0, x); r0 = Math.max(r0, x); t0 = Math.min(t0, y); b0 = Math.max(b0, y); }
-  const ox = Math.ceil(-l0 * N) + 3, oy = Math.ceil(-t0 * N) + 3, W = ox + Math.ceil(r0 * N) + 3, H = oy + Math.ceil(b0 * N) + 3, data = new Uint8ClampedArray(W * H * 4), depth = new Float32Array(W * H), rgb = shine(pose.light), own = shine(pose.glow);
-  for (const [qi, q] of m.quads.entries()) {
+  if (frame) { l0 = frame.l; r0 = frame.r; t0 = frame.t; b0 = frame.b; }
+  const ox = Math.ceil(-l0 * N) + 3, oy = Math.ceil(-t0 * N) + 3, W = ox + Math.ceil(r0 * N) + 3, H = oy + Math.ceil(b0 * N) + 3, data = base ? base.data.slice() : new Uint8ClampedArray(W * H * 4), depth = base ? base.depth.slice() : new Float32Array(W * H), rgb = shine(pose.light), own = shine(pose.glow);
+  for (const [qi, q] of quads.entries()) {
     const P = pts[qi].map(([x, y, d]) => [ox + x * N, oy + y * N, d] as V3);
     if (q.solid && (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[2][0] - P[0][0]) * (P[1][1] - P[0][1]) <= 0 && (P[2][0] - P[0][0]) * (P[3][1] - P[0][1]) - (P[3][0] - P[0][0]) * (P[2][1] - P[0][1]) <= 0) continue;
-    const rot = (v: V3) => spin(q.lid ? hinged(v, m.hinge, pose.open, true) : v, pose.yaw), Ns = q.n.map(rot), T = rot(unit(sub(q.p[1], q.p[0]))), B = rot(unit(sub(q.p[3], q.p[0]))), g = q.uv, UV = g.length === 8 ? [[g[0], g[1]], [g[2], g[3]], [g[4], g[5]], [g[6], g[7]]] : [[g[0], g[1]], [g[2], g[1]], [g[2], g[3]], [g[0], g[3]]], t = q.tex;
+    const rot = (v: V3) => spin(q.part && move ? move(v, q.part, true) : q.lid ? hinged(v, m.hinge, pose.open, true) : v, pose.yaw), Ns = q.n.map(rot), T = rot(unit(sub(q.p[1], q.p[0]))), B = rot(unit(sub(q.p[3], q.p[0]))), g = q.uv, UV = g.length === 8 ? [[g[0], g[1]], [g[2], g[3]], [g[4], g[5]], [g[6], g[7]]] : [[g[0], g[1]], [g[2], g[1]], [g[2], g[3]], [g[0], g[3]]], t = q.tex;
     for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) {
       const [ax, ay, aw] = P[i], [bx, by, bw] = P[j], [cx, cy, cw] = P[k], area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
       if (Math.abs(area) < 1e-4) continue;
@@ -133,12 +138,13 @@ export function render(m: Model, N: number, pose: Pose): Sprite {
       }
     }
   }
+  if (frame && !base) return { w: W, h: H, ox, oy, data, depth };
   // One dark cell around the whole chest, and a darker cell where one part stands in front of another.
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const o = y * W + x, near = Math.max(depth[o - 1], depth[o + 1], depth[o - W], depth[o + W]), O = o * 4;
     if (!depth[o]) { if (near && !data[O + 3]) { data[O] = 9; data[O + 1] = 10; data[O + 2] = 12; data[O + 3] = 254; } } else if (near - depth[o] > 0.011) for (let k = 0; k < 3; k++) data[O + k] *= 0.6;
   }
-  return { w: W, h: H, ox, oy, data };
+  return { w: W, h: H, ox, oy, data, depth };
 }
 /** Material numbers with a meaning of their own: the light inside, and nothing at all. */
 export const LIGHT = 254, HOLE = 255;
