@@ -19,14 +19,13 @@ export const run = (i: number, n: number, ms: number) => { const t = ms - 900; i
 /** Whether light is running now, so that the graph keeps drawing. */
 export const running = (ms: number) => ms >= 900 && (ms - 900) % RUN_EVERY < RUN_MS + 60;
 
-/** One candle. `back` 0 to 1: how far it stands back. `white` 0 to 1: how brightly it is lit. `wide` 1 is its own width. `ring` 0 to 1: a frame of light leaving it. */
-export function drawBlock(ctx: CanvasRenderingContext2D, b: Bar, color: string, o: { back: number; white: number; wide: number; ring: number }) {
+/** One candle. `back` 0 to 1: how far it stands back. `white` 0 to 1: how brightly it is lit. `wide` 1 is its own width. */
+export function drawBlock(ctx: CanvasRenderingContext2D, b: Bar, color: string, o: { back: number; white: number; wide: number }) {
   const w = Math.max(1, Math.round(b.w * o.wide)), x = Math.round(b.x - w / 2), top = Math.round(Math.min(b.open, b.close)), h = Math.max(3, Math.round(Math.abs(b.open - b.close))), wick = b.w > 26 ? 3 : 2, m = Math.round(b.x - wick / 2);
   ctx.fillStyle = o.white > 0.01 ? toward(color, [255, 255, 255], Math.min(0.9, o.white)) : o.back > 0 ? toward(color, [10, 16, 12], o.back * 0.72) : color;
   if (b.high < top) ctx.fillRect(m, b.high, wick, top - b.high);
   if (b.low > top + h) ctx.fillRect(m, top + h, wick, b.low - top - h);
   ctx.fillRect(x, top, w, h);
-  if (o.ring > 0.01) { const d = Math.round(3 + (1 - o.ring) * 11); ctx.strokeStyle = rgba(color, o.ring * 0.75); ctx.lineWidth = 2; ctx.strokeRect(x - d, top - d, w + d * 2, h + d * 2); ctx.lineWidth = 1; }
 }
 /** How much was traded, as low quiet blocks on the floor, `k` 0 to 1 of the most. */
 export function drawVolume(ctx: CanvasRenderingContext2D, x: number, w: number, foot: number, k: number, color: string, most: number) { const h = Math.max(2, Math.round(k * most)); ctx.fillStyle = rgba(color, 0.28); ctx.fillRect(Math.round(x - w / 2), foot - h, w, h); }
@@ -37,18 +36,18 @@ export function drawLand(ctx: CanvasRenderingContext2D, pts: Array<[number, numb
   if (pts.length < 2) return;
   const [x0] = pts[0], [x1] = pts[pts.length - 1], high = Math.min(...pts.map((p) => p[1]));
   const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); };
-  let g = ctx.createLinearGradient(0, high, 0, foot); g.addColorStop(0, rgba(color, 0.24)); g.addColorStop(0.6, rgba(color, 0.07)); g.addColorStop(1, rgba(color, 0));
+  let g = ctx.createLinearGradient(0, high, 0, foot); g.addColorStop(0, rgba(color, 0.11)); g.addColorStop(0.6, rgba(color, 0.03)); g.addColorStop(1, rgba(color, 0));
   ctx.beginPath(); ctx.moveTo(x0 - step / 2, foot); for (const [x, y] of pts) { ctx.lineTo(x - step / 2, y); ctx.lineTo(x + step / 2, y); } ctx.lineTo(x1 + step / 2, foot); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   // Past the last bar the land thins out in steps, so it has no wall at the end.
   const [, y1] = pts[pts.length - 1], solid = ctx.globalAlpha; for (let i = 0; i < 7; i++) { ctx.globalAlpha = solid * (1 - (i + 1) / 8); ctx.fillRect(x1 + step / 2 + i * 8, y1, 8, foot - y1); } ctx.globalAlpha = solid;
   const was = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
-  for (const [w, a] of [[8, 0.15], [2, 0.65]]) { g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, rgba(color, a * 0.15)); g.addColorStop(0.5, rgba(color, a * 0.4)); g.addColorStop(1, rgba(color, a)); ctx.strokeStyle = g; ctx.lineWidth = w; line(); ctx.stroke(); }
+  for (const [w, a] of [[2, 0.35]]) { g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, rgba(color, a * 0.15)); g.addColorStop(0.5, rgba(color, a * 0.4)); g.addColorStop(1, rgba(color, a)); ctx.strokeStyle = g; ctx.lineWidth = w; line(); ctx.stroke(); }
   ctx.globalCompositeOperation = was; ctx.lineWidth = 1;
 }
 /** The glow a bar of your trade gives off. */
 export function drawHalo(ctx: CanvasRenderingContext2D, b: Bar, color: string, size: number) {
   const top = Math.min(b.open, b.close), h = Math.max(4, Math.abs(b.open - b.close));
-  for (const [d, a] of [[size * 0.8, 0.08], [size * 0.32, 0.17]]) { ctx.fillStyle = rgba(color, a); ctx.fillRect(b.x - b.w / 2 - d, top - d, b.w + d * 2, h + d * 2); }
+  for (const [d, a] of [[size * 0.3, 0.14]]) { ctx.fillStyle = rgba(color, a); ctx.fillRect(b.x - b.w / 2 - d, top - d, b.w + d * 2, h + d * 2); }
 }
 /** The hot edge of the moving bar and the bright line from it to the price scale. */
 export function drawHead(ctx: CanvasRenderingContext2D, x: number, w: number, y: number, right: number, color: string, size = 1) {

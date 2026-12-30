@@ -480,7 +480,7 @@ export function CandleChart(props: {
       const since = moves && live ? now - turned.current : 1e9, mine = moves && from !== null && entered.current ? now - entered.current.at : -1;
       bars.forEach((q, i) => {
         const now_ = i === n && live, lit_ = i === n - 1 ? flash(since) : 0;
-        drawBlock(ctx, q, now_ ? mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall) : q.up ? P.barUp : P.barDown, { back: now_ ? 0 : 1 - fade(i), white: Math.max(lit_ * 0.85, from !== null && i >= from ? run(i - from, n - from + 1, mine) * 0.6 : 0), wide: now_ ? snap(since) : 1 + lit_ * 0.25, ring: lit_ });
+        drawBlock(ctx, q, now_ ? mix(mix(P.barUp, P.hot, hot), P.barDown, V.fall) : q.up ? P.barUp : P.barDown, { back: now_ ? 0 : 1 - fade(i), white: Math.max(lit_ * 0.55, from !== null && i >= from ? run(i - from, n - from + 1, mine) * 0.35 : 0), wide: now_ ? snap(since) : 1 + lit_ * 0.15 });
       });
       ctx.globalAlpha = 1;
     } else {
