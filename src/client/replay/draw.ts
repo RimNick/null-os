@@ -16,9 +16,10 @@ export const VIEW = { w: 1920, h: 1080 };
 export type Who = { name: string; portrait: CanvasImageSource | null };
 export type Look = { up: string; hot: string; down: string; barDown: string; bg: string; text: string; dim: string };
 export const LOOK: Look = { up: '#baff86', hot: '#ffe23d', down: '#bd737b', barDown: '#ff4757', bg: '#060a08', text: '#e6ece8', dim: '#8b988f' };
-const FONT = '"Chakra Petch", "Segoe UI", system-ui, sans-serif';
+// "NULL Display" only exists on the PC (styles/sitelook.css); the phone goes on to the next one.
+const FONT = '"NULL Display", "Chakra Petch", "Segoe UI", system-ui, sans-serif';
 /** Ready before the first frame, or the numbers would be drawn in a stand-in font. */
-export const fontsReady = () => Promise.all(['500 40px "Chakra Petch"', '600 40px "Chakra Petch"'].map((f) => document.fonts.load(f))).then(() => undefined, () => undefined);
+export const fontsReady = () => Promise.all(['500 40px "NULL Display"', '500 40px "Chakra Petch"', '600 40px "Chakra Petch"'].map((f) => document.fonts.load(f))).then(() => undefined, () => undefined);
 
 const MODE: Record<MatchMode, string> = { ranked: 'Ranked', casual: 'Casual', standing: 'Last Trader Standing', winner: 'Winner Takes All', custom: 'Custom match', bots: 'Match against bots', personal: 'Personal Trading', boss: 'Boss Battle' };
 export const modeName = (m: MatchMode) => MODE[m] ?? 'Match';

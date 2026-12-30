@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased sample: the website's look on the PC client (not approved)
+## Unreleased: the PC program looks like the website
 
-- Titles, reading text and numbers use the website's three typefaces, now bundled with the app, with its square edges, green light and film grain. All of it is in `src/client/styles/sitelook.css`; without that file and its lines in `main.tsx` the client looks as before.
-- Covers Play, Profile and Workshop. Other pages only pick up the typefaces. The phone is unchanged.
+- **One look for the website and the game.** Names, titles and buttons use the website's tall capitals, reading text and numbers use its other two typefaces, and all three now come with the program instead of depending on what Windows has installed.
+- **Square corners everywhere** instead of a mix of 2 to 14 pixels, with one fine green edge, light from above on panels, and the website's light film grain.
+- **Every PC screen:** menus, pages, pop-ups, the match, the reveal and the results. Match intros and saved trade clips use the same lettering.
+- Small windows: big titles step down in size so they stay inside their panels.
+- The phone is unchanged.
 
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart
 

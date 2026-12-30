@@ -3,7 +3,7 @@
 /* ---------- settings: a console in front of the server racks ---------- */
 .app-body > .page.settings-page { max-width: 1500px; }
 .set-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 20px; margin-top: 12px; }
-.set-nav, .set-body { border: 1px solid var(--edge); border-radius: 4px; background: rgba(8, 14, 11, 0.95); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+.set-nav, .set-body { border: 1px solid var(--edge); border-radius: var(--r, 4px); background: rgba(8, 14, 11, 0.95); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
 .set-nav { top: 20px; padding: 24px 0 18px; } .set-nav h1, .set-nav p { padding: 0 24px; } .set-nav button { min-height: 52px; padding: 0 21px; font-size: 17px; }
 .set-body { min-height: min(720px, calc(100vh - 160px)); padding: 26px 36px 32px; }
 @media (max-width: 1400px) { .set-layout { grid-template-columns: 220px minmax(0, 1fr); } .set-body { padding: 20px 26px 24px; } .set-nav h1, .set-nav p { padding: 0 18px; } .set-nav button { min-height: 46px; padding: 0 15px; font-size: 16px; } }

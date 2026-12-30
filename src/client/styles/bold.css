@@ -35,7 +35,7 @@
 .streak { align-self: center; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--earn) 60%, transparent); background: color-mix(in srgb, var(--earn) 13%, transparent); animation: pill-pop 0.5s var(--ease) both; white-space: nowrap; }
 .streak b { font-size: 26px; line-height: 32px; font-weight: 750; }
 .streak span { display: grid; gap: 5px; } .streak em { font-style: normal; font-size: 12px; line-height: 14px; font-weight: 600; color: var(--text); }
-.streak i { display: flex; gap: 3px; } .streak u { width: 12px; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--text) 16%, transparent); } .streak u.on { background: var(--earn); }
+.streak i { display: flex; gap: 3px; } .streak u { width: 12px; height: 5px; border-radius: var(--r, 2px); background: color-mix(in srgb, var(--text) 16%, transparent); } .streak u.on { background: var(--earn); }
 .streak.lost { --earn: var(--down); color: var(--down); animation: streak-lost 1.6s ease both; } .streak.lost b { text-decoration: line-through; }
 @keyframes streak-lost { 0% { transform: none; } 8% { transform: translateX(-5px); } 16% { transform: translateX(4px); } 24%, 70% { transform: none; opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
 .fx-full .streak:not(.lost) { box-shadow: 0 0 22px color-mix(in srgb, var(--earn) 45%, transparent); }
