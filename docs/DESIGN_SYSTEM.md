@@ -124,7 +124,7 @@ adds them only when the phone interface is not in use.
 | Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
 | Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
 | Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits |
-| Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss |
+| Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss. `sculpt.ts` works out the light, cast shadows, folds, surfaces (`fur`, `scale`, `groove`, `cloth`, `feather`, `shiny`) and the glow of the eyes, so a boss is only shapes and materials |
 | Bots (5) | `art/bots.ts`, `art/BotFigure.tsx` | Pixel androids on the player avatars' 40 × 40 grid, with their pen, light and outline. What the bot buys picks the gear and colour: runner, diver, lookout, old screen, pilot. Greed lights 1 to 5 chest lamps: 4 adds gold trim, 5 is black and gold. Never from results |
 
 ## Page widths (PC)

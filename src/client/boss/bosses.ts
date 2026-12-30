@@ -3,7 +3,8 @@ import { Sculpt, type Material, type Pixels } from './sculpt';
 
 /** The eight bosses, sculpted. 128 wide; the person faces you, cut off below the chest by the ground of their arena. */
 const m = (ramp: string, tex?: Material['tex'], glow?: boolean): Material => ({ ramp: ramp.split(' '), tex, glow });
-const BONE = m('#3b352c #6d6350 #9d9176 #cbbf9f #ece4cc'), GOLD = m('#3a2708 #7a5516 #b98526 #edca77 #fff0bd'), INK = m('#050706 #0b0f0d #141a17 #1e2622');
+const hard = (ramp: string): Material => ({ ...m(ramp), shiny: true });
+const BONE = hard('#3b352c #6d6350 #9d9176 #cbbf9f #ece4cc'), GOLD = hard('#3a2708 #7a5516 #b98526 #edca77 #fff0bd'), INK = m('#050706 #0b0f0d #141a17 #1e2622');
 const RED = m('#7a1016 #ff3b3b #ffd0b0', undefined, true), AMBER = m('#a05a08 #ffb52e #fff3c4', undefined, true), VIOLET = m('#6a2fc0 #bd8aff #f6ecff', undefined, true), LIME = m('#4b8a18 #d6ff5a #fbffe0', undefined, true), ICE = m('#6b8aa0 #cfe9ff #ffffff', undefined, true);
 
 const SCULPT: Record<BossId, () => Sculpt> = {
@@ -55,7 +56,7 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     return s;
   },
   phantom: () => {
-    const cape = m('#08060f #140f24 #211839 #342656 #4d3a7c #7358ad', 'cloth'), lining = m('#2b0f3f #55207a #8a3fc4 #bd8aff', 'cloth'), mask = m('#4a4458 #827b96 #b8b2c8 #e4dff0 #ffffff');
+    const cape = m('#08060f #140f24 #211839 #342656 #4d3a7c #7358ad', 'cloth'), lining = m('#2b0f3f #55207a #8a3fc4 #bd8aff', 'cloth'), mask = hard('#4a4458 #827b96 #b8b2c8 #e4dff0 #ffffff');
     const s = new Sculpt(128, '#d9b8ff');
     s.both((b) => {
       b.tube([[58, 92, 2, 14], [36, 96, 0, 18], [18, 112, -2, 18], [8, 134, -2, 20]], cape);
@@ -121,7 +122,7 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     return s;
   },
   swan: () => {
-    const plume = m('#050708 #0c1113 #171e21 #262f33 #3c484d #64747a', 'cloth'), beak = m('#4a0d12 #8c1c22 #d8383a #ff8a70');
+    const plume = m('#050708 #0c1113 #171e21 #262f33 #3c484d #64747a', 'feather'), beak = hard('#4a0d12 #8c1c22 #d8383a #ff8a70');
     const s = new Sculpt(128, '#ffffff');
     s.both((b) => {
       for (let i = 0; i < 9; i++) { const a = (-8 - i * 11.5) * (Math.PI / 180), len = 66 - Math.abs(i - 2) * 4.5, x = 46, y = 84, ex = x + Math.sin(a) * len, ey = y - Math.cos(a) * len; b.tube([[x, y, -20 + i * 1.6, 7], [(x + ex) / 2 - 3, (y + ey) / 2 - 2, -20 + i * 1.6, 6.4], [ex, ey, -22 + i * 1.6, 2]], plume, 0.35); }
@@ -137,7 +138,7 @@ const SCULPT: Record<BossId, () => Sculpt> = {
     return s;
   },
   kevin: () => {
-    const skin = m('#16301c #25502c #39713c #559350 #7cb56c #a8d790'), vest = m('#0d1a10 #1b3a20 #2c5c31 #458446', 'cloth'), hair = m('#0a1f14 #143a24 #1f5535 #327a4c', 'fur'), mug = m('#6f756f #a7aea6 #d8ddd5 #ffffff');
+    const skin = m('#16301c #25502c #39713c #559350 #7cb56c #a8d790'), vest = m('#0d1a10 #1b3a20 #2c5c31 #458446', 'cloth'), hair = m('#0a1f14 #143a24 #1f5535 #327a4c', 'fur'), mug = hard('#6f756f #a7aea6 #d8ddd5 #ffffff');
     const s = new Sculpt(128, '#dfffd2');
     s.both((b) => {
       b.ball(25, 104, -2, 21, 20, 16, skin, 14).tube([[14, 108, 0, 13], [8, 134, 4, 12]], skin).ball(45, 104, 8, 21, 15, 12, skin);

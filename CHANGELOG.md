@@ -16,6 +16,13 @@
 - **The Workshop's bots** get the same light.
 - Your avatar, unlocks and saved looks stay exactly what you picked.
 
+### Better bosses, same style
+
+- **All eight bosses have real light and shadow:** a horn, jaw or arm now darkens what is behind it, folds are deeper, and round shapes turn smoothly instead of in a checkerboard.
+- **Surfaces look like what they are:** fur falls in locks, scales overlap, feathers have a shaft, and horns and gold shine.
+- **Glowing eyes light the face around them,** and the light from behind is a soft edge instead of a white line.
+- The trophies are cast from the new figures.
+
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart
 
 ### Fixed
