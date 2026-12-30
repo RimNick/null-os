@@ -83,19 +83,19 @@ final bid (the ask for a short) using the same impact model, with no depth cap; 
 ## The bounty on the leader (0.3.40, rules agreed with the owner; bigger money asked for on 2026-12-30)
 - Casual, Last Trader Standing and bot matches. Never Ranked, custom, Personal or bosses.
 - Sizes for a $10,000 start **(P, `BOUNTY_RULES`)**: Bronze $250, first held for 10 s. Silver $500, first for a quarter of the match or 3 winning trades in a row. Gold $1,000, first for half the match or a Mega win (5% of the starting money in one trade). Most Wanted $2,000, Gold and at least 15% of the starting money ahead of second.
-- First place counts only with a profit. A bounty only grows while the same player (or team) holds it. Rank, level and cosmetics never matter.
+- First place counts only with a profit from trading; bounty money does not count. A bounty only grows while the same player (or team) holds it. Rank, level and cosmetics never matter.
 - Claiming: overtake and hold first for 10 s. The bounty is paid once and starts again on the new leader. No claims in the last 30 s. A leader who is first at the end collects their own. Blitz uses 5 s and 15 s.
 - Against farming: nobody is paid twice for overtaking the same player, a teammate taking over is not paid, and trades that raised one bounty do not count towards that player's next.
 - The game pays; nothing is taken from the leader. Bounties are part of the final money.
-- Balance check (2026-12-30): the same 150 seeded bot matches per mode, against no bounties at all. With every bounty below, the same trader still won 70% (Standard), 83% (Blitz) and 74% (Last Trader Standing). With the older, smaller leader's bounty alone it was 87%, 93% and 90%. The bigger money makes most of that difference: on its own it gives 73%, 82% and 80%.
+- Balance check (2026-12-30): the same 150 seeded bot matches per mode, against no bounties at all. With every bounty below, the same trader still won 71% (Standard), 83% (Blitz) and 76% (Last Trader Standing). With the older, smaller leader's bounty alone it was 87%, 93% and 90%. The bigger money makes most of that difference: on its own it gave 73%, 82% and 80% before sitting still stopped paying.
 
 ## Challenges and bounties on rivals (asked for by the owner on 2026-12-30; numbers are proposed)
 - Same modes as the bounty on the leader, paid by the game, part of the final money. The admin panel's "Bounty money" number and the switch for bounties cover all of them.
 - **Challenges (P, `BOUNTY_RULES.challenge`):** 60 s each (Blitz 30 s), the first after two lengths, then one every three lengths: 4 in Standard, 3 in Blitz, at most 2 in Last Trader Standing. $150 to the winner. Best trade, most profit, or first trade to make $100; each kind comes once before any repeats.
 - Everyone starts level. Trades must be opened after the challenge starts. "Most profit" counts from the start of the challenge and leaves bounty money out. Less than $10 wins nothing.
 - **Bounties on rivals (P, `BOUNTY_RULES.rival`):** $200 on a trader who is in profit but not first, after 3 wins in a row of at least $25 or one Mega win. At most 2 at a time, and one per trader per match. Wins made while carrying the leader's bounty do not count.
-- Collecting one: be behind that trader, get ahead and stay ahead for 10 s (Blitz 5 s). Not a teammate, and nobody who was ahead all along. It goes away if they take the leader's bounty, and for the last 30 s.
-- Who wins challenges: in 150 bot matches per mode the winners' places at the time ran from first to last. The top half won 63% in Standard and 59% in Blitz; last place won 11% and 13%. In Last Trader Standing 81% went to the top four, partly because fewer than eight are left by the second one.
+- Collecting one: be behind that trader, make money from trading since then, get ahead and stay ahead for 10 s (Blitz 5 s). Not a teammate, and nobody who was ahead all along. It goes away if they take the leader's bounty, and for the last 30 s.
+- Who wins challenges: in 150 bot matches per mode the winners' places at the time ran from first to last. The top half won 64% in Standard and 59% in Blitz; last place won 11% and 12%. In Last Trader Standing 82% went to the top four, partly because fewer than eight are left by the second one.
 
 ## The Seasonal Bank (asked for by the owner; numbers are proposed)
 - The bank is the running total of what a player won or lost this season. It is a score: rewards never spend it, and only Winner Takes All puts part of it at risk. Everything is paper money.

@@ -11,6 +11,21 @@
 - **Smaller windows:** the menu stays on one line and keeps its icon labels, long names shrink to fit instead of being cut off, the match shows more coins, and the Autopilot models stand in even boxes.
 - The "new items" pop-up stays out of the match search and line-up, and leaves sooner.
 
+### Bounties have to be earned
+
+- **No bounty for sitting still.** The $200 on a hot trader went to anyone they fell behind, even a player who never traded. Now you have to make money yourself and pass them.
+- The leader's bounty needs a profit from trading. Bounty money no longer counts towards it.
+
+### Website V49: a new look
+
+- **The front page is now a character select screen.** Your party stands side by side in big slanted colour panels, cut at the angle of the // in the name, with your seat in the middle. Solo, Duo, Trio and Five, your callsign and Find Match work as before, and the headline is the same.
+- **Pick your fight:** one picker for all seven modes, each with its own colour and picture.
+- **One match as one chart:** the five steps of a match, from Ready to Result, sit under a drawing of the match itself.
+- **The new art from the game:** all eight bosses in their arenas (with the new Kevin), the five new chests, the current match screen, and the players' own pixel faces on the front page, leaderboards and profiles.
+- **Every page follows:** a colour and a picture at the top of each page, bigger boss pictures, plainer labels, and larger small print. The beta tracker is one bright green section.
+- **Simpler front page:** the 14-box list, the market wall and the seasons row are gone from it. Markets and seasons are still on their own pages.
+- Fixed: the results on player profiles now line up, and the site says 12 lessons everywhere. New picture for shared links.
+
 ### Your winnings go into the bank
 
 - **A safe takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the safe, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.

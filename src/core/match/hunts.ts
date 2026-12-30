@@ -9,7 +9,7 @@ import type { Standing } from './bounty';
  * inside the window counts: trades opened before it, and bounty money, do not.
  *
  * Hot streaks: a trader who is not carrying the leader's bounty gets one of their own after a run of real wins or a Mega
- * win. Whoever was behind them and then stays ahead of them for a while collects it. A trader carries
+ * win. Whoever was behind them, makes money and then stays ahead of them for a while collects it. A trader carries
  * one at most once a match, so nobody can farm the same rival, and nobody is paid by their own team. Wins made while
  * carrying the leader's bounty do not count here.
  *
@@ -30,7 +30,8 @@ export type HuntPay = { by: string; kind: ChallengeKind | 'rival'; /** 'rival': 
 /** Added to the bounty view. An older online server sends none of it. */
 export type HuntView = { challenge?: ChallengeView | null; rivals?: RivalBounty[]; paid?: HuntPay[] };
 
-type Rival = { on: string; behind: Set<string>; ahead: Map<string, number> };
+type Rival = { on: string; /** Everyone seen behind, with their own money (no bounties) at that moment. */ behind: Map<string, number>; ahead: Map<string, number> };
+const own = (s: Standing) => s.equity - (s.bonus ?? 0);
 const cents = (x: number) => Math.round(x * 100) / 100;
 
 export class HuntTracker {
@@ -90,7 +91,6 @@ export class HuntTracker {
   private contest(sessionTick: number, tick: number, order: Standing[]): HuntPay[] {
     const rule = this.config.bounty!.challenge;
     if (!rule) return [];
-    const own = (s: Standing) => s.equity - (s.bonus ?? 0);
     if (!this.open) {
       const n = this.starts.indexOf(sessionTick);
       if (n < 0 || order.length < 2) return [];
@@ -129,8 +129,10 @@ export class HuntTracker {
       const at = order.findIndex((s) => s.id === r.on), me = order[at];
       let first: string | null = null;
       order.forEach((s, i) => {
-        if (i > at) { r.behind.add(s.id); r.ahead.delete(s.id); return; }
+        if (i > at) { if (!r.behind.has(s.id)) r.behind.set(s.id, own(s)); r.ahead.delete(s.id); return; }
         if (i === at || !r.behind.has(s.id) || s.teamId === me.teamId) return;
+        // The other trader falling is not enough: they have to have made money since, so nobody collects by sitting still.
+        if (own(s) <= r.behind.get(s.id)!) { r.ahead.delete(s.id); return; }
         const waited = (r.ahead.get(s.id) ?? 0) + 1;
         r.ahead.set(s.id, waited);
         if (waited >= this.hold) first ??= s.id;
@@ -142,7 +144,7 @@ export class HuntTracker {
     }
     for (const s of order) {
       if (this.rivals.length >= rule.most) break;
-      if (s.id === holder || s.id === order[0].id || this.had.has(s.id) || s.equity <= cap) continue;
+      if (s.id === holder || s.id === order[0].id || this.had.has(s.id) || own(s) <= cap) continue;
       const from = this.spent.get(s.id) ?? -1, last = s.trades[s.trades.length - 1];
       if (!last || last.closedTick <= from) continue;
       let run = 0;
@@ -150,7 +152,7 @@ export class HuntTracker {
       if (run < rule.streak && last.netPnl < cap * rule.bigWin) continue;
       this.had.add(s.id);
       const at = order.indexOf(s);
-      this.rivals.push({ on: s.id, behind: new Set(order.slice(at + 1).map((x) => x.id)), ahead: new Map() });
+      this.rivals.push({ on: s.id, behind: new Map(order.slice(at + 1).map((x) => [x.id, own(x)])), ahead: new Map() });
     }
     return won;
   }
