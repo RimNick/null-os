@@ -61,6 +61,10 @@ const AVATAR: Array<[string, string, LootRarity, 'live'?]> = [
   ['glasses:marquee', 'Sign glasses', 'rare', 'live'], ['hat:saucer', 'Saucer', 'rare', 'live'], ['neck:reactor', 'Reactor', 'rare', 'live'], ['bg:synthwave', 'Night drive', 'rare', 'live'], ['mask:voicebox', 'Voice mask', 'rare', 'live'],
   ['hair:plasma', 'Plasma', 'epic', 'live'], ['eyes:embers', 'Burning eyes', 'epic', 'live'], ['outfit:starcoat', 'Star coat', 'epic', 'live'], ['aura:thunderhead', 'Thunderhead', 'epic', 'live'], ['aura:hologrid', 'Hologram', 'epic', 'live'], ['bg:hyperspace', 'Hyperspace', 'epic', 'live'], ['frame:livewire', 'Live wire', 'epic', 'live'], ['hat:discoball', 'Mirror ball', 'epic', 'live'],
   ['hat:burningcrown', 'Burning crown', 'legendary', 'live'], ['outfit:moltenplate', 'Molten plate', 'legendary', 'live'], ['aura:phoenix', 'Phoenix wings', 'legendary', 'live'], ['frame:moltengold', 'Molten gold', 'legendary', 'live'],
+  // The second set (parts-more.ts).
+  ['hat:icecream', 'Dropped cone', 'uncommon'], ['neck:bowlight', 'Bow of lights', 'uncommon', 'live'], ['hair:neonstrip', 'Light strip', 'rare', 'live'], ['glasses:kaleido', 'Kaleidoscope', 'rare', 'live'], ['frame:orbitals', 'Runners', 'rare', 'live'],
+  ['hat:lighthouse', 'Lighthouse', 'epic', 'live'], ['aura:shards', 'Floating shards', 'epic', 'live'], ['bg:stainedglass', 'Coloured window', 'epic', 'live'],
+  ['hat:fishbowl', 'Fishbowl', 'legendary', 'live'], ['mask:mirrorface', 'Quicksilver', 'legendary', 'live'], ['outfit:embercloak', 'Ember cloak', 'legendary', 'live'],
 ];
 const FINISH: Array<[string, string, LootRarity]> = [
   ['loss:anvil', 'Heavy Bags', 'rare'], ['loss:abducted', 'Abducted', 'epic'], ['win:portal', 'Through the Gate', 'epic'], ['win:meteor', 'Impact', 'legendary'],

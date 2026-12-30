@@ -31,6 +31,9 @@
 - They play on your stage, your profile, match intros, results and win and loss animations. Next to a name an avatar stays still. Calm effects and reduced motion keep everything still.
 - **Every avatar item has a rarity:** Common, Uncommon, Rare, Epic or Legendary, the same five as chests. Chest items keep theirs; earned items are as rare as their task is hard. Rarity changes no chance and no task.
 - **Avatar maker:** each item shows its rarity, the easiest come first, moving items carry a small play mark and play when you point at them, and there is a filter for moving items.
+- **61 more items** in every slot, from a piggy bank, a toaster and a fishbowl for your head to a clockwork crown, a tide coat, fireworks and sky islands. Most of them move, and 11 are found in chests.
+- **Every item was looked at on several heads and the odd ones redrawn:** the ghost keeps your clothes on and is pale instead of skin-coloured, hair fits the visitor's head, the black swan and the cardboard box can be recognised, the top bun is no longer cut off, bright eyes have a dark edge, laser and fire breath pass in front of long hair, and ears and horns no longer stick through hoods and closed helmets.
+- **Four helmets and masks have new designs:** Obsidian helm (was Dark lord), Furnace helm (was Masked heir), Courier helm (was Trooper) and Cage mask (was Goalie mask). If you own one, you keep it.
 - **Emotes** have new drops, coins that turn, confetti that flips, a shine over the dark glasses and a proper thumb. The winner's crown is redrawn with stones and a glint.
 
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart

@@ -8,6 +8,7 @@ import { GLASSES, HAIR, HATS, MASKS } from './parts-wear';
 import { AURAS, BACKGROUNDS, FRAMES, NECKS, OUTFITS } from './parts-body';
 import { LOOT_PARTS } from './parts-loot';
 import { LIVE_PARTS } from './parts-live';
+import { MORE_PARTS } from './parts-more';
 import { FX } from './live';
 import type { Unlock } from './unlocks';
 
@@ -51,7 +52,7 @@ export const COLOR_SLOTS = ['eyesC', 'hairC', 'hairD', 'markC', 'hatC', 'hatD', 
 export type ColorSlot = (typeof COLOR_SLOTS)[number];
 export type Avatar = Record<PartSlot, string> & Record<ColorSlot, string> & { skin: string };
 
-export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: [...HAIR, ...LIVE_PARTS.hair], eyes: [...EYES, ...LIVE_PARTS.eyes], brows: BROWS, mouth: MOUTHS, beard: BEARDS, mark: MARKS, hat: [...HATS, ...LOOT_PARTS.hat, ...LIVE_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses, ...LIVE_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask, ...LIVE_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit, ...LIVE_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck, ...LIVE_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura, ...LIVE_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg, ...LIVE_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame, ...LIVE_PARTS.frame] };
+export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: [...HAIR, ...LIVE_PARTS.hair, ...MORE_PARTS.hair], eyes: [...EYES, ...LIVE_PARTS.eyes, ...MORE_PARTS.eyes], brows: BROWS, mouth: [...MOUTHS, ...MORE_PARTS.mouth], beard: [...BEARDS, ...MORE_PARTS.beard], mark: [...MARKS, ...MORE_PARTS.mark], hat: [...HATS, ...LOOT_PARTS.hat, ...LIVE_PARTS.hat, ...MORE_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses, ...LIVE_PARTS.glasses, ...MORE_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask, ...LIVE_PARTS.mask, ...MORE_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit, ...LIVE_PARTS.outfit, ...MORE_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck, ...LIVE_PARTS.neck, ...MORE_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura, ...LIVE_PARTS.aura, ...MORE_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg, ...LIVE_PARTS.bg, ...MORE_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame, ...LIVE_PARTS.frame, ...MORE_PARTS.frame] };
 
 export const DEFAULT_AVATAR: Avatar = {
   skin: 'terminal', face: 'classic', hair: 'crop', eyes: 'classic', brows: 'none', mouth: 'flat', beard: 'none', mark: 'none', hat: 'none', glasses: 'none', mask: 'none', outfit: 'tee', neck: 'none', aura: 'none', bg: 'deep', frame: 'none',
@@ -155,18 +156,20 @@ export function avatarLayers(a: Avatar, opts: DrawOptions = {}): AvatarLayer[] {
     const o = new Pen(dye(a.outfitC), skin, dye(a.outfitD));
     outfit.d?.(o, 0);
     const chin = 33;
-    for (let y = chin; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (a.face !== 'ghost' && o.px[y * SIZE + x]) head.px[y * SIZE + x] = '';
+    for (let y = chin; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (o.px[y * SIZE + x]) head.px[y * SIZE + x] = '';
+    if (hat.wraps) for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (y < 7 || x < 9 || x > 30) head.px[y * SIZE + x] = '';
     out.push({ slot: 'face', behind: false, px: head.outline().px });
     const onFace = (slot: PartSlot, m: Ramp, d: Ramp, shaded = false, part = get(slot)) => layer(slot, part, part.d, m, d, true, shaded && !part.raw ? (p) => p.shade({ strands: true }) : undefined);
     if (!covered) layer('mark', get('mark'), get('mark').d, dye(a.markC), dye(a.markC), true, (p) => p.shade());
     onFace('mouth', dye(a.markC), dye(a.markC));
     if (!covered) onFace('beard', hairC, hairD, true);
-    onFace('eyes', dye(a.eyesC), dye(a.eyesC));
+    layer('eyes', get('eyes'), get('eyes').d, dye(a.eyesC), dye(a.eyesC), true, (p) => { if (get('eyes').ring) p.outline(); });
   }
   layer('neck', get('neck'), get('neck').d, dye(a.neckC), dye(a.neckD));
   if (!hat.full && !hat.clip) layer('mask', mask, mask.d, maskC, maskD);
   if (!covered) layer('glasses', glasses, glasses.d, dye(a.glassesC), dye(a.glassesD));
   if (!hat.full && !mask.full) layer('hair', hair, hair.d, hairC, hairD, false, (p) => { if (hat.clip) p.cut(0, 0, SIZE, hat.clip); });
+  if (!covered) for (const s of ['eyes', 'mouth'] as const) if (!(s === 'mouth' ? a.mask !== 'none' : a.glasses !== 'none')) layer(s, get(s), get(s).over, dye(a.markC), dye(a.markC), true);
   // Brows sit on top of a fringe, or most haircuts would hide them.
   if (!covered) layer('brows', get('brows'), get('brows').d, hairC, hairC, true);
   if (!hat.full && hat.clip) layer('mask', mask, mask.d, maskC, maskD);
