@@ -390,7 +390,7 @@ export function CandleChart(props: {
     const readH = wide ? 82 : 60, readX = Math.min(plotW - 6, x(data.length - 1) + (big ? edge - 8 : 10)); // its two lines, always whole inside the chart
     let readY = y(V.over) + (readBelow ? 1 : -1) * ((wide ? 44 : 30) + V.lift);
     if (big && readBelow && climbing) readY = Math.max(readY, y(Math.min(...shown.slice(-Math.ceil(150 / effW)).map((d) => d.low))) + 12); // under a rising price: clear of the candles it came from
-    const readW = !climb ? 0 : big ? Math.max(wide ? 130 : 90, signedUsd(climb.pnl).length * readSize(climb.earn, wide, low) * 0.62) : 0;
+    const readW = !climb ? 0 : big ? Math.max(climb.ended ? (wide ? 200 : 140) : wide ? 130 : 90, signedUsd(climb.pnl).length * readSize(climb.earn, wide, low) * 0.62) : 0;
     if (big && climb && b === 0) {
       // Clear of the candles beside it, the fire at the live price, the volume and the line of prices at the top.
       const n = shown.length - 1, reachX = readX - readW - 8, inWay: Box[] = [];
@@ -636,11 +636,17 @@ export function CandleChart(props: {
     if (big) {
       // Who traded here: small portraits for the others, a larger one for you. Bought below the price, sold above it.
       const size0 = wide ? 30 : 20, used: Array<[number, number]> = [], notes: Array<{ text: string; px: number; py: number; ring: string }> = [];
-      const pin = (code: string, i: number, price: number, buy: boolean, mine: boolean, below: boolean, note?: string) => {
+      const pin = (code: string, i: number, price: number, buy: boolean, mine: boolean, under: boolean, note?: string) => {
         const im = face(code, redraw), sz = mine ? size0 * 1.5 : size0, px = x(i);
         const near = shown.slice(Math.max(0, i - 1), i + 2); // clear of the candles next to it as well
-        let py = below ? Math.max(y(Math.min(...near.map((d) => d.low))), y(price)) + sz / 2 + 14 : Math.min(y(Math.max(...near.map((d) => d.high))), y(price)) - sz / 2 - 14;
-        while (used.some(([ux, uy]) => Math.abs(ux - px) < sz * 1.05 && Math.abs(uy - py) < sz * 1.05)) py += (below ? 1 : -1) * 6;
+        const stand = (down: boolean) => {
+          let v = down ? Math.max(y(Math.min(...near.map((d) => d.low))), y(price)) + sz / 2 + 14 : Math.min(y(Math.max(...near.map((d) => d.high))), y(price)) - sz / 2 - 14;
+          while (used.some(([ux, uy]) => Math.abs(ux - px) < sz * 1.05 && Math.abs(uy - v) < sz * 1.05)) v += (down ? 1 : -1) * 6;
+          return v;
+        };
+        const inside = (v: number) => v - sz / 2 - 3 >= 0 && v + sz / 2 + 3 <= plotBottom;
+        // A portrait that would be cut off by the edge of the graph stands on the other side of its price instead.
+        const below = inside(stand(under)) || !inside(stand(!under)) ? under : !under, py = stand(below);
         used.push([px, py]);
         const spot: Box = [px - sz / 2 - 3, py - sz / 2 - 3, px + sz / 2 + 3, py + sz / 2 + 3];
         const covered = solid.some((q) => hits(q, spot)); // under the big number or the price you paid: only the arrow stays

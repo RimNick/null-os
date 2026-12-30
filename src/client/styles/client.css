@@ -271,7 +271,8 @@
   .clan-found { grid-template-columns: 236px minmax(0, 1fr) 256px; gap: 30px; }
 }
 .unlock-toast { border-radius: var(--r, 4px); }
-@media (max-width: 1320px) { .topnav .nav-ic span:not(.nav-badge) { display: none; } .topnav-main .nav-item { padding: 0 9px; letter-spacing: 0.02em; } }
+@media (max-width: 1320px) { .topnav .nav-ic { padding: 0 7px; } .topnav-main .nav-item { padding: 0 9px; letter-spacing: 0.02em; } }
+@media (max-width: 1180px) { .topnav .nav-ic span:not(.nav-badge) { display: none; } }
 @media (max-height: 860px) { .clan-banner { min-height: 500px; } .clan-banner-in { padding-top: 24px; } .clan-banner .crest { width: 100px; height: 116px; } .clan-face { padding: 18px 0 16px; } }
 
 /* ---------- win and loss animations (0.3.38) ---------- */

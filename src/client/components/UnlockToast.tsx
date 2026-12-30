@@ -8,7 +8,7 @@ import { isSeasonKey } from '../../core/season/items';
 
 /** 0.3.34: names the items a player just unlocked. Menus only, never over a match. */
 export function UnlockToast({ keys, onOpen, onClose }: { keys: string[]; onOpen: () => void; onClose: () => void }) {
-  useEffect(() => { const t = setTimeout(onClose, 12_000); return () => clearTimeout(t); }, [keys, onClose]);
+  useEffect(() => { const t = setTimeout(onClose, 8_000); return () => clearTimeout(t); }, [keys, onClose]);
   useEffect(() => { emitAudio('cosmetic.unlock'); }, [keys]);
   const names = keys.slice(0, 3).filter((k) => cosmetic(k)).map((k, i) => <Fragment key={k}>{i > 0 && ', '}{k.startsWith('avatar.') ? <b style={{ display: 'inline', font: 'inherit', color: RARITY[rarityOf(k)].color }} title={RARITY[rarityOf(k)].label}>{cosmetic(k)!.name}</b> : cosmetic(k)!.name}</Fragment>);
   const n = keys.filter(isFinishKey).length, what = n === keys.length ? 'animation' : n || keys.some(isSeasonKey) ? 'item' : 'avatar item', worn = keys.every((k) => isFinishKey(k) || isSeasonKey(k));

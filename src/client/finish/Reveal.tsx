@@ -1,3 +1,4 @@
+import { Figures } from '../components/Figures';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DEFAULT_FINISH, finishForName, type FinishPair } from '../../core/cosmetics/finish-items';
 import type { MatchResult } from '../../core/match/match';
@@ -124,13 +125,13 @@ export function RevealSequence(props: {
           ) : (
             <div className={`rv-card ${step >= 2 ? 'in' : ''}`}>
               <div className="caps">Your place</div>
-              <div className="rv-big mono">{ordinal(Math.round(all ? pl.placement : place))}</div>
+              <div className="rv-big mono"><Figures text={ordinal(Math.round(all ? pl.placement : place))} /></div>
               <div className="rv-sub">of {r.competitors.length}{pl.teamPlacement ? ` · team ${ordinal(pl.teamPlacement)}` : ''}</div>
             </div>
           )}
           <div className={`rv-card ${step >= 3 ? 'in' : ''}`}>
             <div className="caps">{r.pot ? 'Match profit' : 'Profit'}</div>
-            <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{signedUsd(all ? profit : money)}</div>
+            <div className={`rv-big mono ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`} style={{ minWidth: `${signedUsd(profit).length * 0.56}em` }}><Figures text={signedUsd(all ? profit : money)} /></div>
             <div className="rv-sub">{upDown(pl.metrics.netReturn)} on {usd(pl.metrics.startingCapital, 0)}</div>
             {props.bankAfter !== undefined && !halved && !gain && (ranked || r.mode === 'casual' || r.mode === 'standing') && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${props.bankAfter > 0 ? 'up' : props.bankAfter < 0 ? 'down' : ''}`}>{signedUsd(all || step >= 4 ? props.bankAfter : (props.bankBefore ?? 0) + (step >= 3 ? money : 0))}</b></div>}
           </div>
@@ -138,7 +139,7 @@ export function RevealSequence(props: {
           {ranked && (
             <div className={`rv-card ${step >= 4 ? 'in' : ''}`}>
               <div className="caps">League Points</div>
-              <div className={`rv-big mono ${pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'}`}>{pl.lp.total >= 0 ? '+' : '−'}{Math.abs(Math.round(all ? pl.lp.total : lp))} LP</div>
+              <div className={`rv-big mono ${pl.lp.total >= 0 ? 'lp-pos' : 'lp-neg'}`}><Figures text={`${pl.lp.total >= 0 ? '+' : '−'}${Math.abs(Math.round(all ? pl.lp.total : lp))} LP`} /></div>
               <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play={step >= 4} still={false} />
             </div>
           )}

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { emitAudio } from '../audio/hooks';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { AchievementIcon, BannerArt, RankMark } from '../components/art';
-import { myBanner, PlayerBanner } from '../components/Banner';
+import { myBanner, nameFit, PlayerBanner } from '../components/Banner';
 import { Icon } from '../components/Icon';
 import { Pennant, Stage } from '../components/Stage';
 import { SubNav } from '../components/SubNav';
@@ -109,7 +109,7 @@ function Loadout({ profile, setBadge, still, go, goFinish }: { profile: Profile;
       <Stage code={code} tier={tier} banner={profile.banner} pattern={profile.pattern} accent={profile.accent} still={still} mark={profile.badge && <RankMark className="stage-you" tier={profile.rank.tier} division={profile.rank.division} size={360} live={!still} />}
         top={<div className="lo-total"><span>Collected</span><b className="mono">{total.have}<i> / {total.all}</i></b></div>}>
         <div className="stage-plate">
-          <h1>{profile.name}</h1>
+          <h1 style={nameFit(profile.name)}>{profile.name}</h1>
           {title && <em>{title}</em>}
           <span style={{ color: 'var(--metal)' }}>{rankLabel(profile.rank)}</span>
           {profile.motto && <p>{profile.motto}</p>}

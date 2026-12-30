@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Every page tidied up
+
+- **Earnings never run into anything** (PC). On the victory screen a big profit used to slide under the League Points card, and in the results header it ran into the next number. Every amount now has room for its full size, in the same lettering as the website.
+- **The live profit on the match graph finds free space** instead of sitting on candles, the price, the news banner or a pop-up. Long prices are no longer cut off at the edge, and portraits at the edge of the graph are no longer cut in half.
+- **Win pop-ups** fit the window and no longer let the graph show through the amount.
+- **Tabs open at the top** of the page, not where the last one was scrolled to, and pages no longer show through the tab bar.
+- **Smaller windows:** the menu stays on one line and keeps its icon labels, long names shrink to fit instead of being cut off, the match shows more coins, and the Autopilot models stand in even boxes.
+- The "new items" pop-up stays out of the match search and line-up, and leaves sooner.
+
 ### Your winnings go into the bank
 
 - **A safe takes in what you earned.** After a match that made money, your Seasonal Bank opens, the earnings fly out of the number and into the safe, faster and faster, and the door slams shut on them. The amount you earned runs down while the bank runs up. About 5 seconds; a click or key jumps to the total.

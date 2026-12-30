@@ -1,3 +1,4 @@
+import { Figures } from '../components/Figures';
 import { potLine } from '../match/Pot';
 import type { SeasonStep } from '../../core/season/season';
 import { SeasonStepCard } from '../season/SeasonBank';
@@ -275,7 +276,7 @@ function HeroStat({ label, value, sub, cls = '', i, count, countFrom = 0, still 
   return (
     <div className="rh-stat" style={{ ['--i' as string]: i }}>
       <div className="caps faint">{label}</div>
-      <div className={`mono rh-v ${cls}`}>{count === undefined || still ? value : signedUsd(v)}</div>
+      <div className={`mono rh-v ${cls}`}><Figures text={count === undefined || still ? value : signedUsd(v)} /></div>
       <div className="faint rh-s">{sub}</div>
     </div>
   );
