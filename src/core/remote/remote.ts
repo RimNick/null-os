@@ -199,7 +199,7 @@ export const SWITCHES = [
   { id: 'shorts', name: 'Betting on a fall (shorting)', where: 'server' }, { id: 'boosts', name: 'Boosted trades', where: 'server' },
   { id: 'bosses', name: 'Boss Battles', where: 'game' }, { id: 'personal', name: 'Personal Trading', where: 'game' },
   { id: 'academy', name: 'Academy', where: 'game' }, { id: 'season', name: 'Season Track and challenges', where: 'game' },
-  { id: 'workshop', name: 'Workshop', where: 'game' }, { id: 'clans', name: 'Clans', where: 'game' }, { id: 'custom', name: 'Custom lobbies', where: 'game' },
+  { id: 'workshop', name: 'Workshop', where: 'game' }, { id: 'clans', name: 'Clans', where: 'server' }, { id: 'custom', name: 'Custom lobbies', where: 'game' },
   { id: 'bots', name: 'Matches against bots', where: 'game' },
 ] as const;
 export type SwitchId = (typeof SWITCHES)[number]['id'];
