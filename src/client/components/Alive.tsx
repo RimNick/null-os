@@ -93,7 +93,7 @@ export function ActivityFeed({ profile, journal, clan, limit = 8 }: { profile: P
       if (a) out.push({ at: Date.parse(at), icon: '★', tone: 'gold', title: `Achievement: ${a.name}`, sub: a.description });
     }
     for (const j of journal) out.push({ at: Date.parse(j.at), icon: '◎', tone: j.profit >= 0 ? 'up' : 'down', title: 'Personal Trading session', sub: `${signedUsd(j.profit)} · ${j.trades} ${j.trades === 1 ? 'trade' : 'trades'}` });
-    if (clan) out.push({ at: Date.parse(clan.createdAt), icon: '⬢', tone: 'info', title: `Founded ${clan.name} [${clan.tag}]` });
+    if (clan && !clan.online) out.push({ at: Date.parse(clan.createdAt), icon: '⬢', tone: 'info', title: `Founded ${clan.name} [${clan.tag}]` });
     return out.filter((x) => Number.isFinite(x.at)).sort((a, b) => b.at - a.at).slice(0, limit);
   }, [profile, journal, clan, limit]);
   return (

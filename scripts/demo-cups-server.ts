@@ -41,5 +41,11 @@ for (const [cs, p] of [['Vega', 412.5], ['Rook', 133.1], ['Orbit', 220.4], ['Kes
 const open = await post('/api/cups/create', { name: 'Weekend Blitz Cup', size: 8, startsAt: soon(30) }, users.Juno);
 await post('/api/cups/enter', { cupId: open.cup.id, tag: 'NOX', clanName: 'Noxus Capital', color: '#ff8a7a' }, users.Juno);
 await post('/api/cups/enter', { cupId: open.cup.id, tag: 'MOE', clanName: 'Margin of Error', color: '#6fc3ff' }, users.Mako);
-writeFileSync('/tmp/cups-demo.json', JSON.stringify({ base, nick: { token: users.Nick, callsign: 'Nick', email: 'nick@demo.invalid' } }));
+// Real clans, filled through the same calls the game makes.
+const own: Record<string, string> = {};
+for (let i = 0; i < clans.length; i++) own[who[i]] = (await post('/api/clans/create', { tag: clans[i][0], name: clans[i][1], color: clans[i][2], shape: ['hex', 'shield', 'spire', 'diamond', 'shield'][i], symbol: ['slash', 'bull', 'eye', 'slash', 'bull'][i], motto: ['Read the tape.', 'Buy low, sell to Vega.', '', 'Close enough.', 'Night desk.'][i], open: i !== 2 }, users[who[i]])).clan.id;
+for (const cs of ['Nick', 'Rook', 'Tally'].slice(process.env.SOLO ? 1 : 0)) await post('/api/clans/join', { id: own.Orbit }, users[cs]);
+let n = 0; const play = (cs: string, profit: number, victory = false) => hub.clans.record(pid(cs), { format: 'solo', placement: victory ? 1 : 3, of: 8, victory, profit, lp: 12, at: new Date(Date.now() - 60_000 * ++n).toISOString() } as never);
+for (const [cs, p, w] of [['Vega', 2412.5, 1], ['Rook', 633.1, 0], ['Orbit', 820.4, 1], ['Kestrel', -80.2, 0], ['Mako', 310.9, 0], ['Tally', -44, 0], ['Rook', 240, 1], ['Nick', 512, 1]] as const) if (!(process.env.SOLO && cs === 'Nick')) play(cs, p, !!w);
+writeFileSync('/tmp/cups-demo.json', JSON.stringify({ base, all: users, nick: { token: users.Nick, callsign: 'Nick', email: 'nick@demo.invalid' } }));
 console.log('demo cups server ready on', base);

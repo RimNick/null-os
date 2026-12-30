@@ -201,7 +201,7 @@ export class ClanStore {
       .sort((a, b) => b.season - a.season || b.xp - a.xp || a.joinedAt.localeCompare(b.joinedAt));
     return {
       ...row, of: all.length, createdAt: c.createdAt, totals: { ...c.totals }, people,
-      ...(me ? { myRole: me.role, code: c.code, race: all[row.place === 1 ? 1 : row.place - 2] ?? null, log: c.log.map((e) => ('who' in e ? { ...e, who: who(e.who).callsign } : e)) } : {}),
+      ...(me ? { open: c.open, myRole: me.role, code: c.code, race: all[row.place === 1 ? 1 : row.place - 2] ?? null, log: c.log.map((e) => ('who' in e ? { ...e, who: who(e.who).callsign } : e)) } : {}),
     };
   }
   /** For the admin panel. */

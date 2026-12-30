@@ -25,13 +25,14 @@ import { BossIntro } from './boss/BossIntro';
 import { bossMatchConfig, type BossDef } from '../core/boss/bosses';
 import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } from './state/bosses';
 import { WorkshopScreen } from './screens/Workshop';
+import { clanNet, useClanNet } from './net/clans';
 import { ClansScreen } from './screens/Clans';
 import { Backdrop } from './components/Backdrop';
 import { bankMatches } from '../core/clans/progress';
 import { LoadingScreen } from './screens/Loading';
 import { FaceOff } from './faceoff/FaceOff';
 import { freshStart, hasFaceOff } from './faceoff/plan';
-import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
+import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, syncClan, type Clan, type JournalEntry } from './state/local';
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
@@ -136,7 +137,7 @@ export function App() {
   const setClan = (c: Clan | null) => { setClanState(c); saveClan(c); };
   // Bank finished ranked matches on the clan, because the profile only keeps the latest 25.
   useEffect(() => {
-    if (!clan) return;
+    if (!clan || clan.online) return;
     const totals = bankMatches(clan.totals, clan.createdAt, profile.history);
     if (totals !== clan.totals) setClan({ ...clan, totals });
   }, [clan, profile.history]);
@@ -248,6 +249,10 @@ export function App() {
     const t = setTimeout(() => online.sendProfile(snapshotOf({ profile, challenges: chal, academy: loadAcademy(), bosses: bossRecords, clan }, { version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '', strategies: strategies.length, personalSessions: journal.length })), 800);
     return () => clearTimeout(t);
   }, [net.status, profile, chal, bossRecords, clan, strategies, journal, screen.name]);
+  // Your online clan is the server's to say: asked when you sign in or connect, and after each match.
+  const clanSays = useClanNet();
+  useEffect(() => { void clanNet.refresh(); }, [net.account?.token, net.status, profile.history]);
+  useEffect(() => { const next = syncClan(clan, !!net.account, clanSays.account === net.account?.token ? clanSays.mine : undefined); if (next !== clan) setClan(next); }, [net.account?.token, clanSays, clan]); // eslint-disable-line react-hooks/exhaustive-deps
   // The NULL team called off the match on screen.
   useEffect(() => { if (net.calledOff && screen.name === 'match' && screen.match instanceof RemoteMatch && screen.match.matchId === net.calledOff) setScreen({ name: 'nav', target: 'play' }); }, [net.calledOff]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -714,7 +719,7 @@ export function App() {
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'bosses' && <BossesScreen records={bossRecords} still={reduced} onFight={startBoss} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
-            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} onPlay={() => nav('play')} onSettings={() => openSettings('online')} />}
+            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} onPlay={() => nav('play')} onSettings={() => openSettings('online')} onSignIn={() => setSignIn(true)} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
             </>}
           </div>

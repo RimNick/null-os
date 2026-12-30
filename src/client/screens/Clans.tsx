@@ -1,136 +1,99 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BOT_ROSTER, STRATEGIES } from '../../core/match/bots';
-import { FORMATS } from '../../core/match/match';
 import { rankLabel } from '../../core/scoring/ranks';
 import { createRng } from '../../core/rng';
 import { CLAN_WAR_RULES } from '../../core/clans/war';
 import { clanLog, pastWars, rivalOf, warAt, weekStart, type LogEntry, type War } from '../../core/clans/hq';
-import { CLAN_MEDALS, CLAN_XP, MEDAL_TIERS, bankMatches, clanLevel, medalFor, type ClanTotals } from '../../core/clans/progress';
+import { CLAN_RULES } from '../../core/clans/online';
+import { bankMatches, type ClanTotals } from '../../core/clans/progress';
 import { emitAudio } from '../audio/hooks';
 import { avatarOf, LivePicture } from '../components/Avatar';
-import { CREST_SHAPES, CREST_SYMBOLS, Crest, type CrestShape, type CrestSymbol } from '../components/Crest';
+import { Crest } from '../components/Crest';
 import { BannerArt } from '../components/art';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { signedUsd } from '../format';
-import { glide, glideWay } from '../glide/glide';
+import { clanNet, useClanNet } from '../net/clans';
 import { myAvatar } from '../state/avatar';
 import type { Clan } from '../state/local';
 import { seasonBank, type MatchSummary, type Profile } from '../state/profile';
+import { anyLook, Ask, ClanBanner, ClanShell, COLORS, CrestPicker, date, Duel, formatName, ago, goalsSay, GoalsPlate, goTo, LeaveDialog, Manage, many, medalCount, Medals, NextMedals, RIVAL_COLOR, SectionHead, timeLeft, tone, usd, DAY, weeklyGoals, whole, type Goal, type Look, type MenuItem } from './clanParts';
 import { CupsPanel } from './Cups';
+import { OnlineHeadquarters, TopClans } from './OnlineClans';
 import './clans.css';
 
-const COLORS = ['#baff86', '#edca77', '#b48cff', '#6fc3ff', '#ff8a7a', '#5fe0b5'];
-const COLOR_NAMES = ['Green', 'Gold', 'Violet', 'Blue', 'Coral', 'Teal'];
-const RIVAL_COLOR = '#d98f98';
-const DAY = 86_400_000;
-const usd = (v: number) => signedUsd(Math.abs(v)).replace('+', '');
-const whole = (v: number) => `$${Math.round(Math.abs(v)).toLocaleString()}`;
-const tone = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : '');
-const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-const date = (at: string | number) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const ago = (iso: string) => {
-  const m = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60_000));
-  return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : m < 43_200 ? `${Math.floor(m / 1440)}d ago` : date(iso);
-};
-const timeLeft = (ms: number) => (ms >= DAY ? `${Math.floor(ms / DAY)}d ${Math.floor((ms % DAY) / 3_600_000)}h left` : `${Math.floor(ms / 3_600_000)}h ${Math.floor((ms % 3_600_000) / 60_000)}m left`);
-const formatName = (f: string) => (FORMATS as Record<string, { label: string }>)[f]?.label ?? f;
-
-type Tab = 'overview' | 'war' | 'roster' | 'progress' | 'cups' | 'manage';
-const MENU: ReadonlyArray<{ id: Tab; label: string; icon: Parameters<typeof Icon>[0]['name'] }> = [
-  { id: 'overview', label: 'Home', icon: 'menu' }, { id: 'war', label: 'Clan War', icon: 'swords' }, { id: 'roster', label: 'Members', icon: 'user' },
-  { id: 'progress', label: 'Medals', icon: 'trophy' }, { id: 'cups', label: 'Cups', icon: 'crown' }, { id: 'manage', label: 'Edit banner', icon: 'edit' },
-];
+type Tab = 'overview' | 'war' | 'roster' | 'progress' | 'top' | 'cups' | 'manage';
+type NoClan = 'find' | 'found' | 'cups';
 
 /**
- * Clans: the headquarters. The clan's banner and the menu stay on the left on every section, and each menu line says what is going on
- * there, so nothing has to be opened to find out. The clan lives on this device. Other members and the weekly rival are simulated
- * stand-ins, always labelled, until clans move to the online service. Cups come from the real server.
+ * Clans. Three states: no clan (find one, found one, cups), an online clan of real players (OnlineClans.tsx), or a clan that lives on
+ * this device only, whose other members and weekly rival are simulated stand-ins, always labelled. Cups come from the real server.
  */
-export function ClansScreen({ profile, clan, setClan, onPlay, onSettings }: { profile: Profile; clan: Clan | null; setClan: (c: Clan | null) => void; onPlay: () => void; onSettings: () => void }) {
-  const [tab, setTab] = useState<Tab>('overview');
+export function ClansScreen({ profile, clan, setClan, onPlay, onSettings, onSignIn }: { profile: Profile; clan: Clan | null; setClan: (c: Clan | null) => void; onPlay: () => void; onSettings: () => void; onSignIn: () => void }) {
+  const [out, setOut] = useState<NoClan>('find');
+  const net = useClanNet(20_000);
+  // Leaving a clan lands on the list of others, not on the form that made it.
+  useEffect(() => { if (clan) setOut('find'); }, [clan]);
   if (!clan) return (
     <>
-      <SubNav label="Clans" active={tab === 'cups' ? 'cups' : 'found'} onPick={(t) => setTab(t === 'cups' ? 'cups' : 'overview')} tabs={[{ id: 'found', label: 'Found a clan' }, { id: 'cups', label: 'Cups' }]} />
-      {tab === 'cups' ? <div className="page clans"><CupsPanel clan={null} onSettings={onSettings} /></div> : <FoundClan profile={profile} onCreate={(c) => { emitAudio('clan.action'); setTab('overview'); setClan(c); }} />}
+      <SubNav label="Clans" active={out} onPick={setOut} tabs={[{ id: 'find', label: 'Find a clan' }, { id: 'found', label: 'Found a clan' }, { id: 'cups', label: 'Cups' }]} />
+      {out === 'cups' ? <div className="page clans"><CupsPanel clan={null} onSettings={onSettings} /></div>
+        : out === 'found' ? <FoundClan profile={profile} online={!!net.account} onSignIn={onSignIn} onCreate={setClan} />
+        : <div className="page clans hq-find" data-testid="clans"><TopClans local={null} onSignIn={onSignIn} onFound={() => setOut('found')} /></div>}
     </>
   );
-  return <Headquarters {...{ profile, clan, setClan, onPlay, onSettings, tab, setTab }} />;
+  if (clan.online) return <OnlineHeadquarters {...{ profile, clan, net, onPlay, onSettings, onSignIn }} />;
+  return <Headquarters {...{ profile, clan, setClan, onPlay, onSettings, onSignIn, signedIn: !!net.account }} />;
 }
 
-type Hq = { profile: Profile; clan: Clan; totals: ClanTotals; war: War; past: War[]; log: LogEntry<MatchSummary>[]; goals: Goal[]; members: Member[]; onPlay: () => void; go: (t: Tab) => void };
-type Goal = { label: string; have: number; need: number };
+type Hq = { profile: Profile; clan: Clan; totals: ClanTotals; war: War; past: War[]; log: LogEntry<MatchSummary>[]; goals: Goal[]; members: Member[]; onOnline: () => void; go: (t: Tab) => void };
 
-function Headquarters({ profile, clan, setClan, onPlay, onSettings, tab, setTab }: { profile: Profile; clan: Clan; setClan: (c: Clan | null) => void; onPlay: () => void; onSettings: () => void; tab: Tab; setTab: (t: Tab) => void }) {
+function Headquarters({ profile, clan, setClan, onPlay, onSettings, onSignIn, signedIn }: { profile: Profile; clan: Clan; setClan: (c: Clan | null) => void; onPlay: () => void; onSettings: () => void; onSignIn: () => void; signedIn: boolean }) {
+  const [tab, setTab] = useState<Tab>('overview');
+  const [ask, setAsk] = useState<'leave' | 'online' | null>(null);
   const hq = useMemo(() => {
-    const now = Date.now(), start = weekStart(now), me = { name: profile.name, bank: seasonBank(profile) };
+    const now = Date.now(), me = { name: profile.name, bank: seasonBank(profile) };
     const totals = bankMatches(clan.totals, clan.createdAt, profile.history);
-    const week = profile.history.filter((h) => Date.parse(h.at) >= start);
     return {
-      totals, war: warAt(clan, me, profile.history, start, now), past: pastWars(clan, me, profile.history, now),
-      log: clanLog(clan.createdAt, totals, profile.history), members: simulatedMembers(clan),
-      goals: [
-        { label: 'Play 3 matches', have: week.length, need: 3 },
-        { label: 'Win a match', have: week.filter((h) => h.victory).length, need: 1 },
-        { label: 'Finish 3 in profit', have: week.filter((h) => h.netReturn > 0).length, need: 3 },
-      ],
+      totals, war: warAt(clan, me, profile.history, weekStart(now), now), past: pastWars(clan, me, profile.history, now),
+      log: clanLog(clan.createdAt, totals, profile.history), members: simulatedMembers(clan), goals: weeklyGoals(profile),
     };
   }, [profile, clan]);
-  const go = (t: Tab) => { if (t === tab) return; emitAudio('ui.tab'); glide(() => setTab(t), 'section', glideWay(MENU.map((x) => x.id), tab, t), 'y'); };
-  const { level, into, need } = clanLevel(hq.totals.xp);
-  const medals = CLAN_MEDALS.reduce((n, m) => n + medalFor(hq.totals[m.id], m.steps).earned, 0);
-  const says: Record<Tab, string> = {
-    overview: `${hq.goals.filter((g) => g.have >= g.need).length} of ${hq.goals.length} weekly goals done`,
-    war: warShort(hq.war), roster: `You and ${hq.members.length} simulated`, progress: `${medals} of ${CLAN_MEDALS.length * MEDAL_TIERS.length} earned`,
-    cups: 'Clans against clans', manage: 'Crest, colour and motto',
-  };
-  const all: Hq = { profile, clan, ...hq, onPlay, go };
+  const menu: MenuItem<Tab>[] = [
+    { id: 'overview', label: 'Home', icon: 'menu', says: goalsSay(hq.goals) }, { id: 'war', label: 'Clan War', icon: 'swords', says: warShort(hq.war) },
+    { id: 'roster', label: 'Members', icon: 'user', says: `You and ${hq.members.length} simulated` }, { id: 'progress', label: 'Medals', icon: 'trophy', says: medalCount(hq.totals) },
+    { id: 'top', label: 'Top clans', icon: 'chart', says: 'Real clans you can join' }, { id: 'cups', label: 'Cups', icon: 'crown', says: 'Clans against clans' }, { id: 'manage', label: 'Edit banner', icon: 'edit', says: 'Crest, colour and motto' },
+  ];
+  const onOnline = () => (signedIn ? setAsk('online') : onSignIn());
+  const all: Hq = { profile, clan, ...hq, onOnline, go: goTo(menu, tab, setTab) };
   return (
-    <div className="clan-app hq" style={{ ['--clan' as string]: clan.color }}>
-      <div className="page clans hq-page" data-testid="clans">
-        <aside className="hq-side">
-          <header className="hq-id">
-            <Crest uid="hq" color={clan.color} shape={clan.shape} symbol={clan.symbol} size={96} />
-            <div><span className="mono">[{clan.tag}]</span><h1>{clan.name}</h1></div>
-            {clan.motto && <p>{clan.motto}</p>}
-            <div className="hq-lv"><b>Level {level}</b><span className="mono">{into.toLocaleString()} / {need.toLocaleString()} XP</span><div className="clan-bar"><i style={{ width: `${(into / need) * 100}%` }} /></div></div>
-          </header>
-          <nav className="hq-menu" aria-label="Clan">
-            {MENU.map((m) => <button key={m.id} className={tab === m.id ? 'on' : ''} aria-current={tab === m.id ? 'page' : undefined} onClick={() => go(m.id)} data-testid={`sub-${m.id}`}><Icon name={m.icon} size={24} /><b>{m.label}</b><span>{says[m.id]}</span></button>)}
-          </nav>
-          <button className="btn primary hq-play" onClick={onPlay}>Play for the clan</button>
-        </aside>
-        <div className="hq-main" key={tab}>
-          {tab === 'overview' && <Home {...all} />}
-          {tab === 'war' && <WarRoom {...all} />}
-          {tab === 'roster' && <Members {...all} />}
-          {tab === 'progress' && <Medals {...all} />}
-          {tab === 'cups' && <CupsPanel clan={clan} onSettings={onSettings} />}
-          {tab === 'manage' && <Manage clan={clan} setClan={setClan} />}
-        </div>
-      </div>
-    </div>
+    <ClanShell clan={clan} xp={hq.totals.xp} menu={menu} tab={tab} setTab={setTab} onPlay={onPlay} onLeave={() => setAsk('leave')} extra={<button className="btn" onClick={onOnline} data-testid="clan-online">Take it online</button>}>
+      {tab === 'overview' && <Home {...all} />}
+      {tab === 'war' && <WarRoom {...all} />}
+      {tab === 'roster' && <Members {...all} />}
+      {tab === 'progress' && <Medals {...all} />}
+      {tab === 'top' && <TopClans local={clan} onSignIn={onSignIn} />}
+      {tab === 'cups' && <CupsPanel clan={clan} onSettings={onSettings} />}
+      {tab === 'manage' && <Manage clan={clan} onSave={(look) => setClan({ ...clan, ...look })} />}
+      {ask === 'leave' && <LeaveDialog clan={clan} others={0} onLeave={() => setClan(null)} onClose={() => setAsk(null)} />}
+      {ask === 'online' && <TakeOnline clan={clan} onClose={() => setAsk(null)} />}
+    </ClanShell>
   );
+}
+
+/** Founds the same clan on the server. Its level starts again, because the server only counts matches it has seen. */
+function TakeOnline({ clan, onClose }: { clan: Clan; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true);
+    try { await clanNet.act('create', { name: clan.name, tag: clan.tag, motto: clan.motto, color: clan.color, shape: clan.shape, symbol: clan.symbol }); emitAudio('clan.action'); }
+    catch (e) { setError((e as Error).message); setBusy(false); }
+  };
+  return <Ask title={`Take ${clan.name} online?`} text="Friends can join it and it gets a place among the top clans. It starts at level 1 with no medals, because the server only counts online matches it has seen itself. The simulated members and the practice war go." yes="Take it online" busy={busy} error={error} onYes={() => void go()} onClose={onClose} />;
 }
 
 // ---------------------------------------------------------------- shared pieces
-
-/** The clan's hanging banner, the same shape as the player banners in the arena. */
-function ClanBanner({ clan, level, children }: { clan: Pick<Clan, 'name' | 'tag' | 'color' | 'motto' | 'shape' | 'symbol'>; level?: number; children?: ReactNode }) {
-  return (
-    <aside className="clan-banner" style={{ ['--clan' as string]: clan.color }}>
-      <div className="clan-banner-art"><BannerArt id="obsidian" uid="clan" pattern="rays" accent={clan.color} /></div>
-      <div className="clan-banner-in">
-        <Crest uid="banner" color={clan.color} shape={clan.shape} symbol={clan.symbol} size={124} />
-        <span className="clan-banner-tag mono">{clan.tag || 'TAG'}</span>
-        <h1>{clan.name || 'Your clan'}</h1>
-        {level !== undefined && <span className="clan-level">Level {level}</span>}
-        <p>{clan.motto}</p>
-        {children}
-      </div>
-    </aside>
-  );
-}
 
 const ART = ['meridian', 'verdant', 'aurora', 'obsidian', 'meridian'] as const;
 type Member = { name: string; role: string; style: string };
@@ -154,32 +117,6 @@ function warShort(w: War) {
   return `You ${w.lead > 0 ? 'lead' : 'trail'} by ${whole(w.lead)}`;
 }
 
-function SectionHead({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
-  return <header className="section-head"><div><h1>{title}</h1><p>{sub}</p></div>{children && <div className="section-end">{children}</div>}</header>;
-}
-
-/** Both clans head to head: the one lit thing on Home and in the war room. */
-function FaceOff({ clan, war: w, children }: { clan: Clan; war: War; children: ReactNode }) {
-  const a = Math.max(0, w.res.scoreA), b = Math.max(0, w.res.scoreB), share = a + b > 0 ? a / (a + b) : 0.5;
-  return (
-    <section className="hq-war" data-testid="clan-war">
-      <div className="hq-foes">
-        <div className="hq-foe">
-          <Crest uid="war-a" color={clan.color} shape={clan.shape} symbol={clan.symbol} size={120} />
-          <div><h2>{clan.name}</h2><b className={`mono ${tone(w.res.scoreA)}`}>{signedUsd(w.res.scoreA)}</b><span>{many(w.matches, 'match', 'matches')} this week</span></div>
-        </div>
-        <div className="hq-verdict"><span>{timeLeft(w.msLeft)}</span><h1>{w.need > 0 ? 'Join the war' : w.res.winner === 'draw' ? 'Dead level' : w.lead > 0 ? 'You lead' : 'You trail'}</h1></div>
-        <div className="hq-foe b">
-          <div><h2>{w.rival.name}</h2><b className="mono">{signedUsd(w.res.scoreB)}</b><span>Simulated rival</span></div>
-          <Crest uid="war-b" color={RIVAL_COLOR} shape="spire" symbol="eye" size={120} />
-        </div>
-      </div>
-      <div className="hq-tug" role="img" aria-label={`Your clan ${usd(w.res.scoreA)}, rival ${usd(w.res.scoreB)}`}><i style={{ width: `${Math.max(4, Math.min(96, share * 100))}%` }} /></div>
-      <footer>{children}</footer>
-    </section>
-  );
-}
-
 /** What to do next in the war, in one sentence. */
 function warAdvice(w: War) {
   if (w.need > 0) return `Play ${many(w.need, 'more match', 'more matches')} this week and your profit counts against ${w.rival.name}.`;
@@ -188,7 +125,13 @@ function warAdvice(w: War) {
   return w.lead > 0 ? `You are ${usd(w.lead)} ahead. ${pace}` : `Earn ${usd(w.lead)} more to take the lead. ${pace}`;
 }
 
-const medalValue = (id: string, v: number) => (id === 'profit' ? `${v < 0 ? '-' : ''}${whole(v)}` : Math.round(v).toLocaleString());
+function FaceOff({ clan, war: w, children }: { clan: Clan; war: War; children: ReactNode }) {
+  return (
+    <Duel a={{ name: clan.name, value: w.res.scoreA, note: `${many(w.matches, 'match', 'matches')} this week`, crest: <Crest uid="war-a" color={clan.color} shape={clan.shape} symbol={clan.symbol} size={120} /> }}
+      b={{ name: w.rival.name, value: w.res.scoreB, note: 'Simulated rival', crest: <Crest uid="war-b" color={RIVAL_COLOR} shape="spire" symbol="eye" size={120} /> }}
+      chip={timeLeft(w.msLeft)} verdict={w.need > 0 ? 'Join the war' : w.res.winner === 'draw' ? 'Dead level' : w.lead > 0 ? 'You lead' : 'You trail'}>{children}</Duel>
+  );
+}
 
 function LogRow({ e }: { e: LogEntry<MatchSummary> }) {
   if (e.kind === 'match') {
@@ -203,18 +146,11 @@ function LogRow({ e }: { e: LogEntry<MatchSummary> }) {
 
 /** Everything at a glance: the war, this week's goals, the medals closest to being earned, who is in the clan and what happened last. */
 function Home({ profile, clan, totals, war, goals, members, log, go }: Hq) {
-  const next = CLAN_MEDALS.map((m) => ({ m, v: totals[m.id], r: medalFor(totals[m.id], m.steps) })).sort((a, b) => Number(a.r.next === null) - Number(b.r.next === null) || b.r.progress - a.r.progress);
   return (
     <div className="hq-home">
       <FaceOff clan={clan} war={war}><p>{warAdvice(war)}</p><button className="btn" onClick={() => go('war')}>Open the war</button></FaceOff>
-      <section className="hq-plate hq-goals">
-        <header><h2>Weekly goals</h2><span>New every Monday</span></header>
-        <ul>{goals.map((g) => <li key={g.label} className={g.have >= g.need ? 'done' : ''}><i>{g.have >= g.need && <Icon name="check" size={18} />}</i><span>{g.label}</span><b className="mono">{Math.min(g.have, g.need)}/{g.need}</b></li>)}</ul>
-      </section>
-      <section className="hq-plate hq-next">
-        <header><h2>Next medals</h2><button className="hq-link" onClick={() => go('progress')}>All medals</button></header>
-        <ul>{next.map(({ m, v, r }) => <li key={m.id} className={`t${r.next === null ? 3 : r.earned + 1}`}><Icon name="trophy" size={26} /><div><b>{r.next === null ? `${m.name} complete` : `${MEDAL_TIERS[r.earned]} ${m.name}`}</b><span className="mono">{medalValue(m.id, v)}{r.next !== null && ` / ${medalValue(m.id, r.next)}`}</span><div className="clan-bar"><i style={{ width: `${r.progress * 100}%` }} /></div></div></li>)}</ul>
-      </section>
+      <GoalsPlate goals={goals} />
+      <NextMedals totals={totals} onAll={() => go('progress')} />
       <section className="hq-plate hq-hall">
         <header><h2>In the hall</h2><button className="hq-link" onClick={() => go('roster')}>All members</button></header>
         <div className="hq-line">
@@ -276,12 +212,12 @@ function WarRoom({ clan, war: w, past }: Hq) {
   );
 }
 
-function Members({ profile, clan, totals, members }: Hq) {
+function Members({ profile, clan, totals, members, onOnline }: Hq) {
   const kept = profile.history.filter((h) => h.at >= clan.createdAt);
   const best = kept.reduce<number | null>((b, h) => (h.profit !== undefined && (b === null || h.profit > b) ? h.profit : b), null);
   return (
     <>
-      <SectionHead title="Members" sub="Simulated members hold the places until clans go online. They add nothing to your score or XP." />
+      <SectionHead title="Members" sub="Simulated members hold the places while the clan is on this device only. They add nothing to your score or XP." />
       <div className="hq-members">
         <article className="hq-me">
           <div className="hq-art"><BannerArt id={profile.banner} uid="roster-me" pattern={profile.pattern} accent={clan.color} /></div>
@@ -304,119 +240,57 @@ function Members({ profile, clan, totals, members }: Hq) {
               <div><span className="hq-role">{m.role}, simulated</span><h2>{m.name}</h2><b>{STRATEGIES[m.style].label}</b><p>{STYLE_SAYS[m.style]}</p></div>
             </article>
           ))}
-          <article className="hq-open"><Icon name="lock" size={34} /><div><h2>Your friends</h2><p>Inviting real players arrives when clans go online.</p></div></article>
+          <article className="hq-open"><Icon name="plus" size={34} /><div><h2>Your friends</h2><p>Real players can join once the clan is online.</p><button className="btn" onClick={onOnline}>Take it online</button></div></article>
         </div>
       </div>
     </>
   );
 }
 
-function Medals({ clan, profile, totals }: Hq) {
-  const { level, into, need } = clanLevel(totals.xp);
-  const kept = profile.history.filter((h) => h.at >= clan.createdAt && h.profit !== undefined);
-  const best = kept.length ? Math.max(...kept.map((h) => h.profit!)) : null;
-  const facts: Array<[string, string, string]> = [
-    ['Matches', totals.matches.toLocaleString(), ''], ['Win rate', totals.matches ? `${Math.round((totals.wins / totals.matches) * 100)}%` : 'None yet', ''],
-    ['Earned', signedUsd(totals.profit), tone(totals.profit)], ['Per match', totals.matches ? signedUsd(totals.profit / totals.matches) : 'None yet', totals.matches ? tone(totals.profit) : ''],
-    ['Best recent match', best === null ? 'None yet' : signedUsd(best), tone(best ?? 0)],
-  ];
-  return (
-    <>
-      <SectionHead title="Medals" sub="Earned by the clan over its whole life. For show, with no effect in matches." />
-      <section className="hq-plate hq-level">
-        <span className="clan-diamond"><b>{level}</b></span>
-        <div><div className="clan-bar tall"><i style={{ width: `${(into / need) * 100}%` }} /></div><p><span>{(need - into).toLocaleString()} XP to level {level + 1}</span><span>{CLAN_XP.match} XP a match, {CLAN_XP.win} more for a win, {CLAN_XP.perLp} for each LP gained</span></p></div>
-        <span className="clan-diamond next"><b>{level + 1}</b></span>
-      </section>
-      <div className="hq-case">
-        {CLAN_MEDALS.map((m) => {
-          const v = totals[m.id], r = medalFor(v, m.steps);
-          return (
-            <section key={m.id} className="hq-plate">
-              <header><h2>{m.name}</h2><span className="mono">{medalValue(m.id, v)}</span></header>
-              <ol>{m.steps.map((step, i) => <li key={step} className={`t${i + 1} ${i < r.earned ? 'got' : i === r.earned ? 'now' : ''}`}><i><Icon name="trophy" size={44} /></i><div><b>{MEDAL_TIERS[i]}</b><span>{medalValue(m.id, step)} {m.unit}</span>{i === r.earned && <div className="clan-bar"><i style={{ width: `${r.progress * 100}%` }} /></div>}</div><em>{i < r.earned ? 'Earned' : i === r.earned ? `${medalValue(m.id, step - v)} to go` : ''}</em></li>)}</ol>
-            </section>
-          );
-        })}
-      </div>
-      <dl className="hq-facts">{facts.map(([k, v, t]) => <div key={k}><dt>{k}</dt><dd className={`mono ${t}`}>{v}</dd></div>)}</dl>
-    </>
-  );
-}
-
 // ---------------------------------------------------------------- founding and managing
 
-type Look = { color: string; shape: CrestShape; symbol: CrestSymbol };
-function CrestPicker({ look, set }: { look: Look; set: (l: Look) => void }) {
-  return (
-    <>
-      <div className="clan-field"><span>Colour</span><div className="clan-swatches">{COLORS.map((c, i) => <button type="button" key={c} className={c === look.color ? 'on' : ''} style={{ ['--c' as string]: c }} onClick={() => set({ ...look, color: c })} aria-label={COLOR_NAMES[i]} aria-pressed={c === look.color} />)}</div></div>
-      <div className="clan-field"><span>Crest shape</span><div className="clan-picks">{(Object.keys(CREST_SHAPES) as CrestShape[]).map((s) => <button type="button" key={s} className={s === look.shape ? 'on' : ''} onClick={() => set({ ...look, shape: s })} aria-label={`Shape: ${s}`} aria-pressed={s === look.shape}><svg width="26" height="30" viewBox="0 0 100 116" aria-hidden><path d={CREST_SHAPES[s]} fill="none" stroke="currentColor" strokeWidth="7" /></svg></button>)}</div></div>
-      <div className="clan-field"><span>Symbol</span><div className="clan-picks">{(Object.keys(CREST_SYMBOLS) as CrestSymbol[]).map((s) => <button type="button" key={s} className={s === look.symbol ? 'on' : ''} onClick={() => set({ ...look, symbol: s })} aria-label={`Symbol: ${s}`} aria-pressed={s === look.symbol}><svg width="30" height="30" viewBox="16 26 68 64" aria-hidden><path d={CREST_SYMBOLS[s]} fill="currentColor" fillRule="evenodd" /></svg></button>)}</div></div>
-    </>
-  );
-}
-
-const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
-const anyLook = (): Look => ({ color: pick(COLORS), shape: pick(Object.keys(CREST_SHAPES) as CrestShape[]), symbol: pick(Object.keys(CREST_SYMBOLS) as CrestSymbol[]) });
-
-function FoundClan({ profile, onCreate }: { profile: Profile; onCreate: (c: Clan) => void }) {
+function FoundClan({ profile, online, onSignIn, onCreate }: { profile: Profile; /** Signed in: the clan is founded on the server, for real players. */ online: boolean; onSignIn: () => void; onCreate: (c: Clan) => void }) {
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
   const [motto, setMotto] = useState('');
+  const [open, setOpen] = useState(true);
   const [look, setLook] = useState<Look>({ color: COLORS[0], shape: 'hex', symbol: 'slash' });
-  const nameOk = name.trim().length >= 3, tagOk = /^[A-Z0-9]{2,4}$/.test(tag);
-  const create = () => nameOk && tagOk && onCreate({ name: name.trim(), tag, motto: motto.trim(), ...look, createdAt: new Date().toISOString(), seed: `${tag}-${Date.now().toString(36)}` });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const nameOk = name.trim().length >= 3, tagOk = /^[A-Z0-9]{2,4}$/.test(tag), ok = nameOk && tagOk && !busy;
+  const here = () => { if (!ok) return; emitAudio('clan.action'); onCreate({ name: name.trim(), tag, motto: motto.trim(), ...look, createdAt: new Date().toISOString(), seed: `${tag}-${Date.now().toString(36)}` }); };
+  const create = async () => {
+    if (!ok) return;
+    if (!online) return here();
+    setBusy(true); setError(null);
+    try { await clanNet.act('create', { name: name.trim(), tag, motto: motto.trim(), ...look, open }); emitAudio('clan.action'); } catch (e) { setError((e as Error).message); setBusy(false); }
+  };
   return (
     <div className="page clans" data-testid="clans">
       <div className="clan-found">
         <ClanBanner clan={{ name, tag, motto: motto || 'Your motto here.', ...look }}><p className="clan-founder">Founded by {profile.name}</p></ClanBanner>
-        <form className="clan-form" onSubmit={(e) => { e.preventDefault(); create(); }}>
-          <header><h1>Found your clan</h1><p>Your banner updates as you go. The name and tag stay, everything else can be changed later.</p></header>
+        <form className="clan-form" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+          <header><h1>Found your clan</h1><p>The name and tag stay, everything else can be changed later.</p></header>
           <div className="clan-form-two">
             <label className="clan-field"><span>Clan name <i>3 letters or more</i></span><input value={name} maxLength={28} onChange={(e) => setName(e.target.value)} placeholder="Night Shift Capital" data-testid="clan-name" /></label>
             <label className="clan-field tag-field"><span>Tag <i>2 to 4</i></span><input value={tag} maxLength={4} onChange={(e) => setTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="NSC" className="mono" data-testid="clan-tag" /></label>
           </div>
           <label className="clan-field"><span>Motto <i>optional</i></span><input value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} placeholder="Real markets. Trade together." /></label>
           <CrestPicker look={look} set={setLook} />
-          <div className="clan-form-go"><button className="btn primary big" disabled={!nameOk || !tagOk} data-testid="clan-create">Found clan</button><span className="faint">{!nameOk ? 'Give your clan a name.' : !tagOk ? 'Add a tag of 2 to 4 letters or numbers.' : 'Ready when you are.'}</span><button type="button" className="btn clan-dice" onClick={() => setLook(anyLook())}><Icon name="dice" size={18} /> Surprise me</button></div>
+          {online ? <label className="hq-check"><input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> Anyone can join. Switched off, players need your invite code.</label>
+            : <p className="hq-where"><span>You are playing as a guest, so this clan lives on this device with simulated members.</span><button type="button" className="hq-link" onClick={onSignIn}>Sign in for a real one</button></p>}
+          {error && <p className="hq-err" role="alert">{error} <button type="button" className="hq-link" onClick={here}>Found it on this device only</button></p>}
+          <div className="clan-form-go"><button className="btn primary big" disabled={!ok} data-testid="clan-create">Found clan</button><span className="faint">{!nameOk ? 'Give your clan a name.' : !tagOk ? 'Add a tag of 2 to 4 letters or numbers.' : 'Ready when you are.'}</span><button type="button" className="btn clan-dice" onClick={() => setLook(anyLook())}><Icon name="dice" size={18} /> Surprise me</button></div>
         </form>
         <ul className="clan-perks">
           <li className="clan-perks-h"><h2>What a clan gives you</h2></li>
-          <li><Icon name="trophy" size={22} /><div><b>Level up together</b><span>Every match earns clan XP, and medals to show for it.</span></div></li>
+          <li><Icon name="user" size={22} /><div><b>Up to {CLAN_RULES.maxMembers} real players</b><span>Online clans only. Send friends your invite code.</span></div></li>
+          <li><Icon name="chart" size={22} /><div><b>Top clans</b><span>Every online match moves you up or down the list.</span></div></li>
+          <li><Icon name="trophy" size={22} /><div><b>Level up together</b><span>Clan XP, and medals to show for it.</span></div></li>
           <li><Icon name="target" size={22} /><div><b>Weekly goals</b><span>Three targets, new every Monday.</span></div></li>
-          <li><Icon name="swords" size={22} /><div><b>Clan War</b><span>A {CLAN_WAR_RULES.durationDays} day fight for the bigger profit. Practice rivals for now.</span></div></li>
-          <li><Icon name="crown" size={22} /><div><b>Cups</b><span>Enter brackets on the online server.</span></div></li>
-          <li className="off"><Icon name="lock" size={22} /><div><b>Inviting friends</b><span>Arrives when clans go online.</span></div></li>
+          <li><Icon name="swords" size={22} /><div><b>A race every week</b><span>Online against the clan ahead of you, on this device against a practice rival.</span></div></li>
         </ul>
       </div>
     </div>
-  );
-}
-
-function Manage({ clan, setClan }: { clan: Clan; setClan: (c: Clan | null) => void }) {
-  const [motto, setMotto] = useState(clan.motto);
-  const [look, setLook] = useState<Look>({ color: clan.color, shape: clan.shape ?? 'hex', symbol: clan.symbol ?? 'slash' });
-  const [sure, setSure] = useState(false);
-  const changed = motto.trim() !== clan.motto || look.color !== clan.color || look.shape !== (clan.shape ?? 'hex') || look.symbol !== (clan.symbol ?? 'slash');
-  return (
-    <>
-      <SectionHead title="Edit banner" sub={`Founded ${new Date(clan.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. The name and tag stay.`} />
-      <div className="cm">
-        <ClanBanner clan={{ ...clan, ...look, motto }} />
-        <section className="hq-plate cm-side">
-          <CrestPicker look={look} set={setLook} />
-          <label className="clan-field"><span>Motto</span><input value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} /></label>
-          <div className="cm-go">
-            <button className="btn primary cm-save" disabled={!changed} onClick={() => { emitAudio('clan.action'); setClan({ ...clan, ...look, motto: motto.trim() }); }}>{changed ? 'Raise the new banner' : 'Banner is up to date'}</button>
-            <button type="button" className="btn clan-dice" onClick={() => setLook(anyLook())}><Icon name="dice" size={18} /> Surprise me</button>
-          </div>
-          <div className="clan-leave">
-            <div><b>Leave clan</b><span>Deletes the clan, its level and its medals. It can't be undone.</span></div>
-            {sure ? <><button className="btn danger" onClick={() => setClan(null)}>Yes, delete it</button><button className="btn" onClick={() => setSure(false)}>Keep clan</button></> : <button className="btn" onClick={() => setSure(true)}>Leave clan</button>}
-          </div>
-        </section>
-      </div>
-    </>
   );
 }
