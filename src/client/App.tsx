@@ -1,3 +1,4 @@
+import { useServiceLink } from './state/services';
 import type { SeasonTab } from './screens/Season';
 import type { SeasonStep } from '../core/season/season';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -81,6 +82,8 @@ import { RemoteMatch } from './net/RemoteMatch';
 import { withServerBank } from './net/view';
 import { isMobileDevice, MobileLearn, MobileLoader, MobileMatch, MobileMore, MobilePlay, MobileProfile, MobileQueue, MobileResults, MobileSeason, MobileShell, MOBILE_TABS, type MobileTab } from './mobile/Mobile';
 
+/** What Discord calls the match on screen. */
+const place = (s: { mode?: MatchMode; online?: MatchMode }) => { const m = s.online ?? s.mode ?? 'ranked'; return m === 'ranked' ? 'ranked' : m === 'personal' ? 'solo' : 'match'; };
 type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
@@ -146,6 +149,8 @@ export function App() {
   const reduced = prefersReducedMotion(settings);
   const bold = !reduced && settings.effects !== 'calm';
   document.documentElement.dataset.avatars = bold ? 'move' : 'still'; // read by LivePicture, before anything below is drawn
+  useServiceLink(settings, screen.name === 'match' ? (screen.match.setup.boss ? 'boss' : place(screen.match.setup)) : screen.name === 'results' ? 'results'
+    : queue?.stage === 'searching' ? 'search' : screen.name === 'nav' && screen.target === 'academy' ? 'academy' : 'menu');
   const net = useOnline(), lootWaiting = lootBadge(useLoot());
   /** 0.4.0: phones get the mobile interface (local play; online comes to mobile later). */
   const mobile = useRef(isMobileDevice()).current;

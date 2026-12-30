@@ -8,6 +8,13 @@
 - Small windows: big titles step down in size so they stay inside their panels.
 - The phone keeps its lettering and corners.
 
+### New foundations and chest effects
+
+- **The PC program runs on Electron 45** instead of 33, which stopped getting security fixes in April 2025.
+- **Chests burst open.** Sparks are drawn in while a chest charges, then pixel shards in the prize's colour fly out, turn, bounce and fade. A rarer prize throws more. Drawn by the graphics card with PixiJS, and off with Calm effects or reduced motion.
+- **"Playing NULL" on Discord** (PC): shows which part of the game is open, never your money or your opponents. Can be switched off in Settings, This device. Needs NULL's Discord application id before it appears.
+- **Crash reports** (PC): off until the player turns them on. They hold the error, the version and the Windows version, and leave out names, screenshots and anything typed. Needs a Sentry address before the setting appears.
+
 ### Better avatars, same pixel style
 
 - **Every avatar part is lit like a real shape** instead of in flat stripes: rounder heads, folds of light on hats and clothes, a bright rim on the lamp side. This covers all parts, your saved look and simulated opponents, on PC and phone.

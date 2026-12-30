@@ -7,6 +7,12 @@ contextBridge.exposeInMainWorld('nullDesktop', {
   isFullscreen: () => ipcRenderer.invoke('null:is-fullscreen'),
   onFullscreen: (cb) => { const h = (_e, on) => cb(on); ipcRenderer.on('null:fullscreen', h); return () => ipcRenderer.removeListener('null:fullscreen', h); },
   quit: () => ipcRenderer.invoke('null:quit'),
+  // 0.3.65: which outside services are set up, "Playing NULL" on Discord, and crash reports.
+  services: () => ipcRenderer.invoke('null:services'),
+  discordEnable: (on) => ipcRenderer.invoke('null:discord:enable', on),
+  discordPlace: (place) => ipcRenderer.send('null:discord:place', place),
+  crashEnable: (on) => ipcRenderer.invoke('null:crash:enable', on),
+  crashError: (e) => ipcRenderer.send('null:crash:error', e),
 });
 // Historical market data: download/cache happens in the main process. Paper trading only in this bridge.
 // The single exception is the developer-only nullDev bridge at the end of this file.

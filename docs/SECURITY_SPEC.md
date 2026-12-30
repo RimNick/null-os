@@ -37,7 +37,9 @@ is a starting point); exploit detection; collusion/sabotage detection (cross-tea
 recognition mitigation (masking dates/prices, session rotation, normalised price display); match invalidation on server-wide failure without LP loss.
 
 ## Privacy
-Local data only (settings, profile, recovery) in browser storage / Electron userData. No telemetry.
+Local data only (settings, profile, recovery) in browser storage / Electron userData. No telemetry unless the player turns on crash reports.
+Crash reports (PC, off by default): the error, where in the code it happened, the version and the operating system go to Sentry. `src/node/crash/scrub.ts` removes names in file paths, emails, link values, IP and computer name; memory dumps and screenshots are never made.
+Discord status (PC, can be switched off): the part of the game that is open goes to the Discord program on the same PC. Nothing passes through NULL's servers.
 Online play (opt-in): the chosen server receives your display name, rank label, orders and a random player token; it stores name, token hash and Seasonal Bank.
 Network calls happen only when the player presses "Download and prepare": public archive files from data.binance.vision (or its S3 bucket)
 and public metadata from api.coingecko.com. No identifiers, cookies or credentials are sent.

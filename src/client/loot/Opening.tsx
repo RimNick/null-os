@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { lootDef, lootKind } from '../../core/cosmetics/loot-items';
 import { RARITY, RARITY_ORDER, type Prize, type Rarity } from '../../core/loot/loot';
 import { emitAudio } from '../audio/hooks';
+import { pixelFx, type PixelFx } from '../components/pixelFx';
 import { burst, clamp, faceOf, in3, inOut, mix, motes, out3, rays, rgba, seg, shock, type Stage } from '../finish/engine';
 import { myAvatar } from '../state/avatar';
 import type { Profile } from '../state/profile';
@@ -23,7 +24,13 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
   const [prize, setPrize] = useState<Prize | null>(null), [phase, setPhase] = useState<'shut' | 'ask' | 'charge' | 'open'>('shut'), [error, setError] = useState<string | null>(null);
   const at = useRef(performance.now()), alive = useRef(true), me = useRef(profile); me.current = profile;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const head = useRef(0);
+  const head = useRef(0), box = useRef<HTMLDivElement>(null), fx = useRef<PixelFx | null>(null);
+  useEffect(() => {
+    if (still || !box.current) return;
+    let gone = false;
+    void pixelFx(box.current).then((f) => { if (gone) f?.destroy(); else fx.current = f; });
+    return () => { gone = true; fx.current?.destroy(); fx.current = null; };
+  }, [still]);
   const open = async (hand = false) => {
     head.current = hand ? HAND : 0; setError(null); setPrize(null); setPhase('ask');
     try {
@@ -34,6 +41,14 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
     } catch (e) { if (alive.current) { setPhase('shut'); setError((e as Error).message); } }
   };
   useEffect(() => { if (phase !== 'charge') return; const t = setTimeout(() => { at.current = performance.now(); setPhase('open'); }, CHARGE * 1000 * (1 - head.current)); return () => clearTimeout(t); }, [phase]);
+  // Sparks are drawn into the chest while it charges, and shards fly out with the lid: more of them for a rarer prize.
+  useEffect(() => {
+    if (still || !prize || (phase !== 'charge' && phase !== 'open')) return;
+    const w = window.innerWidth, h = window.innerHeight, S = Math.min(w * 0.52, h * 0.44, 470), n = RARITY_ORDER.indexOf(prize.rarity), small = w < 900 ? 0.5 : 1;
+    if (phase === 'charge') { fx.current?.gather(w / 2, h * 0.5, 160 * small, chestGlow(tier), Math.min(w, h) * 0.55); return; }
+    const c = RARITY[prize.rarity].color, floor = Math.min(h * 0.775, h - 96 - S * 0.26) + S * 0.2;
+    fx.current?.burst(w / 2, h * 0.47, (140 + n * n * 90) * small, [c, c, '#ffffff', chestGlow(tier)], 0.8 + n * 0.09, floor);
+  }, [phase, prize, still, tier]);
   useEffect(() => { if (phase === 'open' && prize) emitAudio(SOUND[prize.rarity]); }, [phase, prize]);
   const { pull, hands, clicked } = usePull(() => void open(true), () => emitAudio('ui.panel.open'), () => emitAudio('ui.panel.close'), () => Math.max(90, window.innerHeight * 0.16), phase === 'shut');
   const last = useRef(0);
@@ -63,7 +78,7 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
     }
   }, !still, [phase, prize]);
   return (
-    <div className={`loot-full opening ${phase}`} style={{ '--r': color } as CSSProperties} role="dialog" aria-modal="true" aria-label={`Open: ${chestName(tier)}`} data-testid="opening">
+    <div ref={box} className={`loot-full opening ${phase}`} style={{ '--r': color } as CSSProperties} role="dialog" aria-modal="true" aria-label={`Open: ${chestName(tier)}`} data-testid="opening">
       <canvas ref={ref} className="opening-canvas" aria-hidden {...hands} onClick={() => phase !== 'open' && clicked() && mainRef.current()} />
       {phase !== 'open' && <header><h1>{chestName(tier)}</h1><p>{where !== state.where ? 'Earned offline on this device.' : left > 1 && phase === 'shut' ? `You have ${left}. Pull the lid up, or press Open.` : phase === 'shut' ? 'Pull the lid up, or press Open.' : '\u00a0'}</p></header>}
       {phase === 'open' && prize && item && (

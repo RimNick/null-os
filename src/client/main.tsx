@@ -2,6 +2,7 @@ import { StrictMode, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { isMobileDevice } from './mobile/Mobile';
+import { reportError, watchErrors } from './state/services';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/v036.css';
@@ -31,10 +32,13 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/chakra-petch/latin-500.css';
 import '@fontsource/chakra-petch/latin-600.css';
 
+watchErrors();
+
 /** Last-resort error boundary: the match itself is recoverable from local storage after a reload. */
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error) { reportError(error); }
   render() {
     if (!this.state.error) return this.props.children;
     return (

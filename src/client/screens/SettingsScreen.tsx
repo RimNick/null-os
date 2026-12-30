@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { emitAudio, previewPlace, type AudioPlace } from '../audio/hooks';
 import { glide, glideWay } from '../glide/glide';
 import { THEMES, type Settings, type DisplayMode, type Theme } from '../state/settings';
+import { useServices } from '../state/services';
 import { setFullscreen, useFullscreen } from '../state/fullscreen';
 import { LENGTH_CHOICES, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
@@ -14,7 +15,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings({ ...settings, [k]: v });
   const desktop = typeof window !== 'undefined' && !!window.nullDesktop;
   const [section, setSection] = useState<SettingsSection>(initial ?? 'game');
-  const full = useFullscreen();
+  const full = useFullscreen(), has = useServices();
   const [sure, setSure] = useState(false);
   const toggle = (k: 'shortcuts' | 'advancedTrade' | 'sfx', title: string, note: string, id?: string) => (
     <Opt title={title} note={note}><input type="checkbox" checked={settings[k]} onChange={(e) => set(k, e.target.checked)} data-testid={id} /></Opt>
@@ -95,6 +96,9 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, 
             <Opt title="Version" note="Paper trading only: no real money, exchange accounts or wallets."><b className="mono">{__APP_VERSION__}{desktop ? `, desktop (${window.nullDesktop!.platform})` : ', browser'}</b></Opt>
             <p className="set-note">Synthetic sessions use simulated prices and fictional news. Historical sessions replay genuine Binance spot data with estimated execution. Offline opponents and friends are simulated.</p>
             {!desktop && <p className="set-note">Running in a browser. Window management (multi-monitor, saved layouts) needs the desktop app.</p>}
+            {(has.discord || has.crash) && <h2>Discord and crash reports</h2>}
+            {has.discord && <Opt title="Show NULL on Discord" note="Your Discord profile shows that you are playing NULL and which part of the game is open. Never your money or your opponents."><input type="checkbox" checked={settings.discordStatus !== false} onChange={(e) => set('discordStatus', e.target.checked)} data-testid="discord-status" /></Opt>}
+            {has.crash && <Opt title="Send crash reports" note="When NULL breaks, send the error, the version and your Windows version to the NULL team through Sentry. No name, no screenshot, nothing you typed."><input type="checkbox" checked={settings.crashReports === true} onChange={(e) => set('crashReports', e.target.checked)} data-testid="crash-reports" /></Opt>}
             <h2>Saved data</h2>
             <Opt title="Startup sequence" note="Play the full opening again next time you launch NULL."><button className="btn" onClick={() => set('hasLaunchedBefore', false)} disabled={!settings.hasLaunchedBefore}>{settings.hasLaunchedBefore ? 'Replay next launch' : 'Will play next launch'}</button></Opt>
             <Opt title="Reset profile" note={sure ? 'This deletes your rank, history and rewards on this device. It cannot be undone.' : 'Deletes your rank, history and rewards on this device.'}>

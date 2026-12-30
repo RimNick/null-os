@@ -1,7 +1,7 @@
 # Technical specification
 
 ## Stack
-TypeScript 5 · React 18 · Vite 5 · Vitest 2 · Electron 33 (desktop shell). No runtime dependencies besides React.
+TypeScript 5 · React 18 · Vite 5 · Vitest 2 · Electron 45 (desktop shell). Runtime libraries besides React: PixiJS (particles) and Sentry (crash reports, PC only).
 Chosen because no existing framework was available to retain (the original codebase was not supplied). If the original desktop app uses
 another framework, prefer porting NULL Core (framework-free) into it over migrating that app.
 
@@ -28,7 +28,7 @@ Recovery snapshot (seed, format, preset, party, action log, elapsed) is saved ev
 renderer crash/hang → reload (match resumes via recovery prompt), CSP header, context isolation, sandbox, no node integration,
 navigation and new windows blocked. `NULL_SCREENSHOT=path` env var captures the window for headless checks.
 Windows packaging (`npm run dist:win`, `scripts/win/build-windows.mjs`):
-1. `electron-builder --win dir` produces `release/win-unpacked/NULL.exe` (x64, Electron 33, app code in `resources/app.asar`).
+1. `electron-builder --win dir` produces `release/win-unpacked/NULL.exe` (x64, Electron 45, app code in `resources/app.asar`).
    `scripts/win/afterPack.cjs` sets the NULL icon and version resources with `resedit` (pure JS), so no Wine/rcedit is required.
 2. `electron-builder --win portable --prepackaged` produces `NULL-<v>-portable.exe`.
 3. `makensis installer/null-setup.nsi` produces `NULL-Setup-<v>.exe`: per-user install (`RequestExecutionLevel user`) to
@@ -165,3 +165,6 @@ UI re-renders on each revealed tick (≈ every 625 ms at 8×) plus a 250 ms time
 | D122 | Search in the menu bar (PC, after 0.3.62): a search is state in `App` (local) or the online service, never a dialog. `App` builds one `Search` from either and gives it to `TopNav` and `Lobby`. Anything that starts another match, or changes the party, calls `leaveSearch()`, and a match found just after that is declined. The server tells every player it takes out of a queue (`Hub.endSearch`). | Every tab can be used while searching, and the client never shows a search the server has already dropped |
 | D123 | The website look (PC, after 0.3.64) is one stylesheet, `styles/sitelook.css`, loaded last and only on the PC, so the phone is untouched and the look can be taken out in one place. `NULL Display` is Big Shoulders at `size-adjust: 116%`, which keeps the pixel sizes already in the stylesheets. Small corners read `var(--r, …)` in every stylesheet, so one value squares the PC and the phone keeps its own. |
 | D124 | Moving avatar items (after 0.3.64): a part's draw function takes a frame number, 0 to 31, and `FX` in `core/avatar/live.ts` adds light effects to finished layers. Nothing about movement is stored or sent, so avatar codes, servers and older clients are unchanged except for the new part ids, which are only appended. `LivePicture` draws the 32 pictures in slices of 4 ms and swaps an image's source. Rarity is worked out from the unlock task or the chest list and is only a label. |
+| D125 | Electron 45 and electron-builder 26 (after 0.3.64). Electron no longer downloads itself on `npm install`: the first `npx electron` or `npx install-electron` does. The synchronous `safeStorage` calls used by the Developer tab are removed in Electron 46, so move them to the async ones before that update |
+| D126 | PixiJS (`components/pixelFx.ts`) only for particle effects laid over existing scenes. Loaded on first use, through `pixi.js/unsafe-eval` because the Content-Security-Policy forbids generated code. No WebGL means no particles, never a broken screen |
+| D127 | Discord status is our own small client for Discord's local pipe (`desktop/discord.cjs`), no package. Sentry runs in the main process only (`src/node/crash`), without its memory dumps, breadcrumbs or device names; window errors are sent over as text. It must start before Electron is ready, so it always starts when a DSN is set and drops every report until the player says yes. Both ids live in `desktop/services.cjs` |

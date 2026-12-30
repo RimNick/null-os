@@ -17,6 +17,10 @@ export type Settings = {
   effects?: 'full' | 'calm';
   /** Mute every other player's emotes. Absent = show them. */
   muteEmotes?: boolean;
+  /** PC: show "Playing NULL" on the player's Discord profile. Absent = on. */
+  discordStatus?: boolean;
+  /** PC: send a report when NULL crashes. Absent = off: the player decides. */
+  crashReports?: boolean;
   uiScale: number;
   displayMode: DisplayMode;
   matchLength: MatchLengthPreset;
