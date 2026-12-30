@@ -19,6 +19,15 @@
 - Pausing Personal Trading with the menu open shows only the menu. The shortcut help names the right settings page, and the coach's amounts have their commas.
 - Text no longer sits on scenery: Kevin's sign, the workshop lamps and the note on the trading desk. Labels on the drill charts stay readable over candles. The practice market shows a chart instead of dice.
 
+## Website V51: the whole site again
+
+- **Every page is new, and laid out like a game's website:** one big picture and one main button on top, the latest news right under it, then a boss picker, the game modes, the ranks, the collection and the season. The menu is News, Game, Compete, Learn and Help.
+- **The V48 look is back** in place of V49's character select: dark green, tall headlines, and your party as banners.
+- **The game as it is today:** the nine new rank badges, all eight bosses with their gold trophies, current avatars and banners, avatar items that move, the five chests with their chances, all 27 Casual scenarios, bounties and Season 0.
+- **New pages:** News, Game modes, Season 0 and Collection. How a match works, Academy and Workshop are rewritten. The Academy's twelve lessons sit on the mountain from the game.
+- **Gone, because the game no longer has them:** the old metal rank badges, the made-up later seasons, the old terminal demo and coin list, and the Intelligence page. Old links lead to the page that took their place.
+- Players, clans and standings are marked as made up. New picture for shared links.
+
 ## 0.3.66 (2026-12-30): A bank safe, a moving graph and fairer bounties
 
 ### Bounties have to be earned
