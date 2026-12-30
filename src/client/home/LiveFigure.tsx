@@ -7,6 +7,7 @@ import { avatarUrl } from '../components/Avatar';
 import { onBeat } from '../pace';
 import { EmoteProps } from '../match/Emotes';
 import { dress, FINE, lookFrom, movedHere, type Look } from './cloth';
+import { AuraFx } from './AuraFx';
 import { reactionTo, spotAt, type Reaction } from './pokes';
 import { GRID, OUT, REST, spring, TOP, warp, type Bend } from './warp';
 import './home.css';
@@ -81,6 +82,7 @@ export function LiveFigure({ code, className, name, still = false }: { code: str
   return (
     <button ref={box} type="button" className={`${className} live-fig`} aria-label={`Poke ${name}`} data-no-cue data-testid="poke" onClick={(e) => (e.detail ? poke(e.clientX, e.clientY) : poke())}>
       {still ? <img src={avatarUrl(face ? emoteFace(code, face) : code, true)} alt="" draggable={false} /> : <><img className="live-shade" src={avatarUrl(code, true)} alt="" draggable={false} /><canvas ref={cv} aria-hidden /></>}
+      {!still && <AuraFx code={code} />}
       {face && !still && <EmoteProps key={say!.key} emote={face} />}
       {say && <span key={`s${say.key}`} className={`live-say ${still ? 'still' : ''}`} role="status">{say.line}</span>}
     </button>

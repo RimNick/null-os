@@ -12,6 +12,7 @@
 
 - **The PC program runs on Electron 45** instead of 33, which stopped getting security fixes in April 2025.
 - **Chests burst open.** Sparks are drawn in while a chest charges, then pixel shards in the prize's colour fly out, turn, bounce and fade. A rarer prize throws more. Drawn by the graphics card with PixiJS, and off with Calm effects or reduced motion.
+- **Your aura comes alive in the lobby.** Embers rise off flames, gold dust circles a halo, petals fall, lightning strikes beside you, and a rarer aura has more of it. Pieces pass behind your avatar and never cross the face. Off with Calm effects or reduced motion.
 - **"Playing NULL" on Discord** (PC): shows which part of the game is open, never your money or your opponents. Can be switched off in Settings, This device. Needs NULL's Discord application id before it appears.
 - **Crash reports** (PC): off until the player turns them on. They hold the error, the version and the Windows version, and leave out names, screenshots and anything typed. Needs a Sentry address before the setting appears.
 
