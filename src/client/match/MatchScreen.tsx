@@ -48,7 +48,7 @@ import { BossGoal } from './BossGoal';
 import { hasLeft, onlineLeave } from './leave';
 import { boardOrder, onTheLine } from './board';
 import { PotStat } from './Pot';
-import { BountyBar, BountyShow, BountyStar, KnockoutStat, OutCard, useKnockouts } from './Standing';
+import { BountyBar, BountyShow, BountyStar, HuntBadge, HuntBar, KnockoutStat, OutCard, useKnockouts } from './Standing';
 import type { RemoteMatch } from '../net/RemoteMatch';
 import { EmoteButton, EmoteCard, EmoteTray, useEmotes } from './Emotes';
 import { RivalStrip, useRivalry } from './Rivalry';
@@ -376,7 +376,7 @@ export function MatchScreen(props: {
   const standings = useMemo(() => {
     const rows = boardOrder(match).map((c) => ({ c, r: c.account.equity() / c.account.startingCapital - 1 })); // the knocked out and players who left finish last
     const last = match.phase === 'live' ? onTheLine(match)?.id : undefined;
-    const extra = (id: string) => ({ badge: match.bounty?.holder === id && match.bounty.level ? <BountyStar level={match.bounty.level} size={18} /> : undefined, state: match.isOut(id) ? 'out' as const : last === id ? 'last' as const : undefined });
+    const extra = (id: string) => ({ badge: match.bounty?.holder === id && match.bounty.level ? <BountyStar level={match.bounty.level} size={18} /> : match.bounty?.rivals?.some((r) => r.on === id) ? <HuntBadge kind="rival" size={16} /> : undefined, state: match.isOut(id) ? 'out' as const : last === id ? 'last' as const : undefined });
     const teams = Array.from({ length: match.mode === 'personal' ? 1 : match.mode === 'boss' ? new Set(match.competitors.map((c) => c.teamId)).size : fmt.teams }, (_, t) => {
       const mem = rows.filter((x) => x.c.teamId === t);
       return { t, name: match.teamName(t), r: mem.reduce((s, x) => s + x.r, 0) / mem.length, members: mem };
@@ -388,7 +388,7 @@ export function MatchScreen(props: {
           ...(t.t === 0 ? t.members.map((x) => ({ id: x.c.id, name: x.c.name, r: x.r, isPlayer: x.c.isPlayer, avatar: avatarOf(x.c), tag: hasLeft(x.c) ? 'Left' : x.c.isBot && !x.c.isPlayer ? 'Sim' : undefined, sub: true, ...extra(x.c.id) })) : []),
         ]);
     return { rows, teams, lbRows, place: rows.findIndex((x) => x.c.isPlayer) + 1, teamPlace: teams.findIndex((x) => x.t === 0) + 1 };
-  }, [Math.floor(match.liveElapsedMs / 750), match.phase, match.outs.length, match.bounty?.level, match.bounty?.holder]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [Math.floor(match.liveElapsedMs / 750), match.phase, match.outs.length, match.bounty?.level, match.bounty?.holder, match.bounty?.rivals?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Filter on static asset fields first so stats are only computed for rows that can be shown,
   // and recompute only when the market tick changes (not on every 250 ms timer render).
@@ -692,6 +692,7 @@ export function MatchScreen(props: {
           </div>
         </section>
         {boss && <BossGoal match={match} />}
+        <HuntBar match={match} />
         <BountyBar match={match} />
         {!personal && !(boss && match.competitors.length === 1) && (
           <section className={`panel standings ${mode === 'focus' ? 'slim' : ''}`} data-tour="leaderboard">

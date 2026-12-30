@@ -54,7 +54,7 @@ import { hasLeft, onlineLeave } from '../match/leave';
 import { TwistBadge, TwistIntro } from '../twist/TwistIntro';
 import { twistById } from '../../core/match/twists';
 import { boardOrder, onTheLine } from '../match/board';
-import { BountyShow, BountyStar, OutCard, useKnockouts } from '../match/Standing';
+import { BountyShow, BountyStar, CHALLENGE_NAME, HuntBadge, OutCard, useKnockouts } from '../match/Standing';
 import { useReward } from '../loot/AfterMatch';
 import type { MatchLoot } from '../loot/bank';
 import { EmoteButton, EmoteCard, EmoteTray, useEmotes } from '../match/Emotes';
@@ -252,7 +252,7 @@ export function MobilePlay(props: {
         {mode === 'winner'
           ? <div className="mp-row"><h2>Your stake <span>from your Seasonal Bank</span></h2><StakePicker className="mp-seg" stake={props.stake} setStake={props.setStake} bank={bank} /><p className="mp-how pot">{blocked ?? `You trade with your ${usd(props.stake, 0)}. First place keeps theirs and takes everyone else's. The pot starts at ${potRange(props.stake)}. Lose and your stake is gone. Make ${POT_RULES.minTrades} trades to be able to win.`}</p></div>
           : mode === 'standing'
-          ? <p className="mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Hold first place to collect the bounty.</p>
+          ? <p className="mp-how">Eight traders start together. After two minutes, last place is knocked out every minute until one is left. Hold first place or win a challenge to collect a bounty.</p>
           : <div className="mp-row">
               <h2>Format <span>{FORMATS[props.format].description}</span></h2>
               <div className="mp-seg six" role="radiogroup" aria-label="Format">
@@ -354,6 +354,8 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
   // 0.3.40 Last Trader Standing and the bounty.
   useKnockouts(match, (title, sub) => say(`${title}. ${sub}.`));
   const out = match.isOut(match.player.id), bounty = match.bounty;
+  // Passing a trader on a hot streak: the header counts down to the money, unless a challenge needs the room.
+  const mineSoon = match.phase === 'live' && !bounty?.challenge ? bounty?.rivals?.find((r) => r.chaser === match.player.id) : undefined;
   const line = match.phase === 'settled' ? null : onTheLine(match), nextOut = match.nextOutMs;
   const pot = potStatus(match);
   const danger = !out && line?.id === match.player.id && match.phase === 'live';
@@ -449,7 +451,9 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
           ? <div className={`ko ${danger ? 'danger' : ''} ${danger && nextOut <= 10_000 ? 'hot' : ''}`} data-testid="knockout"><span>{danger ? 'You go out in' : 'Next knockout'}</span><b>{clock(nextOut)}{match.phase === 'live' && <i> {danger ? (line.idle ? (acct.openPositions().length ? 'hold your trade' : 'trade now') : `${usd(line.gap, 0)} behind`) : line.name}</i>}</b></div>
           : pot && match.pot ? <div className={`pot ${pot.good ? 'good' : ''}`} data-testid="pot"><span>Pot</span><b>{usd(match.pot.size, 0)}<i> {pot.text}</i></b></div>
           : <div className="mm-cash"><span>Cash</span><b>{usd(acct.cash, 0)}</b></div>}
-        {bounty && bounty.level > 0 && match.phase === 'live' && <div className="bty" data-testid="bounty"><span>{bounty.challenger ? `${nameOf(bounty.challenger)} in ${Math.ceil(bounty.holdMs / 1000)}s` : `Bounty on ${nameOf(bounty.holder)}`}</span><b><BountyStar level={bounty.level} size={16} />{usd(bounty.amount, 0)}</b></div>}
+        {bounty?.challenge && match.phase === 'live' && <div className="bty" data-testid="challenge"><span>{bounty.challenge.best === match.player.id ? 'You lead' : CHALLENGE_NAME[bounty.challenge.kind]} {clock(bounty.challenge.leftMs)}</span><b><HuntBadge kind={bounty.challenge.kind} size={15} />{usd(bounty.challenge.amount, 0)}</b></div>}
+        {mineSoon && <div className="bty" data-testid="rival-bounty"><span>Yours in {Math.ceil(mineSoon.holdMs / 1000)}s</span><b><HuntBadge kind="rival" size={15} />{usd(mineSoon.amount, 0)}</b></div>}
+        {bounty && bounty.level > 0 && !bounty.challenge && !mineSoon && match.phase === 'live' && <div className="bty" data-testid="bounty"><span>{bounty.challenger ? `${nameOf(bounty.challenger)} in ${Math.ceil(bounty.holdMs / 1000)}s` : `Bounty on ${nameOf(bounty.holder)}`}</span><b><BountyStar level={bounty.level} size={16} />{usd(bounty.amount, 0)}</b></div>}
         {match.twist && <TwistBadge twist={match.twist} />}
         {match.phase === 'prep' && <button className="mm-ready" onClick={() => match.skipPrep()}>Ready</button>}
         {leave && match.phase !== 'settled' && <button className="mm-leave" onClick={() => setLeaving(true)} data-testid="m-leave">Leave</button>}
@@ -520,7 +524,7 @@ export function MobileMatch({ match, onSettled, onPersist, bold = false, muteEmo
             {tab === 'board' && <RivalStrip match={match} rivalry={{ line: rivalry.line, call: null }} play={bold} />}
             {tab === 'board' && (
               <ol className="mm-board">{standings.map((x, i) => (
-                <li key={x.c.id} className={`${x.c.isPlayer ? 'me' : ''} ${match.isOut(x.c.id) ? 'out' : line?.id === x.c.id && match.phase === 'live' ? 'last' : ''}`}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{bounty?.holder === x.c.id && <BountyStar level={bounty.level} size={14} />}{hasLeft(x.c) ? <em>left</em> : match.isOut(x.c.id) ? <em>out</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
+                <li key={x.c.id} className={`${x.c.isPlayer ? 'me' : ''} ${match.isOut(x.c.id) ? 'out' : line?.id === x.c.id && match.phase === 'live' ? 'last' : ''}`}><b>{i + 1}</b><span><Avatar code={avatarOf(x.c)} size={20} />{x.c.name}{bounty?.holder === x.c.id && <BountyStar level={bounty.level} size={14} />}{bounty?.rivals?.some((r) => r.on === x.c.id) && <HuntBadge kind="rival" size={13} />}{hasLeft(x.c) ? <em>left</em> : match.isOut(x.c.id) ? <em>out</em> : x.c.isBot && !x.c.isPlayer ? <em>bot</em> : null}</span><span className={x.eq >= start ? 'up' : 'down'}>{signedPct(x.eq / start - 1)}</span></li>
               ))}</ol>
             )}
             {tab === 'news' && (headlines.length === 0 ? <p className="m-empty">No headlines yet.</p> : (

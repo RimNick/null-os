@@ -45,11 +45,20 @@
 .b-reward { display: flex; align-items: baseline; gap: 8px; } .b-reward span { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; } .b-reward b { font-size: 36px; line-height: 1.1; font-weight: 800; color: #8f1d15; } .b-how { font-size: 12px; }
 .b-stamp { position: absolute; left: 50%; top: 43%; padding: 2px 14px; border: 5px solid #a51f16; border-radius: var(--r, 6px); color: #a51f16; background: rgba(220, 195, 145, 0.72); font-size: 34px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-14deg); }
 
+/* Challenges and hot streaks. */
+.h-badge { flex: none; vertical-align: -3px; fill: #6fd3ff; } .h-badge.rival { fill: #ff9a4d; }
+.match .panel.bounty-bar.quick { --bc: #8fdcff; border-color: color-mix(in srgb, #6fd3ff 45%, transparent); } .match .panel.bounty-bar.rival { --bc: #ffb27a; }
+.match .panel.bounty-bar.quick.winning .bb-txt span { color: var(--up); }
+.b-card.quick { --bc: #6fd3ff; } .b-card.rival { --bc: #ff9a4d; } .b-card.hunt.mine { --bc: var(--gold); }
+/* Short windows have room for one strip: the coin list needs the rest. The stars and flames on the board stay. */
+@media (max-height: 820px) { .match .bounty-bar.rival:not(.yours), .match .bounty-bar.quick + .bounty-bar, .match .bounty-bar.rival.yours + .bounty-bar { display: none; } }
+ .mm-top .bty .h-badge { vertical-align: 0; }
+
 /* Movement: full effects only. */
 .bounty-show.bold .b-card.level:not(.wanted) { animation: b-in var(--hold) var(--ease) both; } .bounty-show.bold .b-card.claim { animation: b-in var(--hold) var(--ease) both; }
 .bounty-show.bold .b-card.wanted:has(.b-poster) { animation: none; }
 @keyframes b-in { 0% { opacity: 0; transform: translateY(-26px) scale(0.9); } 9% { opacity: 1; transform: translateY(3px) scale(1.02); } 13%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px) scale(0.97); } }
-.bounty-show.bold .b-medal .b-star { animation: b-spin 0.7s var(--ease) both; }
+.bounty-show.bold .b-medal :is(.b-star, .h-badge) { animation: b-spin 0.7s var(--ease) both; }
 @keyframes b-spin { 0% { transform: rotateY(-540deg) scale(0.3); } 80% { transform: rotateY(12deg) scale(1.12); } 100% { transform: none; } }
 .bounty-show.bold .b-medal .avatar { animation: b-slide 0.45s var(--spring) 0.35s both; } @keyframes b-slide { from { opacity: 0; transform: translateX(-28px) scale(0.6); } }
 .bounty-show.bold .level:is(.silver, .gold) { position: relative; overflow: hidden; } .bounty-show.bold .level:is(.silver, .gold)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--bc) 34%, transparent) 50%, transparent 62%); transform: translateX(-100%); animation: b-shine 0.9s ease-out 0.45s both; } @keyframes b-shine { to { transform: translateX(100%); } }
@@ -75,7 +84,7 @@
 .mm { position: relative; } .mm-low { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mm-low .bounty-show { inset: 0; padding: 0; align-items: center; }
 .mm-low .b-card { padding: 8px 10px; gap: 10px; } .mm-low .b-card.gold.level, .mm-low .b-card.claim { flex-direction: row; text-align: left; padding: 8px 10px; } .mm-low .b-card.claim .b-txt { justify-items: start; }
-.mm-low .b-medal .b-star { width: 38px; height: 38px; } .mm-low .b-medal .avatar { width: 38px; height: 38px; } .mm-low .b-pair { gap: 4px; } .mm-low .b-pair .avatar { width: 38px; height: 38px; } .mm-low .b-pair .b-star { width: 20px; height: 20px; }
+.mm-low .b-medal :is(.b-star, .h-badge) { width: 38px; height: 38px; } .mm-low .b-medal .avatar { width: 38px; height: 38px; } .mm-low .b-pair { gap: 4px; } .mm-low .b-pair .avatar { width: 38px; height: 38px; } .mm-low .b-pair .b-star { width: 20px; height: 20px; }
 .mm-low .b-card .b-txt strong { font-size: 20px; } .mm-low .b-card .b-txt b { font-size: 13px; } .mm-low .b-card .b-txt span { font-size: 11px; }
 .mm-low .b-card.wanted:has(.b-poster) { width: 100%; padding: 0; }
 .mm-low .b-poster { width: 100%; height: 118px; padding: 12px 14px 10px 92px; justify-items: start; align-content: center; } .mm-low .b-poster::after { inset: 5px; }

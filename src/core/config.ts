@@ -73,6 +73,10 @@ export type BountyConfig = {
   goldShare: number;
   /** Most Wanted: Gold, and ahead of second by this share of the starting money. */
   farAhead: number;
+  /** Short contests anyone can win: how long, what they pay, the profit a 'first to' trade needs, and the least that wins the others. Shares of the starting money. */
+  challenge?: { seconds: number; worth: number; target: number; least: number };
+  /** A bounty on a trader on a hot streak: this many wins in a row of at least `leastWin`, or one win of `bigWin`. At most `most` at a time. */
+  rival?: { worth: number; streak: number; leastWin: number; bigWin: number; most: number };
 };
 
 export type MatchConfig = {
@@ -247,8 +251,9 @@ export const MAX_PRESET_MARKET_SECONDS = Math.max(...Object.values(MATCH_LENGTH_
 /** 0.3.40: when Last Trader Standing knocks out last place. */
 export const KNOCKOUT_RULES = { firstSeconds: 120, everySeconds: 60, tradeShare: 0.05, tradeSeconds: 10 };
 /** 0.3.40: the bounty on the leader. Short matches move faster, so they get half the waiting times. */
-export const BOUNTY_RULES: BountyConfig = { worth: [0.01, 0.02, 0.03, 0.05], holdSeconds: 10, closedSeconds: 30, silverShare: 0.25, streak: 3, goldShare: 0.5, farAhead: 0.15 };
-export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds < 400 ? { ...BOUNTY_RULES, holdSeconds: BOUNTY_RULES.holdSeconds / 2, closedSeconds: BOUNTY_RULES.closedSeconds / 2 } : { ...BOUNTY_RULES });
+export const BOUNTY_RULES: BountyConfig = { worth: [0.025, 0.05, 0.1, 0.2], holdSeconds: 10, closedSeconds: 30, silverShare: 0.25, streak: 3, goldShare: 0.5, farAhead: 0.15,
+  challenge: { seconds: 60, worth: 0.015, target: 0.01, least: 0.001 }, rival: { worth: 0.02, streak: 3, leastWin: 0.0025, bigWin: 0.05, most: 2 } };
+export const bountyFor = (matchSeconds: number): BountyConfig => (matchSeconds < 400 ? { ...BOUNTY_RULES, holdSeconds: BOUNTY_RULES.holdSeconds / 2, closedSeconds: BOUNTY_RULES.closedSeconds / 2, challenge: { ...BOUNTY_RULES.challenge!, seconds: BOUNTY_RULES.challenge!.seconds / 2 } } : { ...BOUNTY_RULES });
 /** The rules a mode adds to a match config: the bounty in Casual, against bots and Last Trader Standing, and the knockouts. Ranked gets neither. */
 export function withModeRules(c: MatchConfig, mode: string): MatchConfig {
   if (mode === 'standing') return { ...c, knockout: { ...KNOCKOUT_RULES }, bounty: bountyFor(c.matchSeconds) };

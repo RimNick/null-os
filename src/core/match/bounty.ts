@@ -1,4 +1,5 @@
 import type { MatchConfig } from '../config';
+import type { HuntView } from './hunts';
 
 /**
  * The bounty on the leader (0.3.40, rules agreed with the owner). Holding first puts a bounty on you, and what you do in
@@ -20,11 +21,11 @@ export type BountyView = {
   /** The last seconds: no more claims. */
   closed: boolean;
   claims: BountyClaim[];
-};
+} & HuntView;
 /** A finished trade, as far as the bounty cares. */
-export type Feat = { closedTick: number; netPnl: number };
+export type Feat = { openedTick?: number; closedTick: number; netPnl: number };
 /** One trader still in the match, best first. */
-export type Standing = { id: string; teamId: number; equity: number; trades: readonly Feat[] };
+export type Standing = { id: string; teamId: number; equity: number; /** Bounty money already in `equity`. */ bonus?: number; trades: readonly Feat[] };
 
 /** A Mega win makes at least this share of the starting money in one trade (also the match screen's Mega win). */
 export const MEGA_WIN_SHARE = 0.05;

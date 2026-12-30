@@ -195,7 +195,7 @@ export const SWITCHES = [
   // 0.3.54
   { id: 'loot', name: 'Chests, rewards wheel and daily chest', where: 'server' }, { id: 'leaderboard', name: 'Global leaderboard', where: 'server' },
   { id: 'rematch', name: 'Rematches', where: 'server' }, { id: 'rivaltrades', name: 'Seeing other players\' trades', where: 'server' },
-  { id: 'scenarios', name: 'Casual scenarios', where: 'server' }, { id: 'bounties', name: 'Bounty on the leader', where: 'server' },
+  { id: 'scenarios', name: 'Casual scenarios', where: 'server' }, { id: 'bounties', name: 'Bounties', where: 'server' },
   { id: 'shorts', name: 'Betting on a fall (shorting)', where: 'server' }, { id: 'boosts', name: 'Boosted trades', where: 'server' },
   { id: 'bosses', name: 'Boss Battles', where: 'game' }, { id: 'personal', name: 'Personal Trading', where: 'game' },
   { id: 'academy', name: 'Academy', where: 'game' }, { id: 'season', name: 'Season Track and challenges', where: 'game' },

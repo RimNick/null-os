@@ -281,7 +281,7 @@ export function Lobby(props: {
             </div>
 
             {winner ? <div className="deck-set end"><h2>First place takes everyone's money</h2><p>You trade with your {usd(props.stake, 0)}. The pot starts at {potRange(props.stake)}. Lose and your stake is gone. Make {POT_RULES.minTrades} trades to win.</p></div>
-              : standing ? <div className="deck-set end"><h2>Bounty on the leader</h2><p>Take first place and hold it to collect $100 to $500. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
+              : standing ? <div className="deck-set end"><h2>Bounties</h2><p>Hold first place to collect $250 to $2,000, or win a challenge. Holding no trades puts you next in line.</p></div> : props.setPreset && <div className="deck-set end">
               <h2>Match length <span>{props.preset === 'blitz' ? '4 market hours at 48×' : props.preset === 'standard' ? '2 market hours at 8×' : 'Test length, set in Settings'}</span>
                 {props.setMultiAsset && !props.historical && <button className={`deck-switch ${props.multiAsset ? 'on' : ''}`} role="switch" aria-checked={!!props.multiAsset} onClick={() => props.setMultiAsset!(!props.multiAsset)} disabled={locked} data-testid="multi-asset" title="Practice market only: adds simulated stocks, forex and metals to the coin list"><i aria-hidden />Stocks, FX, gold</button>}</h2>
               <div className="deck-seg" role="radiogroup" aria-label="Match length" data-testid="mode-select">

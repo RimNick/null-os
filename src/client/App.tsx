@@ -774,7 +774,7 @@ type LobbyQueue = QueueMode | 'bots';
 /** The lobby's match types, in order. Add an entry here (and its picture in lobbyArt.tsx) to offer another one. */
 const LOBBY_QUEUES: LobbyModeInfo[] = [
   { id: 'ranked', label: 'Ranked', line: 'Climb the ladder', stake: 'Your rank and LP at stake', note: 'LP and rank · Seasonal Bank · your own trading only' },
-  { id: 'casual', label: 'Casual', line: 'A surprise every match', stake: 'Season bank counts, no LP', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounty on the leader · bet on falls, boosts, Autopilot' },
+  { id: 'casual', label: 'Casual', line: 'A surprise every match', stake: 'Season bank counts, no LP', note: 'A surprise scenario every match · Seasonal Bank, no LP · bounties · bet on falls, boosts, Autopilot' },
   { id: 'standing', label: 'Last Trader Standing', line: 'Last place is out every minute', stake: 'Season bank counts, no LP', note: 'Last place is knocked out every minute · Seasonal Bank counts · no LP' },
   { id: 'winner', label: 'Winner Takes All', line: 'First place takes the pot', stake: 'Your Season bank at risk', note: 'Everyone trades with the same stake from their Seasonal Bank · first place takes all the money in the match · 20x boosts · no LP, no Autopilot' },
   { id: 'bots', label: 'Bots', line: 'Practice, starts at once', stake: 'Nothing at stake', note: 'Starts at once · no LP or Seasonal Bank · bet on falls, boost trades, use the Autopilot' },
