@@ -4,6 +4,7 @@
  * the detail so movement is smooth. Whole rows move together, so it is cheap and never tears a hole. No DOM.
  */
 import type { AvatarLayer, PartSlot } from '../../core/avatar/avatar';
+import { tones } from '../../core/avatar/pen';
 import { GRID } from './warp';
 
 /** Steps per avatar pixel. */
@@ -74,7 +75,7 @@ const GLOWS: Partial<Record<PartSlot, string>> = {
   neck: 'slashes candle gem', eyes: 'glow laser slashes candles cyber third', aura: 'bolts ring halo crown null orbit blackhole pixels ghosts comets sparkles', hair: 'static galaxy',
 };
 /** Metal catches a passing light far more than cloth does. */
-const METAL = new Set(['#edca77', '#a27f35', '#fff0ae', '#b5beb9', '#77837c']);
+const METAL = new Set(['#edca77', '#a27f35', '#fff0ae', '#b5beb9', '#77837c'].flatMap((c) => tones(c)));
 /** How much a passing light brightens each slot; skin is left alone. */
 const LIT: Partial<Record<PartSlot, number>> = { outfit: 0.09, neck: 0.3, hat: 0.1, hair: 0.09, glasses: 0.42, mask: 0.1 };
 

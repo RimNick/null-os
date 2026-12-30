@@ -6,7 +6,15 @@
 - **Square corners everywhere** instead of a mix of 2 to 14 pixels, with one fine green edge, light from above on panels, and the website's light film grain.
 - **Every PC screen:** menus, pages, pop-ups, the match, the reveal and the results. Match intros and saved trade clips use the same lettering.
 - Small windows: big titles step down in size so they stay inside their panels.
-- The phone is unchanged.
+- The phone keeps its lettering and corners.
+
+### Better avatars, same pixel style
+
+- **Every avatar part is lit like a real shape** instead of in flat stripes: rounder heads, folds of light on hats and clothes, a bright rim on the lamp side. This covers all parts, your saved look and simulated opponents, on PC and phone.
+- **Faces** have a proper nose bridge, eye sockets, a lit cheek and a lower lip. Hair and beards have shine and strands.
+- **Hats, hair and chins cast a small shadow,** so they sit on the head instead of beside it. Outlines take a little of the colour they hold.
+- **The Workshop's bots** get the same light.
+- Your avatar, unlocks and saved looks stay exactly what you picked.
 
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart
 

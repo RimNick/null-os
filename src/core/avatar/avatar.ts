@@ -103,6 +103,9 @@ export function colorsUsed(slot: PartSlot, id: string): ColorSlot[] {
 /** One drawn sheet of an avatar: which slot it belongs to, whether it hangs behind the body, and its 40 × 40 colours. */
 export type AvatarLayer = { slot: PartSlot; behind: boolean; px: readonly string[] };
 
+/** Hair whose own drawing is its texture: no combed strands on top. */
+const CURLY = new Set(['afro', 'curls', 'crystal', 'fire', 'static', 'galaxy', 'waves', 'braids']);
+
 /** Draw an avatar. Returns 40 × 40 colours, row by row ('' = transparent, which only happens without a background). */
 export function renderAvatar(a: Avatar, opts: { background?: boolean } = {}): string[] {
   const out: string[] = new Array(SIZE * SIZE).fill('');
@@ -121,7 +124,7 @@ export function avatarLayers(a: Avatar, opts: { background?: boolean } = {}): Av
     const p = new Pen(main, skin, detail);
     fn(p);
     prep?.(p);
-    if (!part.raw && !flat) p.shade().outline();
+    if (!part.raw && !flat) p.shade({ strands: slot === 'hair' && !CURLY.has(part.id) }).outline();
     out.push({ slot, behind: fn === part.back, px: p.px });
   };
   const hairC = dye(a.hairC), hairD = dye(a.hairD), hatC = dye(a.hatC), hatD = dye(a.hatD), maskC = dye(a.maskC), maskD = dye(a.maskD);
@@ -143,8 +146,8 @@ export function avatarLayers(a: Avatar, opts: { background?: boolean } = {}): Av
     const chin = 33;
     for (let y = chin; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (a.face !== 'ghost' && o.px[y * SIZE + x]) head.px[y * SIZE + x] = '';
     out.push({ slot: 'face', behind: false, px: head.outline().px });
-    const onFace = (slot: PartSlot, m: Ramp, d: Ramp, shaded = false, part = get(slot)) => layer(slot, part, part.d, m, d, true, shaded && !part.raw ? (p) => p.shade() : undefined);
-    if (!covered) onFace('mark', dye(a.markC), dye(a.markC));
+    const onFace = (slot: PartSlot, m: Ramp, d: Ramp, shaded = false, part = get(slot)) => layer(slot, part, part.d, m, d, true, shaded && !part.raw ? (p) => p.shade({ strands: true }) : undefined);
+    if (!covered) layer('mark', get('mark'), get('mark').d, dye(a.markC), dye(a.markC), true, (p) => p.shade());
     onFace('mouth', dye(a.markC), dye(a.markC));
     if (!covered) onFace('beard', hairC, hairD, true);
     onFace('eyes', dye(a.eyesC), dye(a.eyesC));
@@ -158,5 +161,17 @@ export function avatarLayers(a: Avatar, opts: { background?: boolean } = {}): Av
   if (!hat.full && hat.clip) layer('mask', mask, mask.d, maskC, maskD);
   layer('hat', hat, hat.d, hatC, hatD);
   layer('frame', get('frame'), get('frame').d, dye(a.frameC), dye(a.frameC));
+  castShadows(out);
   return out;
+}
+
+/** Hats and hair darken the hair and skin just below them, and the head darkens the collar: that is what makes them sit on, not beside. */
+function castShadows(sheets: AvatarLayer[]) {
+  const front = (...slots: PartSlot[]) => sheets.filter((l) => !l.behind && slots.includes(l.slot)).map((l) => l.px);
+  const onto = (slot: PartSlot, over: ReadonlyArray<readonly string[]>, rows: number) => {
+    for (const l of sheets) if (l.slot === slot && !l.behind && over.length) l.px = Pen.of(l.px).under(over, rows, slot === 'face').px;
+  };
+  onto('face', front('hair', 'hat', 'mask'), 2);
+  onto('hair', front('hat'), 2);
+  onto('outfit', front('face'), 2);
 }

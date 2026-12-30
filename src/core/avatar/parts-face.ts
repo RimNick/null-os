@@ -16,22 +16,27 @@ export type Part = {
 
 // Head box: x 11–28, y 10–31. Left eye x 14–17, right eye x 22–25, rows 18–21. Mouth x 16–23, rows 26–28. Shoulders from row 33.
 
-/** Light left, dark right, like the website's portraits. */
+/** The head as a rounded shape, lit from the upper left. Called before the features go on. */
 const band = (p: Pen, x0 = 11, x1 = 28, y0 = 8, y1 = 32) => {
-  const s = p.col('s');
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (p.px[y * 40 + x] === s) { if (x <= x0 + 2) p.dot(x, y, 'h'); else if (x >= x1 - 2) p.dot(x, y, 'S'); }
+  const all = [...p.px], s = p.col('s');
+  // Only the head itself: ears, neck and horns must not soften its edge.
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) if (x < x0 || x > x1 || y < y0 || y > y1 || all[y * 40 + x] !== s) p.px[y * 40 + x] = '';
+  p.shade({ only: s, skin: true });
+  for (let i = 0; i < all.length; i++) if (all[i] && !p.px[i]) p.px[i] = all[i];
 };
+/** What makes a person's face: shade in the eye sockets, a lit cheek and a soft shadow under the lip. */
+const flesh = (p: Pen) => p.rect(14, 17, 4, 1, 'f').rect(22, 17, 4, 1, 'f').rect(14, 22, 3, 1, 'f').rect(23, 22, 3, 1, 'S').rect(13, 24, 3, 1, 'h').rect(12, 23, 3, 1, 'h').rect(17, 28, 5, 1, 'l').rect(18, 29, 5, 1, 'f');
 const neck = (p: Pen) => p.rect(16, 29, 8, 6, 'S').rect(16, 32, 8, 3, 's').rect(16, 31, 8, 1, 'z');
-const nose = (p: Pen) => p.spr(18, 22, '_hs_/_hs_/_sSS/__zz');
+const nose = (p: Pen) => p.spr(18, 19, '_lf_/_lf_/_lf_/_hlf/lhlS/_Szz');
 const ears = (p: Pen) => p.rect(9, 18, 2, 5, 'h').dot(10, 20, 'S').rect(29, 18, 2, 5, 'S').dot(29, 20, 'z');
 
 export const FACES: Part[] = [
-  { id: 'classic', name: 'Classic', d: (p) => { neck(p); ears(p); p.poly([[13, 9], [26, 9], [28, 12], [28, 27], [25, 31], [14, 31], [11, 27], [11, 12]], 's'); band(p); nose(p); } },
-  { id: 'round', name: 'Round', d: (p) => { neck(p); ears(p); p.ell(19.5, 20.5, 9.5, 11.5, 's'); band(p, 10, 29); nose(p); } },
-  { id: 'square', name: 'Square jaw', d: (p) => { neck(p); ears(p); p.rect(11, 9, 18, 22, 's').cut(11, 9, 1, 1).cut(28, 9, 1, 1); p.rect(13, 30, 14, 2, 's'); band(p); nose(p); p.rect(19, 30, 2, 1, 'S'); } },
-  { id: 'long', name: 'Long', d: (p) => { neck(p); ears(p); p.poly([[14, 8], [25, 8], [27, 11], [27, 27], [23, 32], [16, 32], [12, 27], [12, 11]], 's'); band(p, 12, 27); nose(p); } },
-  { id: 'sharp', name: 'Sharp', d: (p) => { neck(p); ears(p); p.poly([[13, 9], [26, 9], [28, 12], [28, 23], [21, 32], [18, 32], [11, 23], [11, 12]], 's'); band(p); nose(p); p.line(13, 24, 16, 27, 'S').line(26, 24, 23, 27, 'z'); } },
-  { id: 'elf', name: 'Pointed ears', d: (p) => { neck(p); p.poly([[11, 17], [5, 13], [8, 20], [11, 23]], 's').line(7, 15, 10, 19, 'S').poly([[28, 17], [34, 13], [31, 20], [28, 23]], 'S').line(32, 15, 29, 19, 'z'); p.poly([[13, 9], [26, 9], [28, 12], [28, 25], [22, 32], [17, 32], [11, 25], [11, 12]], 's'); band(p); nose(p); } },
+  { id: 'classic', name: 'Classic', d: (p) => { neck(p); ears(p); p.poly([[13, 9], [26, 9], [28, 12], [28, 27], [25, 31], [14, 31], [11, 27], [11, 12]], 's'); band(p); flesh(p); nose(p); } },
+  { id: 'round', name: 'Round', d: (p) => { neck(p); ears(p); p.ell(19.5, 20.5, 9.5, 11.5, 's'); band(p, 10, 29); flesh(p); nose(p); } },
+  { id: 'square', name: 'Square jaw', d: (p) => { neck(p); ears(p); p.rect(11, 9, 18, 22, 's').cut(11, 9, 1, 1).cut(28, 9, 1, 1); p.rect(13, 30, 14, 2, 's'); band(p); flesh(p); nose(p); p.rect(19, 30, 2, 1, 'S'); } },
+  { id: 'long', name: 'Long', d: (p) => { neck(p); ears(p); p.poly([[14, 8], [25, 8], [27, 11], [27, 27], [23, 32], [16, 32], [12, 27], [12, 11]], 's'); band(p, 12, 27); flesh(p); nose(p); } },
+  { id: 'sharp', name: 'Sharp', d: (p) => { neck(p); ears(p); p.poly([[13, 9], [26, 9], [28, 12], [28, 23], [21, 32], [18, 32], [11, 23], [11, 12]], 's'); band(p); flesh(p); nose(p); p.line(13, 24, 16, 27, 'S').line(26, 24, 23, 27, 'z'); } },
+  { id: 'elf', name: 'Pointed ears', d: (p) => { neck(p); p.poly([[11, 17], [5, 13], [8, 20], [11, 23]], 's').line(7, 15, 10, 19, 'S').poly([[28, 17], [34, 13], [31, 20], [28, 23]], 'S').line(32, 15, 29, 19, 'z'); p.poly([[13, 9], [26, 9], [28, 12], [28, 25], [22, 32], [17, 32], [11, 25], [11, 12]], 's'); band(p); flesh(p); nose(p); } },
   { id: 'android', name: 'Android', u: ['trades', 25], d: (p) => { p.rect(16, 29, 8, 7, 'q').rect(17, 31, 6, 1, 'M').rect(17, 33, 6, 1, 'M'); p.rect(8, 17, 3, 7, 'M').rect(8, 18, 1, 5, 'm').rect(29, 17, 3, 7, 'q'); p.poly([[13, 9], [26, 9], [28, 11], [28, 28], [26, 31], [13, 31], [11, 28], [11, 11]], 's'); band(p); p.line(19, 9, 19, 15, 'S').line(11, 24, 15, 24, 'S').line(15, 24, 15, 31, 'S').line(28, 24, 24, 24, 'z').line(24, 24, 24, 31, 'z').dot(13, 12, 'n').dot(13, 28, 'z').dot(26, 28, 'z').rect(18, 23, 4, 1, 'S'); } },
   { id: 'signal', name: 'Signal screen', u: ['matches', 5], d: (p) => { p.rect(17, 30, 6, 6, 'q'); p.rect(9, 9, 22, 21, 's').rect(9, 9, 22, 1, 'h').rect(9, 9, 1, 21, 'h').rect(30, 9, 1, 21, 'S').rect(9, 29, 22, 1, 'S'); p.rect(11, 11, 18, 17, 'k').rect(12, 12, 16, 15, 'x'); for (let y = 13; y < 27; y += 2) p.rect(12, y, 16, 1, '#132219'); } },
   { id: 'cat', name: 'Cat', u: ['profitable', 15], d: (p) => { neck(p); p.poly([[11, 14], [10, 4], [18, 9]], 's').poly([[28, 14], [29, 4], [21, 9]], 'S').poly([[12, 11], [12, 7], [15, 9]], 'i').poly([[27, 11], [27, 7], [24, 9]], 'I'); p.ell(19.5, 20, 10, 11, 's'); band(p, 9, 30); p.ell(19.5, 26, 5, 4, 'h').spr(18, 23, 'iiii/_ii_').line(7, 23, 12, 24, 'w').line(7, 27, 12, 26, 'w').line(32, 23, 27, 24, 'w').line(32, 27, 27, 26, 'w'); } },
