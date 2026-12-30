@@ -66,6 +66,8 @@ const RULES: Partial<Record<PartSlot, Record<string, Rule[]>>> = {
     smoke: [{ move: smoke }], flames: [{ move: flame(40) }], wings: [{ move: flap }],
   },
 };
+/** Effects this file moves smoothly on its own: their drawings for each picture of the loop (`core/avatar/live.ts`) are not needed here. */
+export const movedHere = (slot: PartSlot, id: string) => (slot === 'aura' && !!RULES.aura![id]) || (slot === 'hat' && id === 'propeller');
 const BEHIND: Partial<Record<PartSlot, Record<string, Rule[]>>> = { outfit: { cape: [{ move: cape }], wings: [{ move: flap }] }, hat: { koi: [right(33, flag(33))], hood: [] } };
 const USUAL: Partial<Record<PartSlot, Rule[]>> = { hair: [{ move: hair }], neck: [{ move: hang(33, 0.7) }], outfit: [{ move: billow(0.025) }] };
 

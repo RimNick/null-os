@@ -145,6 +145,7 @@ export function App() {
   const bestReplay = useRef<ReplayClip | null>(null);
   const reduced = prefersReducedMotion(settings);
   const bold = !reduced && settings.effects !== 'calm';
+  document.documentElement.dataset.avatars = bold ? 'move' : 'still'; // read by LivePicture, before anything below is drawn
   const net = useOnline(), lootWaiting = lootBadge(useLoot());
   /** 0.4.0: phones get the mobile interface (local play; online comes to mobile later). */
   const mobile = useRef(isMobileDevice()).current;

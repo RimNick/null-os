@@ -7,7 +7,7 @@ import { drillAccuracy, loadAcademy, saveAcademy, type AcademyProgress } from '.
 import { SubNav } from '../components/SubNav';
 import { pct } from '../format';
 import { emitAudio } from '../audio/hooks';
-import { avatarUrl } from '../components/Avatar';
+import { LivePicture } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { academyRank, DRILL_REWARDS, LESSON_REWARDS } from './rewards';
 import './academy.css';
@@ -61,7 +61,7 @@ export function AcademyScreen(props: { onPlay: () => void; onPersonal: () => voi
         </header>
         {tab === 'course' && <CourseView lessonId={lessonId} setLessonId={setLessonId} prog={prog} setProg={setProg} avatar={props.avatar} reducedMotion={props.reducedMotion} onDrills={() => setTab('drills')} />}
         {tab === 'drills' && <><DrillsView prog={prog} setProg={setProg} historicalPackId={props.historicalPackId} reducedMotion={props.reducedMotion} openLesson={(title) => { const l = COURSE.find((x) => x.title.startsWith(title)); if (l) openLesson(l.id); }} />
-          <section className="ac-prizes"><h2>What drills unlock</h2><div>{DRILL_REWARDS.map((r) => <div key={r.name + r.at} className={prog.drills.played >= r.at ? 'got' : ''}><img src={avatarUrl(r.look!(props.avatar))} alt="" draggable={false} /><b>{r.name}</b><span>{prog.drills.played >= r.at ? 'Yours' : `${r.at} drills`}</span></div>)}</div></section></>}
+          <section className="ac-prizes"><h2>What drills unlock</h2><div>{DRILL_REWARDS.map((r) => <div key={r.name + r.at} className={prog.drills.played >= r.at ? 'got' : ''}><LivePicture code={r.look!(props.avatar)} alt="" draggable={false} /><b>{r.name}</b><span>{prog.drills.played >= r.at ? 'Yours' : `${r.at} drills`}</span></div>)}</div></section></>}
         {tab === 'basics' && <BasicsView />}
       </div>
     )}
@@ -83,11 +83,11 @@ function Climb({ prog, avatar, picked, pick, open, onDrills }: { prog: AcademyPr
   return (
     <>
       <aside className="cl-you">
-        <img src={avatarUrl(avatar, true)} alt="" draggable={false} />
+        <LivePicture code={avatar} cut alt="" draggable={false} />
         <span>Your rank</span><h1>{rank.name}</h1>
         <div className="cl-bar"><i style={{ width: `${(done / COURSE.length) * 100}%` }} /></div>
         <p>{done} of {COURSE.length} lessons{rank.next ? `, ${rank.next.need} more to ${rank.next.name}` : '. You made it.'}</p>
-        {next && <div className="cl-next">{next.look ? <img src={avatarUrl(next.look(avatar))} alt="" draggable={false} /> : <Icon name="trophy" size={44} />}<div><span>Next reward</span><b>{next.name}</b><span>at {next.at} {next.at === 1 ? 'lesson' : 'lessons'}</span></div></div>}
+        {next && <div className="cl-next">{next.look ? <LivePicture code={next.look(avatar)} alt="" draggable={false} /> : <Icon name="trophy" size={44} />}<div><span>Next reward</span><b>{next.name}</b><span>at {next.at} {next.at === 1 ? 'lesson' : 'lessons'}</span></div></div>}
       </aside>
       <div className="cl-map">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={line(COURSE.length - 1)} className="cl-line" /><path d={line(at)} className="cl-line walked" /></svg>
@@ -95,10 +95,10 @@ function Climb({ prog, avatar, picked, pick, open, onDrills }: { prog: AcademyPr
           const got = !!prog.lessons[l.id], r = LESSON_REWARDS.find((x) => x.at === k + 1);
           return (
             <button key={l.id} className={`cl-camp ${got ? 'done' : ''} ${k === here ? 'here' : ''} ${l.id === lesson.id ? 'on' : ''} ${k === COURSE.length - 1 ? 'top' : ''}`} style={{ left: `${CAMPS[k][0]}%`, top: `${CAMPS[k][1]}%` }} onClick={() => pick(l.id)} onDoubleClick={() => open(l.id)} data-testid={`lesson-${l.id}`}>
-              {k === here && <img className="cl-me" src={avatarUrl(avatar, true)} alt="You are here" draggable={false} />}
+              {k === here && <LivePicture className="cl-me" code={avatar} cut alt="You are here" draggable={false} />}
               <span className="cl-dot">{got ? <Icon name="check" size={26} /> : k === COURSE.length - 1 ? <Icon name="trophy" size={30} /> : k + 1}</span>
               <b>{l.title}</b>
-              {r?.look && <img className="cl-prize" src={avatarUrl(r.look(avatar))} alt={`Reward: ${r.name}`} draggable={false} />}
+              {r?.look && <LivePicture className="cl-prize" code={r.look(avatar)} alt={`Reward: ${r.name}`} draggable={false} />}
             </button>
           );
         })}
@@ -109,7 +109,7 @@ function Climb({ prog, avatar, picked, pick, open, onDrills }: { prog: AcademyPr
         <p>{lesson.intro}</p>
         <ul>{lesson.keyPoints.slice(0, 3).map((k) => <li key={k}>{k}</li>)}</ul>
         {right !== undefined && <p className="cl-score">Best quiz: {right} of {lesson.quiz.length} right</p>}
-        {prize.map((r) => <div key={r.name} className={`cl-next ${done >= r.at ? 'got' : ''}`}>{r.look ? <img src={avatarUrl(r.look(avatar))} alt="" draggable={false} /> : <Icon name="trophy" size={44} />}<div><span>{done >= r.at ? 'Yours' : `Finish ${r.at} ${r.at === 1 ? 'lesson' : 'lessons'} for`}</span><b>{r.name}</b></div></div>)}
+        {prize.map((r) => <div key={r.name} className={`cl-next ${done >= r.at ? 'got' : ''}`}>{r.look ? <LivePicture code={r.look(avatar)} alt="" draggable={false} /> : <Icon name="trophy" size={44} />}<div><span>{done >= r.at ? 'Yours' : `Finish ${r.at} ${r.at === 1 ? 'lesson' : 'lessons'} for`}</span><b>{r.name}</b></div></div>)}
         <button className="btn primary cl-go" onClick={() => open(lesson.id)} data-testid="ac-start">{prog.lessons[lesson.id] ? 'Read it again' : 'Start lesson'}</button>
         <button className="btn" onClick={onDrills}>Practise on chart drills</button>
       </aside>
@@ -184,7 +184,7 @@ function LessonView({ lesson, n, prog, setProg, avatar, reducedMotion, onPrev, o
           </div>
         ))}
         {allAnswered && <div className="ac-done">{right === lesson.quiz.length ? 'Lesson complete, full marks.' : `Lesson complete: ${right} of ${lesson.quiz.length} right.`} {onNext ? 'On to the next one, or test it on a real chart.' : 'Course complete. Put it to work in the drills.'}</div>}
-        {won.map((r) => <div key={r.name} className="ac-won">{r.look ? <img src={avatarUrl(r.look(avatar))} alt="" draggable={false} /> : <Icon name="trophy" size={64} />}<div><span>Reward unlocked</span><b>{r.name}</b><span>Put it on in Collection.</span></div></div>)}
+        {won.map((r) => <div key={r.name} className="ac-won">{r.look ? <LivePicture code={r.look(avatar)} alt="" draggable={false} /> : <Icon name="trophy" size={64} />}<div><span>Reward unlocked</span><b>{r.name}</b><span>Put it on in Collection.</span></div></div>)}
       </div>
       <div className="ac-foot">
         <button className="btn small" disabled={!onPrev} onClick={onPrev}>‹ Previous</button>

@@ -1,5 +1,5 @@
 import { emitAudio } from '../audio/hooks';
-import { avatarOf, avatarUrl } from '../components/Avatar';
+import { avatarOf, LivePicture } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
 import { useMemo, useState, type ReactNode } from 'react';
 import { createRng } from '../../core/rng';
@@ -180,7 +180,7 @@ function Camp({ side, name, tag, score, note, crest, faces }: { side: 'a' | 'b';
       <h2>{name}</h2>
       <b className={`wr-score mono ${tone(score)}`}>{signedUsd(score)}</b>
       <span className="wr-note">{note}</span>
-      <div className="wr-line">{faces.map((f) => <img key={f.name} className={f.me ? 'me' : ''} src={avatarUrl(f.code, true)} alt={f.name} title={f.me ? f.name : `${f.name}, simulated`} draggable={false} />)}</div>
+      <div className="wr-line">{faces.map((f) => <LivePicture key={f.name} className={f.me ? 'me' : ''} code={f.code} cut alt={f.name} title={f.me ? f.name : `${f.name}, simulated`} draggable={false} />)}</div>
     </section>
   );
 }
@@ -246,7 +246,7 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
         <article className="clan-card me">
           <div className="clan-card-art"><BannerArt id={profile.banner} uid="roster-me" pattern={profile.pattern} accent={clan.color} /></div>
           <span className="clan-role">Founder</span>
-          <img className="clan-card-face" src={avatarUrl(myAvatar(profile), true)} alt="" draggable={false} />
+          <LivePicture className="clan-card-face" code={myAvatar(profile)} cut alt="" draggable={false} />
           <h3>{profile.name}</h3>
           <span className="clan-card-rank">{rankLabel(profile.rank)}</span>
           <dl>
@@ -259,7 +259,7 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
           <article key={m.name} className="clan-card">
             <div className="clan-card-art"><BannerArt id={(['meridian', 'verdant', 'aurora', 'obsidian', 'meridian'] as const)[i % 5]} uid={`r-${m.name.replace(/\W/g, '')}`} /></div>
             <span className="clan-role">{m.role}</span>
-            <img className="clan-card-face" src={avatarUrl(avatarOf({ name: m.name, isBot: true }), true)} alt="" draggable={false} />
+            <LivePicture className="clan-card-face" code={avatarOf({ name: m.name, isBot: true })} cut alt="" draggable={false} />
             <h3>{m.name}</h3>
             <span className="clan-card-sim">Simulated</span>
           </article>

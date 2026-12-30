@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { avatarLayers, decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/avatar';
+import { avatarLayers, decodeAvatar, DEFAULT_AVATAR, encodeAvatar, isLive, PART_SLOTS } from '../../core/avatar/avatar';
+import { LIVE_FPS, LOOP } from '../../core/avatar/live';
 import { emoteFace, type EmoteId } from '../../core/match/emotes';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
 import { avatarUrl } from '../components/Avatar';
 import { onBeat } from '../pace';
 import { EmoteProps } from '../match/Emotes';
-import { dress, FINE, lookFrom, type Look } from './cloth';
+import { dress, FINE, lookFrom, movedHere, type Look } from './cloth';
 import { reactionTo, spotAt, type Reaction } from './pokes';
 import { GRID, OUT, REST, spring, TOP, warp, type Bend } from './warp';
 import './home.css';
 
 const SCALE = 4, SHOW = 1700;
 const looks = new Map<string, Look>();
-function lookOf(code: string): Look {
-  const hit = looks.get(code); if (hit) return hit;
-  const look = lookFrom(avatarLayers({ ...(decodeAvatar(code) ?? DEFAULT_AVATAR), frame: 'none' }, { background: false }), decodeAvatar(code) ?? DEFAULT_AVATAR);
-  if (looks.size > 40) looks.clear();
-  looks.set(code, look);
+function lookOf(code: string, seconds: number): Look {
+  const a = decodeAvatar(code) ?? DEFAULT_AVATAR, bare = { ...a, frame: 'none' };
+  const at = PART_SLOTS.some((s) => s !== 'bg' && s !== 'frame' && isLive(s, a[s]) && !movedHere(s, a[s])) ? Math.floor(seconds * LIVE_FPS) % LOOP : 0;
+  const key = `${at}:${code}`, hit = looks.get(key); if (hit) return hit;
+  const look = lookFrom(avatarLayers(bare, { background: false, frame: (s, id) => (movedHere(s, id) ? 0 : at) }), a);
+  if (looks.size > 160) looks.clear();
+  looks.set(key, look);
   return look;
 }
 const shut = (code: string) => { const a = decodeAvatar(code); return a ? encodeAvatar({ ...a, eyes: 'closed' }) : code; };
@@ -56,7 +59,7 @@ export function LiveFigure({ code, className, name, still = false }: { code: str
       s.hop.v -= 260 * dt; s.hop.x += s.hop.v * dt; if (s.hop.x < 0) { if (s.hop.v < -14) s.tall.v -= 1.3; s.hop.x = 0; s.hop.v = 0; }
       const bend: Bend = { ...REST, turnX: Math.max(-3, Math.min(3, s.x.x)), turnY: Math.max(-2, Math.min(2, s.y.x)), breath: 0.35 + 0.35 * Math.sin(t * 1.9), tall: Math.max(0.82, Math.min(1.14, s.tall.x)), tilt: Math.max(-0.28, Math.min(0.28, s.tilt.x)), hop: Math.min(TOP - 2, s.hop.x) };
       if (now > blink + 130) blink = now + (Math.random() < 0.2 ? 160 : 2200 + Math.random() * 4200);
-      dress(lookOf(a.face ? emoteFace(code, a.face) : !busy && now > blink ? shut(code) : code), sheet, t, s.gust.x);
+      dress(lookOf(a.face ? emoteFace(code, a.face) : !busy && now > blink ? shut(code) : code, t), sheet, t, s.gust.x);
       warp(sheet, out, SCALE, bend, FINE);
       g.putImageData(img, 0, 0);
     };

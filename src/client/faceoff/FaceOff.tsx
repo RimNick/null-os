@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
 import { BannerArt, MetalGradient, RankFrame, RankMark } from '../components/art';
-import { avatarUrl } from '../components/Avatar';
+import { LivePicture } from '../components/Avatar';
 import { onBeat } from '../pace';
 import { CityScene } from '../components/lobbyArt';
 import { signedPct, signedUsd } from '../format';
@@ -13,7 +13,6 @@ import './faceoff.css';
 
 /** One light per strip, so a line-up of eight reads as eight people. */
 const LIGHTS = ['#e0707c', '#f0a04f', '#b987ff', '#5fb7e8', '#e8cf6a', '#58cfa6', '#e07fc0', '#8f9dff', '#d98a5c'];
-const cut = (code: string, fade: number) => avatarUrl(code, true, fade);
 
 /**
  * The opening of a match: you, then a slash of light, then everyone you are up against, then the two sides part and the
@@ -81,7 +80,7 @@ function Squad({ team, uid }: { team: FaceTeam; uid: string }) {
   return (
     <div className="fo-squad"><div className={`fo-lead mates-${mates.length}`}>
       {team.name && <span className="fo-team">{team.name}</span>}
-      {mates.map((m, i) => <figure key={m.id} className="fo-mate" style={{ '--side': i % 2 ? 1 : -1, '--deep': Math.floor(i / 2), '--i': i } as CSSProperties}><img src={cut(m.avatar, 0.8)} alt="" draggable={false} /><figcaption>{m.name}</figcaption></figure>)}
+      {mates.map((m, i) => <figure key={m.id} className="fo-mate" style={{ '--side': i % 2 ? 1 : -1, '--deep': Math.floor(i / 2), '--i': i } as CSSProperties}><LivePicture code={m.avatar} cut fade={0.8} alt="" draggable={false} /><figcaption>{m.name}</figcaption></figure>)}
       <div className="fo-card">
         <div className="fo-art"><BannerArt id={lead.banner} uid={`fo-${uid}`} /></div>
         <svg className="fo-frame" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
@@ -91,7 +90,7 @@ function Squad({ team, uid }: { team: FaceTeam; uid: string }) {
         </svg>
         {lead.tier && <RankFrame tier={lead.tier} />}
       </div>
-      <div className="fo-face"><img src={cut(lead.avatar, 0.86)} alt="" draggable={false} /></div>
+      <div className="fo-face"><LivePicture code={lead.avatar} cut fade={0.86} alt="" draggable={false} /></div>
       <div className="fo-who">
         <b className="fo-name" style={{ '--len': Math.max(9, lead.name.length) } as CSSProperties}>{lead.name}</b>
         <span className="fo-rank" style={lead.tier ? { color: `var(--rank-${lead.tier.toLowerCase()})` } : undefined}>{lead.tier && <RankMark tier={lead.tier} size={64} />}{lead.line}</span>
@@ -116,7 +115,7 @@ function Strip({ p, i, at }: { p: FacePlayer; i: number; at: number }) {
     <div className="fo-strip" style={{ '--at': `${at}s`, '--from': i % 2 ? 1 : -1, '--lamp': LIGHTS[i % LIGHTS.length], '--i': i } as CSSProperties} data-testid="faceoff-rival">
       <div className="fo-art"><BannerArt id={p.banner} uid={`fo-${p.id}`} /></div>
       <div className="fo-lamp" />
-      <div className="fo-face"><img src={cut(p.avatar, 0.82)} alt="" draggable={false} /></div>
+      <div className="fo-face"><LivePicture code={p.avatar} cut fade={0.82} alt="" draggable={false} /></div>
       <div className="fo-tag"><div>
         <b style={{ '--word': Math.max(...p.name.split(' ').map((w) => w.length)) } as CSSProperties}>{p.name}</b>
         <span style={p.tier ? { color: `var(--rank-${p.tier.toLowerCase()})` } : undefined}>{p.line}</span>

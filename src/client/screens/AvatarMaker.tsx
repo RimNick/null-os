@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { Stage } from '../components/Stage';
 import { emitAudio } from '../audio/hooks';
-import { colorsUsed, decodeAvatar, DEFAULT_AVATAR, DYES, encodeAvatar, PARTS, SKINS, type Avatar as Look, type ColorSlot, type PartSlot } from '../../core/avatar/avatar';
+import { colorsUsed, decodeAvatar, DEFAULT_AVATAR, DYES, encodeAvatar, isLive, PARTS, SKINS, type Avatar as Look, type ColorSlot, type PartSlot } from '../../core/avatar/avatar';
 import { randomAvatar, RIVALS } from '../../core/avatar/looks';
 import { unlockText, type Unlock } from '../../core/avatar/unlocks';
+import { rarityOf, RARITY_STEPS } from '../../core/cosmetics/rarity';
+import { RARITY } from '../../core/loot/loot';
 import { AVATAR_ITEMS, AVATAR_UNLOCKS, itemsIn, onlyOwned } from '../../core/cosmetics/avatar-items';
 import { cosmetic } from '../../core/cosmetics/catalog';
 import { rankLabel } from '../../core/scoring/ranks';
@@ -39,7 +41,7 @@ export function AvatarMaker({ profile, setProfile, onBack, still }: { profile: P
   const look = steps.list[steps.at];
   const code = encodeAvatar(look);
   const [tab, setTab] = useState<Tab>('hair');
-  const [show, setShow] = useState<'all' | 'owned' | 'locked'>('all');
+  const [show, setShow] = useState<'all' | 'owned' | 'locked' | 'moving'>('all');
   const [pinned, setPinned] = useState<Set<Tab>>(new Set());
   const [slots, setSlots] = useState(loadLooks);
   const [note, setNote] = useState<string | null>(null);
@@ -151,7 +153,7 @@ export function AvatarMaker({ profile, setProfile, onBack, still }: { profile: P
             <span className="av-gap" />
             {isPart && <>
               <button className={`av-pin ${pinned.has(tab) ? 'on' : ''}`} aria-pressed={pinned.has(tab)} title="Shuffle leaves this as it is" onClick={() => setPinned((p) => { const n = new Set(p); if (!n.delete(tab)) n.add(tab); return n; })}><Icon name={pinned.has(tab) ? 'check' : 'lock'} size={14} /><span>Keep<i> when shuffling</i></span></button>
-              <div className="av-filter" role="group" aria-label="Show">{(['all', 'owned', 'locked'] as const).map((f) => <button key={f} className={show === f ? 'on' : ''} aria-pressed={show === f} onClick={() => setShow(f)}>{f === 'all' ? 'All' : f === 'owned' ? 'Unlocked' : 'Locked'}</button>)}</div>
+              <div className="av-filter" role="group" aria-label="Show">{(['all', 'owned', 'locked', ...(tab === 'skin' ? [] : ['moving' as const])] as const).map((f) => <button key={f} className={show === f ? 'on' : ''} aria-pressed={show === f} onClick={() => setShow(f)}>{f === 'all' ? 'All' : f === 'owned' ? 'Unlocked' : f === 'locked' ? 'Locked' : 'Moving'}</button>)}</div>
             </>}
           </div>
 
@@ -159,11 +161,12 @@ export function AvatarMaker({ profile, setProfile, onBack, still }: { profile: P
           {colors.length > 0 && <div className="av-colors">{colors.map((c) => <Swatches key={c} name={COLOR_NAME[c]} value={look[c]} has={has} onPick={(id) => put({ ...look, [c]: id })} />)}</div>}
 
           {isPart && <div className="av-grid">
-            {[...(tab === 'skin' ? SKINS : PARTS[tab])].filter((o) => show === 'all' || has(`avatar.${tab}:${o.id}`) === (show === 'owned')).sort((x, y) => Number(has(`avatar.${tab}:${y.id}`)) - Number(has(`avatar.${tab}:${x.id}`))).map((o) => {
+            {[...(tab === 'skin' ? SKINS : PARTS[tab])].filter((o) => show === 'all' || (show === 'moving' ? isLive(tab, o.id) : has(`avatar.${tab}:${o.id}`) === (show === 'owned')))
+              .sort((x, y) => Number(has(`avatar.${tab}:${y.id}`)) - Number(has(`avatar.${tab}:${x.id}`)) || RARITY_STEPS.indexOf(rarityOf(`avatar.${tab}:${x.id}`)) - RARITY_STEPS.indexOf(rarityOf(`avatar.${tab}:${y.id}`))).map((o) => {
               const next = { ...look, [tab]: o.id } as Look;
               // Show the part itself: a helmet would hide hair, and a mask would hide a mouth.
               const view: Look = ['hair', 'eyes', 'brows', 'mouth', 'beard', 'mark', 'glasses', 'face', 'skin'].includes(tab) ? { ...next, ...(tab === 'hat' ? {} : { hat: 'none' }), mask: 'none', ...(tab === 'glasses' ? {} : tab === 'eyes' || tab === 'brows' ? { glasses: 'none' } : {}), ...(tab === 'mouth' ? { beard: 'none' } : {}) } : tab === 'mask' ? { ...next, hat: 'none' } : next;
-              return <Tile key={o.id} code={encodeAvatar(view)} name={o.name} unlock={o.u ?? null} owned={has(`avatar.${tab}:${o.id}`)} on={look[tab] === o.id} progress={progressOf(o.u ?? null, metrics)} onPick={() => put(next)} />;
+              return <Tile key={o.id} item={`avatar.${tab}:${o.id}`} moves={isLive(tab, o.id)} code={encodeAvatar(view)} name={o.name} unlock={o.u ?? null} owned={has(`avatar.${tab}:${o.id}`)} on={look[tab] === o.id} progress={progressOf(o.u ?? null, metrics)} onPick={() => put(next)} />;
             })}
             {show === 'locked' && counts.get(tab)?.[0] === counts.get(tab)?.[1] && <p className="faint av-empty">Everything here is unlocked.</p>}
           </div>}
@@ -195,12 +198,16 @@ export function AvatarMaker({ profile, setProfile, onBack, still }: { profile: P
 }
 
 type Progress = { have: number; need: number } | null;
-function Tile({ code, name, unlock, owned, on, progress, onPick }: { code: string; name: string; unlock: Unlock; owned: boolean; on: boolean; progress: Progress; onPick: () => void }) {
+function Tile({ item, moves, code, name, unlock, owned, on, progress, onPick }: { item: string; /** It has a moving picture: played when you point at it or wear it. */ moves: boolean; code: string; name: string; unlock: Unlock; owned: boolean; on: boolean; progress: Progress; onPick: () => void }) {
+  const [near, setNear] = useState(false), r = rarityOf(item);
   return (
-    <button className={`av-tile ${on ? 'on' : ''} ${owned ? '' : 'locked'}`} aria-pressed={on} onClick={onPick} title={owned ? name : `${name}: ${unlockText(unlock)}`}>
-      <Avatar code={code} size={88} />
+    <button className={`av-tile rar ${r} ${on ? 'on' : ''} ${owned ? '' : 'locked'}`} style={{ '--rar': RARITY[r].color } as CSSProperties} aria-pressed={on} onClick={onPick} title={owned ? name : `${name}: ${unlockText(unlock)}`}
+      onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)}>
+      <Avatar code={code} size={88} live={moves && (near || on)} />
+      {moves && <em className="av-moves" title="Moves"><i /></em>}
       {!owned && <em className="av-lock"><Icon name="lock" size={13} /></em>}{on && owned && <em className="av-lock on"><Icon name="check" size={13} /></em>}
       <span>{name}</span>
+      <b className="av-rar">{RARITY[r].label}{moves && <span className="sr-only">, moves</span>}</b>
       {!owned && <small>{unlockText(unlock)}</small>}
       {!owned && progress && progress.need > 1 && <em className="av-bar" aria-label={`${progress.have} of ${progress.need}`}><i style={{ width: `${(progress.have / progress.need) * 100}%` }} /></em>}
     </button>
@@ -228,7 +235,7 @@ function Goals({ look, profile, onTry }: { look: Look; profile: Profile; onTry: 
       <li key={g.u.join(':')}>
         <div className="av-goal-t"><b>{unlockText(g.u)}</b><span className="mono faint">{g.at ? `${g.at.have.toLocaleString('en-US')} / ${g.at.need.toLocaleString('en-US')}` : 'counted by the server'}</span><em><i style={{ width: `${Math.max(0, g.share) * 100}%` }} /></em></div>
         <div className="av-goal-i">{g.keys.map((k) => { const [, slot, id] = /^avatar\.(\w+):(.+)$/.exec(k)!; const dye = slot === 'dye' ? DYES.find((d) => d.id === id) : null; const a = { ...DEFAULT_AVATAR, skin: look.skin, hair: look.hair, hairC: look.hairC, ...(dye ? {} : { [slot]: id }) } as Look;
-          return <button key={k} onClick={() => onTry(k)} title={`Try on ${cosmetic(k)?.name}`}>{dye ? <span className="av-dye" style={{ background: dye.color }} /> : <Avatar code={encodeAvatar(a)} size={48} />}<span>{cosmetic(k)?.name}</span></button>; })}</div>
+          return <button key={k} onClick={() => onTry(k)} title={`Try on ${cosmetic(k)?.name}`}>{dye ? <span className="av-dye" style={{ background: dye.color }} /> : <Avatar code={encodeAvatar(a)} size={48} />}<span style={{ color: RARITY[rarityOf(k)].color }} title={RARITY[rarityOf(k)].label}>{cosmetic(k)?.name}</span></button>; })}</div>
       </li>
     ))}</ul>
   );

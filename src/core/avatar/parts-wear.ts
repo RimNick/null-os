@@ -1,5 +1,6 @@
 import type { Pen } from './pen';
 import type { Part } from './parts-face';
+import { fire } from './live';
 
 /** Hair cap over the skull, with the forehead cut open at row `open`. */
 const cap = (p: Pen, open = 14, top = 6, wide = 10.5) => { p.ell(19.5, 15, wide, 15 - top, 'a'); p.cut(0, open + 3, 40, 24); p.poly([[13, open], [26, open], [27, 18], [12, 18]], '.'); };
@@ -36,9 +37,9 @@ export const HAIR: Part[] = [
   { id: 'twotone', name: 'Two-tone', u: ['comebacks', 2], back: (p) => p.poly([[8, 12], [19, 12], [19, 32], [6, 32]], 'b').poly([[20, 12], [31, 12], [33, 32], [20, 32]], 'V'), d: (p) => { cap(p, 12, 6, 11.5); sides(p, 30, 7, 4); const a = p.col('a'); for (let y = 0; y < 40; y++) for (let x = 20; x < 40; x++) if (p.px[y * 40 + x] === a) p.dot(x, y, 'v'); } },
   { id: 'crystal', name: 'Crystal', u: ['whale', 1], d: (p) => { cap(p, 13, 9); for (const [x, h] of [[10, 7], [14, 11], [19, 13], [24, 10], [28, 7]] as Array<[number, number]>) p.poly([[x - 2, 12], [x - 1, 12 - h + 3], [x, 12 - h], [x + 2, 12 - h + 4], [x + 2, 12]], 'a').line(x, 12 - h + 2, x - 1, 11, 'c').line(x + 1, 12 - h + 4, x + 1, 11, 'b'); } },
   { id: 'serpents', name: 'Serpents', u: ['hydra', 1], d: (p) => { cap(p, 12, 8); for (const [x, y, dx] of [[8, 5, -1], [14, 1, -1], [20, 0, 1], [26, 1, 1], [32, 5, 1]] as Array<[number, number, number]>) { p.line(19 + (x - 19) / 2, 10, x, y + 3, 'a').line(20 + (x - 19) / 2, 10, x + 1, y + 3, 'a').ell(x, y + 2, 2, 1.6, 'a').dot(x + dx, y + 2, 'r'); } } },
-  { id: 'fire', name: 'On fire', u: ['streak', 4], d: (p) => p.poly([[10, 16], [8, 9], [11, 10], [12, 3], [16, 7], [19, 0], [23, 6], [27, 2], [28, 9], [32, 8], [29, 16], [26, 12], [13, 12]], 'o').poly([[13, 12], [14, 7], [17, 10], [20, 4], [23, 9], [26, 7], [26, 12]], 'y') },
+  { id: 'fire', name: 'On fire', u: ['streak', 4], live: true, d: (p, f) => fire(p, f, 9, 31, 11, 14, ['#fff0ae', '#f9a03f', '#d8482f'], 4) },
   { id: 'galaxy', name: 'Galaxy', u: ['amethyst', 15], back: (p) => p.poly([[8, 11], [31, 11], [34, 36], [5, 36]], '#2b1c4d'), d: (p) => { p.ell(19.5, 14, 12, 10, '#46308a').cut(0, 18, 40, 8).poly([[13, 12], [26, 12], [28, 18], [11, 18]], '.'); p.both((q) => q.poly([[8, 12], [12, 11], [10, 35], [5, 35]], '#46308a')); for (const [x, y, c] of [[11, 8, 'w'], [16, 5, 'p'], [21, 7, 'w'], [26, 8, 't'], [8, 18, 'w'], [7, 26, 'p'], [31, 21, 'w'], [32, 30, 't'], [19, 9, 'i'], [9, 32, 'w']] as Array<[number, number, string]>) p.dot(x, y, c); } },
-  { id: 'static', name: 'Static', u: ['level', 20], d: (p) => { for (let y = 3; y < 15; y++) for (let x = 9; x < 31; x++) { const in_ = ((x - 19.5) / 11) ** 2 + ((y - 13) / 10) ** 2 < 1 && !(y > 11 && x > 12 && x < 27); if (in_) p.dot(x + (y % 3 === 0 ? 2 : 0), y, (x * 7 + y * 13) % 5 < 2 ? 'n' : (x * 3 + y * 5) % 4 === 0 ? 'w' : 'N'); } } },
+  { id: 'static', name: 'Static', u: ['level', 20], live: true, d: (p, f) => { const g = Math.floor(f / 2) * 3; for (let y = 3; y < 15; y++) for (let x = 9; x < 31; x++) { const in_ = ((x - 19.5) / 11) ** 2 + ((y - 13) / 10) ** 2 < 1 && !(y > 11 && x > 12 && x < 27); if (in_) p.dot(x + ((y + Math.floor(f / 4)) % 3 === 0 ? 2 : 0), y, (x * 7 + y * 13 + g) % 5 < 2 ? 'n' : (x * 3 + y * 5 + g) % 4 === 0 ? 'w' : 'N'); } } },
 ];
 
 const dome = (p: Pen, y0: number, y1: number, rx = 10.5, t = 'a') => p.ell(19.5, y1, rx, y1 - y0, t).cut(0, y1 + 1, 40, 39 - y1);
@@ -58,7 +59,7 @@ export const HATS: Part[] = [
   { id: 'chef', name: 'Chef', clip: 13, d: (p) => p.ell(12, 5, 5, 4, 'w').ell(20, 3, 6, 4, 'w').ell(28, 5, 5, 4, 'W').rect(11, 6, 18, 7, 'w').rect(26, 7, 3, 6, 'W').line(16, 7, 16, 11, 'W').line(22, 7, 22, 11, 'W').rect(11, 12, 18, 2, 'W') },
   { id: 'hardhat', name: 'Hard hat', u: ['trades', 10], clip: 13, d: (p) => { dome(p, 3, 12); p.rect(17, 2, 6, 10, 'c').rect(22, 3, 1, 9, 'b').rect(7, 12, 26, 2, 'a').rect(7, 14, 26, 1, 'b'); } },
   { id: 'hood', name: 'Hood', u: ['matches', 2], back: (p) => p.poly([[13, 3], [26, 3], [34, 13], [35, 38], [4, 38], [5, 13]], 'b'), clip: 12, d: (p) => { p.poly([[14, 2], [25, 2], [33, 10], [34, 28], [30, 36], [27, 32], [29, 26], [29, 14], [25, 9], [14, 9], [10, 14], [10, 26], [12, 32], [9, 36], [5, 28], [6, 10]], 'a'); } },
-  { id: 'propeller', name: 'Propeller cap', u: ['blitzWins', 2], clip: 13, d: (p) => { dome(p, 5, 12); p.poly([[17, 5], [22, 5], [24, 12], [15, 12]], 'v').rect(9, 12, 22, 2, 'b').rect(19, 2, 2, 4, 'g').poly([[10, 1], [19, 2], [19, 3], [11, 4]], 'r').poly([[29, 1], [20, 2], [20, 3], [28, 4]], 'u'); } },
+  { id: 'propeller', name: 'Propeller cap', u: ['blitzWins', 2], clip: 13, live: true, d: (p, f) => { dome(p, 5, 12); p.poly([[17, 5], [22, 5], [24, 12], [15, 12]], 'v').rect(9, 12, 22, 2, 'b').rect(19, 2, 2, 4, 'g'); const w = [9, 6, 2, 6][f % 4], [l, r] = f % 8 < 4 ? ['r', 'u'] : ['u', 'r']; p.poly([[19 - w, 1], [19, 2], [19, 3], [20 - w, 4]], l).poly([[20 + w, 1], [20, 2], [20, 3], [19 + w, 4]], r); } },
   { id: 'grad', name: 'Mortarboard', u: ['lessons', 6], clip: 12, d: (p) => p.poly([[11, 7], [28, 7], [28, 13], [11, 13]], 'b').poly([[19, 1], [36, 6], [20, 11], [3, 6]], 'a').line(20, 6, 33, 8, 'g').rect(32, 8, 2, 6, 'g').rect(31, 13, 4, 2, 'G') },
   { id: 'cateears', name: 'Cat ears', u: ['profitable', 10], d: (p) => p.both((q) => q.poly([[8, 11], [8, 1], [16, 7]], 'a').poly([[10, 9], [10, 5], [13, 7]], 'i').line(10, 11, 19, 6, 'b').line(10, 10, 19, 5, 'b')) },
   { id: 'bunny', name: 'Bunny ears', u: ['quickWins', 8], d: (p) => p.both((q) => q.ell(14, 4, 2.8, 7, 'w').ell(14, 4, 1, 5, 'i')).spr(24, 0, 'WW/WW') },

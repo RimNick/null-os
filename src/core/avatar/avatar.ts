@@ -7,6 +7,8 @@ import { BEARDS, BROWS, EYES, FACES, MARKS, MOUTHS, type Part } from './parts-fa
 import { GLASSES, HAIR, HATS, MASKS } from './parts-wear';
 import { AURAS, BACKGROUNDS, FRAMES, NECKS, OUTFITS } from './parts-body';
 import { LOOT_PARTS } from './parts-loot';
+import { LIVE_PARTS } from './parts-live';
+import { FX } from './live';
 import type { Unlock } from './unlocks';
 
 export type Swatch = { id: string; name: string; color: string; u?: Unlock };
@@ -49,7 +51,7 @@ export const COLOR_SLOTS = ['eyesC', 'hairC', 'hairD', 'markC', 'hatC', 'hatD', 
 export type ColorSlot = (typeof COLOR_SLOTS)[number];
 export type Avatar = Record<PartSlot, string> & Record<ColorSlot, string> & { skin: string };
 
-export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: HAIR, eyes: EYES, brows: BROWS, mouth: MOUTHS, beard: BEARDS, mark: MARKS, hat: [...HATS, ...LOOT_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame] };
+export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: [...HAIR, ...LIVE_PARTS.hair], eyes: [...EYES, ...LIVE_PARTS.eyes], brows: BROWS, mouth: MOUTHS, beard: BEARDS, mark: MARKS, hat: [...HATS, ...LOOT_PARTS.hat, ...LIVE_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses, ...LIVE_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask, ...LIVE_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit, ...LIVE_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck, ...LIVE_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura, ...LIVE_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg, ...LIVE_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame, ...LIVE_PARTS.frame] };
 
 export const DEFAULT_AVATAR: Avatar = {
   skin: 'terminal', face: 'classic', hair: 'crop', eyes: 'classic', brows: 'none', mouth: 'flat', beard: 'none', mark: 'none', hat: 'none', glasses: 'none', mask: 'none', outfit: 'tee', neck: 'none', aura: 'none', bg: 'deep', frame: 'none',
@@ -89,7 +91,7 @@ export function colorsUsed(slot: PartSlot, id: string): ColorSlot[] {
   spy.col = (t: string) => { used.add(t); return col(t); };
   // both() draws on a second pen, so watch that one through the same spy.
   spy.both = (fn) => { fn(spy); return spy; };
-  part.back?.(spy); part.d?.(spy);
+  part.back?.(spy, 0); part.d?.(spy, 0);
   const main = ['a', 'b', 'c', 'd'].some((t) => used.has(t)), detail = ['v', 'V'].some((t) => used.has(t));
   if (slot === 'eyes') return detail ? ['eyesC'] : [];
   if (slot === 'mark') return detail ? ['markC'] : [];
@@ -100,6 +102,13 @@ export function colorsUsed(slot: PartSlot, id: string): ColorSlot[] {
   return [...(main ? [`${slot}C` as ColorSlot] : []), ...(detail ? [`${slot}D` as ColorSlot] : [])];
 }
 
+/** `frame`: which picture of the loop, 0 to LOOP - 1, or a choice for each slot. */
+export type DrawOptions = { background?: boolean; frame?: number | ((slot: PartSlot, id: string) => number) };
+/** Whether an item moves by itself. */
+export const isLive = (slot: string, id: string) => !!FX[`${slot}:${id}`] || !!partIndex[slot as PartSlot]?.get(id)?.live;
+/** Whether anything in this look moves by itself. `cut` leaves out the background and the frame. */
+export const movesIn = (a: Avatar, cut = false) => PART_SLOTS.some((s) => !(cut && (s === 'bg' || s === 'frame')) && isLive(s, a[s]));
+
 /** One drawn sheet of an avatar: which slot it belongs to, whether it hangs behind the body, and its 40 × 40 colours. */
 export type AvatarLayer = { slot: PartSlot; behind: boolean; px: readonly string[] };
 
@@ -107,24 +116,26 @@ export type AvatarLayer = { slot: PartSlot; behind: boolean; px: readonly string
 const CURLY = new Set(['afro', 'curls', 'crystal', 'fire', 'static', 'galaxy', 'waves', 'braids']);
 
 /** Draw an avatar. Returns 40 × 40 colours, row by row ('' = transparent, which only happens without a background). */
-export function renderAvatar(a: Avatar, opts: { background?: boolean } = {}): string[] {
+export function renderAvatar(a: Avatar, opts: DrawOptions = {}): string[] {
   const out: string[] = new Array(SIZE * SIZE).fill('');
   for (const { px } of avatarLayers(a, opts)) for (let i = 0; i < px.length; i++) if (px[i]) out[i] = px[i];
   return out;
 }
 
 /** The same drawing as separate sheets, back to front, for whoever moves clothes and effects on their own. */
-export function avatarLayers(a: Avatar, opts: { background?: boolean } = {}): AvatarLayer[] {
+export function avatarLayers(a: Avatar, opts: DrawOptions = {}): AvatarLayer[] {
   const dye = (id: string) => ramp(dyeIndex.get(id)?.color ?? '#5f9a4a');
   const skin = skinRamp(skinIndex.get(a.skin)?.color ?? SKINS[0].color);
   const get = (s: PartSlot) => partIndex[s].get(a[s]) ?? PARTS[s][0];
   const out: AvatarLayer[] = [];
-  const layer = (slot: PartSlot, part: Part, fn: ((p: Pen) => void) | undefined, main: Ramp, detail: Ramp, flat = false, prep?: (p: Pen) => void) => {
+  const layer = (slot: PartSlot, part: Part, fn: Part['d'], main: Ramp, detail: Ramp, flat = false, prep?: (p: Pen) => void) => {
     if (!fn) return;
     const p = new Pen(main, skin, detail);
-    fn(p);
+    const f = typeof opts.frame === 'function' ? opts.frame(slot, part.id) : opts.frame ?? 0;
+    fn(p, f);
     prep?.(p);
     if (!part.raw && !flat) p.shade({ strands: slot === 'hair' && !CURLY.has(part.id) }).outline();
+    FX[`${slot}:${part.id}`]?.(p, f);
     out.push({ slot, behind: fn === part.back, px: p.px });
   };
   const hairC = dye(a.hairC), hairD = dye(a.hairD), hatC = dye(a.hatC), hatD = dye(a.hatD), maskC = dye(a.maskC), maskD = dye(a.maskD);
@@ -139,10 +150,10 @@ export function avatarLayers(a: Avatar, opts: { background?: boolean } = {}): Av
   layer('outfit', outfit, outfit.d, dye(a.outfitC), dye(a.outfitD));
   if (!hat.full) {
     const head = new Pen(skin, skin);
-    face.d?.(head);
+    face.d?.(head, 0);
     // The neck joins the outfit: keep the part of it that shows above the collar.
     const o = new Pen(dye(a.outfitC), skin, dye(a.outfitD));
-    outfit.d?.(o);
+    outfit.d?.(o, 0);
     const chin = 33;
     for (let y = chin; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (a.face !== 'ghost' && o.px[y * SIZE + x]) head.px[y * SIZE + x] = '';
     out.push({ slot: 'face', behind: false, px: head.outline().px });

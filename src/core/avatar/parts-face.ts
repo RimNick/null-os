@@ -1,11 +1,15 @@
 import type { Pen } from './pen';
 import type { Unlock } from './unlocks';
+import { cross } from './live';
 
 /** One drawable option. `d` draws the front; `back` draws behind the head. */
 export type Part = {
   id: string; name: string; u?: Unlock;
-  d?: (p: Pen) => void;
-  back?: (p: Pen) => void;
+  /** `f` is which picture of the loop this is (`live.ts`); 0 is the still one. */
+  d?: (p: Pen, f: number) => void;
+  back?: (p: Pen, f: number) => void;
+  /** Draws itself differently for each picture of the loop. */
+  live?: boolean;
   /** Hats: hair above this row is tucked away. */
   clip?: number;
   /** Covers the whole head: hair, brows, eyewear and marks underneath are not drawn. */
@@ -69,15 +73,15 @@ export const EYES: Part[] = [
   { id: 'big', name: 'Big shine', d: eyes('kkkkk/kwwvk/kwvvk/kvvwk/_kkk_', 'kkkkk/kwwvk/kwvvk/kvvwk/_kkk_', 17, 13) },
   { id: 'lashes', name: 'Lashes', d: eyes('k_____/_kkkkk/_kwvkw/_kwvkw/__WWW', 'kkkkk_/wvkwk_/wvkwk_/_WWW_', 17, 12) },
   { id: 'tired', name: 'Up all night', u: ['matches', 10], d: eyes('SSSS/kkkk/rvkr/_rr_/zzzz') },
-  { id: 'teary', name: 'It went to zero', u: ['trades', 50], d: eyes('wwkk/wvkk/kkkk/uuuu/_uu_/_u__/_uu_') },
+  { id: 'teary', name: 'It went to zero', u: ['trades', 50], live: true, d: (p, f) => { eyes('wwkk/wvkk/kkkk/uuuu')(p); for (const x of [15, 23]) for (const o of [0, 5]) { const y = 22 + Math.floor(cross(f, o, 10, 2)); p.spr(x, y, y > 28 ? '_u' : 'uu/_u'); } } },
   { id: 'cat', name: 'Slit', u: ['quickWins', 5], d: eyes('_vv_/vvkv/vvkv/_vv_') },
   { id: 'odd', name: 'Two colours', u: ['comebacks', 1], d: eyes('kkkk/wuUw/wuUw/_WW_', 'kkkk/wgGw/wgGw/_WW_') },
   { id: 'updown', name: 'Long and short', u: ['profitable', 40], d: eyes('_nn_/nnnn/_nn_/_nn_', '_rr_/_rr_/rrrr/_rr_') },
-  { id: 'hearts', name: 'In love with it', u: ['longWins', 10], d: eyes('r___r/rrrrr/rrrrr/_rrr_/__r__', 'r___r/rrrrr/rrrrr/_rrr_/__r__', 17, 13) },
+  { id: 'hearts', name: 'In love with it', u: ['longWins', 10], live: true, d: (p, f) => { const big = f % 16 < 3; for (const x of [13, 21]) p.spr(x, 17, big ? 'r___r/rrwrr/rrrrr/rrrrr/_rrr_/__r__' : 'r___r/rrrrr/rrrrr/_rrr_/__r__'); } },
   { id: 'stars', name: 'Starstruck', u: ['wins', 10], d: eyes('__g__/ggggg/_ggg_/_g_g_', '__g__/ggggg/_ggg_/_g_g_', 17, 13) },
-  { id: 'coins', name: 'Coin eyes', u: ['bank', 2500], d: eyes('_ggg_/gyGgg/gyGgG/gyGgG/_GGG_', '_ggg_/gyGgg/gyGgG/gyGgG/_GGG_', 17, 13) },
+  { id: 'coins', name: 'Coin eyes', u: ['bank', 2500], live: true, d: (p, f) => { const s = Math.floor(f / 4) % 4; for (const x of [13, 21]) if (s === 0) p.spr(x, 17, '_ggg_/gyGgg/gyGgG/gyGgG/_GGG_'); else if (s === 2) p.rect(x + 2, 17, 1, 5, 'y'); else p.spr(x + 1, 17, '_g_/gyG/gyG/gyG/_G_'); } },
   { id: 'crosses', name: 'Knocked out', u: ['matches', 25], d: eyes('k__k/_kk_/_kk_/k__k') },
-  { id: 'spiral', name: 'Dizzy', u: ['blitzWins', 3], d: eyes('kkkkk/k___k/k_k_k/k_kkk/k____', 'kkkkk/k___k/k_k_k/kkk_k/____k', 17, 13) },
+  { id: 'spiral', name: 'Dizzy', u: ['blitzWins', 3], live: true, d: (p, f) => { const turnOnce = (r: string) => { const g = r.split('/'); return g.map((_, y) => g.map((__, x) => g[4 - x][y]).join('')).join('/'); }; let l = 'kkkkk/k___k/k_k_k/k_kkk/k____', q = 'kkkkk/k___k/k_k_k/kkk_k/____k'; for (let i = Math.floor(f / 4) % 4; i > 0; i--) { l = turnOnce(l); q = turnOnce(q); } eyes(l, q, 17, 13)(p); } },
   { id: 'glow', name: 'Glowing', u: ['amethyst', 5], d: eyes('_vv_/vwwv/vwwv/_vv_') },
   { id: 'hollow', name: 'Hollow', u: ['phantom', 1], d: eyes('kkkkk/kkkkk/kkvkk/kkkkk/_kkk_', 'kkkkk/kkkkk/kkvkk/kkkkk/_kkk_', 17, 13) },
   { id: 'cyber', name: 'Cyber eye', u: ['drills', 25], d: eyes('kkkk/wvkw/wvkw/_WW_', '_mmmm_/mkrrkm/mrwrrm/mkrrkm/_mmmm_') },

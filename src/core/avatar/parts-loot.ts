@@ -1,6 +1,7 @@
 import type { Pen } from './pen';
 import type { Part } from './parts-face';
 import type { Unlock } from './unlocks';
+import { cross, turn } from './live';
 
 /** Avatar parts that only come from chests (0.3.44). Same pen, light and outline as every other part. */
 const u: Unlock = ['chest', 1];
@@ -45,17 +46,17 @@ export const LOOT_PARTS = {
       p.poly([[12, 33], [27, 33], [26, 39], [13, 39]], '#334a63').rect(14, 31, 12, 3, '#26364a').rect(14, 31, 12, 1, '#8fb4d0').poly([[17, 35], [22, 35], [20, 39], [19, 39]], 'u').line(19, 35, 19, 38, 'w').line(20, 35, 20, 38, 'w'); } },
   ],
   aura: [
-    { id: 'comets', name: 'Comets', u, raw: true, d: (p) => { for (const [x, y, n] of [[7, 5, 6], [35, 9, 7], [5, 20, 5], [37, 24, 6], [31, 2, 4]]) { for (let i = n; i > 0; i--) p.dot(x + i, y - i, i > n * 0.6 ? 'U' : i > n * 0.3 ? 'u' : '#cfe4ff'); p.rect(x - 1, y, 2, 2, 'w').dot(x - 2, y + 1, 'v'); } } },
-    { id: 'blackhole', name: 'Singularity', u, raw: true, d: (p) => {
-      for (let y = 0; y < 34; y++) for (let x = 0; x < 40; x++) { const dx = x - 19.5, dy = (y - 15) * 1.02, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), k = (a + r * 0.32 + Math.PI * 8) % (Math.PI * 2 / 3);
+    { id: 'comets', name: 'Comets', u, raw: true, live: true, d: (p, f) => { for (const [x0, y0, n] of [[7, 5, 6], [35, 9, 7], [5, 20, 5], [37, 24, 6], [31, 2, 4]]) { const go = cross(f, 0, 48), x = ((x0 - go + 60) % 48) - 4, y = ((y0 + go + 8) % 48) - 8; for (let i = n; i > 0; i--) p.dot(x + i, y - i, i > n * 0.6 ? 'U' : i > n * 0.3 ? 'u' : '#cfe4ff'); p.rect(x - 1, y, 2, 2, 'w').dot(x - 2, y + 1, 'v'); } } },
+    { id: 'blackhole', name: 'Singularity', u, raw: true, live: true, d: (p, f) => {
+      for (let y = 0; y < 34; y++) for (let x = 0; x < 40; x++) { const dx = x - 19.5, dy = (y - 15) * 1.02, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), k = (a + r * 0.32 + Math.PI * 8 - turn(f) / 3) % (Math.PI * 2 / 3);
         if (r > 19.5 || r < 11) continue; if (r < 13) p.dot(x, y, '#05040a'); else if (r < 14) p.dot(x, y, 'w'); else if (r < 15.2) p.dot(x, y, 'g'); else if (k < 0.9 - (r - 15) * 0.12) p.dot(x, y, r < 17 ? 'o' : (x + y) % 2 ? 'P' : 'p'); }
       p.line(0, 17, 6, 16, 'y').line(33, 14, 39, 13, 'y').dot(3, 4, 'w').dot(36, 3, 'w').dot(37, 28, 'w').dot(2, 29, 'w'); } },
   ],
   frame: [
     { id: 'rivets', name: 'Riveted steel', u, raw: true, d: (p) => { p.rect(0, 0, 40, 3, 'M').rect(0, 37, 40, 3, 'q').rect(0, 0, 3, 40, 'M').rect(37, 0, 3, 40, 'q').rect(0, 0, 40, 1, 'm').rect(0, 0, 1, 40, 'm'); p.rect(3, 3, 34, 1, 'k').rect(3, 36, 34, 1, 'k').rect(3, 3, 1, 34, 'k').rect(36, 3, 1, 34, 'k'); for (let i = 1; i < 40; i += 6) p.dot(i, 1, 'w').dot(i + 1, 1, 'k').dot(i, 38, 'm').dot(1, i, 'w').dot(38, i, 'm'); } },
-    { id: 'serpent', name: 'Serpent', u, raw: true, d: (p) => {
+    { id: 'serpent', name: 'Serpent', u, raw: true, live: true, d: (p, f) => {
       const at = (i: number): [number, number] => (i < 38 ? [i + 1, 1] : i < 74 ? [38, i - 36] : i < 111 ? [111 - i, 38] : [1, 149 - i]);
-      for (let i = 8; i < 146; i++) { const [x, y] = at(i), w = Math.round(Math.sin(i * 0.55) * 0.9); const v = i < 38 || (i >= 74 && i < 111), X = v ? x : x + w, Y = v ? y + w : y; p.rect(X - 1, Y - 1, 3, 3, i % 6 < 3 ? '#2f8f5f' : '#1d5f42').dot(X, Y, i % 6 < 2 ? 'n' : '#4fbf83'); }
+      for (let i = 8; i < 146; i++) { const [x, y] = at(i), w = Math.round(Math.sin(i * 0.55) * 0.9); const v = i < 38 || (i >= 74 && i < 111), X = v ? x : x + w, Y = v ? y + w : y; p.rect(X - 1, Y - 1, 3, 3, (i + 6 - (Math.floor((f * 12) / 32) % 6)) % 6 < 3 ? '#2f8f5f' : '#1d5f42').dot(X, Y, (i + 6 - (Math.floor((f * 12) / 32) % 6)) % 6 < 2 ? 'n' : '#4fbf83'); }
       p.poly([[1, 0], [8, 0], [10, 3], [8, 6], [1, 6]], '#3fae74').dot(7, 1, 'g').dot(7, 4, 'g').line(10, 3, 13, 2, 'r').line(10, 3, 13, 5, 'r').line(1, 0, 7, 0, 'n'); } },
   ],
 } satisfies Partial<Record<string, Part[]>>;

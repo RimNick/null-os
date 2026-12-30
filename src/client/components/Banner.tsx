@@ -5,7 +5,7 @@ import { parseRank, rankLabel, type Rank, type RankTier } from '../../core/scori
 import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
 import { LiveFigure } from '../home/LiveFigure';
-import { avatarUrl } from './Avatar';
+import { LivePicture } from './Avatar';
 import { AchievementIcon, BannerArt, MetalGradient, RankFrame, RankMark } from './art';
 import { Icon } from './Icon';
 
@@ -63,7 +63,7 @@ export function PlayerBanner(p: BannerProps) {
         <span className="pbanner-shadow" aria-hidden />
         {/* Background artwork: whatever draws the banner goes in here and fills it. */}
         <div className="pbanner-art"><BannerArt id={p.banner} uid={p.uid} pattern={p.pattern} accent={p.accent} /></div>
-        {badge ? <RankMark className="pbanner-figure pbanner-badge" tier={badge.tier} size={240} live={p.live === 'moves'} /> : p.live ? <LiveFigure className="pbanner-figure" code={p.avatar} name={p.name} still={p.live === 'still'} /> : <img className="pbanner-figure" src={avatarUrl(p.avatar, true)} alt="" draggable={false} />}
+        {badge ? <RankMark className="pbanner-figure pbanner-badge" tier={badge.tier} size={240} live={p.live === 'moves'} /> : p.live ? <LiveFigure className="pbanner-figure" code={p.avatar} name={p.name} still={p.live === 'still'} /> : <LivePicture className="pbanner-figure" code={p.avatar} cut alt="" draggable={false} />}
         <div className="pbanner-shade" />
         <svg className="pbanner-frame" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
           <defs><MetalGradient id={gid} tier={p.border} /></defs>

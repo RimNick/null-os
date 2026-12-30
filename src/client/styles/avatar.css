@@ -40,12 +40,18 @@
 .av-dyes button.locked .icon { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
 
 .av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; }
-.av-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; width: 100%; padding: 0 0 10px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r, 6px); background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--text); font-size: 14px; text-align: center; transition: border-color 0.15s, transform 0.15s var(--ease); }
+.av-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; width: 100%; padding: 0 0 10px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r, 6px); background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--text); font-size: 14px; text-align: center; transition: border-color 0.15s, transform 0.15s var(--ease); }
 .av-tile .avatar { width: 100%; height: auto; border-radius: 0; margin-bottom: 4px; }
 .av-tile:hover { border-color: color-mix(in srgb, var(--null-green) 60%, transparent); transform: translateY(-2px); } .av-tile.on { border-color: var(--null-green); box-shadow: 0 0 0 1px var(--null-green), 0 8px 24px -8px color-mix(in srgb, var(--null-green) 45%, transparent); } .av-tile.on.locked { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .av-tile > span { padding: 0 8px; line-height: 18px; }
 .av-tile small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0 8px; font-size: 12.5px; line-height: 16px; color: var(--text-dim); }
 .av-tile.locked .avatar { opacity: 0.5; filter: saturate(0.6); } .av-tile.locked > span { color: var(--text-dim); } .av-tile.locked:hover .avatar, .av-tile.locked.on .avatar { opacity: 1; filter: none; }
+/* Rarity: its colour on the edge and its name under the item. Colour is never the only sign. */
+.av-tile.rar:not(.on) { border-color: color-mix(in srgb, var(--rar) 34%, var(--line-strong)); } .av-tile.rar.common:not(.on) { border-color: var(--line-strong); }
+.av-tile.rar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--rar); opacity: 0.85; } .av-tile.rar.common::after { opacity: 0.28; } .av-tile.rar.locked::after { opacity: 0.5; }
+.av-tile.rar.epic, .av-tile.rar.legendary { background: linear-gradient(0deg, color-mix(in srgb, var(--rar) 20%, transparent), transparent 46%), color-mix(in srgb, var(--surface) 78%, transparent); }
+.av-rar { font-size: 12px; line-height: 15px; font-weight: 600; color: var(--rar); } .av-tile.common .av-rar { color: var(--text-dim); } .av-tile.locked .av-rar { opacity: 0.85; }
+.av-moves { position: absolute; left: 6px; top: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r, 5px); background: color-mix(in srgb, var(--bg) 86%, transparent); } .av-moves i { width: 0; height: 0; margin-left: 2px; border: solid transparent; border-width: 5px 0 5px 8px; border-left-color: var(--rar); }
 .av-lock { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r, 5px); background: color-mix(in srgb, var(--bg) 86%, transparent); color: var(--text-dim); } .av-lock.on { background: var(--null-green); color: #0a1208; }
 .av-bar, .av-goals em { display: block; height: 4px; border-radius: var(--r, 2px); overflow: hidden; background: color-mix(in srgb, var(--text) 12%, transparent); } .av-bar { width: calc(100% - 20px); margin-top: auto; } .av-bar i, .av-goals em i { display: block; height: 100%; background: var(--null-green); }
 .av-tile.empty { justify-content: center; min-height: 160px; padding: 0; border-style: dashed; background: none; color: var(--text-dim); } .av-plus { font-size: 28px; font-weight: 300; }

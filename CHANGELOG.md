@@ -23,6 +23,15 @@
 - **Glowing eyes light the face around them,** and the light from behind is a soft edge instead of a white line.
 - The trophies are cast from the new figures.
 
+### Avatar items that move, and rarity
+
+- **37 new animated items:** among them a burning crown, a rain cloud over your head, a mirror ball, a television head, plasma hair, molten armour, a coat of stars, phoenix wings, a thunderhead, an aquarium and a frame of molten gold. 17 are found in chests, the rest are earned by playing.
+- **133 items you already know move too:** flames burn, screens flicker, coins turn, tears run, backgrounds drift. Whatever you own stays yours.
+- They play on your stage, your profile, match intros, results and win and loss animations. Next to a name an avatar stays still. Calm effects and reduced motion keep everything still.
+- **Every avatar item has a rarity:** Common, Uncommon, Rare, Epic or Legendary, the same five as chests. Chest items keep theirs; earned items are as rare as their task is hard. Rarity changes no chance and no task.
+- **Avatar maker:** each item shows its rarity, the easiest come first, moving items carry a small play mark and play when you point at them, and there is a filter for moving items.
+- **Emotes** have new drops, coins that turn, confetti that flips, a shine over the dark glasses and a proper thumb. The winner's crown is redrawn with stones and a glint.
+
 ## 0.3.64 (2026-12-25): Coin names and prices stay apart
 
 ### Fixed
