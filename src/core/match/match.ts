@@ -16,6 +16,7 @@ import { judgeBoss, type CheckResult } from '../boss/objective';
 import { applySkill, BOT_ROSTER, makePersona, STRATEGIES, type BotStrategy, type Persona } from './bots';
 import { knocksOutAt, lastOf, nextKnockoutMs, ticksOf, type Out } from './standing';
 import { BountyTracker, type BountyClaim, type BountyView } from './bounty';
+import { HuntTracker } from './hunts';
 import { autopilotCut } from '../season/season';
 import { pilotOrderId, pilotProfit } from './pilot-share';
 import { AutopilotRunner, resolveAutopilot, THOUGHT_LIMIT, type AutopilotChoice, type Thought } from './autopilot';
@@ -194,6 +195,7 @@ export class LocalMatch {
   /** Ticks each trader has been in the market this round. */
   private inMarket = new Map<string, number>();
   private readonly bounties: BountyTracker | null;
+  private readonly hunts: HuntTracker | null;
   /** 0.3.40: shorts and boosts, the same for every seat. */
   readonly rules: TradeRules;
   /** Casual on the practice market: the scenario everyone plays under (see twists.ts). */
@@ -242,6 +244,7 @@ export class LocalMatch {
     this.market = setup.marketFactory ? setup.marketFactory(cfg) : market ?? new SimulatedMarketSession(...LocalMatch.marketParts(setup));
     this.tickRealMs = (this.market.config.tickSeconds * 1000) / cfg.acceleration;
     this.bounties = cfg.bounty ? new BountyTracker(cfg, this.market.sessionTicks) : null;
+    this.hunts = cfg.bounty ? new HuntTracker(cfg, this.market.sessionTicks, setup.seed) : null;
     const fmt = FORMATS[setup.format];
     const rng = createRng(`roster:${setup.rosterSeed ?? setup.seed}`);
     const party0 = new Set(setup.partyNames ?? []);
@@ -349,7 +352,7 @@ export class LocalMatch {
     if (this.mode !== 'winner' || !this.setup.stake) return null;
     return potNow(this.setup.stake, this.competitors.map((c) => ({ isBot: c.isBot, money: c.account.equity() })));
   }
-  get bounty(): BountyView | null { return this.bounties?.view() ?? null; }
+  get bounty(): BountyView | null { return this.bounties ? { ...this.bounties.view(), ...this.hunts!.view() } : null; }
 
   /** Out of the match: orders cancelled, everything sold, the place fixed. They keep the money they have left. */
   private knockOut(c: Competitor) {
@@ -358,10 +361,14 @@ export class LocalMatch {
     if (p?.runner) { const l = p.runner.learned(); if (l) p.learned.set(p.runner.model.key, l); p.runner = null; }
     c.account.settle();
   }
-  private order() { return this.playing.map((c) => ({ id: c.id, teamId: c.teamId, equity: c.account.equity(), trades: c.account.trades })).sort((a, b) => b.equity - a.equity || a.id.localeCompare(b.id)); }
-  private pay(claim: BountyClaim | null) { if (claim) this.competitors.find((c) => c.id === claim.by)!.account.award(claim.amount); }
+  private order() { return this.playing.map((c) => ({ id: c.id, teamId: c.teamId, equity: c.account.equity(), bonus: c.account.bonus, trades: c.account.trades })).sort((a, b) => b.equity - a.equity || a.id.localeCompare(b.id)); }
+  private pay(claim: Pick<BountyClaim, 'by' | 'amount'> | null) { if (claim) this.competitors.find((c) => c.id === claim.by)!.account.award(claim.amount); }
   private modeRules() {
-    if (this.bounties) this.pay(this.bounties.step(this.market.sessionTick, this.market.tickIndex, this.order()));
+    if (this.bounties) {
+      const order = this.order(), now = this.market.sessionTick, tick = this.market.tickIndex;
+      this.pay(this.bounties.step(now, tick, order));
+      for (const p of this.hunts!.step(now, tick, order, this.bounties.view().holder)) this.pay(p);
+    }
     const k = this.config.knockout;
     if (!k) return;
     for (const c of this.playing) if (c.account.positionValue() >= c.account.equity() * k.tradeShare && c.account.positionValue() > 0) this.inMarket.set(c.id, (this.inMarket.get(c.id) ?? 0) + 1);

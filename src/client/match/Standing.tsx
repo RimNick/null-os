@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BOUNTY_NAMES, type BountyClaim, type BountyLevel } from '../../core/match/bounty';
+import type { ChallengeKind, HuntPay } from '../../core/match/hunts';
 import { emitAudio, type AudioEvent } from '../audio/hooks';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { coins, sparks } from '../components/sparks';
@@ -29,6 +30,22 @@ export function BountyStar({ level, size = 22 }: { level: BountyLevel; size?: nu
     </svg>
   );
 }
+
+/** The badge of the bounties beside the leader's: a clock for a challenge, a flame for a hot streak. */
+export function HuntBadge({ kind, size = 22 }: { kind: ChallengeKind | 'rival'; size?: number }) {
+  return (
+    <svg className={`h-badge ${kind === 'rival' ? 'rival' : 'quick'}`} viewBox="0 0 32 32" width={size} height={size} role="img" aria-label={kind === 'rival' ? 'Bounty for a hot streak' : 'Challenge'}>
+      {kind === 'rival'
+        ? <path d="M17 2c1 6 9 9 9 18a10 10 0 0 1-20 0c0-4 2-6 4-9 1 3 2 4 4 5 1-5-1-9 3-14zm-1 26a5 5 0 0 0 5-5c0-3-3-4-4-8-3 3-6 5-6 8a5 5 0 0 0 5 5z" />
+        : <path fillRule="evenodd" d="M12 1h8v3h-2.5v2.200a12 12 0 1 1-3 0V4H12zm4 8a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1.5 3h3v7h-3z" />}
+    </svg>
+  );
+}
+
+/** What wins a challenge, short enough for the strip and the phone's header. */
+export const CHALLENGE_NAME: Record<ChallengeKind, string> = { trade: 'Best trade', gain: 'Most profit', first: 'First big win' };
+const challengeHow = (kind: ChallengeKind, target: number | undefined, secs: number) =>
+  kind === 'trade' ? `Best new trade in ${secs} seconds` : kind === 'gain' ? `Make the most money in ${secs} seconds` : `First new trade to make ${usd(target ?? 0, 0)}`;
 
 const nameOf = (match: MatchView, id: string | null) => match.competitors.find((c) => c.id === id)?.name ?? '';
 
@@ -60,28 +77,59 @@ export function BountyBar({ match }: { match: MatchView }) {
     <section className={`panel bounty-bar ${TIER[b.level]} ${on && b.challenger ? 'chased' : ''}`} data-testid="bounty" title="Take first place and hold it for a few seconds to collect the bounty. A leader who holds on to the end collects their own. The money comes from the game, never from the leader.">
       {on && <BountyStar level={b.level} size={30} />}
       <span className="bb-txt"><b>{!on ? 'No bounty yet' : b.level === 4 ? 'Most Wanted' : `${BOUNTY_NAMES[b.level]} bounty`}</b>
-        <span>{!on ? (b.closed ? 'Too late for a new one' : 'It goes on whoever holds first') : b.challenger ? (b.challenger === me ? `Hold first: yours in ${wait}s` : `${nameOf(match, b.challenger)} gets it in ${wait}s`) : `${b.holder === me ? 'On you' : `On ${nameOf(match, b.holder)}`}${b.closed ? ', no more claims' : ''}`}</span></span>
+        <span>{!on ? (b.closed ? 'Too late for a new one' : 'It goes on whoever holds first') : b.challenger ? (b.challenger === me ? `Hold first: yours in ${wait}s` : `In ${wait}s to ${nameOf(match, b.challenger)}`) : `${b.holder === me ? 'On you' : `On ${nameOf(match, b.holder)}`}${b.closed ? ', no more claims' : ''}`}</span></span>
       {on && <strong className="mono">{usd(b.amount, 0)}</strong>}
     </section>
   );
 }
 
-type Show = { id: number } & ({ kind: 'level'; level: BountyLevel; holder: string; amount: number } | { kind: 'claim'; claim: BountyClaim });
+/** The strip for the challenge that is running, or else for the hot streak that matters most to you. */
+export function HuntBar({ match }: { match: MatchView }) {
+  const b = match.bounty, me = match.player.id, c = b?.challenge;
+  if (!b || match.phase !== 'live') return null;
+  if (c) {
+    const mine = c.scores[me] ?? 0, top = c.best ? c.scores[c.best] : 0;
+    return (
+      <section className={`panel bounty-bar quick ${c.best === me ? 'winning' : ''}`} data-testid="challenge" title={`${challengeHow(c.kind, c.target, Math.ceil(c.leftMs / 1000))}. Only trades you open after it starts count, and everyone starts level.`}>
+        <HuntBadge kind={c.kind} size={28} />
+        <span className="bb-txt"><b>{CHALLENGE_NAME[c.kind]}: {usd(c.amount, 0)}</b>
+          <span>{c.best === me ? `You lead with ${usd(top, 0)}` : c.best ? `You ${usd(mine, 0)}, best ${usd(top, 0)}` : c.kind === 'first' ? `First to make ${usd(c.target ?? 0, 0)}` : 'Anyone can win it'}</span></span>
+        <strong className="mono">{clock(c.leftMs)}</strong>
+      </section>
+    );
+  }
+  const all = b.rivals ?? [], r = all.find((x) => x.chaser === me) ?? all.find((x) => x.on === me) ?? all[0];
+  if (!r) return null;
+  const wait = Math.ceil(r.holdMs / 1000);
+  return (
+    <section className={`panel bounty-bar rival ${r.chaser ? 'chased' : ''} ${r.chaser === me || r.on === me ? 'yours' : ''}`} data-testid="rival-bounty" title="A trader on a hot streak carries a bounty. Start behind them, get ahead and stay ahead for a few seconds to collect it. The money comes from the game, never from them.">
+      <HuntBadge kind="rival" size={28} />
+      <span className="bb-txt"><b>{r.on === me ? 'Bounty on you' : `${nameOf(match, r.on)} is hot`}</b>
+        <span>{r.chaser === me ? `Stay ahead: yours in ${wait}s` : r.chaser ? `In ${wait}s to ${nameOf(match, r.chaser)}` : r.on === me ? 'Stay ahead of them' : 'Pass them to collect'}</span></span>
+      <strong className="mono">{usd(r.amount, 0)}</strong>
+    </section>
+  );
+}
+
+type Show = { id: number } & (
+  | { kind: 'challenge'; what: ChallengeKind; amount: number; target?: number; secs: number } | { kind: 'hot'; on: string; amount: number } | { kind: 'paid'; pay: HuntPay }
+  | { kind: 'level'; level: BountyLevel; holder: string; amount: number } | { kind: 'claim'; claim: BountyClaim });
 const levelMs = [0, 1900, 2300, 2900, 4600];
-const holdOf = (s: Show) => (s.kind === 'level' ? levelMs[s.level] : s.claim.level === 4 ? 4400 : 3000);
+const holdOf = (s: Show) => (s.kind === 'challenge' ? 3200 : s.kind === 'hot' ? 2300 : s.kind === 'paid' ? 2800 : s.kind === 'level' ? levelMs[s.level] : s.claim.level === 4 ? 4400 : 3000);
 const LEVEL_SOUND: AudioEvent[] = ['moment.streak', 'moment.streak', 'moment.high', 'moment.high', 'moment.lead'];
 
 /** Turns bounty changes into cards, one at a time. Whatever was already true when the screen opened makes no card. */
 function useShows(match: MatchView): Show | null {
   const b = match.bounty;
-  const seen = useRef({ holder: b?.holder ?? null, level: b?.level ?? 0, claims: b?.claims.length ?? 0 });
+  const seen = useRef({ holder: b?.holder ?? null, level: b?.level ?? 0, claims: b?.claims.length ?? 0, n: b?.challenge?.n ?? -1, hot: (b?.rivals ?? []).map((r) => r.on), paid: b?.paid?.length ?? 0 });
   const seq = useRef(0);
   const [queue, setQueue] = useState<Show[]>([]);
   const claims = b?.claims.length ?? 0, holder = b?.holder ?? null, level = b?.level ?? 0;
+  const n = b?.challenge?.n ?? -1, paid = b?.paid?.length ?? 0, hot = (b?.rivals ?? []).map((r) => r.on).join();
   useEffect(() => {
     if (!b) return;
     const was = seen.current;
-    seen.current = { holder, level, claims };
+    seen.current = { holder, level, claims, n: Math.max(n, was.n), hot: hot.split(','), paid };
     const next: Show[] = [];
     const claim = claims > was.claims ? b.claims[claims - 1] : null;
     // A leader paid at the final bell sees it in the final tally, not here.
@@ -89,8 +137,13 @@ function useShows(match: MatchView): Show | null {
     // The payout card already says that the new leader carries a Bronze bounty.
     const grown = level > (was.holder === holder ? was.level : 0);
     if (holder && grown && !(claim && level === 1)) next.push({ id: ++seq.current, kind: 'level', level: level as BountyLevel, holder, amount: b.amount });
-    if (next.length) setQueue((q) => [...q.filter((s, i) => i === 0 || s.kind === 'claim' || s.level > 2), ...next].slice(0, 3));
-  }, [claims, holder, level]); // eslint-disable-line react-hooks/exhaustive-deps
+    for (const p of b.paid?.slice(was.paid) ?? []) next.push({ id: ++seq.current, kind: 'paid', pay: p });
+    for (const r of b.rivals ?? []) if (!was.hot.includes(r.on)) next.push({ id: ++seq.current, kind: 'hot', on: r.on, amount: r.amount });
+    // First in line: it is no use once the clock has run down.
+    const c = b.challenge;
+    if (c && c.n > was.n) next.unshift({ id: ++seq.current, kind: 'challenge', what: c.kind, amount: c.amount, target: c.target, secs: Math.ceil(c.leftMs / 1000) });
+    if (next.length) setQueue((q) => [...q.filter((s, i) => i === 0 || s.kind === 'claim' || s.kind === 'challenge' || (s.kind === 'paid' && s.pay.by === match.player.id) || (s.kind === 'level' && s.level > 2)), ...next].slice(0, 3));
+  }, [claims, holder, level, n, paid, hot]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = queue[0] ?? null;
   useEffect(() => {
     if (!now) return;
@@ -167,13 +220,39 @@ function ClaimCard({ match, claim, bold }: { match: MatchView; claim: BountyClai
   );
 }
 
+/** A challenge starting, a hot streak getting a bounty, or either being paid. Small: the leader's bounty keeps the big cards. */
+function HuntCard({ match, show, bold }: { match: MatchView; show: Extract<Show, { kind: 'challenge' | 'hot' | 'paid' }>; bold: boolean }) {
+  const box = useRef<HTMLDivElement>(null), me = match.player.id;
+  const mine = show.kind === 'paid' && show.pay.by === me;
+  useEffect(() => {
+    emitAudio(mine ? 'moment.target' : show.kind === 'challenge' ? 'moment.high' : 'moment.streak');
+    if (!mine || !bold) return;
+    const by = box.current?.querySelector('.b-medal') ?? null;
+    sparks(by, 'var(--gold)', 26, 70);
+    coins(by, document.querySelector('[data-money]'), 'var(--gold)', 12);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const kind = show.kind === 'challenge' ? show.what : show.kind === 'hot' ? 'rival' : show.pay.kind;
+  const who = show.kind === 'hot' ? show.on : show.kind === 'paid' ? show.pay.by : null;
+  const name = who === me ? 'You' : nameOf(match, who);
+  const [title, line] = show.kind === 'challenge' ? ['Challenge', challengeHow(show.what, show.target, show.secs)]
+    : show.kind === 'hot' ? [who === me ? 'You are hot' : `${name} is hot`, who === me ? 'rivals can pass you to collect' : 'pass them to collect it']
+    : show.pay.kind === 'rival' ? [`${name} ${who === me ? 'collect' : 'collects'} it`, show.pay.from === me ? 'for passing you' : `for passing ${nameOf(match, show.pay.from ?? null)}`]
+    : [`${name} ${who === me ? 'win' : 'wins'} it`, CHALLENGE_NAME[show.pay.kind]];
+  return (
+    <div className={`b-card level hunt ${kind === 'rival' ? 'rival' : 'quick'} ${mine ? 'mine' : ''}`} ref={box} style={{ '--hold': `${holdOf(show)}ms` } as CSSProperties} data-testid={`hunt-${show.kind}`}>
+      <div className="b-medal"><HuntBadge kind={kind} size={50} />{who && <Avatar code={face(match, who)} size={46} />}</div>
+      <div className="b-txt"><b>{title}</b><strong className="mono">{show.kind === 'paid' ? signedUsd(show.pay.amount).replace(/\.\d+$/, '') : usd(show.amount, 0)}</strong><span>{line}</span></div>
+    </div>
+  );
+}
+
 /** The bounty cards. Goes inside the part of the screen they may cover. */
 export function BountyShow({ match, bold }: { match: MatchView; bold: boolean }) {
   const show = useShows(match);
   if (!show || match.phase === 'settled') return null;
   return (
     <div className={`bounty-show ${bold ? 'bold' : 'calm'}`} aria-live="polite" key={show.id}>
-      {show.kind === 'level' ? <LevelCard match={match} show={show} /> : <ClaimCard match={match} claim={show.claim} bold={bold} />}
+      {show.kind === 'level' ? <LevelCard match={match} show={show} /> : show.kind !== 'claim' ? <HuntCard match={match} show={show} bold={bold} /> : <ClaimCard match={match} claim={show.claim} bold={bold} />}
     </div>
   );
 }
