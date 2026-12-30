@@ -13,6 +13,10 @@
 
 - **The match graph moves** (PC). Candles are plain solid blocks that move: a new one snaps into place, a finished one flashes, and light runs through the ones in your trade. A soft glow and a small fire sit at the live price, and a trade throws a few gems. Prices, portraits and your profit stay on top. With Calm effects or reduced motion the blocks hold still and the light is off.
 
+### Smoother home screen
+
+- **The home screen runs smoother** on PCs without a strong graphics card. The film grain over the whole window was redrawn with every frame; it is now part of the backgrounds and looks the same.
+
 ## 0.3.65 (2026-12-30): New look, more bounties
 
 ### More bounties
