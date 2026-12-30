@@ -8,7 +8,7 @@ import { myAvatar } from '../state/avatar';
 import type { Profile } from '../state/profile';
 import { ItemArt, useCanvas } from './art';
 import { gain, isWorn, openOne, useLoot, wearItem, type Where } from './bank';
-import { chestGlow, chestName, drawChest } from './chest';
+import { cellOf, chestGlow, chestName, drawChest } from './chest';
 import { fall, pulled, usePull } from '../home/pull';
 
 const CHARGE = 1.5;
@@ -69,7 +69,7 @@ export function ChestOpening({ tier, where, profile, setProfile, still = false, 
     if (phase === 'open' && !still) rays(c, x, y - size * 0.25, 16, t * 0.09, Math.max(w, h) * 0.62, light, 0.24 * seg(e, 0.1, 0.8));
     if (phase === 'open' && still) rays(c, x, y - size * 0.25, 16, 0.2, Math.max(w, h) * 0.62, light, 0.2);
     const quake = phase === 'charge' ? in3(clamp(e / CHARGE)) * S * 0.014 : still ? 0 : grip ** 2 * S * 0.012;
-    drawChest(c, x + Math.sin(t * 71) * quake, y + Math.cos(t * 83) * quake * 0.6, size, tier, { t, yaw: phase === 'open' ? mix(-0.36, 0, up) : phase === 'charge' ? mix(-0.36, -0.1, ch) : -0.36 + (still ? 0 : Math.sin(t * 0.8) * 0.22) * (1 - grip * 0.6), charge: phase === 'open' ? 1 - up : Math.max(ch, grip), open: phase === 'open' ? mix(pulled(head.current).open!, 1, out3(seg(e, 0, 0.6))) : pulled(Math.max(grip, head.current && ch)).open, light });
+    drawChest(c, x + Math.sin(t * 71) * quake, y + Math.cos(t * 83) * quake * 0.6, size, tier, { t, cell: cellOf(S), yaw: phase === 'open' ? mix(-0.36, 0, up) : phase === 'charge' ? mix(-0.36, -0.1, ch) : -0.36 + (still ? 0 : Math.sin(t * 0.8) * 0.22) * (1 - grip * 0.6), charge: phase === 'open' ? 1 - up : Math.max(ch, grip), open: phase === 'open' ? mix(pulled(head.current).open!, 1, out3(seg(e, 0, 0.6))) : pulled(Math.max(grip, head.current && ch)).open, light });
     if (phase === 'open' && !still) {
       const n = prize ? RARITY_ORDER.indexOf(prize.rarity) : 0;
       shock(s, 0.02, light, 3 + n, 0.35); burst(s, 0.02, 60 + n * 45, ['#ffffff', light], { reach: 3 + n * 0.7, fall: 1.6, from: -Math.PI / 2, spread: 2.4, len: 1.5 });
