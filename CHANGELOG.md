@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Smoother pages with a big banner
+
+- **Collection, its Border page and the Season page run much smoother.** The soft shadow round the big moving banner was worked out again for every picture. It is now a shape of its own behind the banner. The banner looks and moves the same.
+- Banners on the small tiles in Loadout and Border stand still until you point at them, like the other lists.
+- The name and motto on a clan's banner are readable again over the bright rays.
+
 ## 0.3.69 (2026-12-31): Player levels, clans, new banners and a smoother PC program
 
 ### Frame rate (PC)

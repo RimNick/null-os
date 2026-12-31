@@ -5,6 +5,7 @@ import { ACCENTS } from '../state/progression';
 import type { BaseBannerId } from '../../core/cosmetics/items';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
 import { LOOT_LIGHT } from '../loot/banners';
+import type { Stillness } from '../loot/LootBannerArt';
 import { LivePicture } from './Avatar';
 import { BANNER_STYLE, BannerArt, MetalGradient, RankFrame } from './art';
 import { Particles } from './Particles';
@@ -15,11 +16,11 @@ const lightOf = (hex = '#1d3a1c') => { const c = [1, 3, 5].map((i) => parseInt(h
 const accentOf = (id?: string) => ACCENTS.find((a) => a.id === id && a.id !== 'default')?.color;
 
 /** A banner on its pole-less pennant, in the metal of a rank. Fills the width it is given. */
-export function Pennant({ banner, pattern, accent, tier, uid }: Cloth & { tier: RankTier; uid: string }) {
+export function Pennant({ banner, pattern, accent, tier, uid, still = 'hover' }: Cloth & { tier: RankTier; uid: string; /** On a tile it moves only when pointed at. */ still?: Stillness }) {
   const gid = `pen-${uid}`;
   return (
     <span className="pennant">
-      <BannerArt id={banner} uid={uid} pattern={pattern} accent={accentOf(accent)} />
+      <BannerArt id={banner} uid={uid} pattern={pattern} accent={accentOf(accent)} still={still} />
       <svg className="pennant-edge" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden>
         <defs><MetalGradient id={gid} tier={tier} /></defs>
         <path d="M3 3H197V380L100 417L3 380Z" fill="none" stroke={`url(#${gid})`} strokeWidth="4" vectorEffect="non-scaling-stroke" />
@@ -48,7 +49,7 @@ export function Stage({ code, tier, view = 'figure', still, top, mark, children,
       {/* You and the banner behind you, sized as one so the banner never outgrows you. */}
       {view !== 'card' && (
         <div className="stage-fig">
-          <div className="stage-cloth" aria-hidden><Pennant {...cloth} tier={tier} uid="stage" /></div>
+          <div className="stage-cloth" aria-hidden><i className="cloth-shadow" /><Pennant {...cloth} tier={tier} uid="stage" still={false} /></div>
           {view === 'figure' && (mark ?? <LivePicture key={code} className="stage-you" code={code} cut alt="Your avatar" draggable={false} />)}
           {view === 'portrait' && <LivePicture key={code} className="stage-you framed" code={code} alt="Your avatar with its background and frame" draggable={false} />}
           {top && <div className="stage-top">{top}</div>}
