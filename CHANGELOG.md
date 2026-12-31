@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.69 (2026-12-31): Player levels, new banners and a smoother PC program
 
 ### Frame rate (PC)
 
