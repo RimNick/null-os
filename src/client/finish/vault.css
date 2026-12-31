@@ -7,6 +7,6 @@
 .vlt.shut .vlt-sum { opacity: 0; }
 .vlt-bank { top: 78.5vh; } .vlt-bank b { font-size: clamp(26px, 7.4vh, 78px); color: var(--text); transition: color 0.3s; } .vlt-bank b.down { color: var(--down); }
 .vlt.shut .vlt-bank b:not(.down) { color: var(--gold); } .vlt.shut .vlt-bank b { animation: vlt-hit 0.5s var(--ease); }
-.vlt-bank span { display: block; margin-top: 4px; font-size: clamp(13px, 2.2vh, 20px); opacity: 0; } .vlt.shut .vlt-bank span { opacity: 1; transition: opacity 0.35s 0.15s; }
-@keyframes vlt-pop { from { opacity: 0; transform: scale(1.5); } }
+.vlt-bank > span { display: block; margin-top: 4px; font-size: clamp(13px, 2.2vh, 20px); opacity: 0; } .vlt.shut .vlt-bank > span { opacity: 1; transition: opacity 0.35s 0.15s; }
+@keyframes vlt-pop { from { opacity: 0; transform: scale(0.88); } }
 @keyframes vlt-hit { 0% { transform: scale(1); } 25% { transform: scale(1.18); } 100% { transform: none; } }

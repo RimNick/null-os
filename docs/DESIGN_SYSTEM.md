@@ -65,7 +65,7 @@ Rules to reuse on other screens:
 
 ## The finishing pass (Unreleased, owner: "this has to look like a professional client")
 - `styles/polish.css` then `styles/dialogs.css` load last, desktop only. Shared with the phone: `coin.css`, `loading.css`, `queue.css`. The phone's own version of this style is `mobile/client-m.css`.
-- **Coin badge** (`components/Coin.tsx`) wherever a coin is named with space for a picture. Shape says the kind (round coin, square stock, six-sided currency, ingot metal). Colour only tells coins apart, never price. Our own art, no project logos.
+- **Coin badge** (`components/Coin.tsx`, pixels from `art/tokens.ts`) wherever a coin is named with space for a picture. Shape says the kind (round coin, square stock, six-sided currency, ingot metal). Colour only tells coins apart, never price. Our own art, no project logos.
 - **Empty lists** (`components/Empty.tsx`): an icon, what is missing, what will fill it, and a button if there is one. Never a bare line of grey text.
 - **Pop-ups:** 4px corners, 3px coloured top line, 28px display title, sentence case. Main button filled green, the other one quiet. Sliders have a square handle, on/off settings are switches, tick boxes are for lists and terms.
 - **Queue** (`components/QueueMoment.tsx`): PC and phone, local and online, use the same two pop-ups.
@@ -123,11 +123,11 @@ adds them only when the phone interface is not in use.
 | Component | File | Notes |
 |---|---|---|
 | Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, avatar, name, rank, 3 featured achievements |
-| Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | The player card with the // mark, a skyline of candles, the live price and the sign-in dial, in one colour of light per tier (`RankMark`), its metalwork for cards (`RankFrame`) and its city behind the player on the profile (`RankAura`). Each tier has more on it than the one below. Strokes under it show the division. Under 36 pixels only the card is drawn. With `live` it builds itself up and keeps ticking: the art marks each moving part (`Move`), `styles/rank.css` moves it. No fantasy heraldry: no wings, gems or crowns. It never stands for a player |
+| Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | Pixel art, two units to a pixel. The player card with the // mark, a skyline of candles, the live price and the sign-in dial, in one colour of light per tier (`RankMark`), its metalwork for cards (`RankFrame`) and its city behind the player on the profile (`RankAura`). Each tier has more on it than the one below. Strokes under it show the division. Under 36 pixels only the card is drawn. With `live` it builds itself up and keeps ticking: the art marks each moving part (`Move`), `styles/rank.css` moves it. No fantasy heraldry: no wings, gems or crowns. It never stands for a player |
 | Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
-| Wire thumbnails | `components/art.tsx` | Neutral silver glyph per story *category*, never per sentiment |
-| Arena and mode pictures | `components/lobbyArt.tsx` | Candle towers, the logo as a lit gateway, one picture per mode; replace with commissioned art |
-| Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits |
+| Wire thumbnails | `components/art.tsx` | A pixel art mark per story *category* (globe, court, bell), never per sentiment: none is red or green or shows a rise or fall |
+| Arena and mode pictures | `components/lobbyArt.tsx` | The city, shown as pixel art through `art/Pixelated.tsx`, and one mark per mode from `art/emblems.ts`; replace with commissioned art |
+| Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits. Shown as pixel art through `art/Pixelated.tsx`: name anything that moves `ar-…` or `sc-…` so it stays live |
 | Bosses | `boss/BossFigure.tsx`, `boss/arenas.tsx` | A sculpted character and an arena per boss. `sculpt.ts` works out the light, cast shadows, folds, surfaces (`fur`, `scale`, `groove`, `cloth`, `feather`, `shiny`) and the glow of the eyes, so a boss is only shapes and materials |
 | Bots (5) | `art/bots.ts`, `art/BotFigure.tsx` | Pixel androids on the player avatars' 40 × 40 grid, with their pen, light and outline. What the bot buys picks the gear and colour: runner, diver, lookout, old screen, pilot. Greed lights 1 to 5 chest lamps: 4 adds gold trim, 5 is black and gold. Never from results |
 

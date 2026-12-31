@@ -1,3 +1,5 @@
+import { Emblem } from '../components/Reward';
+import { cardFonts } from './cardFonts';
 import { useRef, useState, useEffect } from 'react';
 import { avatarUrl } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
@@ -35,7 +37,7 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
       ) : <>
       <section className="panel pad">
         <div className="caps faint">Rank over time</div>
-        {trail.length < 2 ? <p className="faint pf-empty">Play two ranked matches to draw your climb.</p> : (
+        {trail.length < 2 ? <div className="pf-empty"><Emblem id="chart" /><p>Play two ranked matches to draw your climb.</p></div> : (
           <svg viewBox={`0 0 ${W} ${H}`} className="pf-chart" preserveAspectRatio="none">
             {RANK_TIERS.map((t) => { const y = H - ((rankIndex({ tier: t, division: ['Master', 'Grandmaster', 'NULL'].includes(t) ? null : 0, lp: 0 }) * 100 - lo) / (hi - lo)) * H; return y > 0 && y < H ? <g key={t}><line x1={0} x2={W} y1={y} y2={y} className="pf-grid" /><text x={4} y={y - 3} className="pf-axis">{t}</text></g> : null; })}
             <polyline className="pf-line" points={trail.map((v, i) => `${(i / (trail.length - 1)) * W},${H - ((v - lo) / (hi - lo)) * H}`).join(' ')} />
@@ -44,7 +46,7 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
       </section>
       <section className="panel pad">
         <div className="caps faint">Return per match (last {hist.length || 25})</div>
-        {hist.length === 0 ? <p className="faint pf-empty">Your matches will show up here.</p> : (
+        {hist.length === 0 ? <div className="pf-empty"><Emblem id="candles" /><p>Your matches will show up here.</p></div> : (
           <svg viewBox={`0 0 ${W} ${H}`} className="pf-chart" preserveAspectRatio="none">
             <line x1={0} x2={W} y1={H / 2} y2={H / 2} className="pf-grid" />
             {hist.map((h, i) => { const bw = W / hist.length; const v = (h.netReturn / maxAbs) * (H / 2 - 6); return <rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={v >= 0 ? H / 2 - v : H / 2} height={Math.max(1, Math.abs(v))} className={h.netReturn >= 0 ? 'pf-bar up' : 'pf-bar down'}><title>{`${FORMATS[h.format as MatchFormat]?.label ?? h.format} · ${signedPct(h.netReturn)}`}</title></rect>; })}
@@ -66,6 +68,8 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
   );
 }
 
+const DISPLAY = "'NULL Display', 'Segoe UI', sans-serif", TEXT = "Barlow, 'Segoe UI', sans-serif";
+
 /** Shareable profile card (an SVG you can save as a PNG). */
 export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profile; clanTag?: string; onClose: () => void }) {
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
@@ -74,15 +78,23 @@ export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profi
   const accent = ACCENTS.find((a) => a.id === profile.accent && a.id !== 'default')?.color ?? '#baff86';
   const bank = seasonBank(profile);
   const l = profile.lifetime;
+  const shown = `${clanTag ? `[${clanTag}] ` : ''}${profile.name}`.toUpperCase();
+  const nameSize = Math.min(84, Math.round(1080 / shown.length));
   const save = async () => {
     const svg = ref.current;
     if (!svg) return;
-    const xml = new XMLSerializer().serializeToString(svg);
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    style.textContent = await cardFonts().catch(() => '');
+    copy.prepend(style);
+    const xml = new XMLSerializer().serializeToString(copy);
     const img = new Image();
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
     await img.decode().catch(() => undefined);
     const c = document.createElement('canvas');
     c.width = 1200; c.height = 630;
+    // The picture's own fonts are ready a moment after the picture is.
+    await new Promise((r) => setTimeout(r, 150));
     c.getContext('2d')!.drawImage(img, 0, 0, 1200, 630);
     const a = document.createElement('a');
     a.download = `null-${profile.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-card.png`;
@@ -91,7 +103,7 @@ export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profi
     setSaved(a.download);
   };
   const stat = (x: number, label: string, value: string, color = '#e6ece8') => (
-    <g transform={`translate(${x} 470)`}><text y="0" fill="#66736b" fontSize="16" letterSpacing="3" fontFamily="Segoe UI, Inter, sans-serif">{label.toUpperCase()}</text><text y="40" fill={color} fontSize="34" fontFamily="Consolas, monospace">{value}</text></g>
+    <g transform={`translate(${x} 470)`}><text y="0" fill="#66736b" fontSize="20" fontFamily={TEXT}>{label}</text><text y="54" fill={color} fontSize="44" fontWeight="600" fontFamily={DISPLAY}>{value}</text></g>
   );
   return createPortal(
     <div className="modal-back" onClick={onClose}>
@@ -107,18 +119,18 @@ export function ProfileCardModal({ profile, clanTag, onClose }: { profile: Profi
           <rect x="1" y="1" width="1198" height="628" fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="2" />
           <image href={avatarUrl(myAvatar(profile))} x="70" y="90" width="220" height="220" style={{ imageRendering: 'pixelated' }} />
           <g transform="translate(940 40)"><RankMark tier={profile.rank.tier} division={profile.rank.division} size={220} /></g>
-          <text x="330" y="130" fill="#e6ece8" fontSize="64" fontWeight="600" fontFamily="Segoe UI, Inter, sans-serif">{clanTag ? `[${clanTag}] ` : ''}{profile.name}</text>
-          {titleName(profile.title) && <text x="332" y="178" fill={accent} fontSize="28" fontStyle="italic" fontFamily="Segoe UI, Inter, sans-serif">{titleName(profile.title)}</text>}
-          <text x="332" y="232" fill="#edca77" fontSize="30" letterSpacing="6" fontFamily="Segoe UI, Inter, sans-serif">{rankLabel(profile.rank).toUpperCase()} · {profile.rank.lp} LP</text>
-          {profile.motto && <text x="332" y="290" fill="#9aa79f" fontSize="24" fontFamily="Segoe UI, Inter, sans-serif">“{profile.motto}”</text>}
-          <text x="332" y="360" fill="#66736b" fontSize="18" letterSpacing="3" fontFamily="Segoe UI, Inter, sans-serif">{CURRENT_SEASON.name.toUpperCase()} · TRACK LEVEL {seasonLevel(profile)} · {Object.keys(profile.achievements).length} ACHIEVEMENTS</text>
+          <text x="330" y="130" fill="#e6ece8" fontSize={nameSize} fontWeight="900" fontFamily={DISPLAY}>{shown}</text>
+          {titleName(profile.title) && <text x="332" y="178" fill={accent} fontSize="28" fontFamily={TEXT}>{titleName(profile.title)}</text>}
+          <text x="332" y="232" fill="#edca77" fontSize="38" fontWeight="600" letterSpacing="2" fontFamily={DISPLAY}>{rankLabel(profile.rank).toUpperCase()} · {profile.rank.lp} LP</text>
+          {profile.motto && <text x="332" y="290" fill="#9aa79f" fontSize="24" fontFamily={TEXT}>“{profile.motto}”</text>}
+          <text x="332" y="360" fill="#66736b" fontSize="20" fontFamily={TEXT}>{CURRENT_SEASON.name} · Track level {seasonLevel(profile)} · {Object.keys(profile.achievements).length} achievements</text>
           {stat(70, 'Season bank', signedUsd(bank), bank >= 0 ? '#baff86' : '#e0848e')}
-          {stat(380, 'Matches', String(l.matches))}
-          {stat(560, 'Win rate', l.matches ? `${Math.round((l.wins / l.matches) * 100)}%` : '—')}
-          {stat(760, 'Best match', l.bestReturn === null ? '—' : signedPct(l.bestReturn))}
-          {stat(980, 'Trades', String(l.trades))}
-          <text x="70" y="590" fill="#baff86" fontSize="22" letterSpacing="10" fontFamily="Segoe UI, Inter, sans-serif">// NULL</text>
-          <text x="1130" y="590" textAnchor="end" fill="#66736b" fontSize="16" fontFamily="Segoe UI, Inter, sans-serif">Paper trading · real markets · no real money</text>
+          {stat(430, 'Matches', String(l.matches))}
+          {stat(600, 'Win rate', l.matches ? `${Math.round((l.wins / l.matches) * 100)}%` : 'None')}
+          {stat(770, 'Best match', l.bestReturn === null ? 'None' : signedPct(l.bestReturn))}
+          {stat(1010, 'Trades', String(l.trades))}
+          <text x="70" y="590" fill="#baff86" fontSize="30" fontWeight="900" letterSpacing="6" fontFamily={DISPLAY}>// NULL</text>
+          <text x="1130" y="590" textAnchor="end" fill="#66736b" fontSize="16" fontFamily={TEXT}>Paper trading · real markets · no real money</text>
         </svg>
         <div className="card-actions">
           <span className="faint">{saved ? `Saved as ${saved}` : 'Share your card: save it as an image.'}</span>

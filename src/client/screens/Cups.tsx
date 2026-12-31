@@ -4,7 +4,7 @@ import { normaliseServerUrl } from '../net/connection';
 import { httpBase, loadSession, useOnline } from '../net/online';
 import type { Clan } from '../state/local';
 import { Crest } from '../components/Crest';
-import { Icon } from '../components/Icon';
+import { Emblem } from '../components/Reward';
 import { signedUsd } from '../format';
 import './cups.css';
 
@@ -104,7 +104,7 @@ export function CupsPanel({ clan, onSettings }: { clan: Clan | null; onSettings:
         </div>
         <aside>
           {me && me.trophies.length > 0 && (
-            <div className="cups-trophies"><h2>Your trophies</h2>{me.trophies.map((t, i) => <span key={i} className={`cups-trophy ${t.trophy}`}><Icon name="trophy" size={26} /><span><b>{t.title}</b>{t.cup}, [{t.tag}]</span></span>)}</div>
+            <div className="cups-trophies"><h2>Your trophies</h2>{me.trophies.map((t, i) => <span key={i} className={`cups-trophy ${t.trophy}`}><Emblem id={t.trophy === 'gold' ? 'trophy' : t.trophy === 'silver' ? 'silver-cup' : 'bronze-cup'} /><span><b>{t.title}</b>{t.cup}, [{t.tag}]</span></span>)}</div>
           )}
           {supporter && <HostCup busy={busy} onCreate={(b) => act('/api/cups/create', b)} />}
           <div className="cups-sup">
@@ -150,7 +150,7 @@ function Championship({ cup, me, clan, eligible, busy, onEnter, onLeave }: { cup
   return (
     <div className="cups-champ" data-testid="championship">
       <div className="cups-champ-top">
-        <Icon name="trophy" size={92} />
+        <Emblem id="trophy" />
         <div>
           <span className="cups-gold">Official championship, held monthly</span>
           <h2>{cup.name}</h2>
@@ -222,7 +222,7 @@ function Bracket({ cup }: { cup: PubCup }) {
           ))}
         </div>
       ))}
-      {champion && <div className="cups-champion"><Icon name="trophy" size={34} /><span>Champion</span><b>{champion.name}</b></div>}
+      {champion && <div className="cups-champion"><Emblem id="trophy" /><span>Champion</span><b>{champion.name}</b></div>}
     </div>
   );
 }

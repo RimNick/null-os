@@ -90,10 +90,10 @@
 .bot-kinds.big > button, .bot-allin { background: var(--plate-lit); }
 .page .hf-plate h2 { font-weight: 900; font-size: 38px; line-height: 40px; }
 .page .hf-plate h2.mono { font-family: var(--font-display); font-size: 50px; line-height: 52px; }
-.hf-base h1 { font-weight: 900; font-size: 64px; }
+html .hf-base h1 { --most: 64px; font-weight: 900; font-size: min(var(--most), calc(134cqw / var(--chars, 10))); }
 .bot-kinds.big b, .bot-allin b { font-weight: 700; font-size: 24px; line-height: 27px; letter-spacing: 0.02em; }
 .bot-allin em { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; }
-.page .hf-plate.bank h2.mono { margin-top: 10px; }
+.page .hf-plate.bank { container-type: inline-size; } .page .hf-plate.bank h2.mono { margin-top: 10px; font-size: min(50px, calc(205cqw / var(--chars, 8))); }
 
 /* the big words on a screen carry the heaviest cut */
 .bs h1, .bi-title h1, .page.cl .cl-lesson h2, .cl-you h1, .fo-name, .fo-head h2, .outcome h1, .ty-head h2, .queue h2, .modal h2, .modal.qm h2, .gm-head h2,
@@ -107,11 +107,78 @@
 .cl-camp b { letter-spacing: 0; }
 .switch i::after, .deck-switch i::after { border-radius: 0; }
 
+/* The big win: the website's lettering, its figures all one width so they do not jump about while they count. Sized by the window. */
+.hit-title { font-family: var(--font-display); font-weight: 900; font-size: min(54px, 6.4vh, 5vw); letter-spacing: 0.03em; }
+.hit-gold .hit-title, .hit-lead .hit-title { font-size: min(72px, 8.4vh, 6.4vw); } .hit-mega .hit-title { font-size: min(96px, 10.6vh, 8vw); }
+.hit-usd { font-family: var(--font-display); font-weight: 900; font-size: min(104px, 12vh, 9vw); line-height: 1.05; margin-top: 0.12em; } .hit-usd .d { width: 0.62em; }
+.hit-gold .hit-usd { font-size: min(132px, 15vh, 11vw); } .hit-mega .hit-usd { font-size: min(164px, 18vh, 13vw); }
+.hit-sub { margin-top: 6px; } .hit-sub .mono { font-family: var(--font-display); font-weight: 700; font-size: 1.2em; }
+
 /* ---------- small windows ---------- */
 @media (max-width: 1500px) {
+  .match > .moment-stack, body .moment-stack { left: 38%; } /* clear of the live profit at the end of the graph */
   .page h1, .page-head h1, .section-head h1 { font-size: 40px; }
   .page.settings-page h1 { font-size: 32px; }
-  .hf-base h1 { font-size: 46px; }
+  html .hf-base h1 { --most: 46px; }
   .page.cl .cl-you h1 { font-size: 27px; }
   .goal small { font-family: var(--font-ui); font-size: 12px; white-space: nowrap; }
 }
+
+/* ---------- money after a match: the website's figures, and always room for them ---------- */
+.rv-big, .rh-v, .vlt b, .bks-total, .bks-bank b { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.005em; }
+.rv-big .d, .rh-v .d, .vlt b .d, .bks-total .d, .bks-bank b .d { width: 0.6em; }
+.rv-big { font-size: 54px; line-height: 60px; margin: 4px 0; } .rv-card { width: auto; min-width: 320px; } .rv-row { justify-content: center; }
+.fin .rv-row > .rv-card { box-sizing: border-box; flex: 0 0 auto; }
+.rh-stats { gap: 24px; justify-content: space-evenly; } .rh-stat { flex: none; min-width: 0; } .rh-stat .caps, .rh-s { white-space: nowrap; } .rh-v { margin: 3px 0; }
+html:not(.mobile) .results > .results-hero { grid-template-columns: minmax(0, 1fr) max-content auto; } html:not(.mobile) .rh-sub { white-space: normal; } html:not(.mobile) .rh-sub .tw-badge, html:not(.mobile) .rh-sub > .tag { display: table; margin: 6px 0 0; } /* the figures always keep their own width: the words beside them wrap instead */
+.rankup-name { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; }
+.fin-text h1.name { line-height: 1.05; margin: 8px 0 6px; } .fin-sub { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 3.6vh, 38px); }
+.vlt .caps { line-height: 1.3; margin-bottom: 0.7vh; } .vlt b { line-height: 1; } .vlt-bank > span { margin-top: 1.2vh; }
+
+/* Autopilot: the note on its own line, then the four models in even boxes. */
+.ap-models { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } .ap-models > .small-note, .ap-models > .ap-mine { grid-column: 1 / -1; margin: 0; }
+.ap-model { min-width: 0; } .ap-model-h { flex-wrap: wrap; gap: 0 8px; } .ap-model-h .faint { white-space: nowrap; }
+
+/* ---------- every page ---------- */
+.subnav { background: var(--bg); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7); } /* solid: a page scrolls under it, never through it */
+.topnav-main .nav-item { white-space: nowrap; }
+.page h1, .page h2, .page h3 { text-wrap-style: balance; } /* the style only: "text-wrap" would also undo every nowrap */
+.section-head h1, .page-head h1 { margin-bottom: 8px; }
+.stage-plate { container-type: inline-size; }
+.stage-plate h1 { --most: 56px; white-space: nowrap; overflow-wrap: normal; line-height: 1; font-size: min(var(--most), calc(158cqw / var(--chars, 10))); }
+.app-body .season-chals { gap: 28px; }
+.app-body .sb-board > :first-child { position: sticky; top: 64px; align-self: start; } /* the places stay in view while the prizes scroll */
+.app-body .season-how { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
+.unlock-toast { animation: page-in 0.32s var(--ease) both; }
+@media (max-width: 1500px) {
+  .topnav-main .nav-item { padding: 0 9px; font-size: 14px; letter-spacing: 0.05em; } .topnav-main .nav-item.on::after { left: 9px; right: 9px; }
+  .stage-plate h1 { --most: 40px; }
+}
+@media (max-width: 1320px) { .topnav-main .nav-item { padding: 0 7px; letter-spacing: 0.03em; } .topnav-main .nav-item.on::after { left: 7px; right: 7px; } .topnav .nav-ic { padding: 0 7px; } }
+@media (max-width: 1560px) { .stand2 .st2-row { grid-template-columns: 34px minmax(0, 1fr) 52px 72px; } .deck-set.end h2, .deck-set h2 { letter-spacing: 0.02em; white-space: nowrap; } }
+/* A low window: the list of coins gets the room. The search box already says what it is. */
+@media (max-height: 800px) {
+  .match .discover > .panel-h { display: none; } .match .disc-controls { padding-top: 8px; }
+  .match .bounty-bar { min-height: 0; padding-block: 5px; } .match .bounty-bar:not(:has(strong)) .bb-txt > span { display: none; }
+  .match .m-left, .match .m-right { gap: 8px; }
+}
+
+/* The step-by-step help in a match keeps its buttons on one line. */
+.tour-actions .link-btn { white-space: nowrap; flex: none; }
+/* Autopilot's note is on its own tab too: in a low window the order form needs the room more. */
+@media (max-height: 1120px) { .m-right:has(.news-desk) .ap-last.faint { display: none; } .m-right .news-desk { min-height: 190px; } .nd-row { padding-block: 7px; } }
+@media (max-height: 960px) { .m-right:has(.news-desk) .tp-pay { display: none; } .m-right .news-desk { min-height: 150px; } }
+@media (min-width: 1561px) and (max-width: 2299px) { html:not(.mobile) .results .rh-title h1 { font-size: clamp(52px, 6.4vh, 72px); } html:not(.mobile) .results .rh-stats { gap: 22px; padding-inline: 20px; } html:not(.mobile) .results > .results-hero { column-gap: 28px; } }
+/* Clear of the live price on the right of the chart. */
+@media (max-width: 1500px) { .prep-banner { left: calc(50% - 72px); max-width: 38vw; } }
+
+/* The final tally: names and money big enough to read while the bars move. */
+@media (min-height: 621px) {
+  .tally { --num: clamp(34px, 4.6vh, 50px); } .ty-groups { width: min(100%, 1720px); justify-content: center; } .ty-group { max-width: 230px; } .ty-group.team { max-width: none; } .ty-col { max-width: 180px; }
+  .ty-head .caps { font-size: clamp(14px, 1.8vh, 20px); } .ty-head h2 { font-size: clamp(30px, 5.4vh, 60px); }
+  .ty-num, .ty-sum { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.01em; } .ty-num { font-size: clamp(22px, 3vh, 32px); line-height: 1.1; } .ty-sum { font-size: clamp(20px, 2.7vh, 28px); line-height: 1.15; }
+  .ty-names > span { font: 700 clamp(17px, 2.1vh, 23px) / 1.08 var(--font-display); height: 2.2em; letter-spacing: 0.02em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 82%, transparent); overflow-wrap: normal; } .ty-names b { font-weight: 900; }
+  .ty-foot { gap: 5px; min-height: clamp(70px, 10vh, 104px); } .ty-group.past { opacity: 0.62; } .ty-foot strong { font-family: var(--font-display); font-weight: 800; font-size: clamp(20px, 2.6vh, 28px); line-height: 1.1; text-transform: uppercase; } .ty-place { font-family: var(--font-display); font-weight: 900; font-size: clamp(26px, 3.6vh, 38px); line-height: 1.05; text-transform: uppercase; }
+  .many .ty-num { font-size: clamp(19px, 2.6vh, 28px); } .many .ty-names > span { font: 700 clamp(16px, 1.9vh, 21px) / 1.08 var(--font-display); }
+}
+@media (min-width: 2300px) { .ty-groups { width: min(100%, 2100px); } .ty-group { max-width: 260px; } }

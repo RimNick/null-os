@@ -1,3 +1,4 @@
+import { Figures } from '../components/Figures';
 import { useEffect, useRef, useState } from 'react';
 import { bankedProfit, type MatchResult } from '../../core/match/match';
 import { BANK_RULES } from '../../core/season/season';
@@ -45,7 +46,7 @@ export function BankStage({ result: r, bankBefore, bankAfter, calm, skip, vault,
     <div className={`bks ${step >= 1 ? 'hit' : ''} ${step >= 2 ? 'cut' : ''} ${calm ? 'calm' : ''} ${skip ? 'skip' : ''}`} data-testid="bank-stage">
       <div className="bks-inner">
         <div className="caps">{step >= 2 ? 'Into your Seasonal Bank' : 'You earned'}</div>
-        <div className={`bks-total mono ${tone(step >= 2 ? banked : total)}`}>{signedUsd(step >= 2 ? fall : full)}{!split && step >= 1 && mark}</div>
+        <div className={`bks-total mono ${tone(step >= 2 ? banked : total)}`}><Figures text={signedUsd(step >= 2 ? fall : full)} />{!split && step >= 1 && mark}</div>
         {split && (
           <dl className="bks-parts">
             <div><dt>{r.player.bounty ? 'Your trades and bounties' : 'Your trades'}</dt><dd className={`mono ${tone(own)}`}>{signedUsd(own)}</dd></div>
@@ -53,7 +54,7 @@ export function BankStage({ result: r, bankBefore, bankAfter, calm, skip, vault,
           </dl>
         )}
         <p className="bks-why">Autopilot profits count half. Your result and place stay the same.</p>
-        {bankAfter !== undefined && !vault && <div className={`bks-bank ${step >= 3 ? 'in' : ''}`}><span>Seasonal Bank</span><b className={`mono ${tone(bankAfter)}`}>{signedUsd(bank)}</b></div>}
+        {bankAfter !== undefined && !vault && <div className={`bks-bank ${step >= 3 ? 'in' : ''}`}><span>Seasonal Bank</span><b className={`mono ${tone(bankAfter)}`}><Figures text={signedUsd(bank)} /></b></div>}
       </div>
     </div>
   );

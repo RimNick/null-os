@@ -1,10 +1,11 @@
+import { Figures } from '../components/Figures';
 import { potLine } from '../match/Pot';
 import type { SeasonStep } from '../../core/season/season';
 import { SeasonStepCard } from '../season/SeasonBank';
 import { twistById } from '../../core/match/twists';
 import { TwistBadge } from '../twist/TwistIntro';
 import { CLOSED_BY, positionTag } from '../match/tradeWords';
-import { Icon } from '../components/Icon';
+import { Award, Emblem } from '../components/Reward';
 import { bossById, type BossId } from '../../core/boss/bosses';
 import { BossTrophy } from '../boss/BossFigure';
 import './bosses.css';
@@ -275,7 +276,7 @@ function HeroStat({ label, value, sub, cls = '', i, count, countFrom = 0, still 
   return (
     <div className="rh-stat" style={{ ['--i' as string]: i }}>
       <div className="caps faint">{label}</div>
-      <div className={`mono rh-v ${cls}`}>{count === undefined || still ? value : signedUsd(v)}</div>
+      <div className={`mono rh-v ${cls}`}><Figures text={count === undefined || still ? value : signedUsd(v)} /></div>
       <div className="faint rh-s">{sub}</div>
     </div>
   );
@@ -363,7 +364,7 @@ function Highlights({ result, newAchievements }: { result: MatchResult; newAchie
           {best && best.netPnl > 0 && <li><Coin symbol={best.symbol} size={34} /><div><b>Best trade</b><span>{best.symbol} {positionTag(best)}</span></div><strong className="mono up">{signedUsd(best.netPnl)}</strong></li>}
           {worst && worst.netPnl < 0 && <li><Coin symbol={worst.symbol} size={34} /><div><b>Biggest loss</b><span>{worst.symbol} {positionTag(worst)}</span></div><strong className="mono down">{signedUsd(worst.netPnl)}</strong></li>}
           {biggest && <li><Coin symbol={biggest.symbol} size={34} /><div><b>Biggest position</b><span>{biggest.symbol}, {pct(biggest.peakExposure, 0)} of your money</span></div><strong className="mono">{usd(biggest.entryCost, 0)}</strong></li>}
-          <li><span className="hl-ic"><Icon name="target" size={20} /></span><div><b>Closed by a stop or target</b><span>Set before the price got there</span></div><strong className="mono">{protectedExits} of {t.length}</strong></li>
+          <li><Emblem id="target" /><div><b>Closed by a stop or target</b><span>Set before the price got there</span></div><strong className="mono">{protectedExits} of {t.length}</strong></li>
         </ul>}
       </section>
       <section className="panel hl-col hl-events">
@@ -376,7 +377,7 @@ function Highlights({ result, newAchievements }: { result: MatchResult; newAchie
       <section className="panel hl-col">
         <div className="panel-h"><h3>Achievements</h3></div>
         {newAchievements.length === 0 ? <Empty icon="trophy" title="No new ones this time">The full list is on your Profile, under Badges.</Empty>
-          : <ul className="hl-list">{newAchievements.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <li key={id} className="won"><span className="hl-ic"><Icon name="trophy" size={20} /></span><div><b>{a.name}</b><span>{a.description}</span></div></li>; })}</ul>}
+          : <ul className="hl-list">{newAchievements.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <li key={id} className="won"><Award id={a.id} /><div><b>{a.name}</b><span>{a.description}</span></div></li>; })}</ul>}
       </section>
     </div>
   );

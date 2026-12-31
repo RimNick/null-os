@@ -1,3 +1,4 @@
+import { Figures } from '../components/Figures';
 import { useEffect, useRef, useState } from 'react';
 import { emitAudio, primeAudio, stopAudio } from '../audio/hooks';
 import { signedUsd } from '../format';
@@ -47,8 +48,8 @@ export function VaultStage({ gain, before, after, skip, onDone }: { gain: number
   return (
     <div className={`vlt ${n > 0 ? 'on' : ''} ${shut ? 'shut' : ''}`} data-testid="vault-stage">
       <canvas ref={cv} className="finish-canvas" aria-hidden />
-      <div className="vlt-sum" ref={sum}><div className="caps">You earned</div><b className="mono up">{signedUsd(gain - moved)}</b></div>
-      <div className="vlt-bank"><div className="caps">Seasonal Bank</div><b className={`mono ${bank < 0 ? 'down' : ''}`} data-testid="vault-total">{signedUsd(bank)}</b><span className="mono up">{signedUsd(gain)} this match</span></div>
+      <div className="vlt-sum" ref={sum}><div className="caps">You earned</div><b className="mono up"><Figures text={signedUsd(gain - moved)} /></b></div>
+      <div className="vlt-bank"><div className="caps">Seasonal Bank</div><b className={`mono ${bank < 0 ? 'down' : ''}`} data-testid="vault-total"><Figures text={signedUsd(bank)} /></b><span className="mono up">{signedUsd(gain)} this match</span></div>
     </div>
   );
 }

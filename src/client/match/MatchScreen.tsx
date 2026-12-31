@@ -7,7 +7,7 @@ import type { CardActions } from './PositionCards';
 import { clearExit, exitOf, fitExits, resultAt, setExit } from './exits';
 import type { ChartExits } from './ExitGrips';
 import { Icon } from '../components/Icon';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { online } from '../net/online';
 import type { MatchView } from '../net/view';
 import { FORMATS } from '../../core/match/match';
@@ -273,7 +273,7 @@ export function MatchScreen(props: {
       groups.set(k, g);
     }
     for (const g of [...groups.values()].slice(-3)) {
-      const card = q(`[data-card="${g.symbol}"]`) ?? q('[data-tab="positions"]');
+      const card = q(`[data-card="${g.symbol}"] .pc-top > :first-child`) ?? q(`[data-card="${g.symbol}"]`) ?? q('[data-tab="positions"]');
       const desk = byHand ? q('[data-testid=submit-order]') : q('[data-chart-live]');
       const money = q('[data-money]');
       if (g.buy && byHand) sparks(desk, 'var(--buy)', Math.round(22 + 50 * sentPower.current), 60 + 130 * sentPower.current);
@@ -545,6 +545,9 @@ export function MatchScreen(props: {
     }
     flashCount.current = headlines.length;
   }, [headlines.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** How far the news banner reaches into the chart. A long story takes two lines in a small window. */
+  const [newsH, setNewsH] = useState(84), newsAt = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { const el = newsAt.current?.firstElementChild as HTMLElement | null; if (!el) return; const size = () => setNewsH(el.offsetTop + el.offsetHeight + 4), ro = new ResizeObserver(size); size(); ro.observe(el); return () => ro.disconnect(); }, [flashNews]);
   const flashHeadline = flashNews ? headlines.find((h) => h.id === flashNews) ?? null : null;
   // One-tap trades. A finished trade announces itself, so only the rest needs a message.
   const told = (r: Outcome, quiet = false, sound: 'order.filled' | 'order.submitted' = 'order.filled') => { emitAudio(r.ok ? sound : 'order.rejected'); if (!r.ok || !quiet) notify(r.text, r.ok ? 'info' : 'error'); };
@@ -661,7 +664,6 @@ export function MatchScreen(props: {
       </header>
 
       <aside className="m-left">
-        <BountyShow match={match} bold={!!props.bold && !props.reducedMotion} />
         <section className="panel discover" data-tour="markets">
           <div className="panel-h"><h3>Coins</h3><span className="faint">{m.assets.length} to choose from</span></div>
           <div className="disc-controls">
@@ -692,6 +694,7 @@ export function MatchScreen(props: {
           </div>
         </section>
         {boss && <BossGoal match={match} />}
+        <BountyShow match={match} bold={!!props.bold && !props.reducedMotion} />
         <HuntBar match={match} />
         <BountyBar match={match} />
         {!personal && !(boss && match.competitors.length === 1) && (
@@ -747,9 +750,9 @@ export function MatchScreen(props: {
             <div className="cf-more"><dt>Group</dt><dd>{asset.sector}</dd></div>
           </dl>
         </div>
-        {flashHeadline && <div className="big-news-at"><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
+        {flashHeadline && <div className="big-news-at" ref={newsAt}><BigNews headline={flashHeadline} move={flashHeadline.symbols[0] ? moveSince(flashHeadline, flashHeadline.symbols[0]) : null} viewing={symbol} held={flashHeadline.symbols.length === 1 && !!acct.position(flashHeadline.symbols[0])} onSymbol={setSymbol} onClose={() => setFlashNews(null)} /></div>}
         <CandleChart candles={candles} timeframeSec={tf} indicators={ind} markers={markers} headlines={symbolHeadlines} sessionOpen={m.sessionOpenTime} award={playing} calm={!props.bold} onAwardDone={() => setAward(null)}
-          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big headroom={flashHeadline ? 84 : 0} rivals={rivalMarks} me={avatarOf(match.player)} exits={exits} />
+          style={chartStyle} levels={levels} climb={climb} reducedMotion={props.reducedMotion} themeKey={prefs.theme} big headroom={flashHeadline ? newsH : 0} rivals={rivalMarks} me={avatarOf(match.player)} exits={exits} />
       </main>
 
       <aside className="m-right">
@@ -840,7 +843,7 @@ export function MatchScreen(props: {
       {hit && <BigHit key={hit.id} hit={hit} onDone={() => setHit(null)} />}
       {!watching && <OutCard match={match} bold={!!props.bold && !props.reducedMotion} onResults={() => leave.onConfirm()} />}
       <MomentLayer moments={moments} reducedMotion={props.reducedMotion} />
-      {paused && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
+      {paused && !menu && <div className="pause-overlay" onClick={() => setPaused(false)} data-testid="paused"><div><h2>Paused</h2><p className="dim">The market is frozen. Press Space or click to resume.</p></div></div>}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {intro && match.twist && <TwistIntro match={match} twist={match.twist} calm={!props.bold || props.reducedMotion} onDone={() => setIntro(false)} />}
       {tour && !intro && !props.covered && <Walkthrough onDone={endTour} live={match.phase !== 'prep'} />}

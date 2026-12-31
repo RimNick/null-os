@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { EmptyPage } from '../components/Empty';
+import { Emblem } from '../components/Reward';
+import { Pixelated } from '../art/Pixelated';
 import { LENGTH_CHOICES, type LengthChoice, MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
@@ -19,18 +22,13 @@ const START = 10_000;
 const tone = (v: number | null) => (v && v > 0 ? 'up' : v && v < 0 ? 'down' : '');
 const day = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** What each market is, as a picture: rolled dice for made-up prices, an hourglass for a real day out of the past. */
+/** What each market is, as a picture: a trading screen for made-up prices, an hourglass for a real day out of the past. */
 function MarketArt({ kind }: { kind: 'practice' | 'historical' }) {
   return (
-    <svg className="dk-art" viewBox="0 0 200 150" aria-hidden>
-      {[18, 38, 58, 142, 162, 182].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.14 + (i % 3) * 0.05}><rect x={x - 6} y={96 - ((i * 23) % 50)} width="12" height="60" /><rect x={x - 1} y={82 - ((i * 23) % 50)} width="2" height="90" /></g>)}
-      {kind === 'practice' ? <>
-        <g transform="rotate(-9 86 88)"><path d="M56 62l30-14 30 14v40l-30 14-30-14z" fill="#0c1510" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" /><path d="M56 62l30 14 30-14M86 76v40" stroke="currentColor" strokeWidth="3" fill="none" /><path d="M86 48l30 14-30 14-30-14z" fill="currentColor" fillOpacity="0.4" /><g fill="currentColor"><ellipse cx="86" cy="62" rx="5" ry="3" /><circle cx="66" cy="78" r="3.4" /><circle cx="76" cy="100" r="3.4" /><circle cx="101" cy="90" r="4" /></g></g>
-        <g transform="rotate(12 124 60) translate(20 -26) scale(.8)"><path d="M100 72l26-12 26 12v36l-26 12-26-12z" fill="#0c1510" stroke="currentColor" strokeWidth="3.4" strokeLinejoin="round" /><path d="M100 72l26 12 26-12M126 84v36" stroke="currentColor" strokeWidth="3.4" fill="none" /><path d="M126 60l26 12-26 12-26-12z" fill="currentColor" fillOpacity="0.4" /><g fill="currentColor"><circle cx="108" cy="88" r="3" /><circle cx="118" cy="104" r="3" /><circle cx="134" cy="106" r="3" /><circle cx="145" cy="86" r="3" /><circle cx="139" cy="96" r="3" /></g></g>
-      </> : <>
-        <path d="M66 24h68M66 126h68" stroke="currentColor" strokeWidth="8" strokeLinecap="round" /><path d="M74 28h52v14q0 16-20 33 20 17 20 33v14H74v-14q0-16 20-33-20-17-20-33z" fill="#0c1510" stroke="currentColor" strokeWidth="3.6" /><path d="M82 48h36q-4 11-18 23-14-12-18-23zM80 118q4-18 20-24 16 6 20 24z" fill="currentColor" fillOpacity="0.75" /><path d="M100 70v26" stroke="currentColor" strokeWidth="2.4" strokeDasharray="4 4" />
-      </>}
-    </svg>
+    <span className="dk-art" aria-hidden>
+      <svg viewBox="0 0 50 38" shapeRendering="crispEdges" preserveAspectRatio="xMidYMax slice">{[2, 7, 12, 34, 39, 44].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.12 + (i % 3) * 0.04}><rect x={x} y={25 - ((i * 23) % 13)} width="4" height="16" /><rect x={x + 1.5} y={21 - ((i * 23) % 13)} width="1" height="5" /></g>)}</svg>
+      <Emblem id={kind === 'practice' ? 'chart' : 'hourglass'} />
+    </span>
   );
 }
 
@@ -50,12 +48,12 @@ function Sessions({ entries, height }: { entries: JournalEntry[]; height: number
 function DeskTop() {
   return (
     <div className="dk-desk" aria-hidden>
-      <svg viewBox="0 0 1500 120" preserveAspectRatio="xMidYMin meet">
+      <Pixelated name="desk" fit="top" cell={3}><svg viewBox="0 0 1500 120" preserveAspectRatio="xMidYMin meet">
         <path d="M520 44h460l34 46H486z" fill="#0d1511" /><path d="M486 90h528v8H486z" fill="#070c09" />{Array.from({ length: 4 }, (_, r) => <g key={r}>{Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${532 - r * 7 + i * (27.2 + r * 0.9)} ${49 + r * 10}h${23 + r * 0.8}v7h${-23 - r * 0.8}z`} fill={r === 3 && i > 4 && i < 11 ? '#3a5340' : '#22332a'} />)}</g>)}
         <path d="M1070 60q26-14 52 0l8 26q-34 16-68 0z" fill="#1a2820" /><path d="M1096 54v18" stroke="#baff86" strokeWidth="3" />
         <g transform="translate(1290 -6)"><path d="M0 14h62v52q0 14-14 14H14Q0 80 0 66z" fill="#dfe6da" /><path d="M62 26q28 0 24 20-4 16-24 16" fill="none" stroke="#dfe6da" strokeWidth="8" /><ellipse cx="31" cy="14" rx="31" ry="6" fill="#4a2f1a" /><path d="M20 62L32 32h8L28 62zM34 62l12-30h8L42 62z" fill="#1c3a22" /><g className="dk-steam" stroke="#fff" strokeOpacity=".3" strokeWidth="4" fill="none" strokeLinecap="round"><path d="M20-4q-8-14 2-26t0-26M42-4q-8-14 2-26" /></g></g>
         <g transform="translate(150 20)"><path d="M0 34l150-16 22 40L14 78z" fill="#d9d2b8" /><path d="M0 34l14 44 4 0-13-45z" fill="#7a5a34" /><path d="M24 42l110-11M28 52l110-11M32 62l80-8" stroke="#8c8468" strokeWidth="2.5" /><path d="M150 4l-44 48 4 6 46-48z" fill="#edca77" /></g>
-      </svg>
+      </svg></Pixelated>
     </div>
   );
 }
@@ -103,7 +101,7 @@ export function PersonalScreen(props: {
             </section>
             <section className="dk-screen dk-main">
               <div className="dk-glass">
-                <header><h1>Next session</h1><span>{usd(START, 0)} of virtual money, just you and the market</span></header>
+                <header><h1>Next session</h1><span>{usd(START, 0)} of virtual money</span></header>
                 <div className="dk-markets" role="radiogroup" aria-label="Market">
                   <button role="radio" aria-checked={!hist} className={`practice ${!hist ? 'on' : ''}`} onClick={() => setHist(false)}><MarketArt kind="practice" /><b>Practice market</b><span>Simulated prices and fictional news</span></button>
                   <button role="radio" aria-checked={hist} className={`real ${hist ? 'on' : ''}`} onClick={() => props.historicalReady && setHist(true)} disabled={!props.historicalReady}
@@ -113,7 +111,7 @@ export function PersonalScreen(props: {
                 <div className="dk-times" role="radiogroup" aria-label="Session length">
                   {LENGTH_CHOICES.map((k) => <button key={k} role="radio" aria-checked={preset === k} className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}>{LEN[k]}</button>)}
                 </div>
-                <p className="dk-dim">{hours(preset)} of market at {len.acceleration}× speed{preset === 'blitz' ? ', with livelier prices' : ''}. Pause whenever you like.</p>
+                <p className="dk-dim">{hours(preset)} of market at {len.acceleration}× speed{preset === 'blitz' ? ', with livelier prices' : ''}. Pause whenever you like. Nothing here touches your rank or your Seasonal Bank.</p>
                 <button className="btn primary dk-go" onClick={() => props.onStart(preset, hist && props.historicalReady)} data-testid="personal-start">Start session</button>
               </div>
             </section>
@@ -126,9 +124,8 @@ export function PersonalScreen(props: {
             </aside>
           </div>
           <DeskTop />
-          <p className="dk-foot">Practice only. Nothing here touches your rank or your Seasonal Bank.</p>
         </>}
-        {tab === 'journal' && (j.length === 0 ? <div className="me-empty tall"><Icon name="edit" size={52} /><p>No sessions yet. When one ends it's saved here with its result, and you can note what worked and what didn't.</p><button className="btn primary big" onClick={() => setTab('new')}>Set up a session</button></div> : <>
+        {tab === 'journal' && (j.length === 0 ? <EmptyPage mark="book" title="Your trading journal" action="Set up a session" onAction={() => setTab('new')}>When a session ends it is saved here with its result, and you can write down what worked and what didn't.</EmptyPage> : <>
           <aside className="dk-sum">
             <h1>Journal</h1><p>Every session you finish, with your own notes. Kept on this device.</p>
             <b className={`dk-total mono ${tone(total)}`}>{signedUsd(total)}</b><span className="dk-dim">practice profit in {j.length} {j.length === 1 ? 'session' : 'sessions'}</span>

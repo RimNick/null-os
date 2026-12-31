@@ -17,7 +17,7 @@ const NOWHERE: Box = { l: 0, t: 0, r: 0, b: 0 };
  * with a card that explains it. It changes tabs through `onGo`, so what you see is the real program. Nothing under it can be pressed.
  * `still` (calm effects or reduced motion) puts the highlight straight in place.
  */
-export function GuidedTour<T extends string>({ steps, tab, tabAt, page, still, onGo, onDone, onPlay }: {
+export function GuidedTour<T extends string>({ steps, tab, tabAt, page, still, onGo, onDone, onPlay, from = 0 }: {
   steps: TourStep<T>[];
   /** The tab that is open now. */
   tab: T;
@@ -30,9 +30,11 @@ export function GuidedTour<T extends string>({ steps, tab, tabAt, page, still, o
   onDone: () => void;
   /** Start a bot match from the last card. Left out when bot matches are switched off. */
   onPlay?: () => void;
+  /** The stop to begin at: someone who asked for the tour goes past the welcome. */
+  from?: number;
 }) {
-  const [i, setI] = useState(0);
-  const [shown, setShown] = useState(true);
+  const [i, setI] = useState(from);
+  const [shown, setShown] = useState(!from);
   /** The keyboard is being used, so show which button it is on. */
   const [keys, setKeys] = useState(false);
   const root = useRef<HTMLDivElement>(null), dim = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), pin = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export function GuidedTour<T extends string>({ steps, tab, tabAt, page, still, o
   const live = useRef({ step, tab, tabAt, onGo, still });
   live.current = { step, tab, tabAt, onGo, still };
   /** `leg` is where the highlight is heading: the tab's button first, then the spot on its page. */
-  const run = useRef({ leg: 'spot' as 'tab' | 'spot', since: 0, light: null as Glide | null, past: [] as Array<{ t: number; at: Box }>, pinned: false, scrolled: false, shown: true });
+  const run = useRef({ leg: (step.tab && step.tab !== tab ? 'tab' : 'spot') as 'tab' | 'spot', since: from ? performance.now() : 0, light: null as Glide | null, past: [] as Array<{ t: number; at: Box }>, pinned: false, scrolled: false, shown: !from });
 
   const go = (n: number) => {
     if (n < 0 || n >= steps.length || n === i) return;
@@ -120,7 +122,7 @@ export function GuidedTour<T extends string>({ steps, tab, tabAt, page, still, o
       const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
       if (e.key === 'Escape') { stop(); onDone(); }
       else if (e.key === 'ArrowRight') { stop(); go(i + 1); }
-      else if (e.key === 'ArrowLeft') { stop(); go(i - 1); }
+      else if (e.key === 'ArrowLeft') { stop(); if (i > from) go(i - 1); }
       else if (e.key === 'Tab') {
         // Keep the keyboard on the card: the page under it is only being shown.
         const all = [...(card.current?.querySelectorAll<HTMLElement>('button') ?? [])]; if (!all.length) return;
@@ -149,7 +151,7 @@ export function GuidedTour<T extends string>({ steps, tab, tabAt, page, still, o
             {!step.tab ? <button className="gt-quiet" onClick={onDone} data-testid="guide-skip">Not now</button>
               : last ? <button className="gt-quiet" onClick={onDone} data-testid="guide-skip">Not yet</button>
                 : <button className="gt-quiet" onClick={onDone} data-testid="guide-skip">End tour</button>}
-            {step.tab && <button className="gt-back" onClick={() => go(i - 1)} data-testid="guide-back">Back</button>}
+            {step.tab && i > from && <button className="gt-back" onClick={() => go(i - 1)} data-testid="guide-back">Back</button>}
             {last ? <button ref={main} className="gt-next" onClick={onPlay ?? onDone} data-testid="guide-play">{onPlay ? 'Play a bot match' : 'Done'}</button>
               : <button ref={main} className="gt-next" onClick={() => go(i + 1)} data-testid="guide-next">{step.tab ? 'Next' : 'Show me around'}</button>}
           </div>

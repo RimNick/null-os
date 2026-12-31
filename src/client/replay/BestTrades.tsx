@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { beats, type ReplayClip } from '../../core/scoring/replay';
 import type { Profile } from '../state/profile';
-import { Empty } from '../components/Empty';
+import { EmptyPage } from '../components/Empty';
 import { signedPct, signedUsd } from '../format';
 import { positionTag } from '../match/tradeWords';
 import { drawReplay, fontsReady, heldFor, modeName, type Who } from './draw';
@@ -22,7 +22,7 @@ export function BestTrades({ profile, still, phone, onPlay }: { profile: Profile
   const [open, setOpen] = useState<ReplayClip | null>(null);
   if (!clips.length) return phone
     ? <p className="m-empty">Your best trades from now on land here as clips you can watch and share.</p>
-    : <div className="me-empty tall"><Empty icon="chart" title="No clips yet" action={onPlay && <button className="btn primary big" onClick={onPlay}>Play a match</button>}>Make a profit on a trade in any match, Casual included. When the match ends, your best trades land here as clips you can watch, save and share.</Empty></div>;
+    : <EmptyPage mark="film" title="Your best trades, as clips" action="Play a match" onAction={onPlay}>Make a profit on a trade in any match, Casual included. When the match ends, your best trades land here for you to watch, save and share.</EmptyPage>;
   return (
     <>
       <div className={`bt-grid ${phone ? 'phone' : ''}`} data-testid="best-trades">

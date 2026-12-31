@@ -2,6 +2,9 @@
  * PROVISIONAL ORIGINAL VECTOR ART for the Play screen (0.3.42). Everything takes its colour from `currentColor`,
  * so one scene serves every mode. Replace the components here with commissioned artwork; nothing else refers to it.
  */
+import { Pixelated } from '../art/Pixelated';
+import type { EmblemId } from '../art/emblems';
+import { Emblem } from './Reward';
 export type LobbyMode = 'ranked' | 'casual' | 'standing' | 'winner' | 'bots';
 
 /** Shapes are seeded, so the picture never changes between renders. */
@@ -59,7 +62,7 @@ export function CityScene({ uid = 'ct' }: { /** Two cities on one screen need th
     {BEACONS.map(([x, y]) => <g key={x}><path d={`M${x} ${y}v18`} stroke="#0a1213" strokeWidth="3" /><circle cx={x} cy={y} r="3" fill="currentColor" opacity="0.25" /></g>)}
   </>;
   return (
-    <svg className="arena" viewBox={`${-WING} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <Pixelated name="city" className="arena" fit="middle"><svg viewBox={`${-WING} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
         <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#08121a" /><stop offset="0.4" stopColor="#132a31" /><stop offset="0.75" stopColor="#2a4a48" /></linearGradient>
         <radialGradient id={`${uid}-glow`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="currentColor" stopOpacity="0.5" /><stop offset="0.5" stopColor="currentColor" stopOpacity="0.16" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
@@ -79,55 +82,14 @@ export function CityScene({ uid = 'ct' }: { /** Two cities on one screen need th
       <ellipse cx="800" cy={SHORE + 30} rx="620" ry="90" fill={`url(#${uid}-glow)`} opacity="0.7" />
       <path d={`M${-WING} ${SHORE}H${W + WING}`} stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
       <g stroke="currentColor" strokeLinecap="round">{RIPPLES.map(([x, y, w, o]) => <path key={`${x}-${y}`} d={`M${x} ${y}h${w}`} strokeOpacity={o} strokeWidth="1.4" />)}</g>
-    </svg>
+    </svg></Pixelated>
   );
 }
 const RIPPLES: Array<[number, number, number, number]> = (() => { const rnd = seeded(77); return Array.from({ length: 70 }, () => { const d = rnd() ** 1.4, y = SHORE + 8 + d * 230, x = 800 + (rnd() + rnd() - 1) * (420 + d * 420); return [r1(x), r1(y), r1(14 + d * 60 * rnd()), r1((0.42 - d * 0.3) * 10) / 10 || 0.08] as [number, number, number, number]; }); })();
 
-/** One picture per mode, for its tile. */
+const MODE_MARK: Record<LobbyMode, EmblemId> = { ranked: 'crest', casual: 'cards', standing: 'last', winner: 'pot', bots: 'robot' };
+
+/** The picture on a mode tile: its mark, lit from behind in the mode's own colour. */
 export function ModeArt({ mode }: { mode: LobbyMode }) {
-  const g = `mode-${mode}`;
-  return (
-    <svg className="mode-art" viewBox="0 0 200 120" preserveAspectRatio="xMaxYMid meet" aria-hidden>
-      <defs>
-        <linearGradient id={`${g}-a`} x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stopColor="currentColor" /><stop offset="1" stopColor="currentColor" stopOpacity="0.25" /></linearGradient>
-        <radialGradient id={`${g}-b`} cx="66%" cy="50%" r="60%"><stop offset="0" stopColor="currentColor" stopOpacity="0.3" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
-      </defs>
-      <rect width="200" height="120" fill={`url(#${g}-b)`} />
-      {mode === 'ranked' && <>
-        {/* A rank crest over climbing steps. */}
-        {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={52 + i * 30} y={100 - i * 15} width="26" height="120" fill="currentColor" fillOpacity={0.08 + i * 0.05} />)}
-        <path d="M132 12 168 26V58C168 78 152 92 132 102 112 92 96 78 96 58V26Z" fill="#0a0f0c" stroke={`url(#${g}-a)`} strokeWidth="4" strokeLinejoin="round" />
-        <path d="M108 74L123 42H131L116 74Z M125 74L140 42H148L133 74Z" fill={`url(#${g}-a)`} />
-      </>}
-      {mode === 'casual' && <>
-        {/* Three cards being dealt: the scenario you did not expect. */}
-        <g transform="rotate(-16 100 66)"><rect x="74" y="26" width="50" height="72" rx="4" fill="#0a0f0c" stroke="currentColor" strokeOpacity="0.45" strokeWidth="2" /></g>
-        <g transform="rotate(16 164 66)"><rect x="140" y="26" width="50" height="72" rx="4" fill="#0a0f0c" stroke="currentColor" strokeOpacity="0.45" strokeWidth="2" /></g>
-        <rect x="104" y="14" width="58" height="84" rx="5" fill="#0a0f0c" stroke={`url(#${g}-a)`} strokeWidth="3.5" />
-        <path d="M137 26 116 60H131L127 86 150 50H135Z" fill={`url(#${g}-a)`} />
-      </>}
-      {mode === 'standing' && <>
-        {/* Seven candles out, one still lit. */}
-        {[54, 74, 94, 114, 154, 174, 194].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.16 + (i % 3) * 0.05}><rect x={x - 6} y={76 - (i % 3) * 5} width="12" height="50" /><rect x={x - 1} y={68 - (i % 3) * 5} width="2" height="10" /></g>)}
-        <rect x="123" y="38" width="22" height="90" fill={`url(#${g}-a)`} /><rect x="132" y="26" width="4" height="14" fill="currentColor" />
-        <path d="M118 24 115 6 125 13 134 3 143 13 153 6 150 24Z" fill="currentColor" />
-      </>}
-      {mode === 'winner' && <>
-        {/* Seven stakes run into one block, under a crown. */}
-        {[20, 36, 52, 68, 84, 100, 116].map((y, i) => <g key={y}><rect x="52" y={y - 4} width="16" height="8" fill="currentColor" fillOpacity={0.3 + (i % 2) * 0.15} /><path d={`M70 ${y}H84L112 ${58 + (y - 68) * 0.42}H122`} fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="2.5" /></g>)}
-        <rect x="122" y="34" width="56" height="62" rx="4" fill="#0a0f0c" stroke={`url(#${g}-a)`} strokeWidth="4" />
-        {[46, 58, 70, 82].map((y, i) => <rect key={y} x="131" y={y - 3} width="38" height="7" fill="currentColor" fillOpacity={1 - i * 0.18} />)}
-        <path d="M130 27 127 6 139 14 150 3 161 14 173 6 170 27Z" fill="currentColor" />
-      </>}
-      {mode === 'bots' && <>
-        {/* A machine opponent. */}
-        <path d="M134 10V24" stroke="currentColor" strokeWidth="3" /><circle cx="134" cy="9" r="5" fill="currentColor" />
-        <path d="M100 24H168L176 34V78L166 90H102L92 78V34Z" fill="#0a0f0c" stroke={`url(#${g}-a)`} strokeWidth="3.5" strokeLinejoin="round" />
-        <rect x="104" y="42" width="60" height="16" rx="2" fill="currentColor" fillOpacity="0.16" /><rect x="112" y="45" width="14" height="10" fill="currentColor" /><rect x="142" y="45" width="14" height="10" fill="currentColor" />
-        <path d="M114 74H154M122 68V80M134 68V80M146 68V80" stroke="currentColor" strokeWidth="2.5" />
-        <path d="M84 46V68M184 46V68" stroke="currentColor" strokeOpacity="0.6" strokeWidth="5" /><path d="M76 120C80 102 98 98 134 98S188 102 192 120Z" fill="currentColor" fillOpacity="0.22" />
-      </>}
-    </svg>
-  );
+  return <i className="mode-art" aria-hidden><Emblem id={MODE_MARK[mode]} /></i>;
 }

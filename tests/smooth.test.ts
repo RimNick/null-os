@@ -11,7 +11,9 @@ describe('the city picture stays still', () => {
   it('has no moving part and no class a style could move', () => {
     const svg = renderToStaticMarkup(createElement(CityScene));
     expect(svg).not.toMatch(/<animate|animation/);
-    expect([...svg.matchAll(/class="([^"]*)"/g)].map((m) => m[1])).toEqual(['arena']);
+    // The picture itself has no class at all; only the box around it does (art/Pixelated.tsx).
+    expect(svg.slice(svg.indexOf('<svg'))).not.toMatch(/class=/);
+    expect(css('art/pixelated.css')).not.toMatch(/animation|transition/);
     expect(css('styles/play.css')).not.toMatch(/\.arena[^{]*\{[^}]*animation/);
   });
 

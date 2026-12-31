@@ -4,8 +4,9 @@ import { RANK_TIERS, type RankTier } from '../../core/scoring/ranks';
  * The nine rank emblems, made from what NULL already is: a small player card with the // mark on it, a skyline of
  * candles that rises behind it, the live price running through, and the dial from the sign-in page. A rank is one
  * colour of light on near-black. Every tier keeps what the one below it had and builds the skyline higher; at the top
- * the mark itself breaks out of the card. Plain flat shapes on a 208 by 208 field with the middle at 0, 0. No DOM.
- * Provisional art.
+ * the mark itself breaks out of the card. Pixel art on a 208 by 208 field with the middle at 0, 0, two units to a
+ * pixel: every part is cut from a plain outline, then lit from the top left like the medals and chests. Each colour of a
+ * part is one path of little boxes, so the parts can still move. No DOM. Provisional art.
  */
 export type Pt = [x: number, y: number];
 export type Shape = { d: string; fill: string; op?: number; stroke?: string; sw?: number; move?: Move };
@@ -34,7 +35,7 @@ const RAMP: Record<RankTier, Ramp> = {
   Grandmaster: r('#2b0a12 #87233a #dc4e66 #ff9099 #ffe5e2'),
   NULL: r('#0c1d08 #37731d #83dc4c #baff86 #f4ffe9'),
 };
-const INK = '#060a08', FACE = 'url(#face)';
+const INK = '#060a08';
 export const RANK_LOOK = Object.fromEntries(RANK_TIERS.map((t) => [t, { light: RAMP[t][3], face: [INK, '#0a110d', RAMP[t][0]] }])) as Record<RankTier, { light: string; face: string[] }>;
 
 const n2 = (n: number) => +n.toFixed(2);
@@ -42,29 +43,64 @@ const path = (p: Pt[]) => `M${p.map(([x, y]) => `${n2(x)} ${n2(y)}`).join('L')}Z
 const box = (x: number, y: number, w: number, h: number) => `M${n2(x)} ${n2(y)}h${n2(w)}v${n2(h)}h${n2(-w)}Z`;
 const line = (p: Pt[]) => `M${p.map(([x, y]) => `${n2(x)} ${n2(y)}`).join('L')}`;
 const stroke = (d: string, color: string, sw: number, op?: number): Shape => ({ d, fill: 'none', stroke: color, sw, op });
-const arc = (rad: number, from: number, to: number) => {
-  const p = (deg: number) => { const a = (deg * Math.PI) / 180; return `${n2(Math.cos(a) * rad)} ${n2(Math.sin(a) * rad)}`; };
-  return to - from >= 360 ? `M${p(0)}A${rad} ${rad} 0 1 1 ${p(180)}A${rad} ${rad} 0 1 1 ${p(0)}` : `M${p(from)}A${rad} ${rad} 0 ${to - from > 180 ? 1 : 0} 1 ${p(to)}`;
-};
+
+/* ---------- Pixels ---------- */
+const PX = 2, FROM = -122, TO = 122;
+type In = (x: number, y: number) => boolean;
+const inside = (p: Pt[]): In => (x, y) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
+const mixHex = (a: string, b: string, t: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
+/** A rank's five colours as nine even steps, dark to light. */
+const steps = (c: Ramp) => [mixHex(INK, c[0], 0.6), c[0], mixHex(c[0], c[1], 0.6), c[1], mixHex(c[1], c[2], 0.55), c[2], mixHex(c[2], c[3], 0.6), c[3], c[4]];
+const tone = (t: string[], v: number) => t[Math.max(0, Math.min(8, Math.round(v * 8)))];
+/** Fills an outline pixel by pixel; `color` may leave a pixel out. Neighbouring pixels of a colour become one box, a hair too wide so no seam shows. */
+function dots(out: Shape[], within: In, color: (x: number, y: number) => string | null) {
+  const by = new Map<string, string>();
+  for (let y = FROM; y < TO; y += PX) for (let x = FROM; x < TO;) {
+    const at = (q: number) => (within(q + 1, y + 1) ? color(q + 1, y + 1) : null), c = at(x); let e = x + PX;
+    if (!c) { x = e; continue; }
+    while (e < TO && at(e) === c) e += PX;
+    by.set(c, `${by.get(c) ?? ''}${box(x, y, e - x + 0.2, PX + 0.2)}`); x = e;
+  }
+  for (const [c, d] of by) out.push({ d, fill: c });
+}
+/** The dark edge around a part. */
+const rim = (out: Shape[], within: In, by = PX) => dots(out, (x, y) => within(x, y) || within(x - by, y) || within(x + by, y) || within(x, y - by) || within(x, y + by), () => INK);
+/** Cuts a part from metal: the edge that faces up and left is lit, the other in shade. `deep` is how wide the bevel is. */
+function carve(out: Shape[], within: In, c: Ramp, deep = 4, base = 0.66, edge = true) {
+  const t = steps(c), k = Math.ceil(deep / PX);
+  if (edge) rim(out, within);
+  dots(out, within, (x, y) => {
+    let gx = 0, gy = 0;
+    for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) if ((i || j) && Math.hypot(i, j) * PX <= deep + 0.6 && !within(x + i * PX, y + j * PX)) { const w = 1 / Math.hypot(i, j); gx -= i * w; gy -= j * w; }
+    const g = Math.hypot(gx, gy);
+    return tone(t, base + (g > 0.2 ? ((gx * 0.55 + gy * 0.83) / g) * 0.36 : 0));
+  });
+}
+/** The nearest pixel edge. */
+const snap = (v: number) => Math.round(v / PX) * PX;
 
 /** One candle: lit from the left like the towers of the city, or hollow. `bottom` can run behind something else. */
-function candle(out: Shape[], x: number, top: number, bottom: number, w: number, c: Ramp, hollow = false, wick = 9) {
-  out.push({ d: box(x - 1.1, top - wick, 2.2, wick + 1), fill: c[hollow ? 1 : 3] });
-  if (hollow) { out.push({ d: box(x - w / 2, top, w, bottom - top), fill: c[1] }, { d: box(x - w / 2 + 1.7, top + 1.7, w - 3.4, bottom - top - 3.4), fill: c[0] }); return; }
-  out.push({ d: box(x - w / 2, top, w, bottom - top), fill: c[2] }, { d: box(x - w / 2, top, w * 0.42, bottom - top), fill: c[3] });
+function candle(out: Shape[], x: number, top: number, bottom: number, _w: number, c: Ramp, hollow = false, wick = 9) {
+  const l = snap(x - 4), y = Math.min(snap(top), bottom - PX), h = bottom - y, t = steps(c), dark = hollow ? 3 : 0;
+  out.push({ d: box(l - 1, y - 1, 10, h + 1), fill: INK }, { d: box(l + 2, y - snap(wick), 3, snap(wick)), fill: t[6 - dark] });
+  out.push({ d: box(l, y, 8, h), fill: t[5 - dark] }, { d: box(l, y, 2, h), fill: t[7 - dark] }, { d: box(l + 6, y, 2, h), fill: t[Math.max(1, 4 - dark)] }, { d: box(l, y, 8, PX), fill: t[hollow ? 5 : 8] });
 }
 /** The dial of the sign-in page: broken arcs and a scale. */
 function dial(out: Shape[], c: Ramp, rad: number, arcs: Array<[number, number]>, ticks: number) {
-  for (const [a, b] of arcs) out.push(stroke(arc(rad, a, b), c[2], 2.6));
-  out.push(stroke(arc(rad - 5, 0, 360), c[2], 0.8, 0.55));
-  for (let i = 0; i < ticks; i++) { const a = (i / ticks) * Math.PI * 2, k = i % 6 ? 3.4 : 7; out.push(stroke(line([[Math.cos(a) * (rad - 9), Math.sin(a) * (rad - 9)], [Math.cos(a) * (rad - 9 - k), Math.sin(a) * (rad - 9 - k)]]), c[2], i % 6 ? 1 : 1.8, 0.8)); }
+  const t = steps(c), deg = (x: number, y: number) => (Math.atan2(y, x) * 180) / Math.PI;
+  dots(out, (x, y) => Math.abs(Math.hypot(x, y) - rad) < 2.2 && arcs.some(([a, b]) => [0, 360].some((o) => deg(x, y) + o >= a && deg(x, y) + o <= b)), (x, y) => tone(t, 0.62 - ((x * 0.55 + y * 0.83) / rad) * 0.3));
+  dots(out, (x, y) => { const q = Math.hypot(x, y), i = Math.round(((deg(x, y) + 360) / 360) * ticks) % ticks, a = (i / ticks) * Math.PI * 2, far = i % 6 ? 13 : 17; return q < rad - 7 && q > rad - far && Math.hypot(x - Math.cos(a) * q, y - Math.sin(a) * q) < 1; }, () => t[4]);
 }
 /** The live price: a line with a light on its end. */
 function price(out: Shape[], p: Pt[], c: Ramp, sw = 2.2) {
-  const [x, y] = p[p.length - 1], dot = (k: number) => `M${n2(x - k)} ${n2(y)}a${k} ${k} 0 1 0 ${k * 2} 0a${k} ${k} 0 1 0 ${-k * 2} 0Z`;
-  moving(out, { k: 'line', i: 0 }, () => out.push(stroke(line(p), c[3], sw * 3, 0.22), stroke(line(p), c[4], sw)));
-  moving(out, { k: 'dot', i: 0, y, to: [x, y] }, () => out.push({ d: dot(sw * 3.2), fill: c[3], op: 0.3 }));
-  out.push({ d: dot(sw * 1.5), fill: c[4], move: { k: 'tip', i: 0 } });
+  // The line climbs in steps of a pixel.
+  const run: Pt[] = [];
+  for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], n = Math.max(1, Math.round((x1 - x0) / PX)); for (let q = 0; q < n; q++) { const x = snap(x0) + q * PX, y = snap(y0 + ((y1 - y0) * (q + 0.5)) / n); run.push([x, y], [x + PX, y]); } }
+  const [x, y] = run[run.length - 1], w = sw > 1.9 ? 3 : 2.4;
+  moving(out, { k: 'line', i: 0 }, () => out.push(stroke(line(run.map(([a, b]): Pt => [a, b + PX])), INK, w, 0.75), stroke(line(run), c[4], w)));
+  const gem = (k: number): Shape[] => { const o: Shape[] = []; dots(o, (a, b) => Math.abs(a - x - 1) + Math.abs(b - y - 1) < k, () => c[3]); return o; };
+  moving(out, { k: 'dot', i: 0, y, to: [x, y] }, () => out.push(...gem(9).map((g) => ({ ...g, op: 0.4 }))));
+  moving(out, { k: 'tip', i: 0 }, () => out.push(...gem(6.5).map((g) => ({ ...g, fill: c[3] })), ...gem(3.5).map((g) => ({ ...g, fill: c[4] }))));
 }
 
 /** The NULL mark: two strokes, leaning into the climb. */
@@ -91,32 +127,42 @@ export function rankEmblem(tier: RankTier): Emblem {
   const over = Math.max(0, n - 3);
   for (let i = over; i >= 0 && n >= 3; i--) for (const s of i ? [-1, 1] : [1]) moving(e.city, { k: 'bar', i: 10 + i * 2 + (s > 0 ? 1 : 0), y: -44 }, () => candle(e.city, s * i * 10.5, -57 - (n - 2) * 5.4 + i * 5.2 - (s > 0 && i ? 5 : 0), -44, 7.6, c, i % 2 === 1, 7));
   // The horizon it stands on, with the light it throws on the water.
-  if (n >= 2) { const w = 54 + Math.min(beside, 5) * 10; e.city.push({ d: box(-w, 32, w * 2, 2), fill: c[3] }); for (let i = 0; i < Math.min(n, 6); i++) for (const s of [-1, 1]) e.city.push({ d: box(s * (50 + i * 8) - 5, 38 + (i % 3) * 5, 10 - i, 1.6), fill: c[2], op: 0.55 - i * 0.06, move: { k: 'water', i: i * 2 + (s > 0 ? 1 : 0) } }); }
+  if (n >= 2) { const w = 54 + Math.min(beside, 5) * 10; e.city.push({ d: box(-w - 1, 31, w * 2 + 2, 6), fill: INK }, { d: box(-w, 32, w * 2, 2), fill: c[3] }, { d: box(-w, 34, w * 2, 2), fill: c[1] }); for (let i = 0; i < Math.min(n, 6); i++) for (const s of [-1, 1]) e.city.push({ d: box(snap(s * (50 + i * 8) - 5), 40 + (i % 3) * 4, 10 - snap(i), PX), fill: c[2], op: 0.55 - i * 0.06, move: { k: 'water', i: i * 2 + (s > 0 ? 1 : 0) } }); }
 
   // The card.
-  B.push({ d: path(CARD(-3.4)), fill: INK }, { d: path(CARD()), fill: c[2] }, { d: path([...CARD().slice(4, 7), CARD()[0], [0, -48], [0, 56]]), fill: c[3] }, { d: path(CARD(4.2)), fill: FACE });
-  if (n >= 1) B.push(stroke(path(CARD(8)), c[2], 1.1, 0.7));
-  if (n >= 4) for (const y of [-26, -9, 8, 25]) B.push(stroke(`M-36 ${y}H36`, c[2], 0.7, 0.28));
-  // Corner cuts, the way the terminal marks something it is watching.
-  if (n >= 3) for (const s of [-1, 1]) B.push({ d: path([[s * 36, -48], [s * 22, -48], [s * 26, -41], [s * 34, -41], [s * 37, -38], [s * 37, -30], [s * 44, -26], [s * 44, -40]]), fill: c[3], move: { k: 'lock', i: s, to: [s * 4, -4] } });
-  if (n >= 5) for (const s of [-1, 1]) B.push({ d: path([[s * 44, 28], [s * 44, 14], [s * 37, 17], [s * 37, 24], [s * 24, 32.4], [s * 24, 40.7]]), fill: c[3], move: { k: 'lock', i: s * 2, to: [s * 4, 3.5] } });
-  if (n >= 7) B.push({ d: path([[-9, 50.3], [0, 56], [9, 50.3], [9, 42], [0, 47.8], [-9, 42]]), fill: c[4], move: { k: 'lock', i: 3, to: [0, 5] } });
+  const whole = inside(CARD()), face = inside(CARD(9)), t = steps(c), hue = steps([INK, c[0], mixHex(c[0], c[1], 0.7), c[1], c[2]]);
+  rim(B, whole, 4);
+  carve(B, (x, y) => whole(x, y) && !face(x, y), c, n < 1 ? 2.4 : 4.2, n < 1 ? 0.5 : 0.62, false);
+  // The enamel inside: darker towards the point, a slanting shine, and from Platinum the lines of a chart.
+  dots(B, face, (x, y) => {
+    if (!face(x - PX, y) || !face(x, y - PX)) return INK;
+    const shine = Math.abs(x + (y + 48) * 0.5 - 6) < 8 || Math.abs(x + (y + 48) * 0.5 - 22) < 2, grid = n >= 4 && Math.abs(((y + 60) % 16) - 1) < 1;
+    return tone(hue, 0.4 - (y + 40) * 0.0042 + (shine ? 0.13 : 0) + (grid ? 0.1 : 0) + ((x + y) % 4 ? 0 : 0.03));
+  });
+  if (n >= 1) for (const [x, y] of [[-37, -41], [37, -41], [0, 47]] as Pt[]) B.push({ d: box(snap(x) - 1, snap(y), 4, 4), fill: INK }, { d: box(snap(x) - 1, snap(y), 2, 2), fill: t[8] });
+  // Corner plates, the way the terminal marks something it is watching.
+  const plate = (p: Pt[], move: Move) => moving(B, move, () => carve(B, inside(p), [c[1], c[2], c[3], c[4], '#ffffff'], 3, 0.6));
+  if (n >= 3) for (const s of [-1, 1]) plate([[s * 38, -52], [s * 20, -52], [s * 26, -42], [s * 33, -42], [s * 38, -37], [s * 38, -28], [s * 48, -22], [s * 48, -42]], { k: 'lock', i: s, to: [s * 4, -4] });
+  if (n >= 5) for (const s of [-1, 1]) plate([[s * 48, 32], [s * 48, 12], [s * 38, 17], [s * 38, 24], [s * 22, 33], [s * 22, 45]], { k: 'lock', i: s * 2, to: [s * 4, 3.5] });
+  if (n >= 7) plate([[-13, 50], [0, 60], [13, 50], [13, 40], [0, 48], [-13, 40]], { k: 'lock', i: 3, to: [0, 5] });
 
   if (top) {
     // Nothing holds the mark any more: it cuts the card from edge to edge.
-    for (const s of MARK) B.push({ d: path(scaled(s, 2.35, 3).map(([x, y], i): Pt => [x * 0.72 + (i === 0 || i === 3 ? -4 : 4), y])), fill: INK, move: { k: 'cut', i: 0 } });
-    for (const [i, s] of MARK.entries()) moving(B, { k: 'mark', i }, () => { const p = scaled(s, 2.35, 3).map(([x, y]): Pt => [x * 0.72, y]); B.push({ d: path(p), fill: c[3], stroke: c[3], sw: 5, op: 0.22 }, { d: path(p), fill: c[3] }, { d: path([p[0], [(p[0][0] + p[1][0]) / 2, p[0][1]], [(p[2][0] + p[3][0]) / 2, p[3][1]], p[3]]), fill: c[4] }); });
-    for (const [i, [x, y, w]] of [[-70, -62, 5], [-82, -44, 3], [62, -70, 4], [78, -52, 6], [90, -30, 3], [-58, 58, 4], [52, 60, 5], [70, 50, 3], [-78, 48, 3], [-46, -84, 3], [40, -88, 4]].entries()) e.drift.push({ d: box(x, y, w, w), fill: x % 4 ? c[3] : c[4], move: { k: 'bit', i } });
-  } else for (const [i, s] of MARK.entries()) moving(B, { k: 'mark', i }, () => { const p = scaled(s, 0.84, 1); B.push({ d: path(p), fill: c[3] }, { d: path([p[0], [(p[0][0] + p[1][0]) / 2, p[0][1]], [(p[2][0] + p[3][0]) / 2, p[3][1]], p[3]]), fill: n >= 2 ? c[4] : c[3] }); });
+    const big = MARK.map((s) => scaled(s, 2.35, 3).map(([x, y]): Pt => [x * 0.72, y]));
+    moving(B, { k: 'cut', i: 0 }, () => { for (const p of big) rim(B, inside(p), 4); });
+    for (const [i, p] of big.entries()) moving(B, { k: 'mark', i }, () => { carve(B, inside(p), c, 5, 0.74, false); });
+    for (const [i, [x, y, w]] of [[-70, -62, 4], [-82, -44, 4], [62, -70, 4], [78, -52, 6], [90, -30, 2], [-58, 58, 4], [52, 60, 4], [70, 50, 2], [-78, 48, 4], [-46, -84, 2], [40, -88, 4]].entries()) e.drift.push({ d: box(x, y, w, w), fill: x % 4 ? c[3] : c[4], move: { k: 'bit', i } });
+  } else for (const [i, s] of MARK.entries()) moving(B, { k: 'mark', i }, () => { const p = inside(scaled(s, 0.86, 0)); dots(B, (x, y) => p(x - 4, y - 4) && !p(x, y), () => INK); carve(B, p, c, 3.4, n < 2 ? 0.68 : 0.8); });
 
   if (n >= 4) price(e.lit, [[-98, 22], [-88, 10], [-78, 17], [-66, -6], [-54, 2], [-40, -20], [40, -34], [52, -24], [64, -44], [74, -36], [94, -64]], c, 1.5 + n * 0.08);
   cache.set(tier, e); return e;
 }
 
+const solid = (p: Pt[]) => { const o: Shape[] = []; dots(o, inside(p), () => INK); return o[0].d; };
 /** Four strokes of the mark below the card, like a signal: one lit for division IV, all four for division I. */
 export function divisionBars(tier: RankTier, division: number): Shape[] {
   const c = RAMP[tier], out: Shape[] = [];
-  for (let i = 0; i < 4; i++) { const x = -31 + i * 17, p: Pt[] = [[x + 6, 72], [x + 17, 72], [x + 11, 87], [x, 87]]; out.push({ d: path(p), fill: INK, stroke: INK, sw: 4 }, i <= division ? { d: path(p), fill: c[3], move: { k: 'step', i: i === division ? 4 : i } } : { ...stroke(path(p), c[1], 1.4), fill: c[0] }); }
+  for (let i = 0; i < 4; i++) { const x = -31 + i * 17, p: Pt[] = [[x + 6, 72], [x + 17, 72], [x + 11, 87], [x, 87]]; rim(out, inside(p), 4); out.push(i <= division ? { d: solid(p), fill: c[3], move: { k: 'step', i: i === division ? 4 : i } } : { d: solid(p), fill: steps(c)[2] }); }
   return out;
 }
 
@@ -130,7 +176,7 @@ export function rankFrame(tier: RankTier): FrameArt {
     // The corner bracket, cut like the buttons. `m` turns the left corner into the right one.
     const out = s < 0 ? f.left : f.right, m = (p: Pt[]) => p.map(([x, y]): Pt => [x * -s, y]), arm = 16 + n * 3.4, w = 5 + n * 0.35;
     const bracket: Pt[] = [[2, -w], [arm, -w], [arm - w, 0], [w + 1, 0], [0, w + 1], [0, arm - w], [-w, arm], [-w, 2]];
-    out.push({ d: path(m(bracket)), fill: INK, stroke: INK, sw: 3 }, { d: path(m(bracket)), fill: c[2] }, { d: path(m([[2, -w], [arm, -w], [arm - w * 0.45, -w * 0.45], [3, -w * 0.45], [-w * 0.45, 3], [-w * 0.45, arm - w * 0.45], [-w, arm], [-w, 2]])), fill: c[3] });
+    carve(out, inside(m(bracket)), c, 3, 0.66);
     if (n >= 4) out.push(stroke(line(m([[arm * 0.8, -w - 6], [-2, -w - 6], [-w - 6, -2], [-w - 6, arm * 0.8]])), c[2], 1.8));
     if (n >= 6) for (const d of n >= 7 ? [0, 9, 18] : [0, 9]) { const x = arm + 5 + d; out.push({ d: path([[x + 3, -w - 1], [x + 7.5, -w - 1], [x + 3.5, 2], [x - 1, 2]].map(([a, b]): Pt => [s < 0 ? a : -a + 6.5, b])), fill: c[3] }); }
     // The price scale, with the live price marked on it.

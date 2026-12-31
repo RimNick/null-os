@@ -5,7 +5,9 @@ import { seasonBanner, seasonItemName, type SeasonBannerId } from '../../core/se
 import { CURRENT_SEASON, MILESTONES, nextMilestone, PRIZE_RULES, SEASON_PRIZES, type BoardRow, type Milestone, type SeasonBoard, type SeasonStep } from '../../core/season/season';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { BannerArt } from '../components/art';
+import { Emblem, TitlePlate } from '../components/Reward';
 import { Icon } from '../components/Icon';
+import { ChestArt } from '../loot/art';
 import { ordinal, signedUsd, usd } from '../format';
 import { online, useOnline } from '../net/online';
 import './season-bank.css';
@@ -43,12 +45,7 @@ const titleOf = (items?: string[]) => { const k = items?.find((x) => x.startsWit
 function ChestMark({ rarity, count }: { rarity: LootRarity; count: number }) {
   return (
     <span className="sb-chest" style={{ ['--rc' as string]: RARITY[rarity].color }}>
-      <svg viewBox="0 0 64 52" aria-hidden>
-        <path d="M6 24V17C6 9 13 4 22 4h20c9 0 16 5 16 13v7z" fill="color-mix(in srgb, var(--rc) 34%, #141a17)" stroke="var(--rc)" strokeWidth="2" />
-        <path d="M6 24h52v22a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="color-mix(in srgb, var(--rc) 20%, #0e1310)" stroke="var(--rc)" strokeWidth="2" />
-        <path d="M16 5v44M48 5v44" stroke="var(--rc)" strokeWidth="2" opacity=".55" />
-        <path d="M26 20h12v13l-6 4-6-4z" fill="var(--rc)" /><circle cx="32" cy="26" r="2.2" fill="#0e1310" />
-      </svg>
+      <ChestArt tier={rarity} />
       {count > 1 && <b>×{count}</b>}
     </span>
   );
@@ -58,7 +55,7 @@ function RewardArt({ m, big }: { m: Milestone; big?: boolean }) {
   const banner = bannerOf(m.items), title = titleOf(m.items), chest = RARITY_ORDER.find((r) => m.chests?.[r]);
   if (banner) return <span className="season-art-b"><BannerArt id={banner} uid={`sb-${banner}`} still={!big} /></span>;
   if (chest) return <ChestMark rarity={chest} count={m.chests![chest]!} />;
-  return <span className="season-art-t">{big ? title : 'Title'}</span>;
+  return <span className="season-art-p"><TitlePlate name={title ?? ''} big={big} /></span>;
 }
 
 // ---------------------------------------------------------------- shared pieces
@@ -118,7 +115,7 @@ export function BankTab({ onSignIn, onPlay, onBoard }: Go) {
             const has = reached.includes(m.at), isNext = m.at === next?.at;
             return (
               <button key={m.at} className={`season-step sb-step ${has ? 'got' : ''} ${isNext ? 'next' : ''} ${shown.at === m.at ? 'on' : ''}`} onClick={() => pick(m.at)} aria-label={`${usd(m.at, 0)}: ${rewardNames(m).join(' and ')}${has ? ', reached' : ''}`}>
-                <span className="season-card"><RewardArt m={m} /><span className="season-card-n">{titleOf(m.items) && !bannerOf(m.items) ? titleOf(m.items) : rewardNames(m)[0]}</span>{has && <span className="season-tick"><Icon name="check" size={14} /></span>}</span>
+                <span className="season-card"><RewardArt m={m} /><span className="season-card-n">{titleOf(m.items) && !bannerOf(m.items) ? 'Title' : rewardNames(m)[0]}</span>{has && <span className="season-tick"><Icon name="check" size={14} /></span>}</span>
                 <span className="season-line"><i style={{ width: `${has ? 100 : isNext ? part * 100 : 0}%` }} /></span>
                 <span className="season-n mono">{usd(m.at, 0)}</span>
               </button>
@@ -144,12 +141,12 @@ function Row({ r }: { r: BoardRow }) {
 }
 function Podium({ rows }: { rows: BoardRow[] }) {
   return (
-    <ol className="sb-podium">
+    <ol className={`sb-podium ${rows.length <= 3 ? 'alone' : ''}`}>
       {[rows[1], rows[0], rows[2]].map((r, i) => {
         const place = [2, 1, 3][i];
         return (
           <li key={place} className={`p${place} ${r?.you ? 'you' : ''}`} style={{ order: i }}>
-            {r ? <><Avatar code={face(r)} size={place === 1 ? 104 : 80} /><b>{r.name}</b><span className={`mono ${tone(r.net)}`}>{signedUsd(r.net)}</span></> : <span className="sb-open">Open</span>}
+            {r ? <><Avatar code={face(r)} size={place === 1 ? 104 : 80} /><b>{r.name}</b><span className={`mono ${tone(r.net)}`}>{signedUsd(r.net)}</span></> : <><svg className="sb-ghost" viewBox="0 0 40 40" shapeRendering="crispEdges" aria-hidden><path fill="currentColor" d="M14 7H26V8H28V10H29V13H30V23H29V26H27V28H25V31H29V32H32V33H34V35H35V40H5V35H6V33H8V32H11V31H15V28H13V26H11V23H10V13H11V10H12V8H14Z" /></svg><span className="sb-open">Still open</span></>}
             <i><span>{place}</span></i>
           </li>
         );
@@ -184,7 +181,7 @@ export function BoardTab({ onSignIn, onPlay }: Go) {
           <h2>When the season ends</h2><p>Won once, by these places, and never given again.</p>
           <ul>{prizes.map((t) => { const b = bannerOf(t.items); return (
             <li key={t.upTo}>
-              <span className="sb-prize-art">{b ? <BannerArt id={b} uid={`pz-${b}`} still={t.upTo !== 1} /> : <Icon name="trophy" size={26} />}</span>
+              <span className="sb-prize-art">{b ? <BannerArt id={b} uid={`pz-${b}`} still={t.upTo !== 1} /> : <Emblem id="bronze-cup" />}</span>
               <div><b>{t.label}</b>{b && <span>{seasonBanner(b)!.name} banner{seasonBanner(b)!.animated ? ', animated' : ''}</span>}<span>{titleOf(t.items)} title</span></div>
             </li>); })}</ul>
           <p className="faint">Needs {PRIZE_RULES.minMatches} finished online matches and a total above $0. Higher places also get the prizes below them.</p>

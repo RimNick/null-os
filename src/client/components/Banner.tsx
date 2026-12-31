@@ -6,8 +6,9 @@ import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
 import { LiveFigure } from '../home/LiveFigure';
 import { LivePicture } from './Avatar';
-import { AchievementIcon, BannerArt, MetalGradient, RankFrame, RankMark } from './art';
+import { BannerArt, MetalGradient, RankFrame, RankMark } from './art';
 import { Icon } from './Icon';
+import { Award } from './Reward';
 
 /** How many letters a name line holds (the clan tag is set smaller), so fit.css can shrink a long one instead of cutting it. */
 export const nameFit = (name: string, clanTag?: string) => ({ ['--chars' as string]: Math.max(1, name.length + (clanTag ? (clanTag.length + 3) * 0.8 : 0)) });
@@ -87,7 +88,7 @@ export function PlayerBanner(p: BannerProps) {
             </div>
           )}
           {p.form && p.form.length > 0 && <div className="pbanner-form" aria-label="Recent matches, newest first">{p.form.map((f, i) => <i key={i} className={f.win ? 'w' : 'l'} title={f.text}>{f.win ? 'W' : 'L'}</i>)}</div>}
-          {feats.length > 0 && <div className="pbanner-feats">{feats.map((a) => <span key={a.id} className="feat" title={`${a.name}: ${a.description}`}><AchievementIcon icon={a.icon} /></span>)}</div>}
+          {feats.length > 0 && <div className="pbanner-feats">{feats.map((a) => <span key={a.id} className="feat" title={`${a.name}: ${a.description}`}><Award id={a.id} small /></span>)}</div>}
         </div>
         {p.ready !== undefined && <div className={`pbanner-ready ${p.ready ? 'on' : ''}`}>{p.ready ? 'Ready' : 'Waiting'}</div>}
       </div>

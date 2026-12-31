@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { CityScene } from '../components/lobbyArt';
 import { NullMark } from '../components/Logo';
+import { RankMark } from '../components/RankEmblem';
+import { Emblem } from '../components/Reward';
+import { CityLife } from '../home/CityLife';
 import { online, useOnline } from '../net/online';
 import './signin.css';
 
@@ -66,6 +70,8 @@ export function SignInScreen({ name, rank, onDone }: { name: string; rank?: stri
   const configured = new Set((providers ?? []).map((p) => p.id));
   const canSubmit = !busy && reach !== 'down' && !!email && password.length >= (tab === 'signup' ? 8 : 1) && (tab === 'login' || callsign.length >= 3);
   const ALL = [{ id: 'google', label: 'Google' }, { id: 'discord', label: 'Discord' }, { id: 'microsoft', label: 'Microsoft' }];
+  /** Only the ways that this server has switched on. */
+  const offered = ALL.filter((p) => configured.has(p.id));
 
   return (
     <div className="signin" data-testid="signin">
@@ -84,21 +90,19 @@ export function SignInScreen({ name, rank, onDone }: { name: string; rank?: stri
             <input value={email} onChange={(e) => setEmail(e.target.value)} type={tab === 'login' ? 'text' : 'email'} placeholder={tab === 'login' ? 'Email or callsign' : 'Email'} autoComplete={tab === 'login' ? 'username' : 'email'} autoCapitalize="none" data-testid="signin-email" />
             {tab === 'signup' && <input value={callsign} onChange={(e) => setCallsign(e.target.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16))} placeholder="Callsign" aria-label="Callsign (3 to 16 letters, numbers, _)" />}
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={tab === 'signup' ? 'Password (8+ characters)' : 'Password'} autoComplete={tab === 'login' ? 'current-password' : 'new-password'} data-testid="signin-password" />
-            <div className="si-social" role="group" aria-label="Continue with">
-              {ALL.map((p) => {
-                const on = configured.has(p.id);
-                return <button type="button" key={p.id} className={`si-soc ${p.id}`} disabled={!on} title={on ? `Continue with ${p.label}` : `${p.label} sign-in isn't switched on for this server yet`} aria-label={`Continue with ${p.label}`} onClick={() => void via(p.id, p.label)} data-testid={`continue-${p.id}`}>{ICONS[p.id]}</button>;
-              })}
-            </div>
             <label className="si-stay"><input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} /> Stay signed in</label>
             {err && <p className="down si-err">{err}</p>}
             {reach === 'down' && <p className="si-note">Can't reach the online server. You can still play offline.</p>}
-            <button className="si-go" disabled={!canSubmit} aria-label={tab === 'login' ? 'Sign in' : 'Create account'} data-testid="signin-submit">
-              {busy === 'email' ? <div className="m-spin small" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12h12M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-            </button>
+            <button className="si-go" disabled={!canSubmit} data-testid="signin-submit">{busy === 'email' ? <div className="m-spin small" /> : tab === 'login' ? 'Sign in' : 'Create account'}</button>
+            {offered.length > 0 && <>
+              <div className="si-or"><span>or continue with</span></div>
+              <div className="si-social" role="group" aria-label="Continue with">
+                {offered.map((p) => <button type="button" key={p.id} className={`si-soc ${p.id}`} aria-label={`Continue with ${p.label}`} onClick={() => void via(p.id, p.label)} data-testid={`continue-${p.id}`}>{ICONS[p.id]}<span>{p.label}</span></button>)}
+              </div>
+            </>}
             <div className="si-links">
+              <button type="button" className="si-guest" onClick={guest} data-testid="signin-guest">Play offline as a guest</button>
               <button type="button" className="linkish" onClick={() => { setTab(tab === 'login' ? 'signup' : 'login'); setErr(null); }}>{tab === 'login' ? 'Create account' : 'I already have an account'}</button>
-              <button type="button" className="linkish" onClick={guest} data-testid="signin-guest">Play offline as a guest</button>
             </div>
             <label className="si-dont faint"><input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} /> Don't show this at startup</label>
           </form>
@@ -106,7 +110,7 @@ export function SignInScreen({ name, rank, onDone }: { name: string; rank?: stri
         <div className="si-foot faint">
           <div>Server: {editServer
             ? <><input className="mono" value={server} onChange={(e) => setServer(e.target.value)} /> <button className="btn small" onClick={() => { online.setPrefs({ server }); setEditServer(false); }}>Save</button></>
-            : <><span className="mono">{s.prefs.server}</span> <button className="linkish" onClick={() => setEditServer(true)}>change</button></>}</div>
+            : <><span>{s.prefs.server.replace(/^\w+:\/\//, '').replace(/\/ws$/, '')}</span> <button className="linkish" onClick={() => setEditServer(true)}>Change</button></>}</div>
           <div>Paper money only · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''}{window.nullDesktop?.quit && <> · <button className="linkish" onClick={() => void window.nullDesktop?.quit?.()} data-testid="sign-quit">Quit to desktop</button></>}</div>
         </div>
       </aside>
@@ -115,113 +119,17 @@ export function SignInScreen({ name, rank, onDone }: { name: string; rank?: stri
   );
 }
 
-/**
- * Full-bleed animated art (0.3.15 redesign): a perspective grid floor, two depths of drifting candles, a glowing trend
- * line, HUD rings around the NULL mark, light rays and rising embers. Decorative only: no prices, no data.
- */
-export function SignInArt() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current; if (!cv) return;
-    const ctx = cv.getContext('2d'); if (!ctx) return;
-    let raf = 0, w = 0, h = 0, d = 1; const t0 = performance.now();
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const candles: Array<{ o: number; c: number; hi: number; lo: number }> = [];
-    let v = 0.5; for (let i = 0; i < 400; i++) { const o = v; v = Math.min(0.85, Math.max(0.15, v + (rnd() - 0.5) * 0.05 + (0.5 - v) * 0.04)); candles.push({ o, c: v, hi: Math.max(o, v) + rnd() * 0.02, lo: Math.min(o, v) - rnd() * 0.02 }); }
-    const embers = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: 0.6 + rnd() * 1.8, s: 0.015 + rnd() * 0.05, p: rnd() * 6.28 }));
-    const size = () => { const r = cv.getBoundingClientRect(); d = devicePixelRatio || 1; w = cv.width = Math.round(r.width * d); h = cv.height = Math.round(r.height * d); };
-    size(); addEventListener('resize', size);
-    const G = '186,255,134', R = '255,127,134';
-    const draw = (now: number) => {
-      const s = still ? 0 : Math.max(0, now - t0) / 1000;
-      ctx.clearRect(0, 0, w, h);
-      const cx = w * 0.58, cy = h * 0.44, horizon = h * 0.66;
-
-      // light rays from the mark
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(s * 0.03);
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate(Math.PI / 6);
-        const g = ctx.createLinearGradient(0, 0, Math.max(w, h) * 0.8, 0);
-        g.addColorStop(0, `rgba(${G},0.07)`); g.addColorStop(1, `rgba(${G},0)`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.max(w, h), -40 * d); ctx.lineTo(Math.max(w, h), 40 * d); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-
-      // candles: far and near layers drifting left
-      const cw = 22 * d;
-      for (let layer = 0; layer < 2; layer++) {
-        const sc = layer ? 1 : 0.55, alpha = layer ? 0.42 : 0.14, band = layer ? [0.18, 0.62] : [0.08, 0.5];
-        const travel = s * (layer ? 20 : 9) * d, off = travel % (cw * sc), first = Math.floor(travel / (cw * sc));
-        for (let i = 0; i * cw * sc < w + cw; i++) {
-          const k = candles[(first + i + layer * 97) % candles.length];
-          const x = i * cw * sc - off, Y = (q: number) => h * (band[1] - (q - 0.15) / 0.7 * (band[1] - band[0]));
-          ctx.globalAlpha = alpha * (0.35 + 0.65 * Math.min(1, x / (w * 0.35)));
-          ctx.fillStyle = k.c >= k.o ? `rgb(${G})` : `rgb(${R})`;
-          ctx.fillRect(x + cw * sc * 0.48, Y(k.hi), Math.max(1, 1.2 * d * sc), Y(k.lo) - Y(k.hi));
-          const top = Y(Math.max(k.o, k.c)); ctx.fillRect(x + cw * sc * 0.2, top, cw * sc * 0.6, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
-        }
-      }
-      ctx.globalAlpha = 1;
-
-      // glowing trend line with area fill, head dot at the right
-      const pts: Array<[number, number]> = []; const step = 14 * d, shift = s * 26 * d, base = Math.floor(shift / step);
-      for (let i = 0; i * step < w + step; i++) { const k = candles[(base + i + 31) % candles.length]; pts.push([i * step - (shift % step), h * (0.62 - (k.c - 0.15) / 0.7 * 0.3)]); }
-      const area = ctx.createLinearGradient(0, h * 0.3, 0, horizon);
-      area.addColorStop(0, `rgba(${G},0.16)`); area.addColorStop(1, `rgba(${G},0)`);
-      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts) ctx.lineTo(x, y); ctx.lineTo(w, horizon); ctx.lineTo(0, horizon); ctx.closePath(); ctx.fillStyle = area; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts) ctx.lineTo(x, y);
-      ctx.strokeStyle = `rgba(${G},0.85)`; ctx.lineWidth = 2 * d; ctx.shadowColor = `rgba(${G},0.9)`; ctx.shadowBlur = 18 * d; ctx.stroke(); ctx.shadowBlur = 0;
-
-      // perspective grid floor
-      ctx.save(); ctx.beginPath(); ctx.rect(0, horizon, w, h - horizon); ctx.clip();
-      const fl = ctx.createLinearGradient(0, horizon, 0, h); fl.addColorStop(0, 'rgba(5,8,6,0.2)'); fl.addColorStop(1, 'rgba(5,8,6,0.95)');
-      ctx.fillStyle = fl; ctx.fillRect(0, horizon, w, h - horizon);
-      ctx.strokeStyle = `rgba(${G},0.22)`; ctx.lineWidth = 1 * d;
-      for (let i = -14; i <= 14; i++) { ctx.beginPath(); ctx.moveTo(cx + i * w * 0.02, horizon); ctx.lineTo(cx + i * w * 0.22, h); ctx.stroke(); }
-      const phase = (s * 0.35) % 1;
-      for (let j = 0; j < 12; j++) { const z = (j + phase) / 12, y = horizon + (h - horizon) * z * z; ctx.globalAlpha = 0.15 + z * 0.85; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-      ctx.globalAlpha = 1; ctx.restore();
-      const hz = ctx.createLinearGradient(0, horizon - 2 * d, 0, horizon + 2 * d); hz.addColorStop(0, `rgba(${G},0)`); hz.addColorStop(0.5, `rgba(${G},0.6)`); hz.addColorStop(1, `rgba(${G},0)`);
-      ctx.fillStyle = hz; ctx.fillRect(0, horizon - 2 * d, w, 4 * d);
-
-      // HUD rings around the mark
-      const r0 = Math.min(w, h) * 0.24;
-      ctx.save(); ctx.translate(cx, cy); ctx.lineCap = 'round';
-      ctx.strokeStyle = `rgba(${G},0.35)`; ctx.lineWidth = 1.5 * d;
-      ctx.beginPath(); ctx.arc(0, 0, r0, s * 0.4, s * 0.4 + Math.PI * 1.35); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, r0, s * 0.4 + Math.PI * 1.5, s * 0.4 + Math.PI * 1.85); ctx.stroke();
-      ctx.strokeStyle = `rgba(${G},0.18)`; ctx.lineWidth = 6 * d;
-      ctx.beginPath(); ctx.arc(0, 0, r0 * 1.12, -s * 0.25, -s * 0.25 + Math.PI * 0.6); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, r0 * 1.12, -s * 0.25 + Math.PI, -s * 0.25 + Math.PI * 1.3); ctx.stroke();
-      ctx.lineWidth = 1 * d; ctx.strokeStyle = `rgba(${G},0.4)`;
-      for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2 + s * 0.1, l = i % 6 === 0 ? 10 * d : 4 * d; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0 * 0.9, Math.sin(a) * r0 * 0.9); ctx.lineTo(Math.cos(a) * (r0 * 0.9 - l), Math.sin(a) * (r0 * 0.9 - l)); ctx.stroke(); }
-      const pulse = (s * 0.5) % 1; ctx.strokeStyle = `rgba(${G},${0.4 * (1 - pulse)})`; ctx.lineWidth = 2 * d;
-      ctx.beginPath(); ctx.arc(0, 0, r0 * (0.7 + pulse * 0.8), 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-
-      // rising embers
-      for (const e of embers) {
-        const y = ((e.y - s * e.s) % 1 + 1) % 1, x = e.x + Math.sin(s * 0.6 + e.p) * 0.01;
-        ctx.globalAlpha = 0.25 + 0.55 * Math.sin(y * Math.PI);
-        ctx.fillStyle = `rgb(${G})`; ctx.beginPath(); ctx.arc(x * w, y * h, e.r * d, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      if (!still) raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', size); };
-  }, []);
+/** The city of the Play screen, with its lights and its harbour alive, and the highest rank standing over it. No prices, no data. */
+function SignInArt() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   return (
     <section className="si-art" aria-hidden>
-      <canvas ref={ref} />
-      <div className="si-art-glow" />
-      <div className="si-art-mark"><NullMark size={260} /></div>
-      <div className="si-chips">{['BTC', 'ETH', 'SOL', 'GOLD', 'EUR/USD', 'NVDA'].map((t, i) => <span key={t} className={`si-chip c${i}`}><i />{t}</span>)}</div>
+      <CityScene uid="si" /><CityLife still={still} />
+      <div className="si-art-mark"><RankMark tier="NULL" size={520} live={!still} /></div>
       <div className="si-art-copy">
-        <div className="si-kicker">Season 0 · Ranked Arena</div>
+        <div className="si-kicker">Season 0 · Ranked</div>
         <h2>Real markets.<br />Trade together.<br />Compete globally.</h2>
-        <div className="si-news"><b>Monthly Clan Championship</b><span>Cash prize from the NULL team. Free entry after 10 online ranked matches.</span></div>
+        <div className="si-news"><Emblem id="trophy" /><div><b>Monthly Clan Championship</b><span>Cash prize from the NULL team. Free entry after 10 online ranked matches.</span></div></div>
       </div>
     </section>
   );

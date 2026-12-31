@@ -1,3 +1,4 @@
+import { Figures } from '../components/Figures';
 import type { CSSProperties } from 'react';
 import { canStake, POT_RULES, potOf, STAKES } from '../../core/match/pot';
 import type { MatchResult } from '../../core/match/match';
@@ -57,7 +58,7 @@ export function PotCard({ result: r, on, bankAfter }: { result: MatchResult; on:
   return (
     <div className={`rv-card pot-card ${on ? 'in' : ''} ${won ? 'won' : 'gone'}`} data-testid="pot-card">
       <div className="caps">{won ? 'The pot is yours' : 'Your stake is gone'}</div>
-      <div className={`rv-big mono ${won ? 'up' : 'down'}`}>{signedUsd(p.net)}</div>
+      <div className={`rv-big mono ${won ? 'up' : 'down'}`}><Figures text={signedUsd(p.net)} /></div>
       <div className="pot-chips" aria-hidden>{r.competitors.map((c, i) => <i key={c.id} className={c.isPlayer ? 'me' : ''} style={{ '--i': i } as CSSProperties} />)}</div>
       {bankAfter !== undefined && <div className="rv-bank"><span className="caps faint">Season bank</span> <b className={`mono ${bankAfter > 0 ? 'up' : bankAfter < 0 ? 'down' : ''}`}>{signedUsd(bankAfter)}</b></div>}
     </div>

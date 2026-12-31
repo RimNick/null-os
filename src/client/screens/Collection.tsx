@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { emitAudio } from '../audio/hooks';
 import { Avatar, avatarOf } from '../components/Avatar';
-import { AchievementIcon, BannerArt, RankMark } from '../components/art';
-import { myBanner, PlayerBanner } from '../components/Banner';
+import { BannerArt, RankMark } from '../components/art';
+import { myBanner, nameFit, PlayerBanner } from '../components/Banner';
 import { Icon } from '../components/Icon';
+import { Award, TitlePlate } from '../components/Reward';
 import { Pennant, Stage } from '../components/Stage';
 import { SubNav } from '../components/SubNav';
 import { FinishPicker, Still } from '../finish/FinishPicker';
@@ -103,14 +104,14 @@ function Loadout({ profile, setBadge, still, go, goFinish }: { profile: Profile;
         <Slot label="Avatar" name="Your look" n={count('avatar')} onClick={() => go('avatar')} testid="open-avatar"><Avatar code={code} size={80} /></Slot>
         <Slot label="Banner" name={banner} n={count('banner', 'pattern', 'accent')} onClick={() => go('banner')}><Pennant banner={profile.banner} pattern={profile.pattern} accent={profile.accent} tier="Iron" uid="lo-banner" /></Slot>
         <Slot label="Border" name={profile.border === 'auto' ? `${tier}, follows your rank` : tier} n={count('border')} onClick={() => go('border')}><Pennant banner="obsidian" pattern="plain" tier={tier} uid="lo-border" /></Slot>
-        <Slot label="Title" name={title || 'No title'} n={count('title')} onClick={() => go('titles')}><span className="lo-ic"><Icon name="crown" size={40} /></span></Slot>
+        <Slot label="Title" name={title || 'No title'} n={count('title')} onClick={() => go('titles')}><TitlePlate name={title || ''} off={!title} /></Slot>
       </div>
 
       <Stage code={code} tier={tier} banner={profile.banner} pattern={profile.pattern} accent={profile.accent} still={still} mark={profile.badge && <RankMark className="stage-you" tier={profile.rank.tier} division={profile.rank.division} size={360} live={!still} />}
         top={<div className="lo-total"><span>Collected</span><b className="mono">{total.have}<i> / {total.all}</i></b></div>}>
         <div className="stage-plate">
-          <h1>{profile.name}</h1>
-          {title && <em>{title}</em>}
+          <h1 style={nameFit(profile.name)}>{profile.name}</h1>
+          {title && <TitlePlate name={title} />}
           <span style={{ color: 'var(--metal)' }}>{rankLabel(profile.rank)}</span>
           {profile.motto && <p>{profile.motto}</p>}
           <div className="lo-face" role="radiogroup" aria-label="On your card in the lobby">
@@ -123,7 +124,7 @@ function Loadout({ profile, setBadge, still, go, goFinish }: { profile: Profile;
       <div className="lo-col">
         <Slot label="When you win" name={finishDef('win', fin.win)?.name ?? ''} n={count('win')} onClick={() => goFinish('win')} wide><Still kind="win" id={fin.win} code={code} /></Slot>
         <Slot label="When you lose" name={finishDef('loss', fin.loss)?.name ?? ''} n={count('loss')} onClick={() => goFinish('loss')} wide><Still kind="loss" id={fin.loss} code={code} /></Slot>
-        <Slot label="Featured achievements" name={feats.length ? feats.map((a) => a.name).join(', ') : 'None chosen yet'} note={`${feats.length} of 3 chosen`} onClick={() => go('featured')}><span className="lo-ic gold"><AchievementIcon icon={feats[0]?.icon ?? 'trophy'} size={40} /></span></Slot>
+        <Slot label="Featured achievements" name={feats.length ? feats.map((a) => a.name).join(', ') : 'None chosen yet'} note={`${feats.length} of 3 chosen`} onClick={() => go('featured')}><Award id={feats[0]?.id ?? 'victory'} off={!feats.length} /></Slot>
         <Slot label="Name and motto" name={profile.name} note={profile.motto || 'Add a motto'} onClick={() => go('name')}><span className="lo-ic"><Icon name="edit" size={36} /></span></Slot>
       </div>
 
@@ -208,8 +209,8 @@ function Titles(p: PickerProps) {
   const { profile, trial, pick } = p, { has, order, count } = useShelf(p);
   return (
     <Shelf title="Titles" note={count('title', ALL_TITLES)} kind="rows">{order('title', ALL_TITLES).map((t) => { const ok = has(`title:${t.id}`), on = (profile.title ?? 'trader') === t.id; return (
-      <button key={t.id} className={`co-row ${on ? 'on' : ''} ${ok ? '' : 'locked'} ${trial?.wear.title === t.id ? 'trying' : ''}`} aria-pressed={on} onClick={() => pick({ key: `title:${t.id}`, on, wear: { title: t.id }, name: t.name, how: t.how })}>
-        <b>{t.name}</b><span>{t.how}</span><Mark on={on} owned={ok} /></button>); })}</Shelf>
+      <button key={t.id} className={`co-row ttl ${on ? 'on' : ''} ${ok ? '' : 'locked'} ${trial?.wear.title === t.id ? 'trying' : ''}`} aria-pressed={on} onClick={() => pick({ key: `title:${t.id}`, on, wear: { title: t.id }, name: t.name, how: t.how })}>
+        <TitlePlate name={t.name} off={!ok} /><span>{t.how}</span><Mark on={on} owned={ok} /></button>); })}</Shelf>
   );
 }
 
@@ -218,11 +219,11 @@ function Featured({ profile, setProfile }: { profile: Profile; setProfile: SetPr
   const toggle = (id: string) => { emitAudio('cosmetic.equip'); setProfile({ ...profile, featured: profile.featured.includes(id) ? profile.featured.filter((x) => x !== id) : [...profile.featured, id] }); };
   return <>
     <Shelf title="On your card" note={`${profile.featured.length} of 3 chosen`} kind="medals">{[0, 1, 2].map((i) => { const a = ACHIEVEMENTS.find((x) => x.id === profile.featured[i]); return a
-      ? <button key={i} className="co-medal" onClick={() => toggle(a.id)} title={`Take off ${a.name}`}><i><AchievementIcon icon={a.icon} size={44} /></i><b>{a.name}</b><span>Take off</span></button>
+      ? <button key={i} className="co-medal" onClick={() => toggle(a.id)} title={`Take off ${a.name}`}><i><Award id={a.id} /></i><b>{a.name}</b><span>Take off</span></button>
       : <div key={i} className="co-medal empty"><i /><b>Empty</b><span>{got.length ? 'Choose one below' : 'Earn one in a match'}</span></div>; })}</Shelf>
     <Shelf title="Achievements" note={`${got.length} of ${ACHIEVEMENTS.length} earned`} kind="rows">{[...got, ...rest].map((a) => { const ok = !!profile.achievements[a.id], on = profile.featured.includes(a.id); return (
       <button key={a.id} className={`co-row ach ${on ? 'on' : ''} ${ok ? '' : 'locked'}`} aria-pressed={on} disabled={!ok || (full && !on)} onClick={() => toggle(a.id)}>
-        <i><AchievementIcon icon={a.icon} size={26} /></i><b>{a.name}</b><span>{a.description}</span><Mark on={on} owned={ok} /></button>); })}</Shelf>
+        <i><Award id={a.id} off={!ok} /></i><b>{a.name}</b><span>{a.description}</span><Mark on={on} owned={ok} /></button>); })}</Shelf>
   </>;
 }
 

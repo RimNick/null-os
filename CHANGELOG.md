@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### Every page tidied up
+
+- **One art style on the whole PC program.** The places behind each page, the city, all eight boss arenas and the desk are pixel art now, like the avatars and chests. What moved before still moves.
+- **Rank badges, coins, news pictures and mode pictures** are redrawn as pixel art too, for all nine ranks and every coin, stock, currency and metal.
+- **A new sign in screen**: the living city, the NULL rank badge, clear buttons, and only the ways to sign in that work on your server. Playing as a guest is a proper button.
+- **Empty and thin pages have something on them.** Journal and Best trades say what will stand there, the leaderboard has a full podium with open places, and Stats and How NULL works are in reading size with pictures.
+- **Faults found in a full scan.** In a match at 1080p the news card and the "If BTC moves" boxes are no longer cut off. The pop-up for new items only shows on the Play page, in the side column, so it no longer covers rewards or bosses. Kevin's text is clear of the background, price labels in lessons keep apart, and "Sell" fits on the Coach chart.
+- **Achievements are pixel art medals.** All 16 have their own struck coin with its own picture (candles, a crown, crossed swords, a vault, a centurion's helmet) in bronze, silver or gold. They show on the Profile, in the Collection, on your player card and after a match. Ones you haven't earned are the same medal, unlit.
+- **Titles are name plates everywhere**: the Collection, under your name, in chests (cast in the colour of their rarity) and in the pop-up for new items, which now shows a picture of what you unlocked.
+- **Challenges, cups, boss wins and prizes use drawn trophies, targets, swords and gems** in place of the flat icons, and the trophies in the Profile hall match them.
+- **Earnings never run into anything** (PC). On the victory screen a big profit used to slide under the League Points card, and in the results header it ran into the next number. Every amount now has room for its full size, in the same lettering as the website.
+- **The live profit on the match graph finds free space** instead of sitting on candles, the price, the news banner or a pop-up. Long prices are no longer cut off at the edge, and portraits at the edge of the graph are no longer cut in half.
+- **Win pop-ups** fit the window and no longer let the graph show through the amount.
+- **Tabs open at the top** of the page, not where the last one was scrolled to, and pages no longer show through the tab bar.
+- **Smaller windows:** the menu stays on one line and keeps its icon labels, long names shrink to fit instead of being cut off, the match shows more coins, and the Autopilot models stand in even boxes.
+- The "new items" pop-up stays out of the match search and line-up, and leaves sooner.
+- **Results after Casual, Last Trader Standing and Winner Takes All:** a Season bank in the millions ran under the Rematch button. The numbers now keep their own width and the words beside them wrap.
+- **The Seasonal Bank page shows the real chests** in place of the old flat icons.
+- **Lessons open at their beginning.** Next used to open the following lesson at its quiz.
+- **"Start the tour" starts the tour** straight away, without the first-time welcome.
+- **Order form in a 1600 by 900 window:** the summary, the buy button and Advanced options all fit. The Autopilot note and the "if it moves" table show in taller windows.
+- **The profile card** you save as a picture uses the program's own lettering, and long names no longer reach the rank badge.
+- Pausing Personal Trading with the menu open shows only the menu. The shortcut help names the right settings page, and the coach's amounts have their commas.
+- Text no longer sits on scenery: Kevin's sign, the workshop lamps and the note on the trading desk. Labels on the drill charts stay readable over candles. The practice market shows a chart instead of dice.
+- **Titles and season badges are drawn as rewards.** Titles are brass name plates. The badges are pixel art shields: silver at level 10, gold with wings at 20, a crown and stones at 30, and a wreath for finishing the season.
+- **Bounty cards and emotes stay out of the way** (PC). In smaller windows a bounty card takes the place of the bounty strip, not the coin list. An emote stays inside its own row on the leaderboard.
+- **The final tally is easier to read:** names, places and amounts are bigger, in the website's lettering.
+
 ## Website V51: the whole site again
 
 - **Every page is new, and laid out like a game's website:** one big picture and one main button on top, the latest news right under it, then a boss picker, the game modes, the ranks, the collection and the season. The menu is News, Game, Compete, Learn and Help.

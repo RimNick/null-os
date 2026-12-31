@@ -1,0 +1,55 @@
+/* Season badges and title plates (components/Reward.tsx). */
+.medal { display: block; image-rendering: pixelated; }
+
+/* Brass: a light bevel, brushed metal, cut corners and four screws. The words are pressed into it. */
+.t-plate { --s: 4px; position: relative; display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 58px; padding: 10px 13px; text-align: center; color: #2c1704;
+  background: repeating-linear-gradient(180deg, rgba(255, 246, 200, 0.1) 0 1px, transparent 1px 3px), linear-gradient(168deg, #ffe9a0, #e6b244 24%, #c98b27 58%, #8f5a14);
+  box-shadow: inset 0 2px 0 #fff0ae, inset 2px 0 0 #f3cb62, inset 0 -3px 0 #6b410c, inset -2px 0 0 #7c4b0f, inset 0 0 0 4px rgba(64, 34, 4, 0.28);
+  clip-path: polygon(var(--s) 0, calc(100% - var(--s)) 0, calc(100% - var(--s)) var(--s), 100% var(--s), 100% calc(100% - var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s)) 100%, var(--s) 100%, var(--s) calc(100% - var(--s)), 0 calc(100% - var(--s)), 0 var(--s), var(--s) var(--s)); }
+.t-plate b { font: 800 16px / 17px var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(255, 240, 180, 0.75); }
+.t-plate i { position: absolute; width: 3px; height: 3px; background: #4b2a08; box-shadow: 1px 1px 0 #fff0ae; } .t-plate i:nth-child(1) { left: 7px; top: 7px; } .t-plate i:nth-child(2) { right: 7px; top: 7px; } .t-plate i:nth-child(3) { left: 7px; bottom: 7px; } .t-plate i:nth-child(4) { right: 7px; bottom: 7px; }
+.t-plate.big { --s: 8px; min-height: 150px; padding: 30px 40px; box-shadow: inset 0 4px 0 #fff0ae, inset 4px 0 0 #f3cb62, inset 0 -6px 0 #6b410c, inset -4px 0 0 #7c4b0f, inset 0 0 0 10px rgba(64, 34, 4, 0.28); }
+.t-plate.big b { font-size: clamp(30px, 2.9vw, 54px); line-height: 1.05; text-shadow: 0 2px 0 rgba(255, 240, 180, 0.75); } .t-plate.big i { width: 6px; height: 6px; margin: 9px; box-shadow: 2px 2px 0 #fff0ae; }
+
+/* The same plate cast in another metal (--m: a chest rarity), or blank steel for a title you don't have yet. */
+.t-plate.cast { color: color-mix(in srgb, var(--m) 26%, #050706); background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px), linear-gradient(168deg, color-mix(in srgb, var(--m) 55%, white), var(--m) 30%, color-mix(in srgb, var(--m) 78%, black) 62%, color-mix(in srgb, var(--m) 54%, black)); --hi: color-mix(in srgb, var(--m) 45%, white); --lo: color-mix(in srgb, var(--m) 38%, black); box-shadow: inset 0 2px 0 var(--hi), inset 2px 0 0 color-mix(in srgb, var(--m) 70%, white), inset 0 -3px 0 var(--lo), inset -2px 0 0 var(--lo), inset 0 0 0 4px rgba(0, 0, 0, 0.16); }
+.t-plate.cast.big { box-shadow: inset 0 4px 0 var(--hi), inset 4px 0 0 color-mix(in srgb, var(--m) 70%, white), inset 0 -6px 0 var(--lo), inset -4px 0 0 var(--lo), inset 0 0 0 10px rgba(0, 0, 0, 0.16); }
+.t-plate.cast b { text-shadow: 0 1px 0 color-mix(in srgb, var(--m) 40%, white); } .t-plate.cast i { background: var(--lo); box-shadow: 1px 1px 0 var(--hi); }
+.t-plate.off { color: #a9b8b0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px), linear-gradient(168deg, #33403a, #202a25 60%, #161e1a); box-shadow: inset 0 2px 0 #4a5a52, inset 2px 0 0 #3a4841, inset 0 -3px 0 #0c110e, inset -2px 0 0 #101613; }
+.t-plate.off b { text-shadow: 0 -1px 0 #0a0f0c; } .t-plate.off i { background: #0c110e; box-shadow: 1px 1px 0 #55665d; }
+
+.loot-pic .t-plate b { font-family: var(--font-display); font-weight: 800; color: inherit; }
+
+/* Medals you haven't earned are there, only unlit. Below their own size they are smoothed, so no pixel goes missing. */
+.award.off { filter: grayscale(1) brightness(0.46) contrast(0.92); } .medal.small { image-rendering: auto; }
+.me-ach .got .medal, .co-medal .medal { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
+
+/* A slim plate under a name, and the plates that make up the title list. */
+.hf-base > .t-plate, .stage-plate > .t-plate { width: max-content; max-width: 100%; min-height: 32px; padding: 6px 22px; } .hf-base > .t-plate b, .stage-plate > .t-plate b { font-size: 15px; line-height: 18px; }
+.hf-base > .t-plate i, .stage-plate > .t-plate i { margin-block: 7px; } .hf-base > .t-plate i:nth-child(n+3), .stage-plate > .t-plate i:nth-child(n+3) { display: none; }
+.co-row.ttl { gap: 9px; padding: 14px 52px 13px 14px; } .co-row.ttl .t-plate { min-height: 46px; color: #2c1704; } .co-row.ttl .t-plate.off { color: #a9b8b0; } .co-row.ttl .t-plate b { font: 800 17px / 19px var(--font-display); color: inherit; } .co-row.ttl > span:not(.t-plate, .co-mark) { padding-left: 2px; }
+
+/* What you just unlocked, in the pop-up. */
+.unlock-toast .ut-pics { display: flex; align-items: center; gap: 8px; } .ut-pics .avatar { width: 76px; height: 76px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); } .ut-pics .t-plate { flex: 1 1 0; min-width: 0; } .ut-pics .t-plate b { font: 800 14px / 15px var(--font-display); color: inherit; }
+html.mobile .ut-pics { display: none; }
+
+/* Trophies, targets and swords. */
+.emblem { width: 38px; height: 38px; } .app-body .season-chal .ch-ic { width: 114px; height: 114px; background: none; } .ch-ic .emblem { width: 100%; height: 100%; } .cl-next .emblem { width: 57px; height: 57px; margin: 6px; } .ac-won .emblem { width: 114px; height: 114px; } .cups-champ-top > .emblem { width: 114px; height: 114px; } .cups-champion .emblem { width: 57px; height: 57px; }
+.hl-list .emblem { width: 38px; height: 38px; } .bs-roster .bs-won { background: rgba(10, 14, 12, 0.86); } .bs-won .emblem { width: 19px; height: 19px; } .sb-prize-art .emblem { width: 38px; height: 38px; }
+
+/* Where they stand on the Season pages, on the PC and the phone. */
+.season-art-p { display: grid; place-items: center; height: 100%; width: 100%; } .season-art-p > .t-plate { filter: none; }
+.season-card .season-art-p > .t-plate, .ms-art .season-art-p > .t-plate { width: calc(100% - 12px); }
+.season-feature > .season-art-p { width: 88%; justify-self: center; height: auto; align-self: center; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.6)); }
+.m-main .season-feature > .season-art-p { width: 100%; } .m-main .season-feature > .season-art-p .t-plate.big { --s: 4px; min-height: 84px; padding: 12px 16px; } .m-main .season-feature > .season-art-p .t-plate.big b { font-size: 16px; } .m-main .season-feature > .season-art-p .t-plate.big i { margin: 0; }
+.season-art-m .medal { width: 84px; height: 84px; } .season-feature .season-art-m .medal { width: clamp(228px, 42vh, 456px); height: auto; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55)); }
+.m-main .season-feature .season-art-m .medal { width: 104px; }
+.season-badge .medal { width: clamp(150px, 25vh, 304px); max-width: 100%; margin-bottom: 8px; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5)); }
+.season-badge.off .medal { filter: grayscale(1) brightness(0.42) contrast(0.9); }
+.badge .medal { width: 24px; height: 24px; margin: -3px 0; }
+@media (max-height: 860px) { .season-card .season-art-m .medal { width: 66px; height: 66px; } .season-card .t-plate { min-height: 50px; } }
+@media (max-height: 960px) { .app-body .season-chal .ch-ic { width: 76px; height: 76px; } } @media (max-width: 1400px), (max-height: 800px) { .lo-pic .medal { width: 56px; height: 56px; } .lo-pic .t-plate { width: calc(100% - 8px); justify-self: start; padding-inline: 5px; } .lo-pic .t-plate b { font-size: 11px; } }
+/* Trophies in a backdrop stay in the dark behind the page. On the Profile overview the cards would cover half of them, so they are left out. */
+.scene-cup { image-rendering: pixelated; filter: brightness(0.62); } .app:has(.hf) .scene-cup { display: none; }
+/* New items: a small card in the side column of the Play page. */
+.unlock-toast:not(.daily-toast) { width: 258px; right: 12px; bottom: 12px; } .unlock-toast .ut-pics { gap: 6px; } .ut-pics .avatar { width: 68px; height: 68px; }

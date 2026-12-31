@@ -1,5 +1,7 @@
+import { emblemUrl } from '../components/Reward';
 import type { ReactNode } from 'react';
 import { Fill, FULL, H, X0, X1, clouds, forest, many, r1, ridge, seeded, stars, swell } from './scenery';
+import { Pixelated } from './Pixelated';
 import './scenes.css';
 
 /**
@@ -15,7 +17,8 @@ const both = (f: (side: number) => ReactNode) => <>{f(1)}<g transform={`translat
 const floor = (y: number, c: string, line: string, n = 26) => <><rect x={LEFT} y={y} width={FULL} height={H - y} fill={c} />{many(n, (i) => <path key={i} d={`M${C + (i - n / 2 + 0.5) * 90} ${y}L${C + (i - n / 2 + 0.5) * 300} ${H}`} stroke={line} strokeWidth="2" />)}{[0.12, 0.3, 0.58].map((k) => <path key={k} d={`M${LEFT} ${r1(y + (H - y) * k)}H${X1}`} stroke={line} strokeWidth="2" />)}</>;
 const skyline = (seed: number, base: number, min: number, vary: number, step: number) => { const r = seeded(seed); return many(Math.ceil(FULL / step), (i) => { const h = min + r() * vary; return `M${LEFT + i * step} ${base}v${r1(-h)}h${r1(step * (0.72 + r() * 0.24))}v${r1(h)}z`; }).join(''); };
 const windows = (seed: number, n: number, y0: number, y1: number) => { const r = seeded(seed); return many(n, () => `M${r1(LEFT + r() * FULL)} ${r1(y0 + r() * (y1 - y0))}h5v7h-5z`).join(''); };
-const cup = (x: number, y: number, k: number, c: string) => <g transform={`translate(${x} ${y}) scale(${k})`} fill={c}><path d="M-34-96h68v30q0 38-26 46v20h18v14h-52v-14h18v-20q-26-8-26-46z" /><path d="M-34-86h-20q0 40 30 42M34-86h20q0 40-30 42" fill="none" stroke={c} strokeWidth="8" /></g>;
+/** A pixel art trophy standing with its foot at y. */
+const cup = (x: number, y: number, k: number) => <image href={emblemUrl('trophy')} x={x - 66 * k} y={y - 109 * k} width={132 * k} height={132 * k} className="scene-cup" />;
 const torso = (x: number, y: number, c: string) => <path d={`M${x} ${y}c-10-2-14-14-12-26 2-16 22-16 24 0 2 12-2 24-12 26 40 8 52 20 48 60l-10 60 6 60h-88l6-60-10-60c-4-40 8-52 48-60z`} fill={c} />;
 
 const PLACES: Record<SceneId, Place> = {
@@ -24,22 +27,22 @@ const PLACES: Record<SceneId, Place> = {
     const books = (x: number, y: number, seed: number) => { const r = seeded(seed), c = ['#4b6b55', '#7a5a34', '#55486e', '#8a4d52', '#3d5d6b', '#a08a4e']; let at = x; return many(13, (i) => { const w = 9 + r() * 12, h = 46 + r() * 30, k = at; at += w + 1.5; return <rect key={i} x={r1(k)} y={r1(y - h)} width={r1(w)} height={r1(h)} fill={c[Math.floor(r() * 6)]} opacity="0.75" />; }); };
     return <><Fill d={stars(14, 160, 260)} c="#dff5ff" o={0.6} /><Fill d={clouds(18, 14, 120, 360, 380)} c="#0b1a24" o={0.4} />
       <Fill d={skyline(33, 640, 120, 250, 58)} c="#24464c" /><Fill d={windows(35, 420, 300, 620)} c="#ffe2a0" o={0.55} /><Fill d={skyline(39, 660, 40, 190, 92)} c="#132a30" /><Fill d={windows(41, 420, 460, 650)} c="#ffe2a0" o={0.75} />
-      <rect x={LEFT} y="640" width={FULL} height={H - 640} fill="#0c1412" />
+      {floor(640, '#17221d', '#24332b')}
       <g fill="#0e1816">{[-150, 316, 782, 1248, 1714].map((x) => <rect key={x} x={x} y="0" width="36" height="650" />)}<rect x={LEFT} y="0" width={FULL} height="44" /><rect x={LEFT} y="624" width={FULL} height="30" /><rect x={LEFT} y="300" width={FULL} height="12" /></g>
-      {both((s) => <g key={s}><rect x={LEFT} y="0" width="566" height="700" fill="#121d19" />{[170, 320, 470, 620].map((y, i) => <g key={y}><rect x="-640" y={y} width="430" height="12" fill="#2b3a2f" />{books(-620, y, 50 + i * 7 + s)}{i % 2 ? <g transform={`translate(-300 ${y})`}><path d="M-22 0l-6-38h56l-6 38z" fill="#7a5a34" /><path d="M0-36q-50-14-52-60 44 2 52 50 6-60 40-72 8 54-40 82z" fill="#4c8a56" /></g> : cup(-300, y - 14, 0.62, '#c9a95c')}</g>)}</g>)}
+      {both((s) => <g key={s}><rect x={LEFT} y="0" width="566" height="700" fill="#121d19" />{[170, 320, 470, 620].map((y, i) => <g key={y}><rect x="-640" y={y} width="430" height="12" fill="#2b3a2f" />{books(-620, y, 50 + i * 7 + s)}{i % 2 ? <g transform={`translate(-300 ${y})`}><path d="M-22 0l-6-38h56l-6 38z" fill="#7a5a34" /><path d="M0-36q-50-14-52-60 44 2 52 50 6-60 40-72 8 54-40 82z" fill="#4c8a56" /></g> : cup(-300, y - 14, 0.62)}</g>)}</g>)}
       <path d="M-120 44v70M-168 160l22-46h52l22 46z" stroke="#1b2a22" strokeWidth="6" fill="#d8b56a" /><path d="M-168 160h96l130 480h-356z" fill="#ffe2a0" opacity="0.07" /><path d="M1720 44v70M1672 160l22-46h52l22 46z" stroke="#1b2a22" strokeWidth="6" fill="#d8b56a" /><path d="M1672 160h96l130 480h-356z" fill="#ffe2a0" opacity="0.07" /></>;
   } },
   // Workshop: a machine shop with the lamps on.
   workshop: { sky: ['#15100a', '#2a1f13', '#4a3620'], light: '#ffc879', at: [800, 300], art: () => {
     const gear = (x: number, y: number, r: number, n: number, c: string, slow: string) => <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><g className={`sc-gear ${slow}`}><path fillRule="evenodd" fill={c} d={`${many(n * 4, (i) => { const a = (i / (n * 4)) * Math.PI * 2, k = i % 4 < 2 ? r : r * 0.84; return `${i ? 'L' : 'M'}${r1(Math.cos(a) * k)} ${r1(Math.sin(a) * k)}`; }).join('')}ZM${r1(r * 0.6)} 0A${r1(r * 0.6)} ${r1(r * 0.6)} 0 1 0 ${r1(-r * 0.6)} 0A${r1(r * 0.6)} ${r1(r * 0.6)} 0 1 0 ${r1(r * 0.6)} 0Z`} /><path d={`M${-r * 0.62} 0H${r * 0.62}M0 ${-r * 0.62}V${r * 0.62}`} stroke={c} strokeWidth={r * 0.13} /><circle r={r * 0.2} fill={c} /></g></g>;
     const tools = (x: number, y: number) => <g transform={`translate(${x} ${y})`} fill="#a88a5c"><path d="M0 0h16v96H0zM-14 0h44v-26h-58z" /><path d="M70-26a24 24 0 1 0 28 0v22h-28zM77 18h14v90H77z" /><path d="M138-28h10v66h-10zM132 38h22v66h-22z" fill="#bd737b" /><path d="M200-28l70 22v16l-70 4zM196-28h12v44h-34v-30z" /><path d="M12 150h110v14H12zM30 136h12v14H30z" /><path d="M160 140a26 26 0 1 1 0 46v-14a13 13 0 1 0 0-18z" /></g>;
-    const lamp = (x: number) => <g key={x}><path d={`M${x} 0v110`} stroke="#0d0905" strokeWidth="6" /><path d={`M${x - 62} 156q8-46 62-50 54 4 62 50z`} fill="#6a4c26" /><path d={`M${x - 52} 156h104l150 500h-404z`} fill="#ffd694" opacity="0.09" /><ellipse cx={x} cy="158" rx="48" ry="9" fill="#fff0c8" /></g>;
+    const lamp = (x: number) => <g key={x}><path d={`M${x} 0v60`} stroke="#0d0905" strokeWidth="6" /><path d={`M${x - 62} 106q8-46 62-50 54 4 62 50z`} fill="#6a4c26" /><path d={`M${x - 52} 106h104l150 550h-404z`} fill="#ffd694" opacity="0.09" /><ellipse cx={x} cy="108" rx="48" ry="9" fill="#fff0c8" /></g>;
     return <><g fill="#1d150c">{many(16, (i) => <rect key={i} x={LEFT + i * 190} y="0" width="8" height="700" />)}</g>
       {both((s) => <g key={s}><rect x="-640" y="180" width="480" height="300" fill="#4a3520" /><g fill="#33230f">{many(120, (i) => <circle key={i} cx={-620 + (i % 20) * 23} cy={196 + Math.floor(i / 20) * 52} r="3.4" />)}</g>{tools(-580, 240)}<g transform="translate(-300 250)">{tools(0, 0)}</g>
         {gear(20, 130, 130, 14, '#5b4224', '')}{gear(206, 236, 84, 10, '#75562e', 'back')}{gear(-60, 330, 70, 9, '#46331b', 'back')}
         <rect x="-660" y="600" width="560" height="20" fill="#6b4c29" /><g fill="#2c1f10"><rect x="-630" y="620" width="16" height="120" /><rect x="-150" y="620" width="16" height="120" /></g><g fill="#8a6a3d"><rect x="-600" y="530" width="100" height="70" /><rect x="-480" y="556" width="76" height="44" fill="#4f7a52" /></g>
         <g stroke="#c98d3f" strokeWidth="24" fill="none" strokeLinecap="round"><path d="M-240 600v-70l90-90 100 40" /></g><circle cx="-240" cy="530" r="20" fill="#2c1f10" /><circle cx="-150" cy="440" r="18" fill="#2c1f10" /><path d="M-56 462l34 6-6 28M-56 490l20 18" stroke="#d8d2c0" strokeWidth="9" fill="none" /></g>)}
-      <g fill="#231809"><rect x="420" y="70" width="760" height="22" /><path d="M520 92v60M1080 92v60" stroke="#231809" strokeWidth="7" /></g>{[-420, 120, 1480, 2020].map(lamp)}
+      <g fill="#231809"><rect x="420" y="70" width="760" height="22" /><path d="M520 92v60M1080 92v60" stroke="#231809" strokeWidth="7" /></g>{[-420, 0, 1600, 2020].map(lamp)}
       {floor(700, '#1a120a', '#3a2916')}<rect x={LEFT} y="690" width={FULL} height="14" fill="#5a4022" /></>;
   } },
   // Academy: the climb. Lessons are the camps on the way to the summit.
@@ -70,7 +73,7 @@ const PLACES: Record<SceneId, Place> = {
     {both((s) => <g key={s}>{[-560, -270, 60].map((x, i) => <g key={x}><path d={`M${x} 812V${470 - i * 40}l34-60 34 60v${342 + i * 40}z`} fill="#3a2a1a" /><path d={`M${x + 34} ${410 - i * 40}l34 60v${342 + i * 40}h-34z`} fill="#251a10" /><path d={`M${x + 24} ${520 - i * 40}h20v170h-20z`} fill="#edca77" opacity="0.75" /></g>)}</g>)}</> },
   // Profile: your own wing of the hall of fame.
   gallery: { sky: ['#0b0f0d', '#1b2620', '#33453a'], light: 'currentColor', at: [800, 330], art: () => {
-    const niche = (x: number, i: number) => <g key={x}><path d={`M${x} 650V250a90 90 0 0 1 180 0V650z`} fill="#0d1411" /><path d={`M${x + 10} 650V252a80 80 0 0 1 160 0V650z`} fill="currentColor" opacity="0.13" /><path d={`M${x + 60} 170h60l50 480h-160z`} fill="#fff6d8" opacity="0.07" /><path d={`M${x + 36} 650V548h108V650zM${x + 26} 548h128v-16H${x + 26}z`} fill="#4a5a50" /><path d={`M${x + 96} 548h48V650h-48z`} fill="#37453c" />{i % 2 ? cup(x + 90, 520, 1.35, '#d8b660') : <><path d={`M${x + 90} 392l58 22v54q0 40-58 64-58-24-58-64v-54z`} fill="#d8b660" /><path d={`M${x + 90} 408l44 16v44q0 28-44 48z`} fill="#8f7434" /></>}</g>;
+    const niche = (x: number, i: number) => <g key={x}><path d={`M${x} 650V250a90 90 0 0 1 180 0V650z`} fill="#0d1411" /><path d={`M${x + 10} 650V252a80 80 0 0 1 160 0V650z`} fill="currentColor" opacity="0.13" /><path d={`M${x + 60} 170h60l50 480h-160z`} fill="#fff6d8" opacity="0.07" /><path d={`M${x + 36} 650V548h108V650zM${x + 26} 548h128v-16H${x + 26}z`} fill="#4a5a50" /><path d={`M${x + 96} 548h48V650h-48z`} fill="#37453c" />{i % 2 ? cup(x + 90, 520, 1.35) : <><path d={`M${x + 90} 392l58 22v54q0 40-58 64-58-24-58-64v-54z`} fill="#d8b660" /><path d={`M${x + 90} 408l44 16v44q0 28-44 48z`} fill="#8f7434" /></>}</g>;
     return <><g fill="#22302a">{many(14, (i) => <rect key={i} x={LEFT + 20 + i * 224} y="0" width="22" height="700" />)}</g><rect x={LEFT} y="74" width={FULL} height="16" fill="#8f7434" opacity="0.7" /><rect x={LEFT} y="0" width={FULL} height="74" fill="#141c18" />
       {[-660, -440, -220, 0].map((x, i) => niche(x, i))}{[1420, 1640, 1860, 2080].map((x, i) => niche(x, i + 1))}
       <path d="M430 700V330a370 330 0 0 1 740 0V700z" fill="#0f1713" /><path d="M460 700V334a340 304 0 0 1 680 0V700z" fill="currentColor" opacity="0.14" /><path d="M445 700V332a355 317 0 0 1 710 0V700" fill="none" stroke="#c9a95c" strokeWidth="6" /><path d="M560 60h70l190 640H600zM1040 60h-70L780 700h220z" fill="currentColor" opacity="0.13" />
@@ -113,14 +116,14 @@ export function Scene({ id, tint, quiet = true }: { id: SceneId; tint?: string; 
   const p = PLACES[id];
   return (
     <div className={`scene ${quiet ? 'quiet' : ''}`} data-scene={id} style={tint ? { color: tint } : undefined} aria-hidden>
-      <svg viewBox={`${X0} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMax slice">
+      <Pixelated name={`${id}:${tint ?? ''}`}><svg viewBox={`${X0} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="sc-sky" x1="0" y1="0" x2="0" y2="1">{p.sky.map((c, i) => <stop key={i} offset={[0, 0.4, 0.75][i]} stopColor={c} />)}</linearGradient>
           <radialGradient id="ar-glow"><stop offset="0" stopColor={p.light} stopOpacity="0.42" /><stop offset="0.5" stopColor={p.light} stopOpacity="0.12" /><stop offset="1" stopColor={p.light} stopOpacity="0" /></radialGradient>
         </defs>
         <rect x={X0} width={FULL} height={H} fill="url(#sc-sky)" /><ellipse cx={p.at[0]} cy={p.at[1]} rx="1100" ry="460" fill="url(#ar-glow)" />
         {p.art()}
-      </svg>
+      </svg></Pixelated>
     </div>
   );
 }

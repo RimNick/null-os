@@ -187,7 +187,7 @@
 .hl-list li > div { flex: 1; min-width: 0; } .hl-list b { display: block; font: 600 16px / 20px var(--font-display); } .hl-list li > div > span { color: var(--text-dim); font-size: 14px; line-height: 19px; }
 .hl-list strong { font-size: 17px; font-weight: 600; } .hl-list time { flex: none; width: 44px; color: var(--text-faint); font-size: 14px; }
 .hl-events li { padding: 10px 18px; align-items: baseline; }
-.hl-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text-dim); border: 1px solid var(--edge); border-radius: 50%; } .hl-list .won .hl-ic { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 50%, transparent); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.hl-list .medal { flex: none; width: 56px; height: 56px; }
 
 /* coach */
 .coach { gap: 16px; } .coach-head { padding: 20px 24px; } .coach-head h2 { margin: 0; font: 600 24px / 30px var(--font-display); } .coach-head p { margin: 2px 0 0; font-size: 14px; }
@@ -217,8 +217,7 @@
 .season-chal .ch-count { grid-column: auto; } .season-chal .ch-xp, .season-chal .ch-row > .btn { position: absolute; top: 28px; right: 22px; font: 600 18px / 1 var(--font-display); } .season-chal .ch-row { position: relative; } .season-chal .ch-row > .btn { top: 22px; font-size: 15px; }
 .season-hist { flex-direction: row; gap: 48px; } .season-hist > section { flex: 1; } .season-hist > section:first-child { flex: 1.5; }
 .season-badges { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .season-badge { min-height: 300px; gap: 6px; border: 1px solid var(--edge); background: radial-gradient(70% 50% at 50% 34%, color-mix(in srgb, var(--t, var(--gold)) 20%, transparent), transparent), var(--plate); }
-.season-badge.tone-green { --t: var(--null-green); } .season-badge.tone-purple { --t: var(--amethyst); } .season-badge.tone-silver { --t: var(--silver); } .season-badge.tone-gold { --t: var(--gold); }
-.season-shield { width: 104px; color: var(--t, var(--gold)); font-family: var(--font-display); margin-bottom: 16px; filter: drop-shadow(0 0 20px color-mix(in srgb, var(--t, var(--gold)) 35%, transparent)); } .season-badge.off .season-shield { filter: none; opacity: 0.45; }
+.season-badge.tone-green { --t: var(--null-green); } .season-badge.tone-amethyst { --t: var(--amethyst); } .season-badge.tone-silver { --t: var(--silver); } .season-badge.tone-gold { --t: var(--gold); }
 .season-badge b { font: 600 18px / 24px var(--font-display); } .season-badge.off b { color: var(--text-dim); } .season-badge > span { font-size: 14px; } .season-badge.got > span { color: var(--t); }
 .season-now { margin: 0 0 36px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--edge); border: 1px solid var(--edge); } .season-now > div { padding: 16px 20px; background: color-mix(in srgb, var(--surface) 88%, var(--bg)); } .season-now dt { font-size: 14px; color: var(--text-dim); } .season-now dd { margin: 2px 0 0; font: 600 24px / 30px var(--font-display); } .season-now .up { color: var(--up); } .season-now .down { color: var(--down); }
 .season-past-h { margin-top: 0; }
@@ -285,7 +284,7 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .res-strip .loot-line { padding: 0; border: 0; background: none; } .res-strip .loot-line > span:not(.loot-thirds) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .loot-page .btn, .loot-act .btn, .season-page .btn { border-radius: var(--r, 4px); font-family: var(--font-display); font-weight: 600; }
 .results-hero .sb-step-card { padding: 14px 0; border-top-color: var(--edge); }
-@media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest svg { width: 140px; } }
+@media (max-width: 1500px) { .season-feature:has(.sb-chest) { gap: 32px; } .season-feature .sb-chest canvas { width: 290px; height: 253px; } }
 
 /* The match chart: a dim city behind it that takes the mood of the price. */
 .chart-big { --glow-hot: #ffe23d; background: color-mix(in srgb, var(--bg) 82%, #000); }
@@ -296,8 +295,10 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .chart-big .earn-loss { --earn: var(--bar-down); }
 .chart-big .climb { --size: 36px; --num: var(--earn); } .chart-big .climb.earn-teal { --size: 40px; } .chart-big .climb.earn-purple { --size: 44px; } .chart-big .climb.earn-gold { --size: 50px; --num: var(--glow-hot); }
 /* The big live number is a neon sign: the game's own lettering as a pale lit tube, with its colour spilling around it. Digits share one width, so it does not jitter as it climbs. */
-.num-cells { display: inline-block; white-space: nowrap; } .num-cells i { display: inline-block; font-style: normal; text-align: center; } .num-cells i.d { width: 0.66em; }
+.num-cells i.d { width: 0.66em; }
 .chart-big .climb-usd { font-family: var(--font-display); font-weight: 500; line-height: 1.12; color: color-mix(in srgb, var(--num) 26%, #fff); text-shadow: 0 0 0.04em var(--num), 0 0 0.1em var(--num), 0 0 0.24em var(--num), 0 0 0.6em color-mix(in srgb, var(--num) 70%, transparent), 0 0 1.1em color-mix(in srgb, var(--num) 40%, transparent); } .chart-big .climb-ret { font-family: var(--font-display); background: none; }
+/* A little shade behind it, so it also reads where a candle has no room to give. */
+.chart-big .climb-read::before { content: ''; position: absolute; inset: -4px -6px -2px -10px; z-index: -1; background: color-mix(in srgb, var(--bg) 62%, transparent); filter: blur(6px); }
 /* The live price is the neon edge the canvas draws on the moving bar; this only marks the place for effects. */
 .chart-big .chart-live { visibility: hidden; }
 .chart-big .chart-live::after { display: none; }
@@ -344,4 +345,4 @@ body:has(.big-news) .moment-stack { top: 316px; }
 .reduced-motion .news-desk * { animation: none; }
 @media (min-width: 2400px) { .match, .match.mode-advanced, .match.mode-focus { grid-template-columns: 300px minmax(0, 1fr) 460px; } }
 @media (max-height: 1220px) { .nd-lead p, .nd-since svg, .nd-broke { display: none; } .nd-since { height: 32px; margin: 6px 0 0; } .nd-move { font-size: 22px; } .nd-lead { padding: 10px 14px; margin-top: 10px; } .nd-head { margin: 6px 0 2px; } .nd-head h4 { font-size: 17px; line-height: 21px; } .nd-lead footer { margin-top: 4px; } }
-@media (max-height: 1000px) { .nd-head :is(.wire-thumb, .cn-badge) { width: 34px; height: 34px; --cs: 34px !important; } .nd-head h4 { font-size: 15.5px; line-height: 19px; } .nd-lead { position: relative; } .nd-since { position: absolute; right: 14px; bottom: 10px; height: 30px; margin: 0; } .nd-move { position: static; font-size: 18px; } .nd-px { display: none; } }
+@media (max-height: 1120px) { .nd-head :is(.wire-thumb, .cn-badge) { width: 34px; height: 34px; --cs: 34px !important; } .nd-head h4 { font-size: 15.5px; line-height: 19px; } .nd-lead { position: relative; } .nd-since { position: absolute; right: 14px; bottom: 10px; height: 30px; margin: 0; } .nd-move { position: static; font-size: 18px; } .nd-px { display: none; } }
