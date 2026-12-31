@@ -1,3 +1,4 @@
+import { Emblem } from '../components/Reward';
 import { Coin } from '../components/Coin';
 import { Empty } from '../components/Empty';
 import { isEntry } from '../../core/trading/types';
@@ -604,6 +605,9 @@ export function MatchScreen(props: {
     ? (watching ? 'NULL will close.' : 'NULL will close. Your seat is kept until the match ends: open NULL again to rejoin.')
     : resumable ? 'NULL will close. This match is saved: next time you open NULL you can resume it where you left off.' : `NULL will close. This ${match.mode === 'boss' ? 'boss fight' : 'match'} can't be resumed and will be lost.`;
 
+  /** The top three wear their cup beside the place. Not in teams, where the place shown is your own and the team's is what counts. */
+  const cup = fmt.teamSize > 1 ? undefined : (['trophy', 'silver-cup', 'bronze-cup'] as const)[standings.place - 1];
+
   return (
     <div className={`match mode-${mode} ${final ? 'final' : ''} ${critical ? 'critical' : ''} ${tense ? 'tense' : ''} ${streak >= 2 ? `streaking earn-${streakEarn(streak)}` : ''} ${personal ? 'personal' : ''}`} data-testid="match-screen">
       {menu && props.settings && props.setSettings && (
@@ -629,6 +633,7 @@ export function MatchScreen(props: {
           {match.phase === 'prep' && <button className="btn small primary" onClick={() => match.skipPrep()}>Ready</button>}
         </div>
         <div className="m-score" data-tour="money">
+          <span className="m-me" aria-hidden><Avatar code={avatarOf(match.player)} size={52} /></span>
           <div className="m-stat big"><span className="caps"><Term k="equity" side="bottom">{watching ? 'Their money' : 'Your money'}</Term></span><span data-money><RollNum value={equity} format={usd} disabled={props.reducedMotion} className="mono" /></span></div>
           <div className="m-stat big"><span className="caps"><Term k="return" side="bottom">Profit</Term></span>
             <span className={`mono ${ret > 0 ? 'up' : ret < 0 ? 'down' : ''}`}><RollNum value={ret} format={upDown} disabled={props.reducedMotion} /> <RollNum value={profit} format={signedUsd} disabled={props.reducedMotion} className="m-sub" /></span></div>
@@ -637,7 +642,7 @@ export function MatchScreen(props: {
             : personal
             ? <div className="m-stat big"><span className="caps">Mode</span><span className="m-personal">Personal Trading <span className="m-sub">no LP</span></span></div>
             : <div className={`m-stat big ${closeRace ? 'close-race' : ''}`} data-place><span className="caps"><Term k="placement" side="bottom">{watching ? 'Their place' : 'Your place'}</Term></span>
-              <span className="mono">{ordinal(standings.place)} <span className="m-sub"><span className={fmt.teamSize > 1 ? 'm-of' : undefined}>of {match.competitors.length}{fmt.teamSize > 1 ? ' · ' : ''}</span>{fmt.teamSize > 1 ? `team ${ordinal(standings.teamPlace)}` : ''}</span></span>
+              <span className="mono">{!watching && cup && <Emblem id={cup} />}{ordinal(standings.place)} <span className="m-sub"><span className={fmt.teamSize > 1 ? 'm-of' : undefined}>of {match.competitors.length}{fmt.teamSize > 1 ? ' · ' : ''}</span>{fmt.teamSize > 1 ? `team ${ordinal(standings.teamPlace)}` : ''}</span></span>
               {closeRace && !chase && <span className="close-tag">{closeRace}</span>}</div>}
           {!watching && <KnockoutStat match={match} />}
           {!watching && <PotStat match={match} />}
@@ -665,7 +670,7 @@ export function MatchScreen(props: {
 
       <aside className="m-left">
         <section className="panel discover" data-tour="markets">
-          <div className="panel-h"><h3>Coins</h3><span className="faint">{m.assets.length} to choose from</span></div>
+          <div className="panel-h"><h3><Emblem id="candles" />Coins</h3><span className="faint">{m.assets.length} to choose from</span></div>
           <div className="disc-controls">
             <div className="search-box">
               <input ref={searchRef} placeholder={`Search ${m.assets.length} coins  ( / )`} value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search assets" data-testid="asset-search"
@@ -699,7 +704,7 @@ export function MatchScreen(props: {
         <BountyBar match={match} />
         {!personal && !(boss && match.competitors.length === 1) && (
           <section className={`panel standings ${mode === 'focus' ? 'slim' : ''}`} data-tour="leaderboard">
-            <div className="panel-h"><h3>{mode === 'focus' ? 'Rivals' : fmt.teamSize === 1 ? 'Leaderboard' : 'Teams'}</h3>{emotes.on && match.phase !== 'settled' ? <EmoteButton emotes={emotes} open={emoteTray} setOpen={setEmoteTray} hint={prefs.shortcuts ? 'T' : undefined} /> : <span className="faint">by profit</span>}</div>
+            <div className="panel-h"><h3><Emblem id="trophy" />{mode === 'focus' ? 'Rivals' : fmt.teamSize === 1 ? 'Leaderboard' : 'Teams'}</h3>{emotes.on && match.phase !== 'settled' ? <EmoteButton emotes={emotes} open={emoteTray} setOpen={setEmoteTray} hint={prefs.shortcuts ? 'T' : undefined} /> : <span className="faint">by profit</span>}</div>
             <RivalStrip match={match} rivalry={rivalry} play={!props.reducedMotion} />
             {mode === 'focus'
               ? emotes.shown.length > 0 && <div className="emo-float" key={emotes.shown[emotes.shown.length - 1].key}><EmoteCard match={match} shown={emotes.shown[emotes.shown.length - 1]} play={!!props.bold && !props.reducedMotion} /></div>

@@ -247,6 +247,7 @@ export function Results(props: {
         {tab === 'lp' && <LpBreakdown {...props} />}
         {tab === 'trades' && (
           pl.trades.length === 0 ? <div className="panel res-nil"><Empty icon="chart" title="No trades this match">You held cash from start to finish. Next time, one small trade is enough to get going.</Empty></div> :
+          <div className="all-trades">
           <div className="panel">
           <table className="grid trades-table">
             <thead><tr><th>Tier</th><th>Coin</th><th>Opened</th><th>Closed</th><th>Closed at</th><th>Result</th><th><Term k="drawdown">Worst point</Term></th><th>Share of money</th><th>How it closed</th></tr></thead>
@@ -261,6 +262,9 @@ export function Results(props: {
             </tbody>
             <tfoot><tr><td colSpan={5}>{pl.trades.length} trade{pl.trades.length === 1 ? '' : 's'}, {pl.trades.filter((t) => t.netPnl > 0).length} won</td><td className={`mono ${tradeSum > 0 ? 'up' : tradeSum < 0 ? 'down' : ''}`}>{signedUsd(tradeSum)}</td><td colSpan={3} className="faint">after fees</td></tr></tfoot>
           </table>
+          </div>
+          {/* With a few trades the table is short: your money through the match, with each trade on it, takes the rest of the page. */}
+          {pl.trades.length <= 6 && <section className="panel at-story"><div className="panel-h"><h3>Your money, trade by trade</h3><span className="faint">Each dot is a trade. Bigger dot, bigger trade.</span></div><EquityStory result={r} review={review} still={still} /></section>}
           </div>
         )}
         {tab === 'highlights' && <Highlights result={r} newAchievements={props.newAchievements} />}
@@ -337,14 +341,13 @@ function LpBreakdown(props: { result: MatchResult; rankBefore: Rank; rankAfter: 
           )}
         </div>
       </section>
-      {done && (
-        <div className="panel rank-prog">
-          <div className="rank-from">Before this match: {rankLabel(props.rankBefore)}, {props.rankBefore.lp} LP</div>
-          <b className="rank-now">{rankLabel(props.rankAfter)}</b>
-          <RankBar before={props.rankBefore} after={props.rankAfter} promoted={props.promoted} demoted={props.demoted} play still={props.reducedMotion} />
-          <p className="faint">LP comes from where you finish, not from single trades. Matches on this PC are saved on this PC; online matches get their LP from the server.</p>
-        </div>
-      )}
+      <div className="panel rank-prog">
+        <RankMark tier={(done ? props.rankAfter : props.rankBefore).tier} division={(done ? props.rankAfter : props.rankBefore).division} size={220} live />
+        <div className="rank-from">Before this match: {rankLabel(props.rankBefore)}, {props.rankBefore.lp} LP</div>
+        <b className="rank-now">{rankLabel(done ? props.rankAfter : props.rankBefore)}</b>
+        <RankBar key={done ? 'after' : 'before'} before={props.rankBefore} after={done ? props.rankAfter : props.rankBefore} promoted={done && props.promoted} demoted={done && props.demoted} play={done} still={props.reducedMotion || !done} />
+        <p className="faint">LP comes from where you finish, not from single trades. Matches on this PC are saved on this PC; online matches get their LP from the server.</p>
+      </div>
     </div>
   );
 }
@@ -423,6 +426,7 @@ function lesson(e: RecapEntry) {
   const t = e.trade;
   if (t.closedBy === 'wiped') return `The price moved far enough against this ${positionTag(t)} trade to use up everything put into it.`;
   if (e.kind === 'best') {
+    if (t.netReturn < 0 && t.maxFavourable < 0.005) return `This trade was never in profit. Its lowest point while open was ${pct(t.maxAdverse)}.`;
     if (t.maxFavourable > t.netReturn + 0.01) return `This trade was up ${pct(t.maxFavourable)} at its best and closed at ${pct(t.netReturn)}: part of the move was given back before the exit.`;
     if (t.usedProtectiveOrder) return 'Protected with a stop-loss or take-profit order while it was open.';
     return `Closed close to its best point (${pct(t.maxFavourable)}).`;

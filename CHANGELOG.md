@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### The match and everything after it (PC)
+
+- **The match screen is easier to read.** The top bar is a scoreboard: your face, a bigger clock, your money and profit, and a cup beside your place in the top three. Names, prices and headings are larger, headings have pixel pictures, panels have pixel corners, and the buy button looks like a key you press. Every tool is where it was.
+- **Match found fills the window.** The stadium, your character and a row of blocks that go out as the time to accept runs down, in place of the small box.
+- **The final tally, the bank safe and a new rank stand in the stadium**, and the tally's bars are stacked blocks like the candles.
+- **Every results tab fills its page.** Trades on the chart uses the height of the window, LP breakdown shows your rank badge from the start, and All trades shows your money through the match under a short table.
+- A best trade that was never in profit no longer says that part of the move was given back.
+
 ## 0.3.67 (2026-12-31): The whole program in pixel art
 
 ### Every page tidied up
