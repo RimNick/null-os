@@ -79,7 +79,7 @@ export function PlayerBanner(p: BannerProps) {
         {p.onCustomise && <button className="pbanner-edit" onClick={p.onCustomise} data-testid="customise"><Icon name="edit" size={14} />Customise</button>}
         {p.onSwap && <button className="pbanner-edit pbanner-swap" onClick={p.onSwap} title={p.badge ? 'Show your avatar on your card' : 'Show your rank badge in place of your avatar'} data-testid="swap-badge"><Icon name={p.badge ? 'user' : 'trophy'} size={14} />{p.badge ? 'Show avatar' : 'Show rank badge'}</button>}
         {p.onRemove && <button className="pbanner-edit pbanner-remove" onClick={p.onRemove}>Remove</button>}
-        {p.level !== undefined && <span className="pbanner-level"><LevelCrest level={p.level} size={60} /></span>}
+        {p.level !== undefined && <span className="pbanner-level"><LevelCrest level={p.level} size={84} /></span>}
         <div className="pbanner-content">
           <div className="pbanner-name" style={nameFit(p.name, p.clanTag)}>{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
           {p.title && <div className="pbanner-title">{p.title}</div>}

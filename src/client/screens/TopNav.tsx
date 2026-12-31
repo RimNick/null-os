@@ -35,7 +35,7 @@ export function TopNav({ active, profile, onNav, clanTag, badges, developer, off
       </nav>
       <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, level ${levelOf(profile).level}, open your profile`}>
         <span className="me-ring"><Avatar code={myAvatar(profile)} size={42} /></span>
-        <LevelCrest level={levelOf(profile).level} size={40} />
+        <LevelCrest level={levelOf(profile).level} size={56} />
         <div>
           <div className="me-name">{clanTag && <span className="me-clan mono">[{clanTag}]</span>}{profile.name}</div>
           <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(bank)}</span></div>

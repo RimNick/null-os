@@ -31,7 +31,7 @@ const ago = (iso: string) => {
 };
 
 /** Profile (hub layout, 0.3.35): who you are on the left, then overview, match history, stats and achievements. */
-export function ProfileScreen({ profile, still, clanName, clanTag, onGo, initial }: { /** Section to open first. */ initial?: ProfileTab; profile: Profile; still?: boolean; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season' | 'avatar') => void }) {
+export function ProfileScreen({ profile, still, clanName, clanTag, onGo, initial, setProfile }: { setProfile: (p: Profile) => void; /** Section to open first. */ initial?: ProfileTab; profile: Profile; still?: boolean; clanName?: string; clanTag?: string; onGo?: (where: 'play' | 'academy' | 'season' | 'avatar') => void }) {
   const [card, setCard] = useState(false);
   const [tab, setTab] = useState<ProfileTab>(initial ?? 'overview');
   return (
@@ -42,7 +42,7 @@ export function ProfileScreen({ profile, still, clanName, clanTag, onGo, initial
       </SubNav>
       <div className="page me-page" key={tab}>
         {tab === 'overview' && <ProfileOverview profile={profile} clanName={clanName} clanTag={clanTag} onGo={onGo} go={setTab} />}
-        {tab === 'level' && <LevelPage profile={profile} />}
+        {tab === 'level' && <LevelPage profile={profile} onWear={(avatar) => setProfile({ ...profile, avatar })} />}
         {tab === 'best' && <><header className="section-head"><div><h1>Best trades</h1><p>Your 12 best on this device, ranked by how much of your starting money each one made. Paper money only.</p></div></header><BestTrades profile={profile} still={still} onPlay={() => onGo?.('play')} /></>}
         {tab === 'matches' && <MatchHistory profile={profile} onPlay={() => onGo?.('play')} />}
         {tab === 'stats' && <ProfileStats profile={profile} onGo={onGo} />}

@@ -6,9 +6,10 @@
 
 - **You have a player level now, and it never resets.** Everything you play counts: ranked, casual, bots, bosses, Personal Trading and challenges. It has no last level. Your Season Track still starts again each season, and the same XP feeds both.
 - **You start with what you have already earned.** The XP of this season and the levels of past seasons are counted.
-- **A crest that changes metal**, from stone to bronze at 10, silver, gold, emerald, amethyst, crimson at 75 and NULL at 100. It stands in the menu bar, on your card and on your profile.
+- **A new border every 25 levels, up to 1000.** There are 40, each richer than the last, in ten themes: metals, stones, weather, the trading floor, royalty, beasts, sky, space, beyond and the top. From Silver (75) on they move.
+- **Every border comes twice:** around your level number, which changes by itself, and as a border for your avatar. Profile, Level shows all of them on your own avatar, and puts on the ones you have.
 - **After a match** you see the XP you earned, what it was for, and the bar filling up. A level reached by claiming a challenge shows in a small card.
-- **Rewards:** eight titles (levels 5, 15, 20, 30, 40, 60, 75 and 100) and four new avatar frames (10, 25, 50 and 100). Profile, Level shows them all. Cosmetics only: a level never changes a match.
+- **Rewards:** eight titles (levels 5, 15, 20, 30, 40, 60, 75 and 100) and a first avatar frame at 10, before the borders begin. Cosmetics only: a level never changes a match.
 - **Other players see your level** in the lobby, in your party and before a match, once the server runs this version. Bots have none.
 - The admin panel can set a player's level.
 

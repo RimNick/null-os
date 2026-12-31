@@ -11,6 +11,9 @@ import { earnedHere } from '../src/client/state/cosmetics';
 import { applyOp, snapshotOf, type LocalState } from '../src/client/state/remote';
 import { DEFAULT_ACADEMY } from '../src/client/state/academy';
 import { current } from '../src/client/state/challenges';
+import { decodeAvatar, DEFAULT_AVATAR, renderAvatar } from '../src/core/avatar/avatar';
+import { LEVEL_BORDERS } from '../src/core/avatar/borders';
+import { avatarCodeFor } from '../src/core/avatar/looks';
 import { unlockedBy } from '../src/core/cosmetics/avatar-items';
 import { cosmetic } from '../src/core/cosmetics/catalog';
 import { crestAt, CRESTS, LEVEL_FRAMES, LEVEL_REWARDS, LEVEL_RULES, levelCost, levelStart, playerLevel, rewardsBetween } from '../src/core/cosmetics/level';
@@ -62,9 +65,15 @@ describe('player level', () => {
     for (const f of LEVEL_FRAMES) expect(AVATAR_UNLOCKS.get(`avatar.frame:${f.id}`)).toEqual(['playerLevel', f.level]);
     expect(rewardsBetween(4, 10).map((r) => r.level)).toEqual([5, 10]); expect(rewardsBetween(5, 5)).toEqual([]);
   });
-  it('has a different crest for each metal', () => {
-    expect([1, 9, 10, 74, 75, 400].map((l) => crestAt(l).id)).toEqual(['stone', 'stone', 'bronze', 'amethyst', 'crimson', 'null']);
-    expect(new Set(CRESTS.map((c) => String(crestPixels(c.id)))).size).toBe(CRESTS.length);
+  it('has a border of its own every 25 levels up to 1000', () => {
+    expect(LEVEL_BORDERS.map((b) => b.level)).toEqual(Array.from({ length: 40 }, (_, i) => (i + 1) * 25));
+    expect(new Set(LEVEL_BORDERS.map((b) => b.name)).size).toBe(40);
+    expect([1, 24, 25, 49, 50, 999, 1000, 4000].map((l) => crestAt(l).name)).toEqual(['Stone', 'Stone', 'Iron', 'Iron', 'Bronze', 'Paragon', 'Null', 'Null']);
+    expect(new Set(CRESTS.map((_c, i) => String(crestPixels(i - 1)))).size).toBe(41);
+    expect(new Set(LEVEL_BORDERS.map((b) => renderAvatar({ ...DEFAULT_AVATAR, frame: b.id }).join())).size).toBe(40);
+  });
+  it('never puts a level border on a made-up opponent', () => {
+    for (let i = 0; i < 1500; i++) expect(decodeAvatar(avatarCodeFor(`Bot${i}x`))?.frame).not.toMatch(/^lv\d/);
   });
   it('can be set from the panel, and reaches the server within limits', () => {
     const s: LocalState = { profile: at(0), challenges: current(null, new Date()), academy: DEFAULT_ACADEMY, bosses: {}, clan: null };

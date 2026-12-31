@@ -9,6 +9,7 @@ import { AURAS, BACKGROUNDS, FRAMES, NECKS, OUTFITS } from './parts-body';
 import { LOOT_PARTS } from './parts-loot';
 import { LIVE_PARTS } from './parts-live';
 import { MORE_PARTS } from './parts-more';
+import { BORDER_PARTS } from './borders';
 import { FX } from './live';
 import type { Unlock } from './unlocks';
 
@@ -52,7 +53,7 @@ export const COLOR_SLOTS = ['eyesC', 'hairC', 'hairD', 'markC', 'hatC', 'hatD', 
 export type ColorSlot = (typeof COLOR_SLOTS)[number];
 export type Avatar = Record<PartSlot, string> & Record<ColorSlot, string> & { skin: string };
 
-export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: [...HAIR, ...LIVE_PARTS.hair, ...MORE_PARTS.hair], eyes: [...EYES, ...LIVE_PARTS.eyes, ...MORE_PARTS.eyes], brows: BROWS, mouth: [...MOUTHS, ...MORE_PARTS.mouth], beard: [...BEARDS, ...MORE_PARTS.beard], mark: [...MARKS, ...MORE_PARTS.mark], hat: [...HATS, ...LOOT_PARTS.hat, ...LIVE_PARTS.hat, ...MORE_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses, ...LIVE_PARTS.glasses, ...MORE_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask, ...LIVE_PARTS.mask, ...MORE_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit, ...LIVE_PARTS.outfit, ...MORE_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck, ...LIVE_PARTS.neck, ...MORE_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura, ...LIVE_PARTS.aura, ...MORE_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg, ...LIVE_PARTS.bg, ...MORE_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame, ...LIVE_PARTS.frame, ...MORE_PARTS.frame] };
+export const PARTS: Record<PartSlot, Part[]> = { face: FACES, hair: [...HAIR, ...LIVE_PARTS.hair, ...MORE_PARTS.hair], eyes: [...EYES, ...LIVE_PARTS.eyes, ...MORE_PARTS.eyes], brows: BROWS, mouth: [...MOUTHS, ...MORE_PARTS.mouth], beard: [...BEARDS, ...MORE_PARTS.beard], mark: [...MARKS, ...MORE_PARTS.mark], hat: [...HATS, ...LOOT_PARTS.hat, ...LIVE_PARTS.hat, ...MORE_PARTS.hat], glasses: [...GLASSES, ...LOOT_PARTS.glasses, ...LIVE_PARTS.glasses, ...MORE_PARTS.glasses], mask: [...MASKS, ...LOOT_PARTS.mask, ...LIVE_PARTS.mask, ...MORE_PARTS.mask], outfit: [...OUTFITS, ...LOOT_PARTS.outfit, ...LIVE_PARTS.outfit, ...MORE_PARTS.outfit], neck: [...NECKS, ...LOOT_PARTS.neck, ...LIVE_PARTS.neck, ...MORE_PARTS.neck], aura: [...AURAS, ...LOOT_PARTS.aura, ...LIVE_PARTS.aura, ...MORE_PARTS.aura], bg: [...BACKGROUNDS, ...LOOT_PARTS.bg, ...LIVE_PARTS.bg, ...MORE_PARTS.bg], frame: [...FRAMES, ...LOOT_PARTS.frame, ...LIVE_PARTS.frame, ...MORE_PARTS.frame, ...BORDER_PARTS] };
 
 export const DEFAULT_AVATAR: Avatar = {
   skin: 'terminal', face: 'classic', hair: 'crop', eyes: 'classic', brows: 'none', mouth: 'flat', beard: 'none', mark: 'none', hat: 'none', glasses: 'none', mask: 'none', outfit: 'tee', neck: 'none', aura: 'none', bg: 'deep', frame: 'none',
