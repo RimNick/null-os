@@ -28,4 +28,12 @@ describe('the city picture stays still', () => {
   it('has its moving lights on a layer of their own', () => {
     expect(css('home/home.css')).toMatch(/\.city-life \{[^}]*will-change: transform/);
   });
+
+  it('has one moving canvas over the city, in pixel blocks', () => {
+    const lobby = readFileSync('src/client/screens/Lobby.tsx', 'utf8');
+    expect(lobby).toMatch(/<CityLife still=\{calm\} air \/>/);
+    // The specks get a canvas of their own only when the city stands still.
+    expect(lobby).toMatch(/<Particles disabled=\{props\.reducedMotion \|\| !calm\}/);
+    expect(css('home/home.css')).toMatch(/\.city-life \{ image-rendering: pixelated/);
+  });
 });
