@@ -20,6 +20,7 @@ export const METRICS = {
   quickWins: (n: number) => `Win ${n} quick trades`,
   bank: (n: number) => `Reach a Seasonal Bank of $${n.toLocaleString('en-US')}`,
   level: (n: number) => `Reach Season Track level ${n}`,
+  playerLevel: (n: number) => `Reach player level ${n}`,
   rank: (n: number) => `Reach ${['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Grandmaster', 'NULL'][n]} rank`,
   achievements: (n: number) => `Earn ${n} achievements`,
   inGreen: () => 'Earn the In the Green achievement', keeper: () => 'Earn the Capital Keeper achievement',

@@ -2,6 +2,7 @@ import { ACHIEVEMENTS, type BannerId, type Profile } from '../state/profile';
 import { ACCENTS, titleName } from '../state/progression';
 import { owns } from '../state/cosmetics';
 import { parseRank, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
+import { LevelCrest } from './Level';
 import { myAvatar } from '../state/avatar';
 import { signedUsd } from '../format';
 import { LiveFigure } from '../home/LiveFigure';
@@ -33,6 +34,8 @@ export type BannerProps = {
   /** Seasonal Bank shown under the rank (players only; simulated members have none). */
   seasonBank?: number;
   clanTag?: string;
+  /** Player level. Simulated members have none. */
+  level?: number;
   /** 0.3.6 customisation: earned title, banner pattern and accent colour. */
   title?: string;
   pattern?: string;
@@ -76,6 +79,7 @@ export function PlayerBanner(p: BannerProps) {
         {p.onCustomise && <button className="pbanner-edit" onClick={p.onCustomise} data-testid="customise"><Icon name="edit" size={14} />Customise</button>}
         {p.onSwap && <button className="pbanner-edit pbanner-swap" onClick={p.onSwap} title={p.badge ? 'Show your avatar on your card' : 'Show your rank badge in place of your avatar'} data-testid="swap-badge"><Icon name={p.badge ? 'user' : 'trophy'} size={14} />{p.badge ? 'Show avatar' : 'Show rank badge'}</button>}
         {p.onRemove && <button className="pbanner-edit pbanner-remove" onClick={p.onRemove}>Remove</button>}
+        {p.level !== undefined && <span className="pbanner-level"><LevelCrest level={p.level} size={60} /></span>}
         <div className="pbanner-content">
           <div className="pbanner-name" style={nameFit(p.name, p.clanTag)}>{p.clanTag && <span className="mono pbanner-clan">[{p.clanTag}]</span>}{p.name}</div>
           {p.title && <div className="pbanner-title">{p.title}</div>}

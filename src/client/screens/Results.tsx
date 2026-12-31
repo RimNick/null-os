@@ -30,7 +30,9 @@ import type { ReviewData } from '../match/review';
 import { Term } from '../components/Term';
 import { useReward } from '../loot/AfterMatch';
 import type { MatchLoot } from '../loot/bank';
-import type { Profile } from '../state/profile';
+import type { Profile, XpGain } from '../state/profile';
+import { XpCard } from '../components/Level';
+import { myAvatar } from '../state/avatar';
 import { CandleChart, type ChartStyle } from '../match/Chart';
 import type { RecapEntry } from '../match/recap';
 import type { ReplayClip } from '../../core/scoring/replay';
@@ -103,6 +105,8 @@ export function Results(props: {
   chartStyle?: ChartStyle;
   /** Coach review (0.3.6). */
   coach?: CoachData | null;
+  /** XP this match gave (0.3.69). */
+  gain?: XpGain;
   /** Challenges this match completed (0.3.7). */
   challenges?: string[];
   /** Market Event recaps (0.3.7). */
@@ -204,6 +208,7 @@ export function Results(props: {
         {reward.line && <div className="res-strip">{reward.line}</div>}
         {!!props.challenges?.length && <div className="res-chal" data-testid="res-challenges"><span className="faint">Challenge complete:</span>{props.challenges.map((c) => <span key={c} className="tag">✓ {c}</span>)}<span className="faint">Claim the XP on the Season page.</span></div>}
       </header>
+      {!!props.gain?.parts.length && <XpCard gain={props.gain} code={myAvatar(props.profile)} still={still} />}
       <SlidingTabs tabs={order.map((t) => [t, `tab-${t}`] as [Tab, string])} value={tab} onChange={go} label={(t) => TAB_LABEL[t]} />
       <div className={`results-body tab-anim ${dir}`} key={tab}>
         {tab === 'overview' && (

@@ -16,6 +16,8 @@ export type RemoteOp =
   | { op: 'rank'; tier: RankTier; division: number | null; lp: number }
   | { op: 'lp'; delta: number }
   | { op: 'xp'; xp: number }
+  /** 0.3.69: the permanent player level. */
+  | { op: 'playerLevel'; level: number }
   | { op: 'achievement'; id: string; on: boolean }
   | { op: 'equip'; key: string }
   /** 0.3.54: put these pieces on their avatar; the rest of the look stays. */
@@ -39,6 +41,8 @@ export const STAT_FIELDS = {
   'stats.formatWins.duel': '1v1 wins', 'lifetime.tierCounts.gold': 'Gold trades', 'lifetime.tierCounts.amethyst': 'Amethyst trades', 'lifetime.tierCounts.emerald': 'Emerald trades',
 } as const;
 export type StatField = keyof typeof STAT_FIELDS;
+/** The highest player level the panel sets and the server passes on. */
+export const MAX_LEVEL = 9999;
 
 /** Kinds a player wears one of. */
 export const WORN_KINDS = ['title', 'banner', 'pattern', 'accent', 'border', 'win', 'loss'];
@@ -47,7 +51,7 @@ export const WORN_KINDS = ['title', 'banner', 'pattern', 'accent', 'border', 'wi
  * The first version whose game knows a change. An older game must never be sent it: the server keeps it until the player
  * has updated. A game says its version shortly after it connects.
  */
-export const opNeeds = (o: RemoteOp): string => (o.op === 'avatar' || (o.op === 'stat' && o.field.split('.').length > 2) ? '0.3.54' : '0.3.32');
+export const opNeeds = (o: RemoteOp): string => (o.op === 'playerLevel' ? '0.3.69' : o.op === 'avatar' || (o.op === 'stat' && o.field.split('.').length > 2) ? '0.3.54' : '0.3.32');
 export function versionAtLeast(have: string | undefined, need: string): boolean {
   const n = (v: string) => v.split('.').map((x) => parseInt(x, 10) || 0), a = n(have ?? ''), b = n(need);
   for (let i = 0; i < b.length; i++) if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) > b[i];
@@ -73,6 +77,7 @@ export function checkOp(raw: unknown): RemoteOp {
     }
     case 'lp': { const delta = int(r.delta, -5000, 5000, 'LP change'); if (!delta) throw new Error('Enter an LP change that is not 0.'); return { op: 'lp', delta }; }
     case 'xp': return { op: 'xp', xp: int(r.xp, 0, 1_000_000, 'Season XP') };
+    case 'playerLevel': return { op: 'playerLevel', level: int(r.level, 1, MAX_LEVEL, 'Player level') };
     case 'achievement':
       if (r.id !== 'all' && !ACHIEVEMENTS.some((a) => a.id === r.id)) throw new Error('Unknown achievement.');
       return { op: 'achievement', id: String(r.id), on: r.on === true };
@@ -124,6 +129,7 @@ export function describeOp(o: RemoteOp): string {
     case 'rank': return `rank set to ${o.tier}${o.division === null ? '' : ` ${DIVISIONS[o.division]}`}, ${o.lp} LP`;
     case 'lp': return `${o.delta > 0 ? '+' : ''}${o.delta} LP`;
     case 'xp': return `season XP set to ${o.xp}`;
+    case 'playerLevel': return `player level set to ${o.level}`;
     case 'achievement': return `${o.on ? 'gave' : 'removed'} ${o.id === 'all' ? 'all achievements' : `achievement ${ACHIEVEMENTS.find((a) => a.id === o.id)?.name}`}`;
     case 'equip': return `now wearing ${cosmetic(o.key)?.name} (${o.key})`;
     case 'avatar': return Object.keys(o.look).length > 3 ? 'avatar set to a full look' : `avatar now has ${Object.entries(o.look).map(([k, v]) => `${k} ${v}`).join(', ')}`;
@@ -151,6 +157,8 @@ export type GameSnapshot = {
   bosses: Record<string, { attempts: number; wins: number }>;
   clan: { name: string; tag: string } | null;
   strategies: number; personalSessions: number;
+  /** 0.3.69: player level, also shown to other players. Absent = an older game. */
+  level?: number;
 };
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -167,6 +175,7 @@ const rank = (v: unknown): Rank => {
 export function cleanSnapshot(raw: unknown): GameSnapshot {
   const r = obj(raw), stats = obj(r.stats), bosses = obj(r.bosses), wearing = obj(r.wearing), clan = r.clan ? obj(r.clan) : null;
   return {
+    ...(num(r.level) >= 1 ? { level: Math.min(MAX_LEVEL, Math.floor(num(r.level))) } : {}),
     version: str(r.version, 20), rank: rank(r.rank), highestRank: rank(r.highestRank), xp: num(r.xp),
     achievements: list(r.achievements, 200).filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) as string[],
     wearing: Object.fromEntries(WORN_KINDS.map((k) => [k, str(wearing[k], 40)])), motto: str(r.motto, 40),

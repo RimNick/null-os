@@ -1,0 +1,41 @@
+/* Player level (components/Level.tsx, screens/LevelPage.tsx). --lv is the colour of the crest's metal. */
+.lv-crest { position: relative; flex: none; display: inline-grid; place-items: center; width: var(--s); height: var(--s); }
+.lv-crest img { grid-area: 1 / 1; width: 100%; height: 100%; image-rendering: pixelated; }
+.lv-crest b, .topnav-me .lv-crest b, .pbanner .lv-crest b { grid-area: 1 / 1; position: relative; margin-top: 0.12em; font: 800 var(--n) / 1 var(--font-display); letter-spacing: 0; color: color-mix(in srgb, var(--lv) 45%, white); text-shadow: 0 1px 0 #000, 0 0 5px #000; }
+.xp-bar { display: block; height: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.13); } .xp-bar.big { height: 20px; }
+.xp-bar i { display: block; height: 100%; background: linear-gradient(180deg, color-mix(in srgb, var(--lv) 70%, white), var(--lv) 45%, color-mix(in srgb, var(--lv) 65%, black)); transform-origin: left; }
+.lv-tag { margin-left: 7px; font: 600 12px / 1 var(--font-ui, inherit); font-style: normal; color: var(--gold); white-space: nowrap; }
+.pbanner-level { position: absolute; left: 10px; top: 10px; z-index: 3; }
+
+/* After a match. */
+.xp-card { display: flex; align-items: center; gap: 22px; margin: 14px 0 0; padding: 12px 24px 12px 16px; background: rgba(5, 9, 7, 0.78); border-left: 4px solid var(--lv); }
+.xp-card.up { background: linear-gradient(90deg, color-mix(in srgb, var(--lv) 22%, rgba(5, 9, 7, 0.85)), rgba(5, 9, 7, 0.8) 70%); }
+.xp-card.up .xp-crest { animation: xp-pop 0.5s var(--ease) both; } @keyframes xp-pop { 40% { transform: scale(1.28); } }
+.xp-main { flex: 1; min-width: 0; } .xp-main header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 7px; }
+.xp-main header b { font: 800 26px / 30px var(--font-display); } .xp-card.up .xp-main header b { color: var(--lv); } .xp-main header span { font-size: 20px; color: var(--lv); white-space: nowrap; }
+.xp-main p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; margin: 7px 0 0; font-size: 15px; line-height: 20px; color: var(--text-dim); }
+.xp-got { flex: none; display: flex; gap: 16px; } .xp-got > div { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 128px; } .xp-got span:last-child { font-size: 14px; line-height: 18px; color: var(--text-dim); } .xp-got .t-plate { min-height: 44px; }
+
+/* Reached in the menus. */
+.level-toast .lt-row { display: flex; align-items: center; gap: 12px; } .level-toast .lt-row > span:last-child { display: grid; gap: 2px; min-width: 0; } .level-toast .dim { white-space: normal; }
+
+/* Profile. */
+.hf .hf-plate.level { padding-block: 14px; } @media (max-height: 960px) { .hf .hf-plate.bank .spark { max-height: 60px; } }
+.hf-plate.level { flex-direction: row; align-items: center; gap: 18px; cursor: pointer; border-top-color: var(--lv); } .hf-plate.level:hover { background: rgba(20, 30, 25, 0.94); }
+.hf-plate.level .lp-main { flex: 1; min-width: 0; display: grid; gap: 7px; } .hf-plate.level .lp-main > b { color: var(--text); font: 800 26px / 28px var(--font-display); } .hf-plate.level small { font-size: 15px; line-height: 20px; color: var(--text-dim); }
+.lv-page { flex: 1 !important; display: flex; flex-direction: column; justify-content: center; gap: 18px; min-height: 0; }
+.lv-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; padding: 30px 40px; background: radial-gradient(50% 130% at 12% 50%, color-mix(in srgb, var(--lv) 18%, transparent), transparent), rgba(9, 15, 12, 0.9); border-top: 3px solid var(--lv); }
+.page .lv-hero h1 { margin: 0; font-size: 60px; line-height: 64px; color: color-mix(in srgb, var(--lv) 70%, white); } .lv-hero p { margin: 4px 0 18px; font-size: 18px; color: var(--text-dim); }
+.lv-count { display: flex; justify-content: space-between; margin-top: 8px; font-size: 16px; color: var(--text-dim); } .lv-count .mono { color: var(--text); }
+.lv-hero dl { display: flex; flex-wrap: wrap; gap: 14px 34px; margin: 20px 0 0; } .lv-hero dt { font: 700 22px / 26px var(--font-display); } .lv-hero dd { margin: 0; font-size: 15px; color: var(--text-dim); }
+/* Six to a row; the last stop gives more and takes two places. */
+.lv-stops { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(170px, 1fr); gap: 12px; max-height: 620px; } .lv-stop.wide { grid-column: span 2; }
+@media (max-width: 1500px) { .lv-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: none; } }
+.lv-stop { min-width: 0; display: flex; flex-direction: column; background: rgba(9, 15, 12, 0.9); border-top: 3px solid rgba(255, 255, 255, 0.14); } .lv-stop.got { border-top-color: var(--lv); } .lv-stop.next { border-top-color: var(--lv); background: color-mix(in srgb, var(--lv) 13%, rgba(9, 15, 12, 0.94)); }
+.lv-stop header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--edge); } .lv-stop header b { font: 700 19px / 24px var(--font-display); } .lv-stop header span, .lv-stop header svg { font-size: 14px; color: var(--text-dim); white-space: nowrap; } .lv-stop.got header svg { color: var(--lv); }
+.lv-gifts { flex: 1; display: flex; justify-content: center; gap: 14px; padding: 16px 12px; } .lv-gifts > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; } .lv-gifts > div > span:last-child { font-size: 15px; color: var(--text-dim); white-space: nowrap; } .lv-gifts .t-plate { width: 122px; min-height: 72px; } .lv-gifts .t-plate b { font-size: 15px; }
+.lv-stop:not(.got) .lv-crest, .lv-stop:not(.got) .avatar { opacity: 0.6; }
+.app:not(.fx-full) .xp-crest, .reduced-motion .xp-crest { animation: none !important; }
+
+/* The phone keeps the card to its bar. */
+html.mobile .xp-card { gap: 12px; padding: 10px 12px; } html.mobile .xp-got { display: none; } html.mobile .xp-main header b { font-size: 17px; line-height: 21px; } html.mobile .xp-main header span { font-size: 15px; } html.mobile .xp-main p { font-size: 13px; line-height: 17px; }

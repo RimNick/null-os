@@ -23,7 +23,8 @@ import type { Headline } from '../../core/market/types';
 import type { CompletedTrade } from '../../core/trading/types';
 import { classifyTrade } from '../../core/scoring/tiers';
 import { rankLabel, type Rank } from '../../core/scoring/ranks';
-import type { Profile } from '../state/profile';
+import type { Profile, XpGain } from '../state/profile';
+import { XpCard } from '../components/Level';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { LiveFigure } from '../home/LiveFigure';
 import { Coin } from '../components/Coin';
@@ -35,7 +36,7 @@ import { BannerArt, RankMark } from '../components/art';
 import type { FinishPair } from '../../core/cosmetics/finish-items';
 import { QueueFound, QueueSearching } from '../components/QueueMoment';
 import { myAvatar } from '../state/avatar';
-import { CURRENT_SEASON, seasonBank } from '../state/profile';
+import { CURRENT_SEASON, levelOf, seasonBank, totalXp } from '../state/profile';
 import type { Settings } from '../state/settings';
 import { view as challengeView, type ChallengeState } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
@@ -583,7 +584,7 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { /** 0.3.57: the match's best trade as a clip. */ replay?: ReplayClip | null; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
+export function MobileResults(props: { /** XP this match gave (0.3.69). */ gain?: XpGain; /** 0.3.57: the match's best trade as a clip. */ replay?: ReplayClip | null; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
@@ -612,6 +613,7 @@ export function MobileResults(props: { /** 0.3.57: the match's best trade as a c
         {r.autopilotCut ? <p className="m-fine">Autopilot profits count half, so {usd(r.autopilotCut)} was kept off your Seasonal Bank.</p> : null}
         {r.bankRelief ? <p className="m-fine">A teammate left your team short, so {usd(r.bankRelief)} of your loss was kept off your Seasonal Bank.</p> : null}
         {props.season && <SeasonStepCard step={props.season} bank={props.bankAfter ?? 0} />}
+        {!!props.gain?.parts.length && <XpCard gain={props.gain} code={myAvatar(props.profile)} still={props.still} />}
         {reward.line}
         {props.challenges && props.challenges.length > 0 && <div className="mr-chal">Challenge complete: {props.challenges.join(', ')}</div>}
       </div>
@@ -716,6 +718,9 @@ export function MobileProfile({ profile, still, calm, onAvatar, onSwapBadge, onF
       </PhoneHero>
       <div className="mpf-main">
       <div className="mr-grid">
+        <div><span>Player level</span><b>{levelOf(profile).level}</b></div>
+        <div><span>To next level</span><b>{(levelOf(profile).need - levelOf(profile).into).toLocaleString('en-US')} XP</b></div>
+        <div><span>All XP</span><b>{totalXp(profile).toLocaleString('en-US')}</b></div>
         <div><span>Matches</span><b>{l.matches}</b></div>
         <div><span>Win rate</span><b>{l.matches ? pct(winRate, 0) : 'None yet'}</b></div>
         <div><span>Trades</span><b>{l.trades}</b></div>

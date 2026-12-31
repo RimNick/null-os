@@ -3,6 +3,7 @@ import { decodeAvatar, DEFAULT_AVATAR, encodeAvatar } from '../../core/avatar/av
 import { DEFAULT_FINISH } from '../../core/cosmetics/finish-items';
 import { STAT_FIELDS } from '../../core/remote/remote';
 import { BOSSES } from '../../core/boss/bosses';
+import { levelStart } from '../../core/cosmetics/level';
 import { COSMETICS } from '../../core/cosmetics/catalog';
 import { applyLp, rankIndex } from '../../core/scoring/ranks';
 import type { AcademyProgress } from './academy';
@@ -12,7 +13,7 @@ import { completeAll, current, view, type ChallengeState } from './challenges';
 import { earnedHere, myFinish, withFinish } from './cosmetics';
 import type { Clan } from './local';
 import { load, save } from '../storage';
-import { ACHIEVEMENTS, DEFAULT_PROFILE, type Profile } from './profile';
+import { ACHIEVEMENTS, DEFAULT_PROFILE, levelOf, totalXp, type Profile } from './profile';
 import { EMPTY_STATS } from './progression';
 
 /** Everything on this device that the NULL team can change from the admin panel (0.3.32). */
@@ -26,7 +27,8 @@ export function applyOp(s: LocalState, o: RemoteOp, lessonIds: string[], now = n
   switch (o.op) {
     case 'rank': return { ...s, profile: setRank(p, { tier: o.tier, division: o.division, lp: o.lp }) };
     case 'lp': return { ...s, profile: setRank(p, applyLp(p.rank, o.delta).rank) };
-    case 'xp': return { ...s, profile: { ...p, season: { ...p.season, xp: o.xp } } };
+    case 'xp': return { ...s, profile: { ...p, totalXp: totalXp(p), season: { ...p.season, xp: o.xp } } };
+    case 'playerLevel': return { ...s, profile: { ...p, totalXp: levelStart(o.level) } };
     case 'achievement': {
       const ids = o.id === 'all' ? ACHIEVEMENTS.map((a) => a.id) : [o.id];
       const achievements = { ...p.achievements };
@@ -63,7 +65,7 @@ export function applyOp(s: LocalState, o: RemoteOp, lessonIds: string[], now = n
     }
     case 'clan': return { ...s, clan: o.clan ? { motto: '', createdAt: at, seed: `clan-${o.clan.tag}-${now.getTime().toString(36)}`, ...(s.clan ?? {}), ...o.clan } : null };
     case 'autopilot-memory': return { ...s, forgetAutopilot: true };
-    case 'reset': return { ...s, profile: o.what === 'season' ? { ...p, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } : { ...DEFAULT_PROFILE, name: p.name, avatar: encodeAvatar(DEFAULT_AVATAR), finish: { ...DEFAULT_FINISH }, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } };
+    case 'reset': return { ...s, profile: o.what === 'season' ? { ...p, totalXp: totalXp(p), season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } : { ...DEFAULT_PROFILE, name: p.name, avatar: encodeAvatar(DEFAULT_AVATAR), finish: { ...DEFAULT_FINISH }, season: { ...DEFAULT_PROFILE.season, bank: p.season.bank } } };
   }
   return s; // a change from a newer server: leave everything as it is
 }
@@ -80,7 +82,7 @@ export function snapshotOf(s: LocalState, extra: { version: string; strategies: 
   const groups = { ...p, stats: st } as unknown as Record<string, unknown>;
   const stat = (f: StatField) => Number(f.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], groups) ?? 0);
   return {
-    ...extra, rank: p.rank, highestRank: p.highestRank, xp: p.season.xp ?? 0, achievements: Object.keys(p.achievements),
+    ...extra, rank: p.rank, highestRank: p.highestRank, xp: p.season.xp ?? 0, level: levelOf(p).level, achievements: Object.keys(p.achievements),
     wearing: { title: p.title ?? 'trader', banner: p.banner, pattern: p.pattern ?? 'default', accent: p.accent ?? 'default', border: p.border, ...myFinish(p) }, motto: p.motto ?? '', badges: p.badges ?? [],
     owned: COSMETICS.filter((c) => !c.free && earnedHere(p, c.key)).map((c) => c.key),
     stats: Object.fromEntries((Object.keys(STAT_FIELDS) as StatField[]).map((f) => [f, stat(f)])),

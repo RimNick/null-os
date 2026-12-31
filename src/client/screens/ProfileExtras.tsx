@@ -31,7 +31,7 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
           <ol>
             <li><b>Play a ranked match.</b> Your climb, return chart and record by format start drawing after it.<button className="link-btn" onClick={() => onGo?.('play')}>Play →</button></li>
             <li><b>Take the first Academy lesson.</b> Three minutes on reading a candle chart, with a quiz.<button className="link-btn" onClick={() => onGo?.('academy')}>Academy →</button></li>
-            <li><b>Check today's challenges.</b> Three daily goals pay extra Season Track XP.<button className="link-btn" onClick={() => onGo?.('season')}>Season →</button></li>
+            <li><b>Check today's challenges.</b> Three daily goals pay extra XP.<button className="link-btn" onClick={() => onGo?.('season')}>Season →</button></li>
           </ol>
         </section>
       ) : <>

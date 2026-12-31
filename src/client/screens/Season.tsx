@@ -211,7 +211,7 @@ function Challenges({ state, onClaim }: { state: ChallengeState; onClaim: (id: s
   const waiting = rows.filter((x) => x.done && !x.claimed).reduce((a, x) => a + x.xp, 0), open = rows.filter((x) => !x.done).reduce((a, x) => a + x.xp, 0);
   return (
     <div data-testid="challenges">
-      <header className="section-head"><div><h1>Challenges</h1><p>Free goals for extra Season Track XP. Everyone gets the same ones.</p></div><div className="ch-pot">{waiting > 0 && <div className="now"><b>{waiting}</b><span>XP to collect now</span></div>}<div><b>{open}</b><span>XP still to win</span></div></div></header>
+      <header className="section-head"><div><h1>Challenges</h1><p>Free goals for extra XP, for your season and your player level. Everyone gets the same ones.</p></div><div className="ch-pot">{waiting > 0 && <div className="now"><b>{waiting}</b><span>XP to collect now</span></div>}<div><b>{open}</b><span>XP still to win</span></div></div></header>
       <div className="season-chals">{col('daily', 'Daily', r.day)}{col('weekly', 'Weekly', r.week)}</div>
     </div>
   );
