@@ -674,7 +674,7 @@ export function App() {
             <button className="m-ghost" onClick={() => { clearRecovery(); setRecovery(null); }}>Abandon (no LP change)</button>
           </div></div>
         )}
-        {screen.name === 'nav' && !guideOn && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
+        {screen.name === 'nav' && !guideOn && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast code={myAvatar(profile)} keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
         {screen.name === 'nav' && !guideOn && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
         {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue avatar={myAvatar(profile)} />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
@@ -732,7 +732,7 @@ export function App() {
       {guideOn && screen.name === 'nav' && <GuidedTour steps={openSteps(PC_TOUR, net.off)} tab={screen.target} tabAt={(t) => `.topnav [data-nav="${t}"]`} page=".app-body" still={!bold} onGo={nav} onDone={endGuide} onPlay={guidePlay} from={guide === 'asked' ? 1 : 0} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
-      {screen.name === 'nav' && !guideOn && screen.target !== 'avatar' && !queue && fresh.length > 0 && <UnlockToast keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar', fin ? { collection: 'finish' } : {}); }} onClose={closeToast} />}
+      {screen.name === 'nav' && !guideOn && screen.target !== 'avatar' && !queue && fresh.length > 0 && <UnlockToast code={myAvatar(profile)} keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar', fin ? { collection: 'finish' } : {}); }} onClose={closeToast} />}
       {screen.name === 'nav' && !guideOn && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}

@@ -6,11 +6,12 @@ import { ProfileCardModal, ProfileCharts } from './ProfileExtras';
 import { ACHIEVEMENTS, CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type MatchSummary, type Profile } from '../state/profile';
 import { Spark } from '../components/Spark';
 import { Icon } from '../components/Icon';
+import { Award, TitlePlate } from '../components/Reward';
 import { SubNav } from '../components/SubNav';
 import { rankLabel, type RankTier } from '../../core/scoring/ranks';
 import { myBanner, nameFit } from '../components/Banner';
 import { LivePicture } from '../components/Avatar';
-import { AchievementIcon, BannerArt, RankAura, RankFrame, RankMark } from '../components/art';
+import { BannerArt, RankAura, RankFrame, RankMark } from '../components/art';
 import { ordinal, pct, signedPct, signedUsd } from '../format';
 import './profile.css';
 import { BestTrades } from '../replay/BestTrades';
@@ -89,7 +90,7 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
           </div>
           <div className="hf-base">
             <h1 style={nameFit(profile.name, clanTag)}>{clanTag && <span className="mono">[{clanTag}]</span>}{profile.name}</h1>
-            {titleName(profile.title) && <b>{titleName(profile.title)}</b>}
+            {titleName(profile.title) && <TitlePlate name={titleName(profile.title)!} />}
             {profile.motto && <p>{profile.motto}</p>}
             {!clanName && !profile.motto && <p>No clan yet</p>}
             {badges.length > 0 && <div className="badge-row">{badges.map((b) => <Badge key={b} id={b} />)}</div>}
@@ -107,7 +108,7 @@ function ProfileOverview({ profile, clanName, clanTag, onGo, go }: { profile: Pr
           </section>
           <div className="hf-pair">
             <button className="hf-plate" onClick={() => onGo?.('season')}><span className="clan-diamond"><b>{level}</b></span><h3>{CURRENT_SEASON.name} track</h3><p>{level >= TRACK_LEVELS ? 'Track complete' : `${into} of ${XP_PER_LEVEL} XP`}</p></button>
-            <button className="hf-plate" onClick={() => go('achievements')}><span className="hf-medal">{latest ? <AchievementIcon icon={latest.icon} size={44} /> : <Icon name="trophy" size={44} />}</span><h3>{earned} of {ACHIEVEMENTS.length}</h3><p>achievements{latest ? `, latest ${latest.name}` : ''}</p></button>
+            <button className="hf-plate" onClick={() => go('achievements')}><span className="hf-medal"><Award id={latest?.id ?? 'victory'} off={!latest} /></span><h3>{earned} of {ACHIEVEMENTS.length}</h3><p>achievements{latest ? `, latest ${latest.name}` : ''}</p></button>
           </div>
         </div>
       </div>
@@ -200,7 +201,7 @@ function Achievements({ profile }: { profile: Profile }) {
     <>
       <header className="section-head"><div><h1>Achievements</h1><p>{n} of {ACHIEVEMENTS.length} earned. Feature up to three on your banner from Collection.</p></div></header>
       <div className="me-ach">{list.map((a) => (
-        <article key={a.id} className={got(a.id) ? 'got' : ''}><span><AchievementIcon icon={a.icon} size={56} /></span><div><b>{a.name}</b><p>{a.description}</p><small>{got(a.id) ? `Earned ${new Date(got(a.id)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Not earned yet'}</small></div></article>
+        <article key={a.id} className={got(a.id) ? 'got' : ''}><Award id={a.id} off={!got(a.id)} /><div><b>{a.name}</b><p>{a.description}</p><small>{got(a.id) ? `Earned ${new Date(got(a.id)).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Not earned yet'}</small></div></article>
       ))}</div>
     </>
   );

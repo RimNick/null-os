@@ -1,8 +1,9 @@
 import { ActivityFeed, MarketTicker } from '../components/Alive';
 import { Avatar, avatarOf } from '../components/Avatar';
 import type { Clan, JournalEntry } from '../state/local';
-import { challengeIcon, type ChallengeView } from '../state/challenges';
+import { challengeMark, type ChallengeView } from '../state/challenges';
 import { Icon } from '../components/Icon';
+import { Emblem } from '../components/Reward';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FORMATS, type MatchFormat } from '../../core/match/match';
 import { RANK_TIERS, rankLabel, type Rank, type RankTier } from '../../core/scoring/ranks';
@@ -303,7 +304,7 @@ export function Lobby(props: {
               const have = Math.max(0, Math.min(g.have, g.need)), [text, note] = g.text.split(/ \((.+)\)$/);
               return (
                 <button key={g.id} className={`goal ${g.done ? 'done' : ''} ${g.claimed ? 'claimed' : ''}`} onClick={() => props.onNav?.('season')} title={`Today's challenge: ${g.text}`}>
-                  <span className="goal-ic"><Icon name={challengeIcon(g)} /></span>
+                  <span className="goal-ic">{g.done ? <Icon name="check" /> : <Emblem id={challengeMark(g)} small />}</span>
                   <span className="goal-text"><b>{text}</b>
                     {/* A bar only says something when there are steps to count. */}
                     {g.need > 1 && !g.done && <span className="goal-bar"><i style={{ width: `${(have / g.need) * 100}%` }} /></span>}

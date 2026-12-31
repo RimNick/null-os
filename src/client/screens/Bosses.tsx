@@ -1,4 +1,4 @@
-import { Icon } from '../components/Icon';
+import { Emblem } from '../components/Reward';
 import { useState } from 'react';
 import { BOSSES, type BossDef } from '../../core/boss/bosses';
 import { describeCheck } from '../../core/boss/objective';
@@ -55,7 +55,7 @@ export function BossesScreen(props: { records: BossRecords; still: boolean; onFi
           <div className="bs-roster" role="radiogroup" aria-label="Choose a boss">
             {BOSSES.map((x) => (
               <button key={x.id} role="radio" aria-checked={x.id === id} className={`${x.id === id ? 'on' : ''} ${won(x) ? 'won' : ''}`} style={{ ['--bc' as string]: x.color }} onClick={() => setId(x.id)} data-testid={`boss-${x.id}`}>
-                <BossFace id={x.id} /><b>{x.name}</b>{won(x) && <span className="bs-won" aria-label="Beaten"><Icon name="trophy" size={14} /></span>}
+                <BossFace id={x.id} /><b>{x.name}</b>{won(x) && <span className="bs-won" aria-label="Beaten"><Emblem id="trophy" small /></span>}
               </button>
             ))}
           </div>

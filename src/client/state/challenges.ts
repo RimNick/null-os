@@ -1,6 +1,7 @@
 import { createRng } from '../../core/rng';
 import type { TradeTier } from '../../core/scoring/tiers';
 import { load, save } from '../storage';
+import type { EmblemId } from '../art/emblems';
 import type { AcademyProgress } from './academy';
 import type { Profile } from './profile';
 
@@ -153,5 +154,6 @@ export function claim(s: ChallengeState, p: Profile, id: string, academy: Academ
   return { state, profile };
 }
 
-/** The icon of a challenge, picked from its text. Shared by the Season page and the Play bar. */
-export const challengeIcon = (c: ChallengeView) => (c.done ? 'check' : /profit|\$/i.test(c.text) ? 'chart' : /drill|Academy/i.test(c.text) ? 'target' : /half|win|first/i.test(c.text) ? 'trophy' : /trade|drawdown/i.test(c.text) ? 'target' : 'swords');
+/** The picture of each challenge. Shared by the Season page and the Play bar. */
+const MARK: Record<string, EmblemId> = { d_profit: 'gains', d_tophalf: 'trophy', d_emerald: 'gem', d_blitz: 'bolt', d_diverse: 'candles', d_calm: 'shield', d_drills: 'target', d_personal: 'chart', w_win3: 'trophy', w_bank: 'ingots', w_gold: 'gem', w_clean: 'shield', w_drills: 'target', w_blitz3: 'bolt' };
+export const challengeMark = (c: ChallengeView): EmblemId => MARK[c.id] ?? 'swords';

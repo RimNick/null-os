@@ -4,6 +4,9 @@
 
 ### Every page tidied up
 
+- **Achievements are pixel art medals.** All 16 have their own struck coin with its own picture (candles, a crown, crossed swords, a vault, a centurion's helmet) in bronze, silver or gold. They show on the Profile, in the Collection, on your player card and after a match. Ones you haven't earned are the same medal, unlit.
+- **Titles are name plates everywhere**: the Collection, under your name, in chests (cast in the colour of their rarity) and in the pop-up for new items, which now shows a picture of what you unlocked.
+- **Challenges, cups, boss wins and prizes use drawn trophies, targets, swords and gems** in place of the flat icons, and the trophies in the Profile hall match them.
 - **Earnings never run into anything** (PC). On the victory screen a big profit used to slide under the League Points card, and in the results header it ran into the next number. Every amount now has room for its full size, in the same lettering as the website.
 - **The live profit on the match graph finds free space** instead of sitting on candles, the price, the news banner or a pop-up. Long prices are no longer cut off at the edge, and portraits at the edge of the graph are no longer cut in half.
 - **Win pop-ups** fit the window and no longer let the graph show through the amount.

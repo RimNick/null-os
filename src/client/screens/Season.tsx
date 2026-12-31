@@ -5,13 +5,13 @@ import { sparks } from '../components/sparks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CURRENT_SEASON, seasonBank, seasonLevel, seasonXp, type Profile } from '../state/profile';
 import { ACCENTS, BADGES, PATTERNS, SEASON_TRACK, TRACK_LEVELS, XP_PER_LEVEL, xpIntoLevel, type SeasonRecap, type TrackReward } from '../state/progression';
-import { Medal, TitlePlate } from '../components/Reward';
+import { Emblem, Medal, TitlePlate } from '../components/Reward';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
 import { BannerArt } from '../components/art';
 import { rankLabel } from '../../core/scoring/ranks';
 import { signedPct, signedUsd, usd } from '../format';
-import { challengeIcon, resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
+import { challengeMark, resetsAt, view, type ChallengeState, type ChallengeView } from '../state/challenges';
 import { loadAcademy } from '../state/academy';
 import { BankTab, BoardTab } from '../season/SeasonBank';
 import { badgesOf } from '../state/cosmetics';
@@ -221,7 +221,7 @@ function ChallengeRow({ c, onClaim }: { c: ChallengeView; onClaim: () => void })
   const fmt = (n: number) => (c.money ? usd(n, 0) : String(Math.floor(n)));
   return (
     <div className={`ch-row ${c.done ? 'done' : ''} ${c.claimed ? 'claimed' : ''}`} data-testid={`challenge-${c.id}`}>
-      <span className="ch-ic" style={{ ['--p' as string]: `${(have / c.need) * 100}%` }}><Icon name={challengeIcon(c)} size={46} /></span>
+      <span className="ch-ic" style={{ ['--p' as string]: `${(have / c.need) * 100}%` }}><Emblem id={challengeMark(c)} /></span>
       <div className="ch-main">
         <span className="ch-text">{c.text}</span>
         <div className="ch-bar"><i style={{ width: `${(have / c.need) * 100}%` }} /></div>

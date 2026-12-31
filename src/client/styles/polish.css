@@ -187,7 +187,7 @@
 .hl-list li > div { flex: 1; min-width: 0; } .hl-list b { display: block; font: 600 16px / 20px var(--font-display); } .hl-list li > div > span { color: var(--text-dim); font-size: 14px; line-height: 19px; }
 .hl-list strong { font-size: 17px; font-weight: 600; } .hl-list time { flex: none; width: 44px; color: var(--text-faint); font-size: 14px; }
 .hl-events li { padding: 10px 18px; align-items: baseline; }
-.hl-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text-dim); border: 1px solid var(--edge); border-radius: 50%; } .hl-list .won .hl-ic { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 50%, transparent); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.hl-list .medal { flex: none; width: 56px; height: 56px; }
 
 /* coach */
 .coach { gap: 16px; } .coach-head { padding: 20px 24px; } .coach-head h2 { margin: 0; font: 600 24px / 30px var(--font-display); } .coach-head p { margin: 2px 0 0; font-size: 14px; }

@@ -75,22 +75,6 @@ export function BannerArt({ id, uid, pattern, accent, still }: { id: BannerId; u
   );
 }
 
-export function AchievementIcon({ icon, size = 18 }: { icon: string; size?: number }) {
-  const d: Record<string, string> = {
-    trophy: 'M7 4H17V8A5 5 0 0 1 7 8Z M4 5H7V8A3 3 0 0 1 4 5Z M17 5H20A3 3 0 0 1 17 8Z M11 13H13V17H11Z M8 18H16V20H8Z',
-    shield: 'M12 3L19 6V11C19 15 16 18.5 12 20C8 18.5 5 15 5 11V6Z',
-    bolt: 'M13 2L5 13H11L10 22L19 10H13Z',
-    candle: 'M10 6H14V18H10Z M11.5 2H12.5V6H11.5Z M11.5 18H12.5V22H11.5Z',
-    crown: 'M4 18L3 7L8 11L12 5L16 11L21 7L20 18Z',
-    eye: 'M2 12C5 6 19 6 22 12C19 18 5 18 2 12Z M12 9A3 3 0 1 0 12.1 9Z',
-  };
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <path d={d[icon] ?? d.trophy} fill="currentColor" fillRule="evenodd" />
-    </svg>
-  );
-}
-
 /** Neutral thumbnail for Market Wire stories (identical styling regardless of story content). */
 export function WireThumb({ kind }: { kind: string }) {
   const glyph: Record<string, string> = {

@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
+import { TitlePlate } from '../components/Reward';
 import { DEFAULT_AVATAR, decodeAvatar, encodeAvatar, type Avatar as Look } from '../../core/avatar/avatar';
 import type { FinishKind } from '../../core/cosmetics/finish-items';
 import { lootDef, type LootBannerId } from '../../core/cosmetics/loot-items';
@@ -45,7 +46,7 @@ export const ChestArt = memo(function ChestArt({ tier, live = false, empty, pose
 export function ItemArt({ itemKey, code, still = true, big = false }: { itemKey: string; code: string; still?: boolean; big?: boolean }) {
   const i = itemKey.indexOf(':'), kind = itemKey.slice(0, i), id = itemKey.slice(i + 1), color = RARITY[lootDef(itemKey)?.rarity ?? 'common'].color;
   if (kind === 'banner') return <span className="loot-pic banner"><LootBannerArt id={id as LootBannerId} still={still} plain /></span>;
-  if (kind === 'title') return <span className="loot-pic title" style={{ '--r': color } as CSSProperties}><b>{lootDef(itemKey)?.name}</b></span>;
+  if (kind === 'title') return <span className="loot-pic title" style={{ '--r': color } as CSSProperties}><TitlePlate name={lootDef(itemKey)?.name ?? ''} metal={color} big={big} /></span>;
   if (kind === 'win' || kind === 'loss') { const k = kind as FinishKind, s = sceneOf(k, id); return <span className="loot-pic scene"><FinishCanvas kind={k} id={id} code={code} framing="preview" {...(still ? { at: s.still } : { loop: s.hit + 4.2 })} /></span>; }
   const slot = kind.slice(7), me = decodeAvatar(code) ?? DEFAULT_AVATAR;
   // A mask or a hat is easier to see without the player's other face gear in the way.

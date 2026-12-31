@@ -5,7 +5,7 @@ import { seasonBanner, seasonItemName, type SeasonBannerId } from '../../core/se
 import { CURRENT_SEASON, MILESTONES, nextMilestone, PRIZE_RULES, SEASON_PRIZES, type BoardRow, type Milestone, type SeasonBoard, type SeasonStep } from '../../core/season/season';
 import { Avatar, avatarOf } from '../components/Avatar';
 import { BannerArt } from '../components/art';
-import { TitlePlate } from '../components/Reward';
+import { Emblem, TitlePlate } from '../components/Reward';
 import { Icon } from '../components/Icon';
 import { ChestArt } from '../loot/art';
 import { ordinal, signedUsd, usd } from '../format';
@@ -181,7 +181,7 @@ export function BoardTab({ onSignIn, onPlay }: Go) {
           <h2>When the season ends</h2><p>Won once, by these places, and never given again.</p>
           <ul>{prizes.map((t) => { const b = bannerOf(t.items); return (
             <li key={t.upTo}>
-              <span className="sb-prize-art">{b ? <BannerArt id={b} uid={`pz-${b}`} still={t.upTo !== 1} /> : <Icon name="trophy" size={26} />}</span>
+              <span className="sb-prize-art">{b ? <BannerArt id={b} uid={`pz-${b}`} still={t.upTo !== 1} /> : <Emblem id="bronze-cup" />}</span>
               <div><b>{t.label}</b>{b && <span>{seasonBanner(b)!.name} banner{seasonBanner(b)!.animated ? ', animated' : ''}</span>}<span>{titleOf(t.items)} title</span></div>
             </li>); })}</ul>
           <p className="faint">Needs {PRIZE_RULES.minMatches} finished online matches and a total above $0. Higher places also get the prizes below them.</p>
