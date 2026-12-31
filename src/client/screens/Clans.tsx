@@ -257,7 +257,7 @@ function Roster({ profile, clan }: { profile: Profile; clan: Clan }) {
         </article>
         {members.map((m, i) => (
           <article key={m.name} className="clan-card">
-            <div className="clan-card-art"><BannerArt id={(['meridian', 'verdant', 'aurora', 'obsidian', 'meridian'] as const)[i % 5]} uid={`r-${m.name.replace(/\W/g, '')}`} /></div>
+            <div className="clan-card-art"><BannerArt id={(['meridian', 'verdant', 'aurora', 'obsidian', 'meridian'] as const)[i % 5]} still /></div>
             <span className="clan-role">{m.role}</span>
             <LivePicture className="clan-card-face" code={avatarOf({ name: m.name, isBot: true })} cut alt="" draggable={false} />
             <h3>{m.name}</h3>

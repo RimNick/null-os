@@ -8,31 +8,34 @@ import type { CosmeticItem } from './types';
 export type LootRarity = Exclude<TwistRarity, 'mythic'>;
 export type LootBannerId =
   | 'slate' | 'firstchart' | 'blueprint' | 'dunes' | 'contour' | 'monolith' | 'skyline' | 'marble' | 'pines' | 'tape' | 'nightrain'
-  | 'glass' | 'summit' | 'vaultdoor' | 'tide' | 'forge' | 'fireflies' | 'gilded' | 'crystal' | 'northern' | 'thunder' | 'warp' | 'molten' | 'horizon' | 'nullcore' | 'liquidgold';
+  | 'glass' | 'summit' | 'vaultdoor' | 'tide' | 'forge' | 'fireflies' | 'gilded' | 'crystal' | 'northern' | 'thunder' | 'warp' | 'molten' | 'horizon' | 'nullcore' | 'liquidgold'
+  | NewBannerId;
+/** The second set, after 0.3.68. */
+export type NewBannerId = 'lanterns' | 'reef' | 'arcade' | 'cabin' | 'metro' | 'windmill' | 'koi' | 'library' | 'sakura' | 'lighthouse' | 'clockwork' | 'jellyfish' | 'volcano' | 'neonstreet' | 'dragon' | 'ghostship' | 'galaxy' | 'waterfall' | 'liftoff' | 'bullbear';
 export type LootBanner = { id: LootBannerId; name: string; about: string; rarity: LootRarity; animated: boolean };
-const still = (id: LootBannerId, rarity: LootRarity, name: string, about: string): LootBanner => ({ id, name, about, rarity, animated: false });
+/** Every banner moves since the pixel art redraw; `animated` stays for the lists that say so. */
 const moving = (id: LootBannerId, rarity: LootRarity, name: string, about: string): LootBanner => ({ id, name, about, rarity, animated: true });
 
 export const LOOT_BANNERS: LootBanner[] = [
-  still('slate', 'common', 'Cut Slate', 'Cold stone, clean edges.'),
-  still('firstchart', 'common', 'First Chart', 'Everyone remembers their first one.'),
-  still('blueprint', 'common', 'Blueprint', 'The mark, before it was a mark.'),
-  still('dunes', 'common', 'Night Dunes', 'Quiet sand under a low moon.'),
-  still('contour', 'common', 'Contour', 'High ground, mapped.'),
-  still('monolith', 'uncommon', 'Monolith', 'It was here before the market.'),
-  still('skyline', 'uncommon', 'Night Desk', 'Somebody is still working.'),
-  still('marble', 'uncommon', 'Black Marble', 'Veined with something expensive.'),
-  still('pines', 'uncommon', 'Pine Ridge', 'Fog in the valley, first light above.'),
+  moving('slate', 'common', 'Cut Slate', 'Cold stone, clean edges.'),
+  moving('firstchart', 'common', 'First Chart', 'Everyone remembers their first one.'),
+  moving('blueprint', 'common', 'Blueprint', 'The mark, before it was a mark.'),
+  moving('dunes', 'common', 'Night Dunes', 'Quiet sand under a low moon.'),
+  moving('contour', 'common', 'Contour', 'High ground, mapped.'),
+  moving('monolith', 'uncommon', 'Monolith', 'It was here before the market.'),
+  moving('skyline', 'uncommon', 'Night Desk', 'Somebody is still working.'),
+  moving('marble', 'uncommon', 'Black Marble', 'Veined with something expensive.'),
+  moving('pines', 'uncommon', 'Pine Ridge', 'Fog in the valley, first light above.'),
   moving('tape', 'uncommon', 'Running Tape', 'Candles that never stop climbing past.'),
   moving('nightrain', 'uncommon', 'Night Rain', 'City light through wet glass.'),
-  still('glass', 'rare', 'Stained Glass', 'Four colours, one window.'),
-  still('summit', 'rare', 'Summit', 'The last hundred metres.'),
-  still('vaultdoor', 'rare', 'Vault Door', 'Eight bolts and no handle.'),
+  moving('glass', 'rare', 'Stained Glass', 'Four colours, one window.'),
+  moving('summit', 'rare', 'Summit', 'The last hundred metres.'),
+  moving('vaultdoor', 'rare', 'Vault Door', 'Eight bolts and no handle.'),
   moving('tide', 'rare', 'Moonlit Tide', 'It always comes back in.'),
   moving('forge', 'rare', 'The Forge', 'Embers off the anvil.'),
   moving('fireflies', 'rare', 'Fireflies', 'Small lights in a big forest.'),
-  still('gilded', 'epic', 'Gilded Age', 'Gold leaf, floor to ceiling.'),
-  still('crystal', 'epic', 'Amethyst Cave', 'You found the room behind the room.'),
+  moving('gilded', 'epic', 'Gilded Age', 'Gold leaf, floor to ceiling.'),
+  moving('crystal', 'epic', 'Amethyst Cave', 'You found the room behind the room.'),
   moving('northern', 'epic', 'Northern Lights', 'The sky, showing off.'),
   moving('thunder', 'epic', 'Thunderhead', 'Volatility, seen from below.'),
   moving('warp', 'epic', 'Light Speed', 'Everything behind you is a line.'),
@@ -40,6 +43,26 @@ export const LOOT_BANNERS: LootBanner[] = [
   moving('horizon', 'legendary', 'Event Horizon', 'Light bends. You do not.'),
   moving('nullcore', 'legendary', 'NULL Core', 'What the whole thing runs on.'),
   moving('liquidgold', 'legendary', 'Liquid Gold', 'Poured, never set.'),
+  moving('lanterns', 'common', 'Paper Lanterns', 'Let them go. Some come back.'),
+  moving('reef', 'common', 'Coral Reef', 'Plenty more in the sea.'),
+  moving('arcade', 'common', 'Insert Coin', 'One more game, then bed.'),
+  moving('cabin', 'common', 'Snowed In', 'The market is closed. The stove is not.'),
+  moving('metro', 'uncommon', 'Last Train', 'Mind the gap.'),
+  moving('windmill', 'uncommon', 'Windmill Hill', 'It turns whether you watch or not.'),
+  moving('koi', 'uncommon', 'Koi Pond', 'Slow is also a strategy.'),
+  moving('library', 'uncommon', 'Night Library', 'One of the books is awake.'),
+  moving('sakura', 'rare', 'Cherry Blossom', 'Best seen for one week a year.'),
+  moving('lighthouse', 'rare', 'Lighthouse', 'Somebody has to stay up.'),
+  moving('clockwork', 'rare', 'Clockwork', 'Time in the market, timed.'),
+  moving('jellyfish', 'rare', 'Deep Bloom', 'No bones, no worries.'),
+  moving('volcano', 'rare', 'Eruption', 'Price discovery.'),
+  moving('neonstreet', 'epic', 'Neon Street', 'It never rains here. It pours.'),
+  moving('dragon', 'epic', 'Jade Dragon', 'It has seen every cycle.'),
+  moving('ghostship', 'epic', 'Ghost Ship', 'Still sailing. Still short.'),
+  moving('galaxy', 'epic', 'Spiral Galaxy', 'A hundred billion positions.'),
+  moving('waterfall', 'epic', 'Hidden Falls', 'Down is a direction too.'),
+  moving('liftoff', 'legendary', 'Lift-Off', 'Next stop, the moon.'),
+  moving('bullbear', 'legendary', 'Bull and Bear', 'They have been at it for years.'),
 ];
 export const lootBanner = (id: string): LootBanner | undefined => bannerIndex.get(id);
 const bannerIndex = new Map<string, LootBanner>(LOOT_BANNERS.map((b) => [b.id, b]));
@@ -68,6 +91,8 @@ const AVATAR: Array<[string, string, LootRarity, 'live'?]> = [
 ];
 const FINISH: Array<[string, string, LootRarity]> = [
   ['loss:anvil', 'Heavy Bags', 'rare'], ['loss:abducted', 'Abducted', 'epic'], ['win:portal', 'Through the Gate', 'epic'], ['win:meteor', 'Impact', 'legendary'],
+  ['win:bloom', 'In Bloom', 'uncommon'], ['win:wave', 'Big Wave', 'rare'], ['win:checkmate', 'Checkmate', 'rare'], ['win:bull', 'Bull Run', 'epic'], ['win:rocket', 'To the Moon', 'legendary'], ['win:dragon', 'Dragonfire', 'legendary'],
+  ['loss:sharks', 'Shark Tank', 'rare'], ['loss:train', 'Wrong Side of the Trade', 'rare'], ['loss:tornado', 'Blown Account', 'epic'], ['loss:kraken', 'Dragged Under', 'epic'],
 ];
 
 export type LootDef = { key: string; name: string; rarity: LootRarity; animated?: boolean; about?: string };

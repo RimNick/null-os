@@ -30,6 +30,19 @@ export const FINISHES: FinishDef[] = [
   // 0.3.44: from chests only.
   w('portal', 'Through the Gate', 'The gate opens. You are what comes out.', 'chest'),
   w('meteor', 'Impact', 'You arrive from very high up.', 'chest'),
+  // The pixel remodel: more of both kinds.
+  w('podium', 'Top Step', 'Three steps. You take the tall one.'),
+  w('cash', 'Make It Rain', 'It has to land somewhere.'),
+  w('sunrise', 'Golden Hour', 'The day starts when you say so.'),
+  w('arcade', 'Next Level', 'Up you go. Mind the gap.', 'first_match'),
+  w('slash', 'One Cut', 'Drawn, done, sheathed.', 'duel_win'),
+  w('sword', 'The Chosen', 'It would not move for anyone else.', 'victory'),
+  w('wave', 'Big Wave', 'You were early. Ride it.', 'chest'),
+  w('checkmate', 'Checkmate', 'Two moves ahead the whole time.', 'chest'),
+  w('bloom', 'In Bloom', 'Patience pays, all at once.', 'chest'),
+  w('bull', 'Bull Run', 'Get on or get out of the way.', 'chest'),
+  w('rocket', 'To the Moon', 'Next stop: the Moon.', 'chest'),
+  w('dragon', 'Dragonfire', 'It answers to you.', 'chest'),
   l('rain', 'Rainy Day', 'A cloud of your own.'),
   l('drop', 'Long Way Down', 'Red candles, then the floor.'),
   l('lights', 'Lights Out', 'The bulb had one job.'),
@@ -44,6 +57,18 @@ export const FINISHES: FinishDef[] = [
   l('anvil', 'Heavy Bags', 'You were holding them. Now they are holding you.', 'chest'),
   l('abducted', 'Abducted', 'Taken for further study.', 'chest'),
   l('hole', 'Event Horizon', 'Nothing gets out, not even profit.', 'gold_trade'),
+  l('grave', 'Rest in Profit', 'Gone, but the fees live on.'),
+  l('bubble', 'The Bubble', 'It only ever went up.'),
+  l('binned', 'Binned', 'Right in. Nice throw.'),
+  l('trapdoor', 'Trapdoor', 'The floor was a suggestion.', 'first_match'),
+  l('bear', 'Bear Market', 'It has been asleep for a while.', 'bank_5k'),
+  l('melt', 'Meltdown', 'Too hot to hold.', 'blitz_win'),
+  l('quicksand', 'Sinking Fund', 'Struggling makes it faster.', 'historical_match'),
+  l('gameover', 'Game Over', 'Continue? The clock is running.', 'comeback'),
+  l('sharks', 'Shark Tank', 'They smelled the leverage.', 'chest'),
+  l('train', 'Wrong Side of the Trade', 'That light was not the end of the tunnel.', 'chest'),
+  l('tornado', 'Blown Account', 'And there it goes.', 'chest'),
+  l('kraken', 'Dragged Under', 'Something down there wanted your position.', 'chest'),
 ];
 
 /** What everyone starts with, and what a player falls back to when an item is taken away. */

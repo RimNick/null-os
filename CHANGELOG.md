@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Banners and win and loss animations remade in pixel art
+
+- **Every banner is redrawn in the new pixel style, and every one moves.** All 37: the five starting banners (which were nearly plain stripes), the 26 from chests and the six from the Seasonal Bank. Patterns and accent colours from the Season Track are woven into the new pictures.
+- **20 new banners in chests**, among them a coral reef, a koi pond, a night train, a lighthouse, a volcano, a ghost ship, a jade dragon, a rocket launch and the bull against the bear.
+- **All 30 win and loss animations are remade** as full pixel art scenes with their own place, light and movement.
+- **24 new win and loss animations.** Wins: Top Step, Make It Rain, Golden Hour, Next Level, One Cut, The Chosen, Big Wave, Checkmate, In Bloom, Bull Run, To the Moon and Dragonfire. Losses: Rest in Profit, The Bubble, Binned, Trapdoor, Bear Market, Meltdown, Sinking Fund, Game Over, Shark Tank, Wrong Side of the Trade, Blown Account and Dragged Under. Six are free, eight come with achievements and ten from chests.
+- **They cost much less to run.** The banner lists show pictures that start moving when you point at them, and in the match intro and line-up only the main cards move.
+- Your face is back on the big reward on the Season page. It was hidden behind the banner. Locked banners and animations are easier to see.
+
 ## 0.3.68 (2026-12-31): Clearer matches and results
 
 ### The match and everything after it (PC)

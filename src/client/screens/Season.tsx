@@ -107,8 +107,8 @@ function Track({ profile }: { profile: Profile }) {
 /** A reward drawn as what it is: a banner for patterns and accents, the words for a title, a medal for a badge. */
 export function RewardArt({ r, big, face }: { r: TrackReward; big?: boolean; face?: ReactNode }) {
   const uid = `${big ? 'big' : 'st'}-${r.id}`;
-  if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" />{face}</span>;
-  if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} />{face}</span>;
+  if (r.kind === 'pattern') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} pattern={r.id} accent="#baff86" still={!big} plain={!face} />{face}</span>;
+  if (r.kind === 'accent') return <span className="season-art-b"><BannerArt id="obsidian" uid={uid} accent={ACCENTS.find((a) => a.id === r.id)?.color} still={!big} plain={!face} />{face}</span>;
   if (r.kind === 'badge') return <span className="season-art-m"><Medal id={r.id} /></span>;
   return <span className="season-art-p"><TitlePlate name={rewardName(r)} big={big} /></span>;
 }

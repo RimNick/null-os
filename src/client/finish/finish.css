@@ -62,7 +62,7 @@
 .fp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .fp-tile { display: grid; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: color-mix(in srgb, var(--text) 2.5%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .fp-tile .finish-canvas { aspect-ratio: 16 / 10; height: auto; background: var(--bg); } .fp-tile > span { display: grid; gap: 1px; padding: 8px 10px 9px; } .fp-tile b { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px; } .fp-tile small { font-size: 12.5px; color: var(--text-dim); }
-.fp-tile:hover { border-color: var(--line-strong); } .fp-tile.on { border-color: var(--null-green); } .fp-tile.locked .finish-canvas { opacity: 0.5; filter: saturate(0.5); } .fp-tile.locked:hover .finish-canvas, .fp-tile.locked.on .finish-canvas { opacity: 1; filter: none; }
+.fp-tile:hover { border-color: var(--line-strong); } .fp-tile.on { border-color: var(--null-green); } .fp-tile.locked .finish-canvas { opacity: 0.7; } .fp-tile.locked:hover .finish-canvas, .fp-tile.locked.on .finish-canvas { opacity: 1; filter: none; }
 .outcome.theatre { z-index: 200; }
 @media (max-width: 1100px) { .fp-body { grid-template-columns: minmax(0, 1fr); } .fp-stage { position: static; } }
 

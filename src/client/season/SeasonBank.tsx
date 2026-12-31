@@ -53,7 +53,7 @@ function ChestMark({ rarity, count }: { rarity: LootRarity; count: number }) {
 /** A milestone's reward, drawn as what it is. */
 function RewardArt({ m, big }: { m: Milestone; big?: boolean }) {
   const banner = bannerOf(m.items), title = titleOf(m.items), chest = RARITY_ORDER.find((r) => m.chests?.[r]);
-  if (banner) return <span className="season-art-b"><BannerArt id={banner} uid={`sb-${banner}`} still={!big} /></span>;
+  if (banner) return <span className="season-art-b"><BannerArt id={banner} uid={`sb-${banner}`} still={!big} plain /></span>;
   if (chest) return <ChestMark rarity={chest} count={m.chests![chest]!} />;
   return <span className="season-art-p"><TitlePlate name={title ?? ''} big={big} /></span>;
 }
@@ -181,8 +181,8 @@ export function BoardTab({ onSignIn, onPlay }: Go) {
           <h2>When the season ends</h2><p>Won once, by these places, and never given again.</p>
           <ul>{prizes.map((t) => { const b = bannerOf(t.items); return (
             <li key={t.upTo}>
-              <span className="sb-prize-art">{b ? <BannerArt id={b} uid={`pz-${b}`} still={t.upTo !== 1} /> : <Emblem id="bronze-cup" />}</span>
-              <div><b>{t.label}</b>{b && <span>{seasonBanner(b)!.name} banner{seasonBanner(b)!.animated ? ', animated' : ''}</span>}<span>{titleOf(t.items)} title</span></div>
+              <span className="sb-prize-art">{b ? <BannerArt id={b} uid={`pz-${b}`} still={t.upTo !== 1} plain /> : <Emblem id="bronze-cup" />}</span>
+              <div><b>{t.label}</b>{b && <span>{seasonBanner(b)!.name} banner</span>}<span>{titleOf(t.items)} title</span></div>
             </li>); })}</ul>
           <p className="faint">Needs {PRIZE_RULES.minMatches} finished online matches and a total above $0. Higher places also get the prizes below them.</p>
         </section>}

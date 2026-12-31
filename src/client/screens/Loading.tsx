@@ -47,7 +47,7 @@ function LoadingCard({ p, i, still }: { p: LoadingPlayer; i: number; still: bool
   const bank = p.seasonBank;
   return (
     <div className={`lu-card ${p.isYou ? 'you' : ''} ${prog >= 0.995 ? 'ready' : ''}`} style={{ ['--i' as string]: i }} data-testid="loading-card">
-      <div className="lu-art"><BannerArt id={p.banner} uid={`ld-${p.id}`} /></div>
+      <div className="lu-art"><BannerArt id={p.banner} still={!p.isYou} /></div>
       <div className="lu-face"><LivePicture code={p.avatar} cut alt="" draggable={false} /></div>
       {p.isYou && <span className="lu-you">You</span>}
       <div className="lu-info">
