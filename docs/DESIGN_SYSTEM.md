@@ -96,7 +96,7 @@ Rules to reuse on other screens:
 - **The wheel tells the truth.** Slice angles are the odds and the stop position is the roll. Never slow down next to a better slice to tease.
 - **Opening:** the light climbs from the chest's colour to the prize's colour, then the lid opens. Any key or click skips it, and the prize is saved before it plays.
 - **Sounds** come from the existing set. No coins, no jackpot sounds.
-- Every banner is pixel art and moves (`loot/banners*.ts`, `season/banners.ts`): 100 by 210 pixels, 12 pictures a second on the shared beat, stopped when off screen and still with reduced motion. Lists show pictures that move when pointed at. In the match intro and line-up only the main cards move.
+- Every banner is pixel art and moves (`loot/banners*.ts`, `season/banners.ts`): 100 by 210 pixels, 12 pictures a second on the shared beat, stopped when off screen and still with reduced motion. Lists show pictures that move when pointed at. In the match intro and line-up only the main cards move. Never put a `filter` on a box with a moving banner in it: put the shadow in a separate shape behind it (`.cloth-shadow`).
 
 ## Excitement (0.3.31)
 

@@ -34,6 +34,7 @@ export const formatName = (f: string) => (FORMATS as Record<string, { label: str
 export function ClanBanner({ clan, level, children }: { clan: Pick<Clan, 'name' | 'tag' | 'color' | 'motto' | 'shape' | 'symbol'>; level?: number; children?: ReactNode }) {
   return (
     <aside className="clan-banner" style={{ ['--clan' as string]: clan.color }}>
+      <i className="cloth-shadow" />
       <div className="clan-banner-art"><BannerArt id="obsidian" uid="clan" pattern="rays" accent={clan.color} /></div>
       <div className="clan-banner-in">
         <Crest uid="banner" color={clan.color} shape={clan.shape} symbol={clan.symbol} size={124} />
