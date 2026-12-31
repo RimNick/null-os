@@ -3,7 +3,7 @@ import type { RankTier } from '../../core/scoring/ranks';
 import { divisionBars, rankAura, rankEmblem, rankFrame, RANK_LOOK, type Shape } from '../art/rankEmblems';
 import '../styles/rank.css';
 
-const draw = (list: Shape[], id: string) => list.map((s, i) => <path key={i} d={s.d} fill={s.fill === 'url(#face)' ? `url(#${id}f)` : s.fill} opacity={s.op} stroke={s.stroke} strokeWidth={s.sw} strokeLinejoin="miter" pathLength={s.move?.k === 'line' ? 100 : undefined} />);
+const draw = (list: Shape[], _id?: string) => list.map((s, i) => <path key={i} d={s.d} fill={s.fill} opacity={s.op} stroke={s.stroke} strokeWidth={s.sw} strokeLinejoin="miter" pathLength={s.move?.k === 'line' ? 100 : undefined} />);
 
 /** The same, with every moving part in a group that styles/rank.css can move. `--i` sets the parts off one after another. */
 const alive = (list: Shape[], id: string) => {
@@ -31,7 +31,6 @@ export const RankMark = memo(function RankMark({ tier = 'NULL', size = 64, divis
   return (
     <svg className={`rank-mark ${live ? 'live' : ''} tier-${tier.toLowerCase()} ${className}`} width={size} height={size} viewBox={plain ? '-60 -56 120 120' : `${-half} ${top} ${half * 2} ${half * 2}`} aria-hidden>
       <defs>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stopColor={L.face[2]} /><stop offset="0.5" stopColor={L.face[1]} /><stop offset="1" stopColor={L.face[0]} /></linearGradient>
         {e.glow > 0 && <radialGradient id={`${id}g`}><stop offset="0.2" stopColor={L.light} stopOpacity={e.glow} /><stop offset="0.6" stopColor={L.light} stopOpacity={e.glow * 0.28} /><stop offset="1" stopColor={L.light} stopOpacity="0" /></radialGradient>}
         {live && <clipPath id={`${id}c`}><path d={e.plate} /></clipPath>}
         {live && <linearGradient id={`${id}s`}><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.6" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>}

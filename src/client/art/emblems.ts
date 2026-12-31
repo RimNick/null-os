@@ -1,9 +1,10 @@
 /**
  * Small struck pictures as pixel art: the marks on the achievement medals, and the trophies, targets and swords used for
- * challenges and prizes. Each is built from plain shapes; every shape gets a lit upper left edge, a shaded lower right
+ * challenges, prizes, ways to play and news. Each is built from plain shapes; every shape gets a lit upper left edge, a shaded lower right
  * one and a dark outline, so they all look cut by the same hand as the season badges (art/medals.ts).
  */
-export type EmblemId = 'candles' | 'gains' | 'trophy' | 'crown' | 'gem' | 'ingots' | 'shield' | 'ring' | 'flame' | 'bolt' | 'swords' | 'team' | 'hourglass' | 'comeback' | 'vault' | 'helmet' | 'chart' | 'target' | 'silver-cup' | 'bronze-cup';
+export type EmblemId = 'candles' | 'gains' | 'trophy' | 'crown' | 'gem' | 'ingots' | 'shield' | 'ring' | 'flame' | 'bolt' | 'swords' | 'team' | 'hourglass' | 'comeback' | 'vault' | 'helmet' | 'chart' | 'target' | 'silver-cup' | 'bronze-cup'
+  | 'crest' | 'cards' | 'last' | 'pot' | 'robot' | 'globe' | 'swap' | 'blocks' | 'chip' | 'court' | 'drop' | 'bell' | 'paper';
 export const EMBLEM_CELLS = 38, COIN_CELLS = 56;
 
 type Ramp = string[];
@@ -53,6 +54,15 @@ const person = (x: number, y: number, k: number, c: 'gold' | 'blue' | 'green'): 
   { s: both(disc(x, y + 13 * k, 8 * k, 8.5 * k), rect(0, 0, 36, y + 13 * k + 0.5)), c, deep: 2 }, { s: disc(x, y, 4.6 * k, 5 * k), c, deep: 2 },
 ];
 
+const cube = (x: number, y: number, s: number): Part[] => [
+  { s: poly(x, y, x + s, y + s / 2, x + s, y + s * 1.5, x, y + s * 2, x - s, y + s * 1.5, x - s, y + s / 2), c: 'blue', flat: 0.5 },
+  { s: poly(x, y, x + s, y + s / 2, x, y + s, x - s, y + s / 2), c: 'blue', flat: 0.83, line: false }, { s: poly(x, y + s, x + s, y + s / 2, x + s, y + s * 1.5, x, y + s * 2), c: 'blue', flat: 0.3, line: false },
+];
+const ingot = (x: number, y: number, h = 12): Part[] => [
+  { s: poly(x + 2.5, y, x + 11.5, y, x + 14, y + h, x, y + h), c: 'gold', deep: 1.4 }, { s: poly(x + 3.5, y + 1, x + 10.5, y + 1, x + 11.3, y + 4, x + 2.7, y + 4), c: 'gold', flat: 1, line: false }, { s: rect(x + 4.5, y + h - 5, 5, 2), c: 'gold', flat: 0.33, line: false },
+];
+const paper = (x: number, y: number, w: number, h: number): Part => ({ s: rect(x, y, w, h), c: 'white', flat: 0.3, line: false });
+
 const PARTS: Record<EmblemId, Part[]> = {
   candles: [
     { s: rect(6.5, 13, 2, 21), c: 'red', flat: 0.7 }, { s: rect(4, 18, 7, 12), c: 'red', deep: 1.5 },
@@ -75,9 +85,7 @@ const PARTS: Record<EmblemId, Part[]> = {
     { s: poly(3.4, 13.6, 11, 13.6, 17, 31.5), c: 'violet', flat: 0.67, line: false }, { s: poly(12, 13.6, 24, 13.6, 18, 31.5), c: 'violet', flat: 0.5, line: false }, { s: poly(25, 13.6, 32.6, 13.6, 19, 31.5), c: 'violet', flat: 0.17, line: false },
     { s: rect(3, 12.6, 30, 1), c: 'violet', flat: 0.95, line: false },
   ],
-  ingots: ([[11, 7], [2, 20], [20, 20]] as const).flatMap(([x, y]): Part[] => [
-    { s: poly(x + 2.5, y, x + 11.5, y, x + 14, y + 12, x, y + 12), c: 'gold', deep: 1.4 }, { s: poly(x + 3.5, y + 1, x + 10.5, y + 1, x + 11.3, y + 4, x + 2.7, y + 4), c: 'gold', flat: 1, line: false }, { s: rect(x + 4.5, y + 7, 5, 2), c: 'gold', flat: 0.33, line: false },
-  ]),
+  ingots: [...ingot(11, 7), ...ingot(2, 20), ...ingot(20, 20)],
   shield: [
     { s: poly(18, 1.5, 33, 7, 33, 18, 29, 26, 18, 35, 7, 26, 3, 18, 3, 7), c: 'silver', deep: 1.6 },
     { s: poly(18, 6, 29, 10, 29, 18, 26, 24, 18, 30.5, 10, 24, 7, 18, 7, 10), c: 'blue', deep: 1.4 }, { s: poly(18, 7, 18, 29.5, 10.6, 23.6, 8, 18, 8, 10.6), c: 'blue', flat: 0.67, line: false },
@@ -113,6 +121,52 @@ const PARTS: Record<EmblemId, Part[]> = {
     { s: any(both(cut(disc(18, 15, 17, 14.5), disc(18, 17, 10, 9.5)), rect(0, 0, 36, 17)), rect(16, 1, 4, 8)), c: 'red', deep: 2 },
     { s: any(both(disc(18, 17, 11.5, 11), rect(0, 0, 36, 18)), rect(6.5, 17, 23, 5), poly(6.5, 21, 15, 21, 15, 34, 9, 31), poly(29.5, 21, 21, 21, 21, 34, 27, 31)), c: 'gold', deep: 2 },
     { s: any(rect(9.5, 20, 17, 3.4), rect(15.6, 22, 5, 13)), c: 'dark', flat: 0, line: false }, { s: rect(16.8, 14, 2.6, 13), c: 'gold', deep: 1 },
+  ],
+  // The five ways to play.
+  crest: [
+    { s: poly(18, 1.5, 33, 7, 33, 18, 29, 26, 18, 35, 7, 26, 3, 18, 3, 7), c: 'gold', deep: 1.6 }, { s: poly(18, 6, 29, 10, 29, 18, 26, 24, 18, 30.5, 10, 24, 7, 18, 7, 10), c: 'dark', deep: 1.4 },
+    { s: any(poly(10.5, 24, 15, 11, 18.4, 11, 13.9, 24), poly(17.6, 24, 22.1, 11, 25.5, 11, 21, 24)), c: 'gold', deep: 1 },
+  ],
+  cards: [
+    { s: poly(1.5, 11, 12, 7, 20, 29, 9.5, 33), c: 'violet', deep: 1.4 }, { s: flip(poly(1.5, 11, 12, 7, 20, 29, 9.5, 33)), c: 'violet', deep: 1.4 },
+    { s: rect(9.5, 2, 17, 27), c: 'violet', deep: 1.6 }, { s: rect(12, 4.5, 12, 22), c: 'dark', flat: 0.17, line: false },
+    { s: poly(20, 6, 13.4, 16.5, 17.2, 16.5, 15.6, 25, 22.8, 13.8, 18.8, 13.8, 22, 6), c: 'gold', deep: 1 },
+  ],
+  last: [
+    ...[[2.5, 22, 5], [9, 18, 5], [23, 20, 5], [29.5, 24, 5]].flatMap(([x, y, w]): Part[] => [{ s: rect(x + 1.8, y - 4, 1.4, 5), c: 'dark', flat: 0.6 }, { s: rect(x, y, w, 34 - y), c: 'dark', deep: 1.2 }]),
+    { s: rect(14, 14, 8.5, 20), c: 'red', deep: 2 }, { s: poly(11, 12.5, 9.5, 3.5, 14.4, 7, 18.2, 1, 22, 7, 27, 3.5, 25.5, 12.5), c: 'gold', deep: 1.6 }, { s: disc(18.2, 9.4, 1.6), c: 'red', flat: 0.7 },
+  ],
+  pot: [
+    ...ingot(11, 15, 10), ...ingot(2, 25, 9.5), ...ingot(20, 25, 9.5),
+    { s: poly(9.5, 13.5, 7.5, 4, 13.6, 8, 18, 1, 22.4, 8, 28.5, 4, 26.5, 13.5), c: 'gold', deep: 1.6 }, { s: disc(18, 10, 1.8), c: 'red' }, { s: disc(12.4, 10.4, 1.2), c: 'blue', flat: 0.7 }, { s: disc(23.6, 10.4, 1.2), c: 'blue', flat: 0.7 },
+  ],
+  robot: [
+    { s: rect(17, 2, 2, 6), c: 'silver', flat: 0.5 }, { s: disc(18, 2.6, 2.5), c: 'red' }, { s: any(rect(0.5, 14, 5, 9), rect(30.5, 14, 5, 9)), c: 'gold', deep: 1.2 }, { s: rect(12, 29, 12, 6), c: 'dark', deep: 1 },
+    { s: poly(8, 6, 28, 6, 32, 10, 32, 26, 28, 30, 8, 30, 4, 26, 4, 10), c: 'silver', deep: 2 }, { s: rect(7, 11, 22, 9), c: 'dark', flat: 0, line: false },
+    { s: any(rect(9.5, 13, 5.5, 5), rect(21, 13, 5.5, 5)), c: 'green', flat: 0.72, line: false }, { s: any(rect(10, 13, 2, 2), rect(21.5, 13, 2, 2)), c: 'green', flat: 1, line: false },
+    { s: any(rect(10, 23, 3, 4), rect(14.4, 23, 3, 4), rect(18.8, 23, 3, 4), rect(23.2, 23, 3, 4)), c: 'dark', flat: 0.17, line: false },
+  ],
+  // What a story on the Market Wire is about. No mark is good news or bad news, and none looks like a rise or a fall.
+  globe: [
+    { s: any(rect(16, 28, 4, 5), rect(10, 32, 16, 3)), c: 'gold', deep: 1 }, { s: cut(disc(18, 16, 16), disc(18, 16, 13.8), rect(18, 0, 18, 12)), c: 'gold', deep: 1 }, { s: disc(18, 15.5, 12.4), c: 'blue', deep: 3 },
+    { s: both(disc(18, 15.5, 11.6), any(poly(9, 6, 17, 4, 19, 8, 15, 12, 16, 15, 11, 16, 7, 11), poly(13, 17, 18, 18, 17, 24, 14, 27, 12, 21), poly(21, 8, 27, 7, 31, 14, 28, 20, 24, 18, 22, 13))), c: 'white', flat: 0.72, line: false },
+  ],
+  swap: [{ s: poly(2, 8, 21.5, 8, 21.5, 2.5, 34, 11, 21.5, 19, 21.5, 14, 2, 14), c: 'gold', deep: 1.6 }, { s: flip(poly(2, 23, 21.5, 23, 21.5, 17.5, 34, 26, 21.5, 34, 21.5, 29, 2, 29)), c: 'blue', deep: 1.6 }],
+  blocks: [...cube(18, 1, 8.4), ...cube(9.4, 17.4, 8.4), ...cube(26.6, 17.4, 8.4)],
+  chip: [
+    { s: any(...[8, 14, 20, 26].map((v) => any(rect(v, 1.5, 2.6, 33), rect(1.5, v, 33, 2.6)))), c: 'gold', deep: 1 }, { s: rect(5.5, 5.5, 25, 25), c: 'dark', deep: 1.8 },
+    { s: any(bar(15, 12, 10.6, 18, 2.6), bar(10.6, 18, 15, 24, 2.6), bar(21, 12, 25.4, 18, 2.6), bar(25.4, 18, 21, 24, 2.6)), c: 'white', flat: 0.83, line: false },
+  ],
+  court: [
+    { s: any(...[4.5, 12, 19.5, 27].map((x) => rect(x, 14, 4.5, 14))), c: 'white', deep: 1.4 }, { s: poly(18, 1, 35, 11, 35, 14, 1, 14, 1, 11), c: 'white', deep: 1.4 }, { s: disc(18, 8.4, 2.4), c: 'gold' }, { s: any(rect(3, 27, 30, 3.4), rect(1, 30.4, 34, 4)), c: 'white', deep: 1 },
+  ],
+  drop: [{ s: any(poly(18, 0.5, 27.5, 16, 8.5, 16), disc(18, 22.5, 11.8, 12)), c: 'blue', deep: 3 }, { s: any(poly(13, 18, 15.6, 14, 15, 24, 12, 26), disc(14, 27, 1.8)), c: 'blue', flat: 1, line: false }],
+  bell: [
+    { s: disc(18, 31, 3.8), c: 'bronze' }, { s: disc(18, 3, 2.8), c: 'gold' }, { s: any(both(disc(18, 14, 10, 10.5), rect(0, 0, 36, 14.5)), poly(8, 14, 28, 14, 31.5, 27, 4.5, 27)), c: 'gold', deep: 2.6 }, { s: rect(2, 26, 32, 4), c: 'gold', deep: 1.2 },
+  ],
+  paper: [
+    { s: rect(27, 9, 7.5, 25), c: 'white', deep: 1.2 }, { s: rect(2, 2.5, 27, 31.5), c: 'white', deep: 1.4 }, { s: rect(5, 6, 21, 4), c: 'dark', flat: 0.3, line: false }, { s: rect(5, 13, 10, 9), c: 'blue', deep: 1, line: false },
+    ...[13, 16.5, 20].map((y) => paper(17.5, y, 8.5, 1.6)), ...[25, 28.5].map((y) => paper(5, y, 21, 1.6)),
   ],
   chart: [
     { s: any(rect(2, 2, 32, 24), rect(16, 26, 4, 5), rect(9, 30, 18, 4)), c: 'dark', deep: 1.4 }, { s: rect(5, 5, 26, 18), c: 'green', flat: 0, line: false },

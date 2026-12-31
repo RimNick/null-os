@@ -1,6 +1,7 @@
 import { emblemUrl } from '../components/Reward';
 import type { ReactNode } from 'react';
 import { Fill, FULL, H, X0, X1, clouds, forest, many, r1, ridge, seeded, stars, swell } from './scenery';
+import { Pixelated } from './Pixelated';
 import './scenes.css';
 
 /**
@@ -115,14 +116,14 @@ export function Scene({ id, tint, quiet = true }: { id: SceneId; tint?: string; 
   const p = PLACES[id];
   return (
     <div className={`scene ${quiet ? 'quiet' : ''}`} data-scene={id} style={tint ? { color: tint } : undefined} aria-hidden>
-      <svg viewBox={`${X0} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMax slice">
+      <Pixelated name={`${id}:${tint ?? ''}`}><svg viewBox={`${X0} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="sc-sky" x1="0" y1="0" x2="0" y2="1">{p.sky.map((c, i) => <stop key={i} offset={[0, 0.4, 0.75][i]} stopColor={c} />)}</linearGradient>
           <radialGradient id="ar-glow"><stop offset="0" stopColor={p.light} stopOpacity="0.42" /><stop offset="0.5" stopColor={p.light} stopOpacity="0.12" /><stop offset="1" stopColor={p.light} stopOpacity="0" /></radialGradient>
         </defs>
         <rect x={X0} width={FULL} height={H} fill="url(#sc-sky)" /><ellipse cx={p.at[0]} cy={p.at[1]} rx="1100" ry="460" fill="url(#ar-glow)" />
         {p.art()}
-      </svg>
+      </svg></Pixelated>
     </div>
   );
 }

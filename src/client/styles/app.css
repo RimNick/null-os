@@ -144,7 +144,7 @@
 .wire-item { display: flex; gap: 10px; padding: 9px 10px; border-bottom: 1px solid var(--line); cursor: pointer; animation: wire-in 0.5s var(--ease); }
 .wire-item:hover { background: color-mix(in srgb, var(--null-green) 3%, transparent); }
 @keyframes wire-in { from { opacity: 0; transform: translateY(-10px); } }
-.wire-thumb { width: 40px; height: 40px; flex: none; }
+.wire-thumb { display: grid; place-items: center; width: 40px; height: 40px; flex: none; background: #101a14; box-shadow: inset 0 0 0 1px rgba(181, 190, 185, 0.16); } .wire-thumb .emblem { width: 84%; height: 84%; }
 .wire-text { min-width: 0; flex: 1; }
 .wire-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-dim); }
 .wire-title { font-size: 12.5px; line-height: 1.35; margin: 2px 0; }

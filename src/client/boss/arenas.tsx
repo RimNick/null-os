@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BossId } from '../../core/boss/bosses';
+import { Pixelated } from '../art/Pixelated';
 import { Fill, FULL, H, Line, Moon, X0, X1, clouds, deadTree, forest, glints, many, r1, ridge, seeded, stars, swell } from '../art/scenery';
 
 /**
@@ -84,13 +85,13 @@ export const arenaLight = (id: BossId) => sceneOf(id).light;
 export function Arena({ id, layer }: { id: BossId; layer: 'back' | 'front' }) {
   const s = sceneOf(id);
   return (
-    <svg className={`ar ar-${layer}`} viewBox={`${X0} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMax slice" aria-hidden>
+    <Pixelated name={`${id}:${layer}`} className={`ar ar-${layer}`}><svg viewBox={`${X0} 0 ${FULL} ${H}`} preserveAspectRatio="xMidYMax slice" aria-hidden>
       <defs>
         {layer === 'front' && <><radialGradient id="ar-mist"><stop offset="0" stopColor={s.light} stopOpacity="0.28" /><stop offset="1" stopColor={s.light} stopOpacity="0" /></radialGradient><radialGradient id="ar-water"><stop offset="0.3" stopColor="#0a2a22" stopOpacity="0.96" /><stop offset="1" stopColor="#0a2a22" stopOpacity="0" /></radialGradient></>}
         {layer === 'back' && <><linearGradient id="ar-sky" x1="0" y1="0" x2="0" y2="1">{s.sky.map((c, i) => <stop key={i} offset={[0, 0.34, 0.6, 0.82][i]} stopColor={c} />)}</linearGradient><radialGradient id="ar-glow"><stop offset="0" stopColor={s.light} stopOpacity="0.42" /><stop offset="0.5" stopColor={s.light} stopOpacity="0.12" /><stop offset="1" stopColor={s.light} stopOpacity="0" /></radialGradient></>}
         <linearGradient id="ar-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.8" /></linearGradient>
       </defs>
       {layer === 'back' ? <><rect x={X0} width={FULL} height={H} fill="url(#ar-sky)" /><ellipse cx={s.at[0]} cy={s.at[1]} rx="1100" ry="460" fill="url(#ar-glow)" />{s.back}</> : s.front}
-    </svg>
+    </svg></Pixelated>
   );
 }

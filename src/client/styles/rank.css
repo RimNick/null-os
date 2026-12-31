@@ -3,7 +3,7 @@
 .rk-sheen { transform: translateX(-120px); }
 .fx-full .rank-mark.live .rk-sheen { animation: rk-sheen 5.5s ease-in-out 0.8s infinite; } @keyframes rk-sheen { 0% { transform: translateX(-120px); } 26%, 100% { transform: translateX(150px); } }
 .fx-full .rank-mark.live .rk-glow { animation: rk-breathe 4s ease-in-out infinite; } @keyframes rk-breathe { 50% { opacity: 0.62; } }
-.fx-full .rank-mark.live .rk-halo { animation: rk-turn 60s linear infinite; } @keyframes rk-turn { to { transform: rotate(360deg); } }
+.fx-full .rank-mark.live .rk-halo { animation: rk-breathe 6s ease-in-out infinite; }
 
 /* An emblem that appears builds itself up: the card lands, the candles rise from the horizon, the price runs in, the division strokes light up.
    After that its market keeps ticking. Every part waits its turn by its number, --i. --t is a fixed scatter from 0 to 1. */
@@ -45,7 +45,7 @@
 .hf-frame .rf-corner { width: 21%; } .hf-frame .rf-top { display: none; } .hf-frame .rf-side { width: 15%; top: 40%; } .hf-frame .rf-glow { display: none; }
 .hf-you .rank-aura { position: absolute; left: calc(50% - var(--you) * 0.54 + 5px); width: calc(var(--you) * 1.08 - 10px); bottom: 0; aspect-ratio: 1; clip-path: inset(-40% 0 0 0); } .rank-aura svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ra-glow { position: absolute; inset: -12%; background: radial-gradient(closest-side, var(--ra-light), transparent); opacity: var(--ra-glow); }
-.fx-full .ra-halo { animation: ra-turn 90s linear infinite; will-change: transform; } @keyframes ra-turn { to { transform: rotate(360deg); } }
+.fx-full .ra-halo { animation: rk-breathe 6s ease-in-out infinite; }
 .fx-full .ra-lit { animation: rk-breathe 4s ease-in-out infinite; } .fx-full .rank-aura .rk-bar { animation: rk-tick calc(3.4s + var(--t) * 3s) cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i) * -0.9s) infinite; }
 .hf .hf-plate.rank { border-top-color: var(--rank); background: radial-gradient(60% 130% at 18% 50%, color-mix(in srgb, var(--rank) 20%, transparent), transparent), rgba(9, 15, 12, 0.9); } .hf .hf-plate.rank h2 { color: color-mix(in srgb, var(--rank) 72%, white); } .hf .hf-plate.rank .ss-bar i { background: var(--rank); }
 .hf .hf-plate.rank .rank-mark { width: 150px; height: 150px; margin: -10px -8px -10px -16px; } .page .hf .hf-plate.rank h2 { font-size: 32px; line-height: 40px; white-space: nowrap; }

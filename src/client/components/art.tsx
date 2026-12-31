@@ -1,3 +1,5 @@
+import type { EmblemId } from '../art/emblems';
+import { Emblem } from './Reward';
 import type { BannerId } from '../state/profile';
 import type { BaseBannerId } from '../../core/cosmetics/items';
 import { lootBanner, type LootBannerId } from '../../core/cosmetics/loot-items';
@@ -76,22 +78,8 @@ export function BannerArt({ id, uid, pattern, accent, still }: { id: BannerId; u
 }
 
 /** Neutral thumbnail for Market Wire stories (identical styling regardless of story content). */
+const WIRE_MARK: Record<string, EmblemId> = { macro: 'globe', exchange: 'swap', onchain: 'blocks', protocol: 'chip', regulation: 'court', liquidity: 'drop', listing: 'bell', markets: 'paper' };
 export function WireThumb({ kind }: { kind: string }) {
-  const glyph: Record<string, string> = {
-    macro: 'M6 30H34 M10 26V14 M17 26V10 M24 26V17 M31 26V12',
-    exchange: 'M8 14H32L26 8 M32 26H8L14 32',
-    onchain: 'M10 10H18V18H10Z M22 22H30V30H22Z M18 14H26V22',
-    protocol: 'M14 10L6 20L14 30 M26 10L34 20L26 30',
-    regulation: 'M20 6L33 12H7Z M10 14V28 M17 14V28 M23 14V28 M30 14V28 M6 31H34',
-    liquidity: 'M20 6C26 15 30 20 30 25A10 10 0 0 1 10 25C10 20 14 15 20 6Z',
-    listing: 'M8 10H32 M8 18H32 M8 26H24',
-    markets: 'M6 28L14 18L21 23L33 10',
-  };
-  return (
-    <svg className="wire-thumb" viewBox="0 0 40 40" aria-hidden>
-      <rect width="40" height="40" rx="5" fill="#132017" />
-      <path d={glyph[kind] ?? glyph.markets} stroke="#b5beb9" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <span className="wire-thumb" aria-hidden><Emblem id={WIRE_MARK[kind] ?? 'paper'} small /></span>;
 }
 

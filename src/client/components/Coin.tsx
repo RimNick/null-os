@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { TOKEN_CELLS, tokenPixels, type TokenShape } from '../art/tokens';
 import { ASSET_SPECS, MULTI_ASSET_SPECS } from '../../core/market/assets';
 
 /**
@@ -16,11 +17,17 @@ const KIND = new Map([...ASSET_SPECS, ...MULTI_ASSET_SPECS].map((a) => [a.symbol
 const hue = (s: string) => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h % 360; };
 export const coinTint = (symbol: string) => TINT[symbol] ?? `hsl(${hue(symbol)} 52% 62%)`;
 
+const made = new Map<string, string>();
+/** Each coin is drawn once and kept: 18 by 18 pixels, enlarged so that it also shrinks cleanly to list size. */
+function picture(symbol: string, kind: string): string {
+  const had = made.get(symbol); if (had) return had;
+  const N = TOKEN_CELLS, px = tokenPixels(kind as TokenShape, coinTint(symbol), kind === 'forex' ? symbol.slice(0, 2) : symbol[0]);
+  const c = document.createElement('canvas'); c.width = c.height = N * 4;
+  const g = c.getContext('2d')!;
+  for (let i = 0; i < N * N; i++) if (px[i * 4 + 3]) { g.fillStyle = `rgb(${px[i * 4]} ${px[i * 4 + 1]} ${px[i * 4 + 2]})`; g.fillRect((i % N) * 4, Math.floor(i / N) * 4, 4, 4); }
+  const url = c.toDataURL('image/png'); made.set(symbol, url); return url;
+}
+
 export const Coin = memo(function Coin({ symbol, size = 28 }: { symbol: string; size?: number }) {
-  const kind = KIND.get(symbol) ?? 'coin';
-  return (
-    <span className={`cn-badge cn-${kind}`} style={{ ['--cn' as string]: coinTint(symbol), ['--cs' as string]: `${size}px` }} aria-hidden>
-      <i>{kind === 'forex' ? symbol.slice(0, 2) : symbol[0]}</i>
-    </span>
-  );
+  return <img className="cn-badge" src={picture(symbol, KIND.get(symbol) ?? 'coin')} style={{ ['--cs' as string]: `${size}px` }} alt="" draggable={false} />;
 });

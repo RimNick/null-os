@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Emblem } from '../components/Reward';
+import { Pixelated } from '../art/Pixelated';
 import { LENGTH_CHOICES, type LengthChoice, MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
 import { Icon } from '../components/Icon';
 import { SubNav } from '../components/SubNav';
@@ -19,18 +21,13 @@ const START = 10_000;
 const tone = (v: number | null) => (v && v > 0 ? 'up' : v && v < 0 ? 'down' : '');
 const day = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** What each market is, as a picture: rolled dice for made-up prices, an hourglass for a real day out of the past. */
+/** What each market is, as a picture: a trading screen for made-up prices, an hourglass for a real day out of the past. */
 function MarketArt({ kind }: { kind: 'practice' | 'historical' }) {
   return (
-    <svg className="dk-art" viewBox="0 0 200 150" aria-hidden>
-      {[18, 38, 58, 142, 162, 182].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.14 + (i % 3) * 0.05}><rect x={x - 6} y={96 - ((i * 23) % 50)} width="12" height="60" /><rect x={x - 1} y={82 - ((i * 23) % 50)} width="2" height="90" /></g>)}
-      {kind === 'practice' ? <>
-        <rect x="50" y="22" width="100" height="84" rx="4" fill="#0c1510" stroke="currentColor" strokeWidth="3.6" /><path d="M100 106v14M76 124h48" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-        <g fill="currentColor">{[[62, 70, 18], [76, 58, 20], [90, 64, 14], [104, 48, 22], [118, 40, 18], [132, 34, 20]].map(([x, y, h], i) => <g key={x} fillOpacity={i === 2 ? 0.45 : 0.9}><rect x={x} y={y} width="8" height={h} /><rect x={x + 3} y={y - 6} width="2" height={h + 12} /></g>)}</g>
-      </> : <>
-        <path d="M66 24h68M66 126h68" stroke="currentColor" strokeWidth="8" strokeLinecap="round" /><path d="M74 28h52v14q0 16-20 33 20 17 20 33v14H74v-14q0-16 20-33-20-17-20-33z" fill="#0c1510" stroke="currentColor" strokeWidth="3.6" /><path d="M82 48h36q-4 11-18 23-14-12-18-23zM80 118q4-18 20-24 16 6 20 24z" fill="currentColor" fillOpacity="0.75" /><path d="M100 70v26" stroke="currentColor" strokeWidth="2.4" strokeDasharray="4 4" />
-      </>}
-    </svg>
+    <span className="dk-art" aria-hidden>
+      <svg viewBox="0 0 50 38" shapeRendering="crispEdges" preserveAspectRatio="xMidYMax slice">{[2, 7, 12, 34, 39, 44].map((x, i) => <g key={x} fill="currentColor" fillOpacity={0.12 + (i % 3) * 0.04}><rect x={x} y={25 - ((i * 23) % 13)} width="4" height="16" /><rect x={x + 1.5} y={21 - ((i * 23) % 13)} width="1" height="5" /></g>)}</svg>
+      <Emblem id={kind === 'practice' ? 'chart' : 'hourglass'} />
+    </span>
   );
 }
 
@@ -50,12 +47,12 @@ function Sessions({ entries, height }: { entries: JournalEntry[]; height: number
 function DeskTop() {
   return (
     <div className="dk-desk" aria-hidden>
-      <svg viewBox="0 0 1500 120" preserveAspectRatio="xMidYMin meet">
+      <Pixelated name="desk" fit="top" cell={3}><svg viewBox="0 0 1500 120" preserveAspectRatio="xMidYMin meet">
         <path d="M520 44h460l34 46H486z" fill="#0d1511" /><path d="M486 90h528v8H486z" fill="#070c09" />{Array.from({ length: 4 }, (_, r) => <g key={r}>{Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${532 - r * 7 + i * (27.2 + r * 0.9)} ${49 + r * 10}h${23 + r * 0.8}v7h${-23 - r * 0.8}z`} fill={r === 3 && i > 4 && i < 11 ? '#3a5340' : '#22332a'} />)}</g>)}
         <path d="M1070 60q26-14 52 0l8 26q-34 16-68 0z" fill="#1a2820" /><path d="M1096 54v18" stroke="#baff86" strokeWidth="3" />
         <g transform="translate(1290 -6)"><path d="M0 14h62v52q0 14-14 14H14Q0 80 0 66z" fill="#dfe6da" /><path d="M62 26q28 0 24 20-4 16-24 16" fill="none" stroke="#dfe6da" strokeWidth="8" /><ellipse cx="31" cy="14" rx="31" ry="6" fill="#4a2f1a" /><path d="M20 62L32 32h8L28 62zM34 62l12-30h8L42 62z" fill="#1c3a22" /><g className="dk-steam" stroke="#fff" strokeOpacity=".3" strokeWidth="4" fill="none" strokeLinecap="round"><path d="M20-4q-8-14 2-26t0-26M42-4q-8-14 2-26" /></g></g>
         <g transform="translate(150 20)"><path d="M0 34l150-16 22 40L14 78z" fill="#d9d2b8" /><path d="M0 34l14 44 4 0-13-45z" fill="#7a5a34" /><path d="M24 42l110-11M28 52l110-11M32 62l80-8" stroke="#8c8468" strokeWidth="2.5" /><path d="M150 4l-44 48 4 6 46-48z" fill="#edca77" /></g>
-      </svg>
+      </svg></Pixelated>
     </div>
   );
 }
