@@ -4,7 +4,7 @@
  * one and a dark outline, so they all look cut by the same hand as the season badges (art/medals.ts).
  */
 export type EmblemId = 'candles' | 'gains' | 'trophy' | 'crown' | 'gem' | 'ingots' | 'shield' | 'ring' | 'flame' | 'bolt' | 'swords' | 'team' | 'hourglass' | 'comeback' | 'vault' | 'helmet' | 'chart' | 'target' | 'silver-cup' | 'bronze-cup'
-  | 'crest' | 'cards' | 'last' | 'pot' | 'robot' | 'globe' | 'swap' | 'blocks' | 'chip' | 'court' | 'drop' | 'bell' | 'paper';
+  | 'crest' | 'cards' | 'last' | 'pot' | 'robot' | 'globe' | 'swap' | 'blocks' | 'chip' | 'court' | 'drop' | 'bell' | 'paper' | 'book' | 'film' | 'keys';
 export const EMBLEM_CELLS = 38, COIN_CELLS = 56;
 
 type Ramp = string[];
@@ -168,6 +168,15 @@ const PARTS: Record<EmblemId, Part[]> = {
     { s: rect(27, 9, 7.5, 25), c: 'white', deep: 1.2 }, { s: rect(2, 2.5, 27, 31.5), c: 'white', deep: 1.4 }, { s: rect(5, 6, 21, 4), c: 'dark', flat: 0.3, line: false }, { s: rect(5, 13, 10, 9), c: 'blue', deep: 1, line: false },
     ...[13, 16.5, 20].map((y) => paper(17.5, y, 8.5, 1.6)), ...[25, 28.5].map((y) => paper(5, y, 21, 1.6)),
   ],
+  book: [
+    { s: rect(5, 2, 26, 32), c: 'green', deep: 1.8 }, { s: rect(8, 29, 23, 4), c: 'white', deep: 1 }, { s: rect(5, 2, 4.5, 32), c: 'green', flat: 0.25, line: false },
+    { s: rect(13, 7, 14, 8), c: 'white', deep: 1 }, { s: rect(15, 10, 10, 1.6), c: 'dark', flat: 0.5, line: false }, { s: poly(25, 19, 31, 24, 19, 35.5, 13.5, 35.5, 13.5, 30), c: 'gold', deep: 1.4 }, { s: poly(14, 31.6, 17.6, 35, 14, 35), c: 'dark', flat: 0.1, line: false },
+  ],
+  film: [
+    { s: rect(1.5, 5, 33, 26), c: 'dark', deep: 1.4 }, ...[4, 9.4, 14.8, 20.2, 25.6, 31].flatMap((x): Part[] => [6.6, 26.4].map((y) => ({ s: rect(x, y, 2.6, 3), c: 'white', flat: 0.7, line: false }))),
+    { s: rect(4, 11.5, 28, 13), c: 'blue', flat: 0.17, line: false }, { s: poly(14, 12, 25, 18, 14, 24), c: 'gold', deep: 1.4 },
+  ],
+  keys: [[1, 5], [13, 5], [25, 5], [1, 17], [13, 17], [25, 17]].map(([x, y], i): Part => ({ s: rect(x, y, 10, 10), c: i === 1 ? 'green' : 'silver', deep: 1.8 })).concat([{ s: rect(1, 29, 34, 6), c: 'silver', deep: 1.8 }]),
   chart: [
     { s: any(rect(2, 2, 32, 24), rect(16, 26, 4, 5), rect(9, 30, 18, 4)), c: 'dark', deep: 1.4 }, { s: rect(5, 5, 26, 18), c: 'green', flat: 0, line: false },
     { s: any(rect(7, 15, 4, 6), rect(13, 12, 4, 9), rect(25, 7, 4, 14)), c: 'green', deep: 1, line: false }, { s: rect(19, 13, 4, 8), c: 'red', deep: 1, line: false },

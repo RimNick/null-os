@@ -4,6 +4,10 @@
 
 ### Every page tidied up
 
+- **One art style on the whole PC program.** The places behind each page, the city, all eight boss arenas and the desk are pixel art now, like the avatars and chests. What moved before still moves.
+- **Rank badges, coins, news pictures and mode pictures** are redrawn as pixel art too, for all nine ranks and every coin, stock, currency and metal.
+- **A new sign in screen**: the living city, the NULL rank badge, clear buttons, and only the ways to sign in that work on your server. Playing as a guest is a proper button.
+- **Empty and thin pages have something on them.** Journal and Best trades say what will stand there, the leaderboard has a full podium with open places, and Stats and How NULL works are in reading size with pictures.
 - **Faults found in a full scan.** In a match at 1080p the news card and the "If BTC moves" boxes are no longer cut off. The pop-up for new items only shows on the Play page, in the side column, so it no longer covers rewards or bosses. Kevin's text is clear of the background, price labels in lessons keep apart, and "Sell" fits on the Coach chart.
 - **Achievements are pixel art medals.** All 16 have their own struck coin with its own picture (candles, a crown, crossed swords, a vault, a centurion's helmet) in bronze, silver or gold. They show on the Profile, in the Collection, on your player card and after a match. Ones you haven't earned are the same medal, unlit.
 - **Titles are name plates everywhere**: the Collection, under your name, in chests (cast in the colour of their rarity) and in the pop-up for new items, which now shows a picture of what you unlocked.

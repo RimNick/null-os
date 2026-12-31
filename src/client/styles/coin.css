@@ -2,7 +2,10 @@
 .cn-badge { --cs: 28px; flex: none; display: inline-block; width: var(--cs); height: var(--cs); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
 
 div.nil { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 100%; padding: 20px 24px; box-sizing: border-box; }
-.nil-mark { flex: none; display: grid; place-items: center; width: 56px; height: 56px; color: var(--null-green); background: color-mix(in srgb, var(--null-green) 8%, transparent); clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
+.nil .emblem { flex: none; width: 57px; height: 57px; }
 .nil-text { max-width: 460px; }
 .nil-text b { display: block; font: 600 17px / 22px var(--font-display); }
 .nil-text p { margin: 3px 0 0; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+
+.nil-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: min(620px, 62vh); padding: 40px 24px; box-sizing: border-box; text-align: center; background: radial-gradient(420px 300px at 50% 36%, color-mix(in srgb, var(--null-green) 13%, transparent), transparent), rgba(9, 15, 12, 0.9); border-top: 3px solid var(--null-green); }
+.nil-page .emblem { width: 152px; height: 152px; margin-bottom: 14px; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.5)); } .nil-page.nil-page h2 { margin: 0; font: 800 34px / 40px var(--font-display); text-transform: uppercase; } .nil-page p { max-width: 520px; margin: 0; font-size: 17px; line-height: 26px; color: var(--text-dim); text-wrap: balance; } .nil-page .btn { margin-top: 18px; }

@@ -1,3 +1,4 @@
+import { Emblem } from '../components/Reward';
 import { cardFonts } from './cardFonts';
 import { useRef, useState, useEffect } from 'react';
 import { avatarUrl } from '../components/Avatar';
@@ -36,7 +37,7 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
       ) : <>
       <section className="panel pad">
         <div className="caps faint">Rank over time</div>
-        {trail.length < 2 ? <p className="faint pf-empty">Play two ranked matches to draw your climb.</p> : (
+        {trail.length < 2 ? <div className="pf-empty"><Emblem id="chart" /><p>Play two ranked matches to draw your climb.</p></div> : (
           <svg viewBox={`0 0 ${W} ${H}`} className="pf-chart" preserveAspectRatio="none">
             {RANK_TIERS.map((t) => { const y = H - ((rankIndex({ tier: t, division: ['Master', 'Grandmaster', 'NULL'].includes(t) ? null : 0, lp: 0 }) * 100 - lo) / (hi - lo)) * H; return y > 0 && y < H ? <g key={t}><line x1={0} x2={W} y1={y} y2={y} className="pf-grid" /><text x={4} y={y - 3} className="pf-axis">{t}</text></g> : null; })}
             <polyline className="pf-line" points={trail.map((v, i) => `${(i / (trail.length - 1)) * W},${H - ((v - lo) / (hi - lo)) * H}`).join(' ')} />
@@ -45,7 +46,7 @@ export function ProfileCharts({ profile, onGo }: { profile: Profile; onGo?: (whe
       </section>
       <section className="panel pad">
         <div className="caps faint">Return per match (last {hist.length || 25})</div>
-        {hist.length === 0 ? <p className="faint pf-empty">Your matches will show up here.</p> : (
+        {hist.length === 0 ? <div className="pf-empty"><Emblem id="candles" /><p>Your matches will show up here.</p></div> : (
           <svg viewBox={`0 0 ${W} ${H}`} className="pf-chart" preserveAspectRatio="none">
             <line x1={0} x2={W} y1={H / 2} y2={H / 2} className="pf-grid" />
             {hist.map((h, i) => { const bw = W / hist.length; const v = (h.netReturn / maxAbs) * (H / 2 - 6); return <rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={v >= 0 ? H / 2 - v : H / 2} height={Math.max(1, Math.abs(v))} className={h.netReturn >= 0 ? 'pf-bar up' : 'pf-bar down'}><title>{`${FORMATS[h.format as MatchFormat]?.label ?? h.format} · ${signedPct(h.netReturn)}`}</title></rect>; })}

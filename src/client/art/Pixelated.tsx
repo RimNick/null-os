@@ -46,7 +46,7 @@ export function Pixelated({ name, className = '', fit = 'ground', cell = 4, chil
       const had = made.get(key); if (had) { show(had); return; }
       make(svg, color, cell).then((c) => { made.set(key, c); show(c); }).catch(() => { if (!off) setState('plain'); });
     };
-    run(); const later = setTimeout(run, 500); // after a colour has finished fading
+    run(); const later = setTimeout(run, 650); // after a colour has finished fading
     return () => { off = true; clearTimeout(later); };
   });
   return <div ref={box} className={`pixelated ${state} ${fit} ${className}`} aria-hidden><canvas ref={view} />{children}</div>;

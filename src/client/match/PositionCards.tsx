@@ -95,7 +95,7 @@ export function PositionCards({ match, symbol, sold, earning, watching, reducedM
         );
       })}
       {cards.length === 0 && (
-        <Empty icon="collection" title="No open trades yet">{match.phase === 'prep' ? 'Look around now. When trading opens, pick a coin on the left and make your first trade.' : 'Pick a coin on the left, choose an amount and trade. It shows up here with its profit, live.'}</Empty>
+        <Empty icon="candles" title="No open trades yet">{match.phase === 'prep' ? 'Look around now. When trading opens, pick a coin on the left and make your first trade.' : 'Pick a coin on the left, choose an amount and trade. It shows up here with its profit, live.'}</Empty>
       )}
     </div>
   );

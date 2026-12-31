@@ -141,12 +141,12 @@ function Row({ r }: { r: BoardRow }) {
 }
 function Podium({ rows }: { rows: BoardRow[] }) {
   return (
-    <ol className="sb-podium">
+    <ol className={`sb-podium ${rows.length <= 3 ? 'alone' : ''}`}>
       {[rows[1], rows[0], rows[2]].map((r, i) => {
         const place = [2, 1, 3][i];
         return (
           <li key={place} className={`p${place} ${r?.you ? 'you' : ''}`} style={{ order: i }}>
-            {r ? <><Avatar code={face(r)} size={place === 1 ? 104 : 80} /><b>{r.name}</b><span className={`mono ${tone(r.net)}`}>{signedUsd(r.net)}</span></> : <span className="sb-open">Open</span>}
+            {r ? <><Avatar code={face(r)} size={place === 1 ? 104 : 80} /><b>{r.name}</b><span className={`mono ${tone(r.net)}`}>{signedUsd(r.net)}</span></> : <><svg className="sb-ghost" viewBox="0 0 40 40" shapeRendering="crispEdges" aria-hidden><path fill="currentColor" d="M14 7H26V8H28V10H29V13H30V23H29V26H27V28H25V31H29V32H32V33H34V35H35V40H5V35H6V33H8V32H11V31H15V28H13V26H11V23H10V13H11V10H12V8H14Z" /></svg><span className="sb-open">Still open</span></>}
             <i><span>{place}</span></i>
           </li>
         );

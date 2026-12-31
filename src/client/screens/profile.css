@@ -24,3 +24,7 @@
 .app-body .me-ach .medal { width: 112px; height: 112px; } .app-body .me-ach b { font-size: 20px; line-height: 26px; } .app-body .me-ach p { font-size: 15px; line-height: 21px; } .app-body .me-ach small { font-size: 14px; }
 @media (min-width: 1500px) { .app-body .me-ach { grid-template-columns: repeat(6, minmax(0, 1fr)); } } @media (min-height: 1080px) { .app-body .me-ach article { min-height: 300px; } .app-body .me-ach .medal { width: 168px; height: 168px; } }
 @media (min-width: 1500px) { .app-body .me-ach { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; } .app-body .me-ach article { padding: 20px 12px; min-height: clamp(280px, 36vh, 460px); } .app-body .me-ach b { font-size: 18px; line-height: 23px; } }
+
+/* stats: rows in reading size that fill their panel */
+.pf-empty { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: clamp(150px, 26vh, 340px); text-align: center; color: var(--text-dim); font-size: 16px; } .pf-empty .emblem { width: 114px; height: 114px; opacity: 0.85; } .pf-empty p { margin: 0; }
+.app-body .me-page .pf-charts .panel:last-child { display: flex; flex-direction: column; } .app-body .me-page .pf-formats { flex: 1; display: flex; flex-direction: column; justify-content: space-between; } .app-body .me-page .pf-format { font-size: 17px; min-height: 26px; } .app-body .me-page .pf-format b { font-size: 17px; } .app-body .me-page .pf-fbar { height: 10px; } .app-body .me-page .pf-streaks { margin-top: 14px; font-size: 16px; color: var(--text-dim); }

@@ -3,6 +3,8 @@ import { DEFAULT_MATCH } from '../../core/config';
 import { DEFAULT_LP_CONFIG } from '../../core/scoring/lp';
 import { SHORTCUTS } from '../match/fx';
 import { pct, usd } from '../format';
+import type { EmblemId } from '../art/emblems';
+import { Emblem } from '../components/Reward';
 
 /**
  * Academy: Basics (how to play NULL). Short, factual how-to-play lessons built from the live config values,
@@ -10,6 +12,7 @@ import { pct, usd } from '../format';
  */
 const LESSONS = ['The match', 'Orders', 'Costs', 'Scoring and LP', 'Trade tiers', 'Market data', 'Shortcuts'] as const;
 type Lesson = (typeof LESSONS)[number];
+const MARK: Record<Lesson, EmblemId> = { 'The match': 'swords', Orders: 'swap', Costs: 'ingots', 'Scoring and LP': 'trophy', 'Trade tiers': 'gem', 'Market data': 'globe', Shortcuts: 'keys' };
 
 export function BasicsView() {
   const [l, setL] = useState<Lesson>('The match');
@@ -20,7 +23,8 @@ export function BasicsView() {
         <nav className="ac-nav">
           {LESSONS.map((x, i) => <button key={x} className={l === x ? 'on' : ''} onClick={() => setL(x)}><span className="mono faint">{String(i + 1).padStart(2, '0')}</span> {x}</button>)}
         </nav>
-        <article className="panel pad ac-card">
+        <article className="panel pad ac-card ac-rules">
+          <Emblem id={MARK[l]} />
           {l === 'The match' && <>
             <h2>The match</h2>
             <p>Every player starts with <b>{usd(DEFAULT_MATCH.startingCapital, 0)}</b> of virtual capital. Paper trading only: no real money, no wallets, no exchange accounts.</p>

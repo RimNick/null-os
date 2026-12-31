@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EmptyPage } from '../components/Empty';
 import { Emblem } from '../components/Reward';
 import { Pixelated } from '../art/Pixelated';
 import { LENGTH_CHOICES, type LengthChoice, MATCH_LENGTH_PRESETS, presetMarketSeconds, type MatchLengthPreset } from '../../core/config';
@@ -124,7 +125,7 @@ export function PersonalScreen(props: {
           </div>
           <DeskTop />
         </>}
-        {tab === 'journal' && (j.length === 0 ? <div className="me-empty tall"><Icon name="edit" size={52} /><p>No sessions yet. When one ends it's saved here with its result, and you can note what worked and what didn't.</p><button className="btn primary big" onClick={() => setTab('new')}>Set up a session</button></div> : <>
+        {tab === 'journal' && (j.length === 0 ? <EmptyPage mark="book" title="Your trading journal" action="Set up a session" onAction={() => setTab('new')}>When a session ends it is saved here with its result, and you can write down what worked and what didn't.</EmptyPage> : <>
           <aside className="dk-sum">
             <h1>Journal</h1><p>Every session you finish, with your own notes. Kept on this device.</p>
             <b className={`dk-total mono ${tone(total)}`}>{signedUsd(total)}</b><span className="dk-dim">practice profit in {j.length} {j.length === 1 ? 'session' : 'sessions'}</span>
