@@ -410,7 +410,7 @@ export class Hub {
     const now = Date.now();
     return {
       id: party.id, leader: name(party.leader),
-      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, badge: this.store.get(pid)?.badge, you: pid === forPlayer })),
+      members: party.members.map((pid) => ({ id: pid, name: name(pid), rank: this.online.get(pid)?.rank, level: this.store.get(pid)?.game?.level, avatar: this.store.get(pid)?.avatar, banner: this.store.get(pid)?.banner, badge: this.store.get(pid)?.badge, you: pid === forPlayer })),
       pending: [...party.invited].filter(([, until]) => until > now).map(([pid]) => name(pid)),
     };
   }
@@ -539,7 +539,9 @@ export class Hub {
       // 0.3.30: leaving is a choice and is final. A dropped connection still keeps the seat (see disconnect).
       case 'profile': {
         // Reported by the player's own game: shown in the admin panel and the lobby, never used to decide a result.
+        const was = p.game?.level;
         p.game = { ...cleanSnapshot(msg.profile), at: new Date().toISOString() };
+        if (p.game.level !== was) this.avatarChanged(p.id);
         const rank = rankLabel(p.game.rank);
         if (rank !== c.rank) { c.rank = rank; this.lobbyDirty = true; }
         p.rank = rank;
@@ -613,7 +615,7 @@ export class Hub {
     return [...this.online.values()].filter((c) => c.player).map((c) => {
       const p = c.player!;
       const status = this.inRoom.has(p.id) ? 'match' : [...this.queues.values()].some((q) => q.entries.some((e) => e.playerId === p.id)) ? 'queue' : 'idle';
-      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, status, avatar: p.avatar, banner: p.banner } as LobbyPlayer;
+      return { id: p.id, name: p.name, seasonBank: this.store.bank(p).net, rank: c.rank, level: p.game?.level, status, avatar: p.avatar, banner: p.banner } as LobbyPlayer;
     }).sort((a, b) => b.seasonBank - a.seasonBank || a.name.localeCompare(b.name));
   }
 
@@ -718,7 +720,7 @@ export class Hub {
       const id = team === 0 && slot === 0 ? 'player' : `c${team}-${slot}`;
       const pid = bySeat.get(id);
       const p = pid ? this.store.get(pid) : undefined;
-      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined, avatar: p?.avatar, banner: p?.banner });
+      out.push({ id, name: p?.name ?? 'Bot', teamId: team, isBot: !p, human: !!p, you: false, seasonBank: p ? this.store.bank(p).net : undefined, rank: pid ? this.online.get(pid)?.rank : undefined, level: p?.game?.level, avatar: p?.avatar, banner: p?.banner });
     }
     return out;
   }
@@ -762,7 +764,7 @@ export class Hub {
   async startRoom(q: Pick<Queue, 'format' | 'preset' | 'market'> & { mode?: QueueMode; stake?: number; /** Casual: this scenario, or none, instead of a drawn one. */ twist?: TwistId | null }, players: string[], id = `m_${randomBytes(5).toString('hex')}`, plan?: Map<string, string>, rosterSeed?: string) {
     const humans: HumanEntry[] = players.map((pid) => {
       const rec = this.store.get(pid)!;
-      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, best: rec.bestTrade, finish: rec.finish, seatId: plan?.get(pid) };
+      return { playerId: pid, name: rec.name, rank: this.online.get(pid)?.rank, level: rec.game?.level, seasonBank: this.store.bank(rec).net, avatar: rec.avatar, banner: rec.banner, best: rec.bestTrade, finish: rec.finish, seatId: plan?.get(pid) };
     });
     // Two humans with the same name get a suffix inside the match.
     const seen = new Map<string, number>();

@@ -11,7 +11,7 @@ import { load, save } from '../storage';
 import { loadAcademy } from './academy';
 import { loadBossRecords } from './bosses';
 import { owns } from './cosmetics';
-import { seasonBank, seasonLevel, type Profile } from './profile';
+import { levelOf, seasonBank, seasonLevel, type Profile } from './profile';
 import { EMPTY_STATS } from './progression';
 
 export function metricsOf(p: Profile): Metrics {
@@ -21,7 +21,7 @@ export function metricsOf(p: Profile): Metrics {
     matches: p.lifetime.matches, wins: p.lifetime.wins, trades: p.lifetime.trades, profitable: p.lifetime.profitableTrades,
     gold: tiers.gold ?? 0, amethyst: tiers.amethyst ?? 0, emerald: tiers.emerald ?? 0,
     streak: st.bestStreak, comebacks: st.comebacks, blitzWins: st.blitzWins, duelWins: st.formatWins.duel ?? 0, teamWins: st.teamWins, historical: st.historicalMatches, longWins: st.longWins, quickWins: st.quickWins,
-    bank: seasonBank(p), level: seasonLevel(p), rank: RANK_TIERS.indexOf(p.highestRank.tier), achievements: Object.keys(p.achievements).length,
+    bank: seasonBank(p), level: seasonLevel(p), playerLevel: levelOf(p).level, rank: RANK_TIERS.indexOf(p.highestRank.tier), achievements: Object.keys(p.achievements).length,
     lessons: Object.keys(a.lessons).length, drills: a.drills.played, bosses: beaten.length,
     inGreen: +!!p.achievements.first_profit, keeper: +!!p.achievements.capital_keeper, safetyNet: +!!p.achievements.protected, golden: +!!p.achievements.gold_trade,
     ...Object.fromEntries(beaten.map((id) => [id, 1])),

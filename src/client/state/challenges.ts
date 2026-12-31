@@ -3,7 +3,7 @@ import type { TradeTier } from '../../core/scoring/tiers';
 import { load, save } from '../storage';
 import type { EmblemId } from '../art/emblems';
 import type { AcademyProgress } from './academy';
-import type { Profile } from './profile';
+import { addXp, type Profile } from './profile';
 
 /**
  * DAILY AND WEEKLY CHALLENGES (0.3.7). Free goals that pay Season Track XP; nothing to buy, nothing expires into a penalty.
@@ -144,13 +144,13 @@ export function view(s: ChallengeState, academy: AcademyProgress | null): Challe
 }
 export const claimable = (s: ChallengeState, academy: AcademyProgress | null) => view(s, academy).filter((v) => v.done && !v.claimed).length;
 
-/** Claim a finished challenge: adds its Season Track XP once. */
+/** Claim a finished challenge: adds its XP once (season and player level). */
 export function claim(s: ChallengeState, p: Profile, id: string, academy: AcademyProgress | null): { state: ChallengeState; profile: Profile } | null {
   const v = view(s, academy).find((x) => x.id === id);
   if (!v || !v.done || v.claimed) return null;
   const key = v.period;
   const state: ChallengeState = { ...s, [key]: { ...s[key], claimed: [...s[key].claimed, id] } };
-  const profile: Profile = { ...p, season: { ...p.season, xp: (p.season.xp ?? 0) + v.xp } };
+  const profile = addXp(p, v.xp);
   return { state, profile };
 }
 

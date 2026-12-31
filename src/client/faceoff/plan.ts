@@ -7,7 +7,7 @@ import { usd } from '../format';
 import type { RemoteCompetitor } from '../net/RemoteMatch';
 import type { MatchView } from '../net/view';
 import { simBanner } from '../screens/Loading';
-import { BANNERS, seasonBank, type BannerId, type Profile } from '../state/profile';
+import { BANNERS, levelOf, seasonBank, type BannerId, type Profile } from '../state/profile';
 
 /** When things happen in the face-off, in seconds from its first frame. The intro music is written to the full one. */
 export type Beats = { card: number; slash: number; from: number; to: number; versus: number; open: number; out: number };
@@ -40,9 +40,9 @@ export function planFor(match: MatchView, profile: Profile, clanTag?: string): P
   const fmt = FORMATS[match.setup.format];
   const face = (c: RemoteCompetitor | MatchView['competitors'][number], i: number): FacePlayer => {
     const base = { id: c.id, avatar: avatarOf(c), isYou: c.isPlayer };
-    if (c.isPlayer) return { ...base, name: clanTag ? `[${clanTag}] ${c.name}` : c.name, banner: profile.banner, tier: profile.rank.tier, line: `${rankLabel(profile.rank)} · ${profile.rank.lp} LP`, bank: seasonBank(profile), best: profile.lifetime.bestTrade };
+    if (c.isPlayer) return { ...base, name: clanTag ? `[${clanTag}] ${c.name}` : c.name, banner: profile.banner, tier: profile.rank.tier, line: `${rankLabel(profile.rank)} · ${profile.rank.lp} LP · Lv ${levelOf(profile).level}`, bank: seasonBank(profile), best: profile.lifetime.bestTrade };
     if (!('human' in c) || !c.human) return { ...base, name: c.name, banner: simBanner(c.name, i), line: 'human' in c ? 'Bot' : 'Simulated player' };
-    return { ...base, name: c.name, banner: isBanner(c.banner) ? c.banner : 'obsidian', tier: tierOf(c.rank), line: c.rank ?? 'Unranked', bank: c.seasonBank, best: c.best };
+    return { ...base, name: c.name, banner: isBanner(c.banner) ? c.banner : 'obsidian', tier: tierOf(c.rank), line: `${c.rank ?? 'Unranked'}${c.level ? ` · Lv ${c.level}` : ''}`, bank: c.seasonBank, best: c.best };
   };
   const teams = new Map<number, FacePlayer[]>();
   match.competitors.forEach((c, i) => teams.set(c.teamId, [...(teams.get(c.teamId) ?? []), face(c, i)]));

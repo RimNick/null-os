@@ -15,7 +15,7 @@ import { Particles } from '../components/Particles';
 import { followPointer } from '../home/drift';
 import { CityLife } from '../home/CityLife';
 import { CityScene, ModeArt, type LobbyMode } from '../components/lobbyArt';
-import { CURRENT_SEASON, seasonBank, type BannerId, type Profile } from '../state/profile';
+import { CURRENT_SEASON, levelOf, seasonBank, type BannerId, type Profile } from '../state/profile';
 import { formatFor, PARTY_PLACES, PLACE_ORDER } from '../state/party';
 import { seasonLevel, seasonXp } from '../state/profile';
 import { xpIntoLevel, XP_PER_LEVEL } from '../state/progression';
@@ -79,7 +79,7 @@ export function Lobby(props: {
    * Real players from the online layer (multiplayer thread). Their Seasonal Bank shows under their name on
    * party banners and in the "Online" list. Omitted in local play.
    */
-  onlinePlayers?: Array<{ name: string; seasonBank: number; rank?: string; avatar?: string }>;
+  onlinePlayers?: Array<{ name: string; seasonBank: number; rank?: string; level?: number; avatar?: string }>;
   /** 0.3.11: invite a real online player to your party. */
   onInvite?: (name: string) => void;
   /** True when matchmaking goes to the online server (set by the multiplayer layer). */
@@ -92,7 +92,7 @@ export function Lobby(props: {
   stake: number;
   setStake: (s: number) => void;
   /** 0.3.42: the real party on the online server. Takes the places beside you instead of the demo friends. */
-  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; badge?: boolean; banner?: string; you: boolean }>; pending: string[] } | null;
+  onlineParty?: { leader: string; members: Array<{ id: string; name: string; rank?: string; level?: number; avatar?: string; badge?: boolean; banner?: string; you: boolean }>; pending: string[] } | null;
   /** Start a match against bots only, straight away. */
   onPlayBots?: () => void;
   /** Today's challenges, shown under the party. */
@@ -206,7 +206,7 @@ export function Lobby(props: {
     if (standing) return <div key={`s${i}`} className="play-place" style={place(at)}><EmptySlot uid={`s${i}`} label="Rival" note="Joins at the start" /></div>;
     if (props.online && mates[i]) {
       const m = mates[i];
-      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} badge={m.badge} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
+      return <div key={m.id} className="play-place" style={place(at)}><PlayerBanner uid={m.id} live={live} name={m.name} rank={{ tier: 'Iron', division: null, lp: 0 }} rankText={m.rank ?? 'Online'} border={tierOf(m.rank)} avatar={avatarOf(m)} badge={m.badge} banner={(m.banner ?? 'obsidian') as BannerId} featured={[]} level={m.level} seasonBank={banks.get(m.name)} tag={m.name === props.onlineParty!.leader ? 'Party leader' : undefined} /></div>;
     }
     if (!props.online && party[i]) {
       const m = party[i];
@@ -247,7 +247,7 @@ export function Lobby(props: {
         <section className="play-stage" aria-label="Your party">
           <div className="play-cards" data-testid="banner-row">
             <div className="play-place me" style={place(0)}>
-              <PlayerBanner uid="me" live={live} seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onSwap={props.onSwapBadge} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
+              <PlayerBanner uid="me" live={live} level={levelOf(profile).level} seasonBank={seasonBank(profile)} clanTag={props.clanTag} {...myBanner(profile)} border={props.border} form={form} isLeader={inParty > 0 && !standing && leads} ready={checking || undefined} onSwap={props.onSwapBadge} onCustomise={props.onNav ? () => props.onNav!('avatar') : undefined} />
             </div>
             {beside}
           </div>
@@ -325,7 +325,7 @@ export function Lobby(props: {
             <div className="side-list" data-testid="online-players">
               {players.length === 0
                 ? <p className="side-note">Nobody else is on this server right now. Queue anyway: bots fill empty seats, and anyone who joins in the next few seconds plays with you.</p>
-                : players.map((o) => { const here = mates.some((m) => m.name === o.name); return <div key={o.name} className="friend"><Avatar code={avatarOf(o)} size={36} /><div><b>{o.name}</b><span>{here ? 'In your party' : <>{o.rank ?? 'Online'} · <i className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</i></>}</span></div>{props.onInvite && !here && <button className="btn small" onClick={() => props.onInvite!(o.name)} data-testid="player-invite">Invite</button>}</div>; })}
+                : players.map((o) => { const here = mates.some((m) => m.name === o.name); return <div key={o.name} className="friend"><Avatar code={avatarOf(o)} size={36} /><div><b>{o.name}{o.level !== undefined && <i className="lv-tag">Lv {o.level}</i>}</b><span>{here ? 'In your party' : <>{o.rank ?? 'Online'} · <i className={`mono ${o.seasonBank > 0 ? 'up' : o.seasonBank < 0 ? 'down' : ''}`}>{signedUsd(o.seasonBank)}</i></>}</span></div>{props.onInvite && !here && <button className="btn small" onClick={() => props.onInvite!(o.name)} data-testid="player-invite">Invite</button>}</div>; })}
             </div>
           ) : (
             <div className="side-list">
