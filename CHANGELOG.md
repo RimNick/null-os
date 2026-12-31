@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Frame rate (PC)
+
+- **The frame rate is back, most of all on large screens.** Since 0.3.67 the pixel art backdrops, and since 0.3.68 the new panel corners in a match, made the graphics card blend extra window-sized pictures on every frame. They look the same and no longer do.
+- The stadium's light beams behind the tally, the safe and the results stand still.
+
 ### Chart drills and menu icons (PC)
 
 - **Chart drills fill their page.** The chart takes the height your window has, the question and buttons are larger, and the four things to look at (trend, location, confirmation, room) stand beside the chart with a question each.

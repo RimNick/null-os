@@ -2,18 +2,25 @@
 
 /* ---------- the match: headings, panels ---------- */
 .match .panel, .match .m-top { position: relative; }
-/* Four pixel corners on each panel. A drawn frame, not a clip: menus and pop-ups may hang out of a panel. */
-.match :is(.discover, .standings, .m-center, .order-entry, .news-desk, .m-bottom)::after, .match .m-top::after {
-  --k: color-mix(in srgb, var(--null-green) 40%, var(--edge-2)); content: ''; position: absolute; inset: -1px; z-index: 3; pointer-events: none;
-  background: linear-gradient(var(--k) 0 0) 0 0 / 10px 2px, linear-gradient(var(--k) 0 0) 0 0 / 2px 10px, linear-gradient(var(--k) 0 0) 100% 0 / 10px 2px, linear-gradient(var(--k) 0 0) 100% 0 / 2px 10px,
-    linear-gradient(var(--k) 0 0) 0 100% / 10px 2px, linear-gradient(var(--k) 0 0) 0 100% / 2px 10px, linear-gradient(var(--k) 0 0) 100% 100% / 10px 2px, linear-gradient(var(--k) 0 0) 100% 100% / 2px 10px; background-repeat: no-repeat; }
+/* Four pixel corners on each panel, painted in the panel's own 2px border. Two ways that cost frames in a match: a frame laid over the panel
+   (over the moving chart it becomes a layer the size of the panel, and so does everything after it), and a border-image (worked out again on every repaint). */
+.match.match :is(.discover, .standings, .m-center, .order-entry, .news-desk, .m-bottom), .match.match .m-top { --k: color-mix(in srgb, var(--null-green) 40%, var(--edge-2)); border: 2px solid transparent; box-shadow: 0 0 0 1px var(--edge);
+  background: linear-gradient(var(--k) 0 0) 0 0 / 10px 2px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 0 0 / 2px 10px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 0 100% / 10px 2px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 0 100% / 2px 10px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 100% 0 / 10px 2px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 100% 0 / 2px 10px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 100% 100% / 10px 2px border-box no-repeat,
+    linear-gradient(var(--k) 0 0) 100% 100% / 2px 10px border-box no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--bg) 94%, var(--surface))) padding-box; }
 .match .panel-h, .match .m-bottom > .tabs { background: linear-gradient(180deg, color-mix(in srgb, var(--null-green) 9%, #08100b), color-mix(in srgb, var(--null-green) 3%, #08100b)); border-bottom: 2px solid var(--edge-2); }
 .match .panel-h h3 { display: flex; align-items: center; gap: 9px; font: 800 20px / 24px var(--font-display); letter-spacing: 0.03em; }
 .match .panel-h h3 .emblem { flex: none; width: 38px; height: 38px; margin: -4px 0 -4px -4px; }
 .match .panel-h .faint { font-size: 14px; color: var(--text-dim); }
 
 /* ---------- the scoreboard ---------- */
-.match .m-top { background: var(--grain), linear-gradient(180deg, #14211a, #0a120d); border: 1px solid var(--edge-2); border-bottom: 3px solid color-mix(in srgb, var(--null-green) 46%, var(--edge)); }
+.match.match .m-top { box-shadow: 0 0 0 1px var(--edge), inset 0 -3px 0 color-mix(in srgb, var(--null-green) 46%, var(--edge)); }
 .m-timer-txt .caps, .m-stat .caps { font-size: 14px; line-height: 16px; color: color-mix(in srgb, var(--text) 74%, transparent); }
 .match .m-timer .t, .match.final .m-timer .t { font-family: var(--font-display); font-weight: 800; font-size: 36px; line-height: 36px; letter-spacing: 0.03em; font-variant-numeric: tabular-nums; }
 .match .m-stat.big > span:not(.caps) { font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 32px; letter-spacing: 0.02em; }
@@ -107,7 +114,9 @@ html:not(.mobile) .results .panel-h h3 { font-weight: 800; font-size: 22px; line
 .results .hl-list { max-height: max(420px, calc(var(--fill) - 56px)); }
 @media (max-width: 1560px) { html:not(.mobile) .results .panel-h h3 { font-size: 19px; line-height: 24px; white-space: nowrap; } html:not(.mobile) .results .hl-events .panel-h .faint { display: none; } }
 /* Nothing under the found screen is drawn while it covers the window, and its lights stand still: it opens at full speed on a PC without a graphics card. */
-.app:has(> .qm-back > .scene) > :not(.qm-back) { visibility: hidden; } .qm-back > .scene .sc-beam { animation: none; }
+.app:has(> .qm-back > .scene) > :not(.qm-back) { visibility: hidden; }
+/* The stadium's lights stand still: each moving beam is a layer of its own that the graphics card blends on every frame, behind the tally and the money. */
+.scene .sc-beam.sc-beam { animation: none !important; }
 /* The line is uncovered from the left. Drawing it with dashes left holes in it where the graph is stretched tall. */
 .results .eq-line { stroke-dasharray: none; stroke-dashoffset: 0; animation: eq-show 1.4s var(--ease) 0.2s both; } @keyframes eq-show { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px); } }
 .results.still .eq-line, .reduced-motion .eq-line { animation: none; }
