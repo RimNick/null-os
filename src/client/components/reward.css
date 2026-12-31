@@ -49,3 +49,7 @@ html.mobile .ut-pics { display: none; }
 .badge .medal { width: 24px; height: 24px; margin: -3px 0; }
 @media (max-height: 860px) { .season-card .season-art-m .medal { width: 66px; height: 66px; } .season-card .t-plate { min-height: 50px; } }
 @media (max-height: 960px) { .app-body .season-chal .ch-ic { width: 76px; height: 76px; } } @media (max-width: 1400px), (max-height: 800px) { .lo-pic .medal { width: 56px; height: 56px; } .lo-pic .t-plate { width: calc(100% - 8px); justify-self: start; padding-inline: 5px; } .lo-pic .t-plate b { font-size: 11px; } }
+/* Trophies in a backdrop stay in the dark behind the page. On the Profile overview the cards would cover half of them, so they are left out. */
+.scene-cup { image-rendering: pixelated; filter: brightness(0.62); } .app:has(.hf) .scene-cup { display: none; }
+/* New items: a small card in the side column of the Play page. */
+.unlock-toast:not(.daily-toast) { width: 258px; right: 12px; bottom: 12px; } .unlock-toast .ut-pics { gap: 6px; } .ut-pics .avatar { width: 68px; height: 68px; }

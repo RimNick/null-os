@@ -50,6 +50,9 @@ export function CandleChart(props: {
   const rsiTop = volTop + volH + (volH ? 4 : 6);
   const ry = (v: number) => rsiTop + (1 - v / 100) * (rsiH - 8);
   const fmt = (p: number) => (p >= 100 ? p.toFixed(1) : p >= 1 ? p.toFixed(3) : p.toPrecision(3));
+  // Labels at the right edge keep a line's height apart, however close their prices are.
+  const labels = (props.levels ?? []).filter((l) => Number.isFinite(l.price)).map((l) => ({ l, at: y(l.price) + (l.kind === 'stop' ? 15 : -5) })).sort((a, b) => a.at - b.at);
+  labels.forEach((t, k) => { if (k) t.at = Math.max(t.at, labels[k - 1].at + 17); });
   return (
     <svg className="cc" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Price chart">
       {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={0} x2={W} y1={8 + f * priceH} y2={8 + f * priceH} className="cc-grid" />)}
@@ -68,10 +71,10 @@ export function CandleChart(props: {
         );
       })}
       {props.showSma && <polyline className="cc-sma" points={avg.slice(0, vis).map((v, i) => (v == null ? '' : `${x(i)},${y(v)}`)).filter(Boolean).join(' ')} />}
-      {(props.levels ?? []).filter((l) => Number.isFinite(l.price)).map((l, k) => (
+      {labels.map(({ l, at }, k) => (
         <g key={`l${k}`} className={`cc-level ${l.kind}`}>
           <line x1={0} x2={W} y1={y(l.price)} y2={y(l.price)} />
-          <text x={W - 6} y={y(l.price) - 4} textAnchor="end">{l.label} {fmt(l.price)}</text>
+          <text x={W - 6} y={at} textAnchor="end">{l.label} {fmt(l.price)}</text>
         </g>
       ))}
       {(props.markers ?? []).filter((m) => m.i < vis).map((m, k) => {
@@ -81,7 +84,7 @@ export function CandleChart(props: {
         return (
           <g key={`m${k}`} className={`cc-mark ${m.kind}`}>
             {m.kind === 'note' ? <circle cx={x(m.i)} cy={y(c.high) - 10} r={4} /> : <path d={below ? `M${x(m.i)} ${yy - 10} l-6 8 h12 z` : `M${x(m.i)} ${yy + 10} l-6 -8 h12 z`} />}
-            {m.label && <text x={x(m.i)} y={below ? yy + 12 : m.kind === 'note' ? y(c.high) - 18 : yy - 4} textAnchor="middle">{m.label}</text>}
+            {m.label && <text x={Math.min(x(m.i), W - 4)} y={below ? yy + 12 : m.kind === 'note' ? y(c.high) - 18 : yy - 4} textAnchor={x(m.i) > W - 30 ? 'end' : 'middle'}>{m.label}</text>}
           </g>
         );
       })}

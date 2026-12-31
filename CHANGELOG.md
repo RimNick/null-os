@@ -4,6 +4,7 @@
 
 ### Every page tidied up
 
+- **Faults found in a full scan.** In a match at 1080p the news card and the "If BTC moves" boxes are no longer cut off. The pop-up for new items only shows on the Play page, in the side column, so it no longer covers rewards or bosses. Kevin's text is clear of the background, price labels in lessons keep apart, and "Sell" fits on the Coach chart.
 - **Achievements are pixel art medals.** All 16 have their own struck coin with its own picture (candles, a crown, crossed swords, a vault, a centurion's helmet) in bronze, silver or gold. They show on the Profile, in the Collection, on your player card and after a match. Ones you haven't earned are the same medal, unlit.
 - **Titles are name plates everywhere**: the Collection, under your name, in chests (cast in the colour of their rarity) and in the pop-up for new items, which now shows a picture of what you unlocked.
 - **Challenges, cups, boss wins and prizes use drawn trophies, targets, swords and gems** in place of the flat icons, and the trophies in the Profile hall match them.

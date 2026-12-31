@@ -166,7 +166,8 @@ html:not(.mobile) .results > .results-hero { grid-template-columns: minmax(0, 1f
 /* The step-by-step help in a match keeps its buttons on one line. */
 .tour-actions .link-btn { white-space: nowrap; flex: none; }
 /* Autopilot's note is on its own tab too: in a low window the order form needs the room more. */
-@media (max-height: 960px) { .m-right:has(.news-desk) .ap-last.faint, .m-right:has(.news-desk) .tp-pay { display: none; } .m-right .news-desk { min-height: 150px; } }
+@media (max-height: 1120px) { .m-right:has(.news-desk) .ap-last.faint { display: none; } .m-right .news-desk { min-height: 190px; } .nd-row { padding-block: 7px; } }
+@media (max-height: 960px) { .m-right:has(.news-desk) .tp-pay { display: none; } .m-right .news-desk { min-height: 150px; } }
 @media (min-width: 1561px) and (max-width: 2299px) { html:not(.mobile) .results .rh-title h1 { font-size: clamp(52px, 6.4vh, 72px); } html:not(.mobile) .results .rh-stats { gap: 22px; padding-inline: 20px; } html:not(.mobile) .results > .results-hero { column-gap: 28px; } }
 /* Clear of the live price on the right of the chart. */
 @media (max-width: 1500px) { .prep-banner { left: calc(50% - 72px); max-width: 38vw; } }

@@ -17,7 +17,7 @@ const floor = (y: number, c: string, line: string, n = 26) => <><rect x={LEFT} y
 const skyline = (seed: number, base: number, min: number, vary: number, step: number) => { const r = seeded(seed); return many(Math.ceil(FULL / step), (i) => { const h = min + r() * vary; return `M${LEFT + i * step} ${base}v${r1(-h)}h${r1(step * (0.72 + r() * 0.24))}v${r1(h)}z`; }).join(''); };
 const windows = (seed: number, n: number, y0: number, y1: number) => { const r = seeded(seed); return many(n, () => `M${r1(LEFT + r() * FULL)} ${r1(y0 + r() * (y1 - y0))}h5v7h-5z`).join(''); };
 /** A pixel art trophy standing with its foot at y. */
-const cup = (x: number, y: number, k: number) => <image href={emblemUrl('trophy')} x={x - 66 * k} y={y - 109 * k} width={132 * k} height={132 * k} style={{ imageRendering: 'pixelated' }} />;
+const cup = (x: number, y: number, k: number) => <image href={emblemUrl('trophy')} x={x - 66 * k} y={y - 109 * k} width={132 * k} height={132 * k} className="scene-cup" />;
 const torso = (x: number, y: number, c: string) => <path d={`M${x} ${y}c-10-2-14-14-12-26 2-16 22-16 24 0 2 12-2 24-12 26 40 8 52 20 48 60l-10 60 6 60h-88l6-60-10-60c-4-40 8-52 48-60z`} fill={c} />;
 
 const PLACES: Record<SceneId, Place> = {
