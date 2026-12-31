@@ -111,3 +111,23 @@ html:not(.mobile) .results .panel-h h3 { font-weight: 800; font-size: 22px; line
 /* The line is uncovered from the left. Drawing it with dashes left holes in it where the graph is stretched tall. */
 .results .eq-line { stroke-dasharray: none; stroke-dashoffset: 0; animation: eq-show 1.4s var(--ease) 0.2s both; } @keyframes eq-show { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px); } }
 .results.still .eq-line, .reduced-motion .eq-line { animation: none; }
+@media (max-height: 800px) { .ty-names.ty-names > span { font-size: 15px; line-height: 16px; height: 33px; } .ty-foot { margin-top: 5px; } }
+
+/* ---------- the menu bar's four marks ---------- */
+.topnav .nav-ic { gap: 1px; } .topnav .nav-ic .emblem { width: 38px; height: 38px; filter: saturate(0.75) brightness(0.82); } .topnav .nav-ic:is(:hover, .on) .emblem { filter: none; }
+.topnav .nav-ic .nav-badge.nav-badge { top: 4px; right: 2px; min-width: 18px; width: auto; padding: 0 5px; box-sizing: border-box; }
+
+/* ---------- chart drills ---------- */
+.dr .dr-seg { min-height: 46px; } .dr .dr-seg button { padding: 0 16px; font: 700 17px / 1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; } .dr .dr-help, .dr .dr-rec { font-size: 16px; color: var(--text); } .dr .dr-rec b { font: 800 22px / 1 var(--font-display); }
+.dr .panel-h { min-height: 52px; border-bottom: 2px solid var(--edge-2); background: linear-gradient(180deg, color-mix(in srgb, var(--null-green) 9%, #08100b), color-mix(in srgb, var(--null-green) 3%, #08100b)); } .dr .panel-h.panel-h h3 { font-weight: 800; font-size: 23px; line-height: 27px; } .dr .panel-h .tag { font: 600 14px / 22px var(--font-ui); letter-spacing: 0; text-transform: none; }
+.dr .dr-main { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 520px); gap: 16px; } .dr .dr-chart { display: flex; flex-direction: column; } .dr .dr-chart .cc { margin: auto 0; }
+.dr .cc-level text, .dr .cc-mark text { font: 600 14px var(--font-ui); } .dr .cc-rsi-label { font: 500 13px var(--font-ui); fill: var(--text-dim); }
+.dr .dr-side { display: flex; flex-direction: column; } .dr .dr-side h3.dr-q { font-weight: 800; font-size: 30px; line-height: 35px; } .dr .dr-side p { font-size: 17px; line-height: 25px; color: var(--text); } .dr .dr-side .small-note, .dr > .small-note { font-size: 15px; line-height: 21px; color: var(--text-dim); }
+.dr .dr-actions .btn { min-height: 66px; font-weight: 800; font-size: 25px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.1), inset 0 -5px 0 rgba(0, 0, 0, 0.32), 0 4px 0 #050906; } .dr .dr-actions kbd { font-size: 14px; }
+.dr-look { list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; margin: 14px -24px -24px; padding: 8px 24px; border-top: 2px solid var(--edge-2); background: rgba(5, 9, 7, 0.45); } .dr-look li { display: flex; align-items: center; gap: 16px; padding: 9px 0; } .dr-look .emblem { flex: none; }
+.dr-look b { display: block; font: 800 20px / 24px var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; } .dr-look span { font-size: 15.5px; line-height: 21px; color: var(--text-dim); }
+.dr .dr-grade { align-self: flex-start; font-weight: 800; font-size: 26px; line-height: 32px; } .dr .dr-facts { justify-content: space-between; } .dr .dr-facts b { font: 800 28px / 32px var(--font-display); } .dr .dr-sig-h { font: 800 19px / 24px var(--font-display); text-transform: uppercase; color: var(--text); }
+.dr .dr-signals li { font-size: 16px; line-height: 23px; } .dr .dr-signals .faint { font-size: 15px; color: var(--text-dim); } .dr .dr-signals .tag { font: 600 13.5px / 20px var(--font-ui); letter-spacing: 0; text-transform: none; }
+.dr .dr-next { margin-top: auto; padding-top: 12px; } .dr .dr-next .btn { min-height: 52px; font: 800 20px / 1 var(--font-display); }
+@media (max-height: 800px), (max-width: 1400px) { .dr .dr-side { padding: 18px; } .dr .dr-side h3.dr-q { font-size: 23px; line-height: 27px; } .dr .dr-side p { font-size: 15px; line-height: 21px; } .dr .dr-actions { margin: 10px 0 6px; } .dr .dr-actions .btn { min-height: 52px; font-size: 21px; } .dr-look { margin: 10px -18px -18px; padding: 4px 18px; } .dr-look li { gap: 12px; padding: 5px 0; } .dr-look b { font-size: 17px; line-height: 20px; } .dr-look span { font-size: 14.5px; line-height: 18px; } }
+@media (max-height: 920px) { .dr-look.dr-look { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; align-content: center; } .dr-look span { display: none; } .dr-look li { padding: 4px 0; } .dr-look b { font-size: 16px; } }

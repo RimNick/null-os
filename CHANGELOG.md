@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Chart drills and menu icons (PC)
+
+- **Chart drills fill their page.** The chart takes the height your window has, the question and buttons are larger, and the four things to look at (trend, location, confirmation, room) stand beside the chart with a question each.
+- **Profile, Collection, Loot and Settings have pixel art icons** in the menu bar.
+- A long name in the final tally no longer touches the place under it in small windows.
+- A chest that has no size yet is no longer drawn, which gave an error in the background.
+
 ## 0.3.68 (2026-12-31): Clearer matches and results
 
 ### The match and everything after it (PC)

@@ -4,7 +4,8 @@
  * one and a dark outline, so they all look cut by the same hand as the season badges (art/medals.ts).
  */
 export type EmblemId = 'candles' | 'gains' | 'trophy' | 'crown' | 'gem' | 'ingots' | 'shield' | 'ring' | 'flame' | 'bolt' | 'swords' | 'team' | 'hourglass' | 'comeback' | 'vault' | 'helmet' | 'chart' | 'target' | 'silver-cup' | 'bronze-cup'
-  | 'crest' | 'cards' | 'last' | 'pot' | 'robot' | 'globe' | 'swap' | 'blocks' | 'chip' | 'court' | 'drop' | 'bell' | 'paper' | 'book' | 'film' | 'keys';
+  | 'crest' | 'cards' | 'last' | 'pot' | 'robot' | 'globe' | 'swap' | 'blocks' | 'chip' | 'court' | 'drop' | 'bell' | 'paper' | 'book' | 'film' | 'keys'
+  | 'person' | 'jacket' | 'chest' | 'gear';
 export const EMBLEM_CELLS = 38, COIN_CELLS = 56;
 
 type Ramp = string[];
@@ -180,6 +181,21 @@ const PARTS: Record<EmblemId, Part[]> = {
   chart: [
     { s: any(rect(2, 2, 32, 24), rect(16, 26, 4, 5), rect(9, 30, 18, 4)), c: 'dark', deep: 1.4 }, { s: rect(5, 5, 26, 18), c: 'green', flat: 0, line: false },
     { s: any(rect(7, 15, 4, 6), rect(13, 12, 4, 9), rect(25, 7, 4, 14)), c: 'green', deep: 1, line: false }, { s: rect(19, 13, 4, 8), c: 'red', deep: 1, line: false },
+  ],
+  // The four marks in the menu bar.
+  person: person(18, 11.5, 1.72, 'green'),
+  jacket: [
+    { s: any(poly(12, 3, 24, 3, 28, 6, 28, 34, 8, 34, 8, 6), poly(9, 5, 1.5, 12, 1.5, 28, 7.5, 28, 9, 14), poly(27, 5, 34.5, 12, 34.5, 28, 28.5, 28, 27, 14)), c: 'violet', deep: 2 },
+    { s: poly(13, 2, 23, 2, 18, 15), c: 'white', deep: 1 }, { s: poly(17, 5, 19, 5, 20.4, 13, 18, 16.5, 15.6, 13), c: 'gold', deep: 1 }, { s: rect(17.3, 17, 1.4, 17), c: 'dark', flat: 0.2, line: false },
+    ...[21, 27].map((y): Part => ({ s: rect(20.5, y, 2.4, 2.4), c: 'gold', flat: 0.8, line: false })),
+  ],
+  chest: [
+    { s: any(both(disc(18, 15, 16, 12.5), rect(0, 0, 36, 15)), rect(2, 14, 32, 3)), c: 'wood', deep: 2.4 }, { s: rect(2, 18, 32, 16), c: 'wood', deep: 2 },
+    { s: any(rect(5, 6, 4, 28), rect(27, 6, 4, 28)), c: 'gold', deep: 1.2 }, { s: rect(1, 15, 34, 4), c: 'gold', deep: 1.2 }, { s: rect(13.5, 13, 9, 11), c: 'gold', deep: 1.6 }, { s: any(disc(18, 17.6, 1.8), rect(17.2, 18, 1.8, 4)), c: 'dark', flat: 0.1, line: false },
+  ],
+  gear: [
+    { s: cut(any(disc(18, 18, 12), ...[0, 1, 2, 3].map((i) => { const a = (i * Math.PI) / 4, u = Math.cos(a) * 16.6, v = Math.sin(a) * 16.6; return bar(18 - u, 18 - v, 18 + u, 18 + v, 7); })), disc(18, 18, 5)), c: 'silver', deep: 2 },
+    { s: cut(disc(18, 18, 7.6), disc(18, 18, 5)), c: 'green', deep: 1, line: false },
   ],
   target: [
     { s: disc(17, 19, 15.5), c: 'red', deep: 1.6 }, { s: disc(17, 19, 11.4), c: 'white', deep: 1, line: false }, { s: disc(17, 19, 7.4), c: 'red', deep: 1, line: false }, { s: disc(17, 19, 3.4), c: 'white', flat: 1, line: false },
