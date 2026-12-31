@@ -113,7 +113,7 @@ function Facts({ p }: { p: FacePlayer }) {
 function Strip({ p, i, at }: { p: FacePlayer; i: number; at: number }) {
   return (
     <div className="fo-strip" style={{ '--at': `${at}s`, '--from': i % 2 ? 1 : -1, '--lamp': LIGHTS[i % LIGHTS.length], '--i': i } as CSSProperties} data-testid="faceoff-rival">
-      <div className="fo-art"><BannerArt id={p.banner} uid={`fo-${p.id}`} /></div>
+      <div className="fo-art"><BannerArt id={p.banner} still /></div>
       <div className="fo-lamp" />
       <div className="fo-face"><LivePicture code={p.avatar} cut fade={0.82} alt="" draggable={false} /></div>
       <div className="fo-tag"><div>

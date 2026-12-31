@@ -8,6 +8,8 @@ html[data-glide~='settings'] .set-pane { view-transition-name: tab-page; }
 html[data-glide~='tab'] .app > .scene { view-transition-name: tab-place; }
 html[data-glide~='tab'] .play-scene { view-transition-name: play-place; }
 html[data-glide]:not([data-glide~='settings']) .subnav { view-transition-name: tab-sections; }
+/* The clan's banner and menu stand still while its sections change beside them. */
+html[data-glide~='section'] .hq-side { view-transition-name: tab-sections; }
 html[data-glide] .topnav { view-transition-name: tab-bar; }
 html[data-glide] .mh { view-transition-name: tab-head; }
 html[data-glide] .online-dock { view-transition-name: over-dock; }

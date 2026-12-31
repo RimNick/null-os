@@ -25,6 +25,9 @@ export const RIVALS: Record<string, Avatar> = {
 /** How often an optional slot is used in a random look. Hats, masks and eyewear all at once hide the face. */
 const CHANCE: Partial<Record<PartSlot, number>> = { hat: 0.4, glasses: 0.3, mask: 0.1, beard: 0.25, mark: 0.2, brows: 0.6, neck: 0.35, aura: 0.25, frame: 0.4 };
 
+/** Level borders say what a player has reached, so a made-up opponent never wears one. */
+const ANYONE = (key: string) => !/^avatar\.frame:lv\d+$/.test(key);
+
 /** A random look from the parts `can` allows. `rnd` returns 0–1. */
 export function randomAvatar(rnd: () => number, can: (key: string) => boolean = () => true, keep: Partial<Avatar> = {}): Avatar {
   const pick = <T extends { id: string }>(list: T[], kind: string) => { const ok = list.filter((x) => can(`avatar.${kind}:${x.id}`)); return ok[Math.floor(rnd() * ok.length)] ?? list[0]; };
@@ -50,7 +53,7 @@ export function avatarCodeFor(name: string): string {
   let h = 2166136261;
   for (let i = 0; i < base.length; i++) h = Math.imul(h ^ base.charCodeAt(i), 16777619);
   const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x6d2b79f5; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
-  const code = encodeAvatar(RIVALS[base] ?? randomAvatar(rnd));
+  const code = encodeAvatar(RIVALS[base] ?? randomAvatar(rnd, ANYONE));
   if (cache.size > 500) cache.clear();
   cache.set(base, code);
   return code;

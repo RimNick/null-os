@@ -63,7 +63,7 @@ html:not(.mobile) .stage-fig { flex: 1 1 0; min-height: 0; container-type: size;
 .co-art { position: relative; display: block; width: 96px; height: 190px; margin-bottom: 14px; filter: drop-shadow(0 0 1px color-mix(in srgb, var(--text) 55%, transparent)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); transition: transform 0.25s var(--ease); } .co-tile:hover .co-art { transform: scale(1.04); }
 .co-art > .banner-art { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%); } .co-art .pennant { height: 100%; aspect-ratio: auto; }
 .co-tile b { font-family: var(--font-display); font-size: 17px; line-height: 21px; font-weight: 600; } .co-how { margin-top: 2px; font-size: 13.5px; line-height: 18px; color: var(--text-dim); } .co-tile.on .co-how { color: var(--null-green); }
-.co-tile.locked .co-art { opacity: 0.5; } .co-tile.locked:hover .co-art, .co-tile.trying .co-art { opacity: 1; } .co-tile.locked b { color: var(--text-dim); }
+.co-tile.locked .co-art { opacity: 0.72; } .co-tile.locked:hover .co-art, .co-tile.trying .co-art { opacity: 1; } .co-tile.locked b { color: var(--text-dim); }
 .co-mark { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r, 5px); background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text-dim); } .co-mark.on { background: var(--null-green); color: #0a1208; }
 .co-tag { position: absolute; left: 8px; top: 8px; padding: 2px 7px; border-radius: var(--r, 4px); background: color-mix(in srgb, var(--bg) 85%, transparent); font-size: 12px; line-height: 16px; color: var(--text); }
 

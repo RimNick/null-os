@@ -5,7 +5,7 @@ import { ownsItem } from '../../core/cosmetics/ownership';
 import type { CosmeticsRecord } from '../../core/cosmetics/types';
 import { rankIndex, RANK_TIERS } from '../../core/scoring/ranks';
 import { drillAccuracy, loadAcademy } from './academy';
-import { BANNERS, isUnlocked, seasonBank, seasonLevel, type Profile } from './profile';
+import { BANNERS, isUnlocked, levelOf, seasonBank, seasonLevel, type Profile } from './profile';
 import { EMPTY_STATS, TITLES, unlocked, type TitleCtx } from './progression';
 
 /**
@@ -18,7 +18,7 @@ export const setCosmetics = (c: CosmeticsRecord | null) => { server = c; };
 export function titleCtx(profile: Profile): TitleCtx {
   const a = loadAcademy();
   return { achievements: profile.achievements, stats: { ...EMPTY_STATS, ...(profile.stats ?? {}) }, level: seasonLevel(profile), bank: seasonBank(profile), lessonsDone: Object.keys(a.lessons).length,
-    drills: { played: a.drills.played, sound: Math.round((drillAccuracy(a) ?? 0) * a.drills.played) }, lifetimeTrades: profile.lifetime.trades, badges: profile.badges ?? [] };
+    drills: { played: a.drills.played, sound: Math.round((drillAccuracy(a) ?? 0) * a.drills.played) }, lifetimeTrades: profile.lifetime.trades, badges: profile.badges ?? [], playerLevel: levelOf(profile).level };
 }
 
 /** Unlocked by this profile's own progress, before anything the server says. */

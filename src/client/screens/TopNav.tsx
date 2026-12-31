@@ -1,10 +1,12 @@
 import { NullMark } from '../components/Logo';
 import { rankLabel } from '../../core/scoring/ranks';
-import { seasonBank, type Profile } from '../state/profile';
+import { levelOf, seasonBank, type Profile } from '../state/profile';
 import { signedUsd } from '../format';
 import { Avatar } from '../components/Avatar';
 import { myAvatar } from '../state/avatar';
-import { Icon } from '../components/Icon';
+import { Emblem } from '../components/Reward';
+import type { EmblemId } from '../art/emblems';
+import { LevelCrest } from '../components/Level';
 import { SearchStatus, type Search } from '../components/QueueMoment';
 
 export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop' | 'clans' | 'settings' | 'personal' | 'academy' | 'bosses' | 'dev' | 'avatar' | 'loot';
@@ -12,7 +14,7 @@ export type NavTarget = 'play' | 'profile' | 'collection' | 'season' | 'workshop
 export const PLANNED: Partial<Record<NavTarget, string>> = {};
 
 const LEFT: Array<[NavTarget, string]> = [['season', 'Season'], ['clans', 'Clans'], ['bosses', 'Boss Battles'], ['personal', 'Personal Trading'], ['workshop', 'Workshop'], ['academy', 'Academy']];
-const RIGHT: Array<[NavTarget, string, 'user' | 'collection' | 'chest' | 'gear']> = [['profile', 'Profile', 'user'], ['collection', 'Collection', 'collection'], ['loot', 'Loot', 'chest'], ['settings', 'Settings', 'gear']];
+const RIGHT: Array<[NavTarget, string, EmblemId]> = [['profile', 'Profile', 'person'], ['collection', 'Collection', 'jacket'], ['loot', 'Loot', 'chest'], ['settings', 'Settings', 'gear']];
 
 /** Every tab in the order it stands on screen, so changing tab moves the right way. The avatar maker is part of Collection. */
 export const NAV_ORDER: readonly NavTarget[] = ['play', ...LEFT.map(([t]) => t), 'dev', 'profile', 'collection', 'avatar', 'loot', 'settings'];
@@ -30,10 +32,11 @@ export function TopNav({ active, profile, onNav, clanTag, badges, developer, off
         {developer && <button className={cls('dev', 'nav-dev')} onClick={() => onNav('dev')} data-testid="nav-dev" title="Developer only: real trading on Binance">Developer</button>}
       </nav>
       <nav className="topnav-side" aria-label="You">
-        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} data-nav={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Icon name={icon} size={20} /><span>{label}</span>{badge(t)}</button>)}
+        {RIGHT.filter(([t]) => !off.includes(t)).map(([t, label, icon]) => <button key={t} data-nav={t} className={cls(t, 'nav-ic')} onClick={() => onNav(t)} aria-current={active === t ? 'page' : undefined}><Emblem id={icon} /><span>{label}</span>{badge(t)}</button>)}
       </nav>
-      <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, open your profile`}>
+      <button className="topnav-me" onClick={() => onNav('profile')} aria-label={`${profile.name}, level ${levelOf(profile).level}, open your profile`}>
         <span className="me-ring"><Avatar code={myAvatar(profile)} size={42} /></span>
+        <LevelCrest level={levelOf(profile).level} size={56} />
         <div>
           <div className="me-name">{clanTag && <span className="me-clan mono">[{clanTag}]</span>}{profile.name}</div>
           <div className="me-rank">{rankLabel(profile.rank)} · {profile.rank.lp} LP · <span className={`mono ${bank > 0 ? 'up' : bank < 0 ? 'down' : ''}`} title="Seasonal Bank: your net earnings this season beyond the $10,000 each match starts with">{signedUsd(bank)}</span></div>

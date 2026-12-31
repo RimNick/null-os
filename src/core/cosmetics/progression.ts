@@ -1,5 +1,6 @@
 import { LOOT_TITLES } from './loot-items';
 import { SEASON_TITLES } from '../season/items';
+import { LEVEL_TITLES } from './level';
 
 /**
  * Progression (0.3.6): Season Track, titles, banner patterns and accents, season badges and season recaps.
@@ -72,15 +73,18 @@ const BASE_ACCENTS: AccentId[] = ['default', 'gold'];
 export const levelFor = (xp: number) => Math.min(TRACK_LEVELS, Math.floor(xp / XP_PER_LEVEL));
 export const xpIntoLevel = (xp: number) => (levelFor(xp) >= TRACK_LEVELS ? XP_PER_LEVEL : xp % XP_PER_LEVEL);
 
-/** Season XP for one match. Personal Trading gives a little; ranked gives more for a better finish and a profit. */
-export function matchXp(o: { personal: boolean; placement: number; competitors: number; victory: boolean; netReturn: number }) {
-  if (o.personal) return 40;
+export type XpFacts = { personal: boolean; placement: number; competitors: number; victory: boolean; netReturn: number };
+export type XpPart = { label: string; xp: number };
+/** XP for one match and what it was for. Personal Trading gives a little; ranked gives more for a better finish and a profit. Counts for the season and the player level. */
+export function matchXpParts(o: XpFacts): XpPart[] {
+  if (o.personal) return [{ label: 'Finished', xp: 40 }];
   const place = o.competitors > 1 ? Math.round(((o.competitors - o.placement) / (o.competitors - 1)) * 80) : 0;
-  return 120 + place + (o.victory ? 60 : 0) + Math.max(0, Math.min(60, Math.round(o.netReturn * 1200)));
+  return [{ label: 'Match', xp: 120 }, { label: 'Place', xp: place }, { label: 'Win', xp: o.victory ? 60 : 0 }, { label: 'Profit', xp: Math.max(0, Math.min(60, Math.round(o.netReturn * 1200))) }].filter((x) => x.xp > 0);
 }
+export const matchXp = (o: XpFacts) => matchXpParts(o).reduce((a, x) => a + x.xp, 0);
 
 // ---------- Titles ----------
-export type TitleCtx = { achievements: Record<string, string>; stats: ProgressStats; level: number; bank: number; lessonsDone: number; drills: { played: number; sound: number }; lifetimeTrades: number; badges: string[] };
+export type TitleCtx = { achievements: Record<string, string>; stats: ProgressStats; level: number; bank: number; lessonsDone: number; drills: { played: number; sound: number }; lifetimeTrades: number; badges: string[]; /** Player level (level.ts); `level` is the season's. */ playerLevel: number };
 export type TitleDef = { id: string; name: string; how: string; earned: (c: TitleCtx) => boolean };
 export const TITLES: TitleDef[] = [
   { id: 'trader', name: 'Trader', how: 'Everyone starts here.', earned: () => true },
@@ -102,6 +106,7 @@ export const TITLES: TitleDef[] = [
   { id: 's0_contender', name: 'Contender', how: 'Season Track level 8.', earned: (c) => c.level >= 8 || c.badges.includes('s0_contender') },
   { id: 's0_veteran', name: 'Market Veteran', how: 'Season Track level 16.', earned: (c) => c.level >= 16 || c.badges.includes('s0_veteran') },
   { id: 's0_elite', name: 'Season 0 Elite', how: 'Season Track level 28.', earned: (c) => c.level >= 28 || c.badges.includes('s0_elite') },
+  ...LEVEL_TITLES.map((t): TitleDef => ({ id: t.id, name: t.name, how: `Reach player level ${t.level}.`, earned: (c) => c.playerLevel >= t.level })),
 ];
 export const titleName = (id: string | undefined) => (TITLES.find((t) => t.id === id) ?? LOOT_TITLES.find((t) => t.id === id) ?? SEASON_TITLES.find((t) => t.id === id))?.name;
 

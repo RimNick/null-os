@@ -1,4 +1,6 @@
 /* Scenes shown as pixel art (Pixelated.tsx): the picture, with only the moving parts drawn over it. */
-.pixelated { position: absolute; inset: 0; } .pixelated > canvas, .pixelated > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pixelated > canvas { object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; } .pixelated.middle > canvas { object-position: 50% 50%; } .pixelated.top > canvas { object-fit: contain; object-position: 50% 0; }
+.pixelated { position: absolute; inset: 0; } .pixelated > img, .pixelated > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pixelated > img { object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; } .pixelated.middle > img { object-position: 50% 50%; } .pixelated.top > img { object-fit: contain; object-position: 50% 0; }
 .pixelated.wait > svg, .pixelated.done > svg { visibility: hidden; } .pixelated.done > svg :is([class^='ar-'], [class^='sc-'], .dk-steam, .scene-cup, text) { visibility: visible; }
+/* Nothing in it moves: the drawing is not needed at all once the picture is there. */
+.pixelated.still > svg { display: none; } .pixelated.wait > img, .pixelated.plain > img { visibility: hidden; }

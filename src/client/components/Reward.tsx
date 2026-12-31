@@ -5,7 +5,7 @@ import './reward.css';
 
 const made = new Map<string, string>();
 /** Each picture is worked out once and kept, so a page full of them costs nothing. */
-const picture = (key: string, cells: number, draw: () => Uint8ClampedArray) => {
+export const picture = (key: string, cells: number, draw: () => Uint8ClampedArray) => {
   let url = made.get(key);
   if (!url) {
     const c = document.createElement('canvas');

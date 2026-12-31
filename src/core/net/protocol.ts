@@ -97,9 +97,9 @@ export function applyAccountDelta(prev: AccountState, d: AccountDelta): AccountS
   return { ...rest, orders, fills: [...prev.fills.slice(0, fillsFrom), ...d.fills], trades: [...prev.trades.slice(0, tradesFrom), ...d.trades] };
 }
 
-export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; avatar?: string; /** 0.3.44 */ banner?: string; /** 0.3.56: shows their rank badge in place of their avatar. */ badge?: boolean; you: boolean }>; pending: string[] };
-export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.34 */ avatar?: string; /** 0.3.44: the banner this player chose. */ banner?: string };
-export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string; /** 0.3.44 */ banner?: string; /** Their best online trade. Absent = none yet, or an older server. */ best?: BestTrade };
+export type PartyInfo = { id: string; leader: string; members: Array<{ id: string; name: string; rank?: string; /** 0.3.69: player level, as their game reports it. */ level?: number; avatar?: string; /** 0.3.44 */ banner?: string; /** 0.3.56: shows their rank badge in place of their avatar. */ badge?: boolean; you: boolean }>; pending: string[] };
+export type LobbyPlayer = { id: string; name: string; seasonBank: number; rank?: string; /** 0.3.69: player level, as their game reports it. */ level?: number; status: 'idle' | 'queue' | 'match'; you?: boolean; /** 0.3.34 */ avatar?: string; /** 0.3.44: the banner this player chose. */ banner?: string };
+export type Seat = { id: string; name: string; teamId: number; isBot: boolean; human: boolean; you: boolean; rank?: string; /** 0.3.69: player level, as their game reports it. */ level?: number; seasonBank?: number; connected?: boolean; /** 0.3.30: this player left the match for good. */ left?: boolean; /** 0.3.34: avatar code (players only; bots get theirs from their name). */ avatar?: string; /** 0.3.44 */ banner?: string; /** Their best online trade. Absent = none yet, or an older server. */ best?: BestTrade };
 
 export type MarketInit = {
   kind: 'synthetic' | 'historical';

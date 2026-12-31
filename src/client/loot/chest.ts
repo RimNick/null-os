@@ -46,6 +46,7 @@ const SMALL = 150;
 export const cellOf = (S: number) => (S < SMALL ? S / SMALL : Math.max(2, Math.round(S / 150)));
 
 export function drawChest(c: CanvasRenderingContext2D, x: number, y: number, S: number, rarity: Rarity, pose: ChestPose = {}) {
+  if (!(S > 0)) return; // not laid out yet: there is nothing to draw on
   const tier = RARITY_ORDER.indexOf(rarity), own = GLOW[rarity], yaw = step(pose.yaw ?? -0.36, 0.014), open = clamp(pose.open ?? 0), charge = pose.charge ?? 0, t = pose.t ?? 1.2, light = pose.light ?? own, beat = pose.t === undefined ? 0.85 : 0.72 + 0.28 * Math.sin(t * 2.2);
   const cell = pose.cell ?? cellOf(S), m = chestModel(rarity), p = picture(rarity, Math.max(8, Math.round(S / cell)), yaw, step(open, 0.004), step(beat, 0.14), light);
   const at = (v: V3, lid = false): [number, number] => { const [a, b] = place(lid ? hinged(v, m.hinge, open) : v, yaw); return [x + a * S, y + b * S]; };

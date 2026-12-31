@@ -27,7 +27,7 @@ export function clanLevel(xp: number) {
 /** Clan career medals: three tiers for each total. For show only; they give nothing in a match. */
 export const MEDAL_TIERS = ['Bronze', 'Silver', 'Gold'] as const;
 export const CLAN_MEDALS = [
-  { id: 'matches', name: 'Regulars', unit: 'ranked matches played', steps: [10, 50, 200] },
+  { id: 'matches', name: 'Regulars', unit: 'matches played', steps: [10, 50, 200] },
   { id: 'wins', name: 'Winners', unit: 'matches won', steps: [5, 25, 100] },
   { id: 'profit', name: 'Rainmakers', unit: 'earned for the clan', steps: [1_000, 10_000, 50_000] },
 ] as const;

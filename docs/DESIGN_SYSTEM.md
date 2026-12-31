@@ -36,7 +36,7 @@ Write small corners as `border-radius: var(--r, 4px)`: `--r` is 0 on the PC, and
 ## Client layout (0.3.35, owner chose League of Legends as the base)
 Styles are in `styles/client.css`, loaded last and on the desktop only. The phone has its own screens in `mobile/`.
 - **Menu bar** (`screens/TopNav.tsx`): Play button left, main tabs, icon tabs (Profile, Collection, Settings), avatar and name right.
-- **Section strip** (`components/SubNav.tsx`): every tab with more than one section uses this one component. Do not add tab rows inside a page.
+- **Section strip** (`components/SubNav.tsx`): every tab with more than one section uses this one component. Do not add tab rows inside a page. Exception: Clans uses the menu on the left in `screens/Clans.tsx` (`.hq-side`), because each line there also shows the state of its section.
 - **Backdrop** (`components/Backdrop.tsx`): one lit scene behind every page, tinted per tab.
 - **Surfaces:** content sits on the backdrop. Use a filled plate (`--plate`, `--edge`, 4px corners) only for things you act on or compare. A coloured left or top edge carries state (won, live, gold).
 - **One main thing per page**, large and lit (war, boss, championship, next reward), with the rest quieter around it.
@@ -96,7 +96,7 @@ Rules to reuse on other screens:
 - **The wheel tells the truth.** Slice angles are the odds and the stop position is the roll. Never slow down next to a better slice to tease.
 - **Opening:** the light climbs from the chest's colour to the prize's colour, then the lid opens. Any key or click skips it, and the prize is saved before it plays.
 - **Sounds** come from the existing set. No coins, no jackpot sounds.
-- Animated banners share one clock at 30 pictures a second, stop when off screen, and hold still with reduced motion.
+- Every banner is pixel art and moves (`loot/banners*.ts`, `season/banners.ts`): 100 by 210 pixels, 12 pictures a second on the shared beat, stopped when off screen and still with reduced motion. Lists show pictures that move when pointed at. In the match intro and line-up only the main cards move.
 
 ## Excitement (0.3.31)
 
@@ -124,7 +124,7 @@ adds them only when the phone interface is not in use.
 |---|---|---|
 | Player banner | `components/Banner.tsx` | Tall pennant (200×420 ratio), metallic rank frame, avatar, name, rank, 3 featured achievements |
 | Rank emblem | `art/rankEmblems.ts`, `components/RankEmblem.tsx` | Pixel art, two units to a pixel. The player card with the // mark, a skyline of candles, the live price and the sign-in dial, in one colour of light per tier (`RankMark`), its metalwork for cards (`RankFrame`) and its city behind the player on the profile (`RankAura`). Each tier has more on it than the one below. Strokes under it show the division. Under 36 pixels only the card is drawn. With `live` it builds itself up and keeps ticking: the art marks each moving part (`Move`), `styles/rank.css` moves it. No fantasy heraldry: no wings, gems or crowns. It never stands for a player |
-| Banner patterns (5) | `components/art.tsx` | Gradient + line/grid/ray/wave patterns |
+| Starting banners and Season Track patterns | `loot/banners-base.ts` | Pixel art. The pattern and accent colour are woven over the picture |
 | Wire thumbnails | `components/art.tsx` | A pixel art mark per story *category* (globe, court, bell), never per sentiment: none is red or green or shows a rise or fall |
 | Arena and mode pictures | `components/lobbyArt.tsx` | The city, shown as pixel art through `art/Pixelated.tsx`, and one mark per mode from `art/emblems.ts`; replace with commissioned art |
 | Scenes (10) | `art/scenes.tsx` | One place per tab, 3000×900, drawn wide so an ultrawide window sees more of it. `currentColor` is the tint; `.quiet` darkens the middle where the page sits. Shown as pixel art through `art/Pixelated.tsx`: name anything that moves `ar-…` or `sc-…` so it stays live |

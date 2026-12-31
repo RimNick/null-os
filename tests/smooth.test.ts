@@ -17,6 +17,14 @@ describe('the city picture stays still', () => {
     expect(css('styles/play.css')).not.toMatch(/\.arena[^{]*\{[^}]*animation/);
   });
 
+  it('does not give still pictures or panel frames a layer of their own', () => {
+    // A canvas, or a cover over the moving chart, is blended by the graphics card on every frame (lost many frames in 0.3.67 and 0.3.68).
+    const src = readFileSync('src/client/art/Pixelated.tsx', 'utf8');
+    expect(src.slice(src.indexOf('return <div ref={box}'))).toMatch(/<img /);
+    expect(src.slice(src.indexOf('return <div ref={box}'))).not.toMatch(/<canvas/);
+    expect(css('styles/matchlook.css')).not.toMatch(/(m-center|order-entry|discover|standings|news-desk|m-bottom)[^{}]*::(after|before)/);
+  });
+
   it('has its moving lights on a layer of their own', () => {
     expect(css('home/home.css')).toMatch(/\.city-life \{[^}]*will-change: transform/);
   });

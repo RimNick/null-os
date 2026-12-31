@@ -25,13 +25,14 @@ import { BossIntro } from './boss/BossIntro';
 import { bossMatchConfig, type BossDef } from '../core/boss/bosses';
 import { loadBossRecords, recordBossResult, saveBossRecords, type BossRecords } from './state/bosses';
 import { WorkshopScreen } from './screens/Workshop';
+import { clanNet, useClanNet } from './net/clans';
 import { ClansScreen } from './screens/Clans';
 import { Backdrop } from './components/Backdrop';
 import { bankMatches } from '../core/clans/progress';
 import { LoadingScreen } from './screens/Loading';
 import { FaceOff } from './faceoff/FaceOff';
 import { freshStart, hasFaceOff } from './faceoff/plan';
-import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, type Clan, type JournalEntry } from './state/local';
+import { forgetAllModelMemories, loadClan, loadJournal, loadStrategies, saveClan, saveJournal, saveModelMemories, saveStrategies, syncClan, type Clan, type JournalEntry } from './state/local';
 import type { StrategySpec } from '../core/workshop/strategy';
 import { MatchScreen } from './match/MatchScreen';
 import { LocalMatch, FORMATS, type MatchFormat, type MatchMode, type MatchResult, type MatchSetup } from '../core/match/match';
@@ -41,7 +42,7 @@ import { historicalAvailable, historicalFactory, loadTape } from './data/histori
 import { markHistoryPlayed, onRotation, pickHistoryPack, refreshHistoryReady, rotationState, topUpHistory } from './data/rotation';
 import type { CustomSetup } from './screens/CustomLobby';
 import type { HistoricalTape } from '../core/data/tape';
-import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, loadProfile, saveProfile, seasonBank, type Profile } from './state/profile';
+import { applyMatchResult, applyPersonalXp, DEFAULT_PROFILE, levelOf, loadProfile, personalGain, saveProfile, seasonBank, type Profile, type XpGain } from './state/profile';
 import { loadSettings, prefersReducedMotion, saveSettings, type Settings } from './state/settings';
 import { configureAudio, setAudioPlace, setMusic } from './audio/engine';
 import { configureGlide, glide, glideWay, resetGlide } from './glide/glide';
@@ -60,6 +61,7 @@ import { DEFAULT_AVATAR, encodeAvatar } from '../core/avatar/avatar';
 import { DEFAULT_FINISH } from '../core/cosmetics/finish-items';
 import { AvatarMaker } from './screens/AvatarMaker';
 import { RematchButton } from './components/Rematch';
+import { LevelToast } from './components/Level';
 import { UnlockToast } from './components/UnlockToast';
 import { QueueFound, SearchStatus, type Search } from './components/QueueMoment';
 import { collectUnlocks, myAvatar } from './state/avatar';
@@ -88,7 +90,7 @@ type Screen =
   | { name: 'startup' }
   | { name: 'nav'; target: NavTarget }
   | { name: 'match'; match: LocalMatch | RemoteMatch }
-  | { name: 'results'; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; season?: SeasonStep; coach?: CoachData | null; events?: MarketEventRecap[]; challenges?: string[]; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null };
+  | { name: 'results'; /** XP this match gave. */ gain?: XpGain; result: MatchResult; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; newAchievements: string[]; recap: RecapEntry[]; review: ReviewData | null; bankBefore: number; season?: SeasonStep; coach?: CoachData | null; events?: MarketEventRecap[]; challenges?: string[]; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null };
 
 type MarketEventRecap = { title: string; body: string };
 /** 0.3.7: recaps of the Market Events that ran this match (already-public headlines). */
@@ -136,7 +138,7 @@ export function App() {
   const setClan = (c: Clan | null) => { setClanState(c); saveClan(c); };
   // Bank finished ranked matches on the clan, because the profile only keeps the latest 25.
   useEffect(() => {
-    if (!clan) return;
+    if (!clan || clan.online) return;
     const totals = bankMatches(clan.totals, clan.createdAt, profile.history);
     if (totals !== clan.totals) setClan({ ...clan, totals });
   }, [clan, profile.history]);
@@ -179,7 +181,14 @@ export function App() {
   const setSettings = (s: Settings) => { setSettingsState(s); saveSettings(s); };
   /** The newest profile, for effects that may run in the same pass (bank, name, admin changes) and must not undo each other. */
   const latest = useRef(profile);
-  const setProfile = (p: Profile) => { latest.current = p; setProfileState(p); saveProfile(p); };
+  /** A level reached in the menus, for example by claiming a challenge. After a match the results show it. */
+  const [levelUp, setLevelUp] = useState<{ from: number; to: number } | null>(null);
+  const setProfile = (p: Profile) => {
+    const from = levelOf(latest.current).level, to = levelOf(p).level;
+    if (to > from) setLevelUp((l) => ({ from: l?.from ?? from, to })); else if (to < from) setLevelUp(null);
+    latest.current = p; setProfileState(p); saveProfile(p);
+  };
+  useEffect(() => { if (screen.name === 'results') setLevelUp(null); }, [screen.name]);
 
   useEffect(() => { document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale)); }, [settings.uiScale]);
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
@@ -248,6 +257,10 @@ export function App() {
     const t = setTimeout(() => online.sendProfile(snapshotOf({ profile, challenges: chal, academy: loadAcademy(), bosses: bossRecords, clan }, { version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '', strategies: strategies.length, personalSessions: journal.length })), 800);
     return () => clearTimeout(t);
   }, [net.status, profile, chal, bossRecords, clan, strategies, journal, screen.name]);
+  // Your online clan is the server's to say: asked when you sign in or connect, and after each match.
+  const clanSays = useClanNet();
+  useEffect(() => { void clanNet.refresh(); }, [net.account?.token, net.status, profile.history]);
+  useEffect(() => { const next = syncClan(clan, !!net.account, clanSays.account === net.account?.token ? clanSays.mine : undefined); if (next !== clan) setClan(next); }, [net.account?.token, clanSays, clan]); // eslint-disable-line react-hooks/exhaustive-deps
   // The NULL team called off the match on screen.
   useEffect(() => { if (net.calledOff && screen.name === 'match' && screen.match instanceof RemoteMatch && screen.match.matchId === net.calledOff) setScreen({ name: 'nav', target: 'play' }); }, [net.calledOff]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -522,7 +535,7 @@ export function App() {
       let recap: RecapEntry[] = [];
       try { recap = buildRecap(m, result); } catch { recap = []; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
+      setScreen({ name: 'results', gain: personalGain(profile), result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
       return;
     }
     if (m.mode === 'custom' || m.mode === 'bots') {
@@ -533,7 +546,7 @@ export function App() {
       let recap: RecapEntry[] = [];
       try { recap = buildRecap(m, result); } catch { recap = []; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
+      setScreen({ name: 'results', gain: personalGain(profile), result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
       return;
     }
     if (m.mode === 'personal') {
@@ -548,7 +561,7 @@ export function App() {
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
       setProfile(applyPersonalXp(profile));
-      setScreen({ name: 'results', result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
+      setScreen({ name: 'results', gain: personalGain(profile), result, rankBefore: profile.rank, rankAfter: profile.rank, promoted: false, demoted: false, newAchievements: [], recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
       return;
     }
     const applied = applyMatchResult(profile, result, { blitz: isBlitz(m.config), sessionTicks: m.market.sessionTicks });
@@ -559,7 +572,7 @@ export function App() {
     try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
+    setScreen({ name: 'results', gain: applied.gain, result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore: seasonBank(profile), events: eventsOf(m), challenges: done });
   };
 
   /** Online: LP/rank apply locally as usual; the Seasonal Bank comes from the server (authoritative). */
@@ -579,7 +592,7 @@ export function App() {
     try { review = buildReview(m, result); } catch { review = null; }
     let coach: CoachData | null = null;
     try { coach = buildCoachFor(m, result, review); } catch { coach = null; }
-    setScreen({ name: 'results', result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore, season: m.season, events: eventsOf(m), challenges: done, loot: m.loot && { outcome: m.loot, where: 'account' } });
+    setScreen({ name: 'results', gain: applied.gain, result, rankBefore: applied.rankBefore, rankAfter: applied.profile.rank, promoted: applied.promoted, demoted: applied.demoted, newAchievements: applied.newAchievements, recap, review, coach, bankBefore, season: m.season, events: eventsOf(m), challenges: done, loot: m.loot && { outcome: m.loot, where: 'account' } });
   };
 
   /** 0.3.10: leave a watched match. Nothing applies to your profile: you did not play it. */
@@ -610,13 +623,14 @@ export function App() {
   const [settingsAt, setSettingsAt] = useState<SettingsSection | undefined>();
   const [seasonAt, setSeasonAt] = useState<SeasonTab | undefined>();
   const [collectionAt, setCollectionAt] = useState<'finish' | undefined>();
+  const [profileAt, setProfileAt] = useState<'level' | undefined>();
   const openSettings = (at: SettingsSection) => nav('settings', { settings: at });
   /** Go to a tab, and to a section of it if one is given. From tab to tab the pages glide; from a match or its results the page just appears. */
-  const nav = (t: NavTarget, at: { settings?: SettingsSection; season?: SeasonTab; collection?: 'finish' } = {}) => {
+  const nav = (t: NavTarget, at: { settings?: SettingsSection; season?: SeasonTab; collection?: 'finish'; profile?: 'level' } = {}) => {
     emitAudio('ui.navigate');
     const from = screen.name === 'nav' && screen.target !== 'dev' && t !== 'dev' ? screen.target : null;
     glide(() => {
-      setSettingsAt(at.settings); setCollectionAt(at.collection); setSeasonAt(at.season);
+      setSettingsAt(at.settings); setCollectionAt(at.collection); setSeasonAt(at.season); setProfileAt(at.profile);
       if (t !== 'academy') academyOpen.current = null;
       // A glide starts a moment after the click. If a match has opened by then, it stays.
       setScreen((cur) => (from && cur.name !== 'nav' ? cur : { name: 'nav', target: t }));
@@ -645,6 +659,8 @@ export function App() {
   const guideOn = !!guide && screen.name === 'nav' && !menusBusy;
   const guidePlay = net.off.includes('bots') ? undefined : () => { endGuide(); setQueueMode('bots'); startBots(); };
 
+  const levelToast = levelUp && screen.name === 'nav' && !guideOn && !queue && !menusBusy && !searching && <LevelToast {...levelUp} code={myAvatar(profile)} onOpen={() => { setLevelUp(null); if (mobile) setMobileTab('profile'); else nav('profile', { profile: 'level' }); }} onClose={() => setLevelUp(null)} />;
+
   if (mobile) {
     if (screen.name === 'startup') return <MobileLoader reducedMotion={reduced} onDone={startupDone} />;
     const claimIt = (id: string) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } };
@@ -662,7 +678,7 @@ export function App() {
           </MobileShell>
         )}
         {screen.name === 'match' && <MobileMatch bold={bold} muteEmotes={!!settings.muteEmotes} onMuteEmotes={(on) => setSettings({ ...settings, muteEmotes: on })} key={screen.match.setup.seed} match={screen.match} onPersist={() => persist(screen.match)} onSettled={() => settled(screen.match)} />}
-        {screen.name === 'results' && <MobileResults replay={bestReplay.current} loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
+        {screen.name === 'results' && <MobileResults gain={screen.gain} replay={bestReplay.current} loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} still={reduced} calm={!bold} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} challenges={screen.challenges} rematch={rematchButton('m-find')} onDone={() => { noRematch(); setScreen({ name: 'nav', target: 'play' }); }} />}
         {faceOff}
         {queue?.stage === 'loading' && !hasFaceOff(queue.match) && <LoadingScreen match={queue.match} profile={profile} clanTag={clan?.tag} reducedMotion={reduced} />}
         {queue && queue.stage !== 'loading' && <MobileQueue avatar={myAvatar(profile)} stage={queue.stage} format={format} subtitle={isFixedMode(queueMode) ? `${QUEUE_LABEL[queueMode]} · simulated opponents` : undefined} secondsLeft={queue.stage === 'found' ? Math.max(0, Math.ceil((queue.deadline - now) / 1000)) : undefined} onAccept={() => void accept()} onCancel={() => { emitAudio('queue.cancel'); setQueue(null); }} />}
@@ -674,8 +690,9 @@ export function App() {
             <button className="m-ghost" onClick={() => { clearRecovery(); setRecovery(null); }}>Abandon (no LP change)</button>
           </div></div>
         )}
-        {screen.name === 'nav' && !guideOn && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast code={myAvatar(profile)} keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
-        {screen.name === 'nav' && !guideOn && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
+        {levelToast}
+        {screen.name === 'nav' && !guideOn && !levelToast && !(mobileTab === 'profile' && mobileAvatar) && fresh.length > 0 && <UnlockToast code={myAvatar(profile)} keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); setMobileTab('profile'); setMobileAvatar(!fin); setMobileFinish(fin); }} onClose={closeToast} />}
+        {screen.name === 'nav' && !guideOn && !levelToast && mobileTab === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => setMobileTab('loot')} />}
         {playOnline && (net.searching || net.found) && !net.match && <MobileOnlineQueue avatar={myAvatar(profile)} />}
         {playOnline && net.notice && screen.name === 'nav' && <div className="m-notice" role="status"><span>{net.notice}</span><button onClick={() => online.dismissNotice()}>OK</button></div>}
         {guideOn && <GuidedTour steps={openSteps(PHONE_TOUR, net.off)} tab={mobileTab} tabAt={(t) => `[data-testid="m-tab-${t}"]`} page=".m-main" still={!bold} onGo={(t) => { emitAudio('ui.navigate'); setMobileAvatar(false); setMobileFinish(false); setMobileTab(t); }} onDone={endGuide} onPlay={guidePlay} from={guide === 'asked' ? 1 : 0} />}
@@ -703,9 +720,9 @@ export function App() {
           <div className="app-body">
             {net.off.includes(screen.target) ? <SwitchedOff onBack={() => nav('play')} /> : <>
             {screen.target === 'play' && (
-              <Lobby profile={profile} onSwapBadge={() => setProfile({ ...profile, badge: !profile.badge })} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} calm={!bold} onFindMatch={findMatch} search={search} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} setQueueMode={setQueueMode} stake={stake} setStake={setStake} modes={LOBBY_QUEUES} onlineParty={net.party} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
+              <Lobby profile={profile} onSwapBadge={() => setProfile({ ...profile, badge: !profile.badge })} border={effectiveBorder(profile)} format={format} setFormat={setFormat} party={party} setParty={setParty} preset={settings.matchLength} setPreset={(pr) => setSettings({ ...settings, matchLength: pr })} multiAsset={!!settings.multiAsset} setMultiAsset={(v) => setSettings({ ...settings, multiAsset: v })} customRules={settings.customRules} historyReady={useHistoricalPossible} onCustom={startCustom} reducedMotion={reduced} calm={!bold} onFindMatch={findMatch} search={search} historical={useHistorical && queueMode === 'ranked'} onPlayBots={startBots} onOpenMarketData={historicalAvailable() ? () => openSettings('market') : undefined} onNav={nav} clanTag={clan?.tag} journal={journal} clan={clan} online={playOnline && net.status === 'online'} onlinePlayers={playOnline && net.status === 'online' ? net.players.filter((p) => !p.you).map((p) => ({ name: p.name, seasonBank: p.seasonBank, rank: p.rank, level: p.level, avatar: p.avatar })) : undefined} onInvite={playOnline && net.status === 'online' ? (n) => { if (net.party?.members.some((m) => m.name === n)) return; online.partyInvite(n); } : undefined} goals={view(chal, loadAcademy()).filter((c) => c.period === 'daily')} queueMode={queueMode} setQueueMode={setQueueMode} stake={stake} setStake={setStake} modes={LOBBY_QUEUES} onlineParty={net.party} dock={<OnlineDock name={profile.name} rank={rankLabel(profile.rank)} onOpenSettings={() => openSettings('online')} />} />
             )}
-            {screen.target === 'profile' && <ProfileScreen still={reduced} profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
+            {screen.target === 'profile' && <ProfileScreen key={profileAt ?? 'profile'} setProfile={setProfile} initial={profileAt} still={reduced} profile={profile} clanName={clan?.name} clanTag={clan?.tag} onGo={(w) => nav(w)} />}
             {screen.target === 'season' && <SeasonScreen key={seasonAt ?? 'season'} initial={seasonAt} onSignIn={() => setSignIn(true)} onPlay={() => nav('play')} profile={profile} challenges={chal} onClaim={(id) => { const r = claim(chal, profile, id, loadAcademy()); if (r) { setChal(r.state); setProfile(r.profile); emitAudio('ui.confirm'); } }} onRecap={(r) => setRecapView({ recap: r, live: r.endedAt === '' })} />}
             {(screen.target === 'collection' || screen.target === 'avatar') && <CollectionScreen key={screen.target === 'avatar' ? 'avatar' : collectionAt ?? 'collection'} initial={screen.target === 'avatar' ? 'avatar' : collectionAt} profile={profile} setProfile={setProfile} still={reduced} onLoot={() => nav('loot')} />}
             {screen.target === 'loot' && <LootScreen profile={profile} setProfile={setProfile} still={reduced} calm={!bold} onPlay={() => nav('play')} />}
@@ -714,7 +731,7 @@ export function App() {
             {screen.target === 'personal' && <PersonalScreen journal={journal} setJournal={setJournal} historicalReady={useHistoricalPossible} onStart={(p, h) => void startPersonal(p, h)} />}
             {screen.target === 'bosses' && <BossesScreen records={bossRecords} still={reduced} onFight={startBoss} />}
             {screen.target === 'workshop' && <WorkshopScreen strategies={strategies} setStrategies={setStrategies} />}
-            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} onPlay={() => nav('play')} onSettings={() => openSettings('online')} />}
+            {screen.target === 'clans' && <ClansScreen profile={profile} clan={clan} setClan={setClan} onPlay={() => nav('play')} onSettings={() => openSettings('online')} onSignIn={() => setSignIn(true)} />}
             {PLANNED[screen.target] && <Unavailable feature={PLANNED[screen.target]!} />}
             </>}
           </div>
@@ -732,13 +749,14 @@ export function App() {
       {guideOn && screen.name === 'nav' && <GuidedTour steps={openSteps(PC_TOUR, net.off)} tab={screen.target} tabAt={(t) => `.topnav [data-nav="${t}"]`} page=".app-body" still={!bold} onGo={nav} onDone={endGuide} onPlay={guidePlay} from={guide === 'asked' ? 1 : 0} />}
       {playOnline && <TeamMessages />}
       <UpdateBanner />
-      {screen.name === 'nav' && !guideOn && screen.target === 'play' && !queue && fresh.length > 0 && <UnlockToast code={myAvatar(profile)} keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar', fin ? { collection: 'finish' } : {}); }} onClose={closeToast} />}
-      {screen.name === 'nav' && !guideOn && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
+      {levelToast}
+      {screen.name === 'nav' && !guideOn && !levelToast && screen.target === 'play' && !queue && fresh.length > 0 && <UnlockToast code={myAvatar(profile)} keys={fresh} onOpen={() => { const fin = fresh.every(isFinishKey); closeToast(); nav(fin ? 'collection' : 'avatar', fin ? { collection: 'finish' } : {}); }} onClose={closeToast} />}
+      {screen.name === 'nav' && !guideOn && !levelToast && screen.target === 'play' && !fresh.length && !queue && !recovery && !signIn && !loadError && !recapView && !profile.pendingRecap && !net.searching && !net.found && !net.off.includes('loot') && <DailyToast onOpen={() => nav('loot')} />}
       {signIn && <SignInScreen name={profile.name} rank={rankLabel(profile.rank)} onDone={() => setSignIn(false)} />}
       {screen.name === 'nav' && recapView && <RecapModal recap={recapView.recap} live={recapView.live} onClose={() => setRecapView(null)} />}
       {screen.name === 'nav' && !recapView && profile.pendingRecap && <RecapModal recap={profile.pendingRecap} onClose={() => setProfile({ ...profile, pendingRecap: null })} />}
       {screen.name === 'results' && (
-        <Results replay={bestReplay.current} loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} calm={!bold} rematch={rematchButton()} onLobby={() => { noRematch(); nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play'); }} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} onBoard={() => { noRematch(); nav('season', { season: 'board' }); }} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { noRematch(); academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { noRematch(); academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
+        <Results gain={screen.gain} replay={bestReplay.current} loot={screen.loot} profile={profile} setProfile={setProfile} result={screen.result} finish={myFinish(profile)} rankBefore={screen.rankBefore} rankAfter={screen.rankAfter} promoted={screen.promoted} demoted={screen.demoted} newAchievements={screen.newAchievements} reducedMotion={reduced} calm={!bold} rematch={rematchButton()} onLobby={() => { noRematch(); nav(screen.result.mode === 'personal' ? 'personal' : screen.result.mode === 'boss' ? 'bosses' : 'play'); }} recap={screen.recap} review={screen.review} bankBefore={screen.bankBefore} bankAfter={seasonBank(profile)} season={screen.season} onBoard={() => { noRematch(); nav('season', { season: 'board' }); }} coach={screen.coach} events={screen.events} challenges={screen.challenges} onLesson={(t) => { noRematch(); academyOpen.current = { tab: 'course', lesson: t }; nav('academy'); }} onDrills={() => { noRematch(); academyOpen.current = { tab: 'drills' }; nav('academy'); }} theme={settings.theme} chartStyle={settings.chartStyle} />
       )}
 
       {queue && queue.stage === 'found' && (

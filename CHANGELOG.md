@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.3.69 (2026-12-31): Player levels, clans, new banners and a smoother PC program
+
+### Frame rate (PC)
+
+- **The frame rate is back, most of all on large screens.** Since 0.3.67 the pixel art backdrops, and since 0.3.68 the new panel corners in a match, made the graphics card blend extra window-sized pictures on every frame. They look the same and no longer do.
+- The stadium's light beams behind the tally, the safe and the results stand still.
+
+### Chart drills and menu icons (PC)
+
+- **Chart drills fill their page.** The chart takes the height your window has, the question and buttons are larger, and the four things to look at (trend, location, confirmation, room) stand beside the chart with a question each.
+- **Profile, Collection, Loot and Settings have pixel art icons** in the menu bar.
+- A long name in the final tally no longer touches the place under it in small windows.
+- A chest that has no size yet is no longer drawn, which gave an error in the background.
+
+### Player levels
+
+- **You have a player level now, and it never resets.** Everything you play counts: ranked, casual, bots, bosses, Personal Trading and challenges. It has no last level. Your Season Track still starts again each season, and the same XP feeds both.
+- **You start with what you have already earned.** The XP of this season and the levels of past seasons are counted.
+- **A new border every 25 levels, up to 1000.** There are 40, each richer than the last, in ten themes: metals, stones, weather, the trading floor, royalty, beasts, sky, space, beyond and the top. From Silver (75) on they move.
+- **Every border comes twice:** around your level number, which changes by itself, and as a border for your avatar. Profile, Level shows all of them on your own avatar, and puts on the ones you have.
+- **After a match** you see the XP you earned, what it was for, and the bar filling up. A level reached by claiming a challenge shows in a small card.
+- **Rewards:** eight titles (levels 5, 15, 20, 30, 40, 60, 75 and 100) and a first avatar frame at 10, before the borders begin. Cosmetics only: a level never changes a match.
+- **Other players see your level** in the lobby, in your party and before a match, once the server runs this version. Bots have none.
+- The admin panel can set a player's level.
+
+### Banners and win and loss animations remade in pixel art
+
+- **Every banner is redrawn in the new pixel style, and every one moves.** All 37: the five starting banners (which were nearly plain stripes), the 26 from chests and the six from the Seasonal Bank. Patterns and accent colours from the Season Track are woven into the new pictures.
+- **20 new banners in chests**, among them a coral reef, a koi pond, a night train, a lighthouse, a volcano, a ghost ship, a jade dragon, a rocket launch and the bull against the bear.
+- **All 30 win and loss animations are remade** as full pixel art scenes with their own place, light and movement.
+- **24 new win and loss animations.** Wins: Top Step, Make It Rain, Golden Hour, Next Level, One Cut, The Chosen, Big Wave, Checkmate, In Bloom, Bull Run, To the Moon and Dragonfire. Losses: Rest in Profit, The Bubble, Binned, Trapdoor, Bear Market, Meltdown, Sinking Fund, Game Over, Shark Tank, Wrong Side of the Trade, Blown Account and Dragged Under. Six are free, eight come with achievements and ten from chests.
+- **They cost much less to run.** The banner lists show pictures that start moving when you point at them, and in the match intro and line-up only the main cards move.
+- Your face is back on the big reward on the Season page. It was hidden behind the banner. Locked banners and animations are easier to see.
+
+### Real clans: find one, join, leave, top clans
+
+- **Top clans.** A list of the real clans on the server, by what their members earned this season or this week, with search. Open a clan to see who is in it. Only real players' clans are on it, so it is empty until the first one is founded.
+- **Join** an open clan with one click, or any clan with its invite code. Up to 50 players each.
+- **Leave clan** is always at the bottom of the clan menu, for every kind of clan, and asks once. If the founder leaves, the longest-serving officer (or else member) takes over.
+- **Founding a clan while signed in makes a real one**, with an invite code to send to friends. The founder can edit the banner, close the clan to strangers, make a new code, name officers, remove members and hand the clan over.
+- **Home of an online clan** shows the race against the clan ahead of you this week, your members and who is online, and a log with names. No simulated members or rival there.
+- Online matches count, won or lost, from the day a member joins. Winner Takes All, matches against bots and custom lobbies don't.
+- Guests keep a clan on this device, with simulated members as before. "Take it online" founds it on the server, starting at level 1.
+- The NULL team can remove a clan in the admin panel and switch online clans off.
+
+### A new clans page
+
+- **One menu that says what is going on.** Your clan's crest, level and six clear places (Home, Clan War, Members, Medals, Cups, Edit banner) stay on the left, and each shows its state: "You trail by $275", "2 of 3 weekly goals done", "1 of 9 earned". "Play for the clan" is always there.
+- **Home** shows everything at once: the war and what it takes to get ahead, weekly goals, the medals you are closest to, who is in the hall, and a **clan log** of matches, levels and medals.
+- **Clan War** also shows next week's rival and the results of past weeks. A week whose matches may have dropped off the saved history is left out instead of shown with a wrong score.
+- **Members:** the simulated members say how they trade, which is how those bots really play.
+- **Medals:** all nine, with how far off each next one is, and the clan's own numbers.
+- **Founding and editing** use the whole page, with a "Surprise me" button for the crest.
+- Fills the window from small laptops to ultrawide. Corrected wording: every match counts for the clan except Bots and custom lobbies, not only Ranked. Scores, XP and medals work as before.
+
 ## 0.3.68 (2026-12-31): Clearer matches and results
 
 ### The match and everything after it (PC)

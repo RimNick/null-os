@@ -22,7 +22,7 @@ describe('face-off', () => {
   });
   it('shows your rank and best trade, and makes nothing up for simulated players', () => {
     const p = planFor(game('duel'), nick), [bot] = p.rivals[0].players;
-    expect(p.mine.players[0]).toMatchObject({ line: 'Gold II · 45 LP', tier: 'Gold', best: { symbol: 'PEPE' } });
+    expect(p.mine.players[0]).toMatchObject({ line: 'Gold II · 45 LP · Lv 1', tier: 'Gold', best: { symbol: 'PEPE' } });
     expect(bot.line).toBe('Simulated player');
     expect([bot.tier, bot.bank, bot.best]).toEqual([undefined, undefined, undefined]);
     expect(p.note).toContain('Simulated market');

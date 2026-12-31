@@ -11,6 +11,8 @@ import { historicalAvailable, historicalFactory, loadTape } from '../data/histor
 import { recordDrill, type AcademyProgress } from '../state/academy';
 import { pct } from '../format';
 import { emitAudio } from '../audio/hooks';
+import { Emblem } from '../components/Reward';
+import type { EmblemId } from '../art/emblems';
 
 type Pool = { source: 'synthetic' | 'historical'; tf: number; bySymbol: Record<string, Candle[]>; seed: string };
 
@@ -37,6 +39,14 @@ async function buildPool(source: 'synthetic' | 'historical', packId: string | nu
   return { source, tf, bySymbol, seed };
 }
 
+/** The four things to look at, in the order the Academy teaches them. */
+const LOOK: Array<[EmblemId, string, string]> = [
+  ['gains', 'Trend', 'Are the highs and lows rising or falling?'], ['target', 'Location', 'Is the price near a level it turned at before?'],
+  ['candles', 'Confirmation', 'Do the last candles agree with you?'], ['chart', 'Room', 'How far can it go before the next level?'],
+];
+/** On PC the chart takes the height the window has left. The phone keeps its own size. */
+const chartHeight = () => (document.documentElement.classList.contains('mobile') ? 380 : Math.round(Math.max(300, Math.min(720, (window.innerHeight - 480) / 1.2))));
+
 const KIND_LABEL: Record<DrillKind | 'mixed', string> = { entry: 'Entries: buy or wait', exit: 'Exits: hold or sell', mixed: 'Mixed' };
 
 export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, openLesson }: { prog: AcademyProgress; setProg: (a: AcademyProgress) => void; historicalPackId: string | null; reducedMotion: boolean; openLesson: (title: string) => void }) {
@@ -46,6 +56,8 @@ export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, ope
   const [helpers, setHelpers] = useState(true);
   const [pool, setPool] = useState<Pool | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [tall, setTall] = useState(chartHeight);
+  useEffect(() => { const f = () => setTall(chartHeight()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const [n, setN] = useState(0);
   const [outcome, setOutcome] = useState<DrillOutcome | null>(null);
 
@@ -112,6 +124,7 @@ export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, ope
     if (drill.kind === 'exit' && outcome?.action === 'sell') markers.push({ i, kind: 'sell', label: 'You sold' });
     if (drill.kind === 'exit' && outcome?.action === 'hold' && outcome.exitReason === 'stop') markers.push({ i: outcome.exitAt, kind: 'sell', label: 'Stopped' });
   }
+  const pc = !document.documentElement.classList.contains('mobile');
   const tfLabel = pool ? (pool.tf >= 60 ? `${pool.tf / 60}-minute candles` : `${pool.tf}-second candles`) : '';
 
   return (
@@ -135,7 +148,7 @@ export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, ope
             {drill && <span className={`tag ${drill.source === 'historical' ? 'hist' : 'sim'}`}>{drill.source === 'historical' ? 'Real historical prices · date hidden' : 'Practice market (simulated)'}</span>}
           </div>
           {!drill && <div className="pad faint dr-loading">{pool ? 'No drill could be cut from this market. Try another type.' : 'Preparing charts…'}</div>}
-          {drill && <CandleChart candles={drill.candles.slice(0, i + 1 + DRILL_REVEAL)} visible={shown} revealFrom={outcome ? i + 1 : undefined} shade={outcome ? [i + 1, shown - 1] : undefined} showSma={helpers} showRsi={helpers} showVolume levels={levels} markers={markers} fixedRange={!!outcome} height={380} reducedMotion={reducedMotion} />}
+          {drill && <CandleChart candles={drill.candles.slice(0, i + 1 + DRILL_REVEAL)} visible={shown} revealFrom={outcome ? i + 1 : undefined} shade={outcome ? [i + 1, shown - 1] : undefined} showSma={helpers} showRsi={helpers} showVolume levels={levels} markers={markers} fixedRange={!!outcome} height={tall} reducedMotion={reducedMotion} />}
         </section>
         <aside className="panel pad dr-side">
           {drill && !outcome && <>
@@ -150,7 +163,8 @@ export function DrillsView({ prog, setProg, historicalPackId, reducedMotion, ope
                 <button className="btn sell big" onClick={() => choose('sell')} data-testid="drill-sell">Sell <kbd>S</kbd></button>
               </>}
             </div>
-            <p className="faint small-note">Think: trend, location, confirmation, room. The signals are shown after you decide.</p>
+            <p className="faint small-note">{pc ? 'The signals are shown after you decide.' : 'Think: trend, location, confirmation, room. The signals are shown after you decide.'}</p>
+            {pc && <ul className="dr-look">{LOOK.map(([id, name, ask]) => <li key={name}><Emblem id={id} /><div><b>{name}</b><span>{ask}</span></div></li>)}</ul>}
           </>}
           {drill && outcome && <>
             <div className={`dr-grade ${outcome.process}`} data-testid="drill-grade">{outcome.process === 'good' ? 'Good call' : outcome.process === 'fine' ? 'Fair call' : 'Risky call'}</div>

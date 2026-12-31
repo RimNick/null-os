@@ -24,6 +24,12 @@ import type { Hub } from './hub';
  *   GET  /api/auth/developer (Bearer) -> { grant }  0.3.22: signed Developer-tab grant, only for DEVELOPER_ACCOUNTS (404 for everyone else)
  *   GET  /api/beta                                       -> { spots, taken, left, signups, live, download }: the beta tracker on the website (404 with no beta)
  *   GET  /api/season         (Bearer optional) -> SeasonBoard: the global leaderboard, and your own place and milestones
+ * Online clans (server/clans.ts), after 0.3.65. Reading is open to all; the rest needs an account:
+ *   GET  /api/clans?sort=week|season&q=                  -> ClanList: the top clans, and where yours stands
+ *   GET  /api/clans/view?id=                             -> ClanView (invite code and log only for members)
+ *   GET  /api/clans/mine (Bearer)                        -> { clan: ClanView | null }; every POST below answers the same
+ *   POST /api/clans/create { name, tag, motto, color, shape, symbol, open } | join { id } or { code } | leave
+ *   POST /api/clans/edit { motto?, color?, shape?, symbol?, open?, newCode? } | kick { callsign } | role { callsign, role }
  * 0.3.12 Clan Cups and Supporter:
  *   GET  /api/cups                                       -> { cups, rules, billing }
  *   POST /api/cups/create { name, size, startsAt } (Bearer, Supporter)
@@ -85,7 +91,7 @@ function friendList(hub: Hub, a: Account) {
 
 export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, corsOrigin: string): boolean {
   const url = (req.url ?? '').split('?')[0];
-  if (url !== '/api/season' && url !== '/api/beta' && !url.startsWith('/api/auth/') && url !== '/api/cups' && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
+  if (url !== '/api/season' && url !== '/api/beta' && !url.startsWith('/api/auth/') && url !== '/api/cups' && url !== '/api/clans' && !url.startsWith('/api/clans/') && !url.startsWith('/api/cups/') && !url.startsWith('/api/admin/') && !url.startsWith('/api/billing/') && !url.startsWith('/api/oauth/')) return false;
   const origin = req.headers.origin;
   const allow = corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()).includes(origin ?? '') ? origin! : '';
   const send = (status: number, data: unknown) => {
@@ -187,8 +193,36 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
       default: throw new AccountError('Not found.', 404);
     }
   };
+  const clansApi = async (u: string) => {
+    if (hub.live.isOff('clans')) throw new AccountError('Clans are switched off right now.', 503);
+    const q = new URLSearchParams((req.url ?? '').split('?')[1] ?? ''), viewer = hub.accounts.session(bearer)?.playerId ?? null;
+    const who = (pid: string) => { const p = hub.store.get(pid), pr = hub.presence(pid); return { callsign: callsignOf(pid), online: pr.online, avatar: p?.avatar, rank: pr.rank ?? p?.rank ?? null }; };
+    const mine = (pid: string) => { const c = hub.clans.of(pid); return { clan: c ? hub.clans.view(c.id, who, pid) : null }; };
+    if (req.method === 'GET') {
+      if (u === '/api/clans') return send(200, hub.clans.list(viewer, q.get('sort') === 'week' ? 'week' : 'season', q.get('q') ?? ''));
+      if (u === '/api/clans/view') return send(200, { clan: hub.clans.view(q.get('id'), who, viewer) });
+      if (u === '/api/clans/mine') return send(200, mine(authed().playerId));
+    }
+    if (req.method !== 'POST') throw new AccountError('Not found.', 404);
+    const a = authed(), me = a.playerId;
+    if (isBanned(hub.store.get(me))) throw new AccountError('This account is banned.', 403);
+    if (limited(`clans:${me}`, 30)) throw new AccountError('Too many changes at once. Wait a minute and try again.', 429);
+    const b = await body(req);
+    const member = () => hub.clans.of(me)?.members.find((m) => callsignOf(m.playerId) === b.callsign)?.playerId;
+    switch (u) {
+      case '/api/clans/create': { const c = hub.clans.create(me, b); hub.log(`clan founded: ${c.name} [${c.tag}] by ${a.callsign}`); break; }
+      case '/api/clans/join': hub.clans.join(me, b); break;
+      case '/api/clans/leave': hub.clans.leave(me); break;
+      case '/api/clans/edit': hub.clans.edit(me, b); break;
+      case '/api/clans/kick': hub.clans.kick(me, member()); break;
+      case '/api/clans/role': hub.clans.role(me, member(), b.role); break;
+      default: throw new AccountError('Not found.', 404);
+    }
+    return send(200, mine(me));
+  };
   void (async () => {
     try {
+      if (url === '/api/clans' || url.startsWith('/api/clans/')) return await clansApi(url);
       if (url.startsWith('/api/billing/')) return await billingApi(url);
       if (url.startsWith('/api/oauth/')) return await oauthApi(url);
       if (url === '/api/cups' || url.startsWith('/api/cups/') || url.startsWith('/api/admin/')) return await cupsApi(url);
@@ -242,7 +276,7 @@ export function handleApi(hub: Hub, req: IncomingMessage, res: ServerResponse, c
         case 'friends': { if (hub.live.isOff('friends')) throw new AccountError('Adding friends is switched off right now.', 403); const a = authed(); hub.accounts.addFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
         case 'friends/remove': { const a = authed(); hub.accounts.removeFriend(a, b.callsign); return send(200, { friends: friendList(hub, a) }); }
         case 'logout': { hub.accounts.logout(bearer); return send(200, { ok: true }); }
-        case 'delete': { const a = authed(); hub.store.remove(hub.accounts.remove(a)); hub.log(`account deleted: ${a.callsign}`); return send(200, { ok: true }); }
+        case 'delete': { const a = authed(); hub.clans.forget(a.playerId); hub.store.remove(hub.accounts.remove(a)); hub.log(`account deleted: ${a.callsign}`); return send(200, { ok: true }); }
         default: throw new AccountError('Not found.', 404);
       }
     } catch (e) {
