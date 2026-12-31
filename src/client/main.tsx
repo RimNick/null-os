@@ -23,6 +23,7 @@ import desktopDialogs from './styles/dialogs.css?inline';
 import desktopRooms from './styles/rooms.css?inline';
 import desktopFit from './styles/fit.css?inline';
 import desktopSite from './styles/sitelook.css?inline';
+import desktopMatch from './styles/matchlook.css?inline';
 import '@fontsource/barlow/latin-400.css';
 import '@fontsource/barlow/latin-500.css';
 import '@fontsource/barlow/latin-600.css';
@@ -72,7 +73,7 @@ if (isMobileDevice()) document.documentElement.classList.add('mobile');
 else {
   // 0.3.29: the desktop layout and motion rules restyle shared classes (.seg, .btn), so phones never load them.
   const desktop = document.createElement('style');
-  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish + desktopDialogs + desktopRooms + desktopFit + desktopSite;
+  desktop.textContent = desktopLayout + desktopMotion + desktopBold + desktopClient + desktopPlay + desktopPolish + desktopDialogs + desktopRooms + desktopFit + desktopSite + desktopMatch;
   document.head.append(desktop);
   fitStage();
   window.addEventListener('resize', fitStage);

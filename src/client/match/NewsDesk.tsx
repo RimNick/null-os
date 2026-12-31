@@ -1,3 +1,4 @@
+import { Emblem } from '../components/Reward';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Candle, Headline } from '../../core/market/types';
 import { WireThumb } from '../components/art';
@@ -41,7 +42,7 @@ export function NewsDesk({ headlines, running, now, acceleration, viewing, held,
   return (
     <section className={`panel news-desk ${lead ? 'has-lead' : ''}`} aria-label="News" data-testid="news-desk">
       <div className="panel-h">
-        <h3>News</h3>
+        <h3><Emblem id="paper" />News</h3>
         {headlines.some(isBig) && <div className="seg nd-filter" aria-label="Which stories to show"><button className={bigOnly ? '' : 'on'} onClick={() => setBigOnly(false)}>All</button><button className={bigOnly ? 'on' : ''} onClick={() => setBigOnly(true)}>Big</button></div>}
         {!historical && <span className="faint nd-tag" title="Practice market: these stories are made up">Made up</span>}
       </div>

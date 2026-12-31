@@ -1,3 +1,4 @@
+import { Scene } from '../art/scenes';
 import { Figures } from '../components/Figures';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DEFAULT_FINISH, finishForName, type FinishPair } from '../../core/cosmetics/finish-items';
@@ -98,6 +99,7 @@ export function RevealSequence(props: {
   if (stage !== 'outcome') {
     return (
       <div className="outcome unknown" onClick={advance} data-testid="outcome">
+        {!props.calm && stage !== 'winner' && !document.documentElement.classList.contains('mobile') && <Scene id="stadium" quiet={false} tint={stage === 'tally' ? undefined : 'var(--gold)'} />}
         {stage === 'tally' && <><Particles count={40} /><TallyReveal result={r} onDone={() => setStage(winner ? 'winner' : 'outcome')} /></>}
         {stage === 'winner' && <WinnerMoment result={r} onDone={() => setStage('outcome')} />}
         {stage === 'rank' && <><Particles count={50} /><div className="outcome-inner"><RankUp before={props.rankBefore} after={props.rankAfter} art={props.art} /></div></>}

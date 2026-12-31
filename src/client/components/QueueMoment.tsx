@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LivePicture } from './Avatar';
+import { Scene } from '../art/scenes';
 import '../styles/queue.css';
 
 /** Minutes and seconds since the search began. */
@@ -41,11 +42,14 @@ export function QueueSearching({ avatar, title, mode, note, cancel, testId }: { 
 }
 
 export function QueueFound({ avatar, mode, left, total, testId, children, buttons }: { avatar?: string; mode: string; /** Seconds left to accept. */ left: number; total: number; testId: string; children?: ReactNode; buttons: ReactNode }) {
+  // PC: the whole window becomes the stadium, and the time to accept is a row of blocks that go out one by one.
+  const pc = !document.documentElement.classList.contains('mobile'), blocks = Math.max(1, Math.min(20, Math.round(total)));
   return (
-    <div className="modal-back qm-back"><div className="modal panel queue found qm" role="dialog" aria-modal="true" aria-label="Match found" data-testid={testId}>
+    <div className="modal-back qm-back">{pc && <Scene id="stadium" quiet={false} />}<div className="modal panel queue found qm" role="dialog" aria-modal="true" aria-label="Match found" data-testid={testId}>
       <div className="qm-ring" style={{ ['--left' as string]: `${Math.max(0, Math.min(1, left / total)) * 360}deg` }} aria-hidden>{avatar && <LivePicture code={avatar} cut alt="" draggable={false} />}<b className="mono">{Math.max(0, Math.ceil(left))}</b></div>
       <div className="qm-mode">{mode}</div>
       <h2>Match found</h2>
+      {pc && <div className="qm-blocks" aria-hidden>{Array.from({ length: blocks }, (_, i) => <i key={i} className={i < Math.ceil((left / total) * blocks) ? 'on' : ''} />)}</div>}
       {children}
       <div className="queue-btns">{buttons}</div>
     </div></div>
