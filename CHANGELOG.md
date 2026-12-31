@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Frame rate (PC)
+
+- **The lobby is lighter to run.** The city's lights and the floating specks were two moving pictures the size of the window; they are one now, drawn in small pixel blocks like the city itself. It looks the same. (The lobby was not slowed by 0.3.67 or 0.3.68: 0.3.66 was slower still.)
+
 ## 0.3.69 (2026-12-31): Player levels, clans, new banners and a smoother PC program
 
 ### Frame rate (PC)

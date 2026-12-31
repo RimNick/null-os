@@ -230,7 +230,7 @@ export function Lobby(props: {
     : [mode.label, FORMATS[format].label, props.preset === 'blitz' ? 'Blitz, 5 min' : props.preset === 'standard' ? 'Standard, 15 min' : 'Test length'].join(' · ');
   return (
     <div className={`play mode-${props.queueMode}`}>
-      <div className="play-scene" aria-hidden><div className="city-drift" ref={drift}><CityScene /><CityLife still={calm} /></div><Particles disabled={props.reducedMotion} count={60} color="230,236,232" /></div>
+      <div className="play-scene" aria-hidden><div className="city-drift" ref={drift}><CityScene /><CityLife still={calm} air /></div><Particles disabled={props.reducedMotion || !calm} count={60} color="230,236,232" /></div>
       <main className="play-main">
         <MarketTicker still={props.reducedMotion} />
 
