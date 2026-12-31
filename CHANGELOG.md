@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.68 (2026-12-31): Clearer matches and results
 
 ### The match and everything after it (PC)
 
