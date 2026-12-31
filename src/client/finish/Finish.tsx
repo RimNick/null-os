@@ -1,38 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FinishKind } from '../../core/cosmetics/finish-items';
-import { paint, sceneOf, type Framing } from './scenes';
+import { pictureOf, PixelScreen, Shelf } from '../art/screen';
+import { breathe } from '../pace';
+import { gridFor, sceneOf, stageFor, type Framing } from './scenes';
 
-/** Enough pixels to look sharp without making a 4K screen draw four times the work. */
-const MAX_PIXELS = 2_400_000;
+/** Pictures a second. The scenes are pixel art and step like it; more would only cost more. */
+const FPS = 30;
+type Props = { kind: FinishKind; id: string; code: string; framing?: Framing; at?: number; loop?: number; className?: string };
 
 /** Plays a win or loss animation on a player's avatar. `at` freezes it at one moment; `loop` starts over after that many seconds. */
-export function FinishCanvas({ kind, id, code, framing = 'screen', at, loop, className = '' }: { kind: FinishKind; id: string; code: string; framing?: Framing; at?: number; loop?: number; className?: string }) {
+export function FinishCanvas(p: Props) { return p.at === undefined ? <Playing {...p} /> : <Picture {...p} at={p.at} />; }
+
+function Playing({ kind, id, code, framing = 'screen', loop, className = '' }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const cv = ref.current!, ctx = cv.getContext('2d');
-    if (!ctx) return;
-    let raf = 0;
+    const cv = ref.current!, box = cv.parentElement!;
+    let raf = 0, was = '', stage: ReturnType<typeof stageFor>, screen: PixelScreen, tick = -1;
     const t0 = performance.now();
-    const size = () => {
-      const w = cv.clientWidth, h = cv.clientHeight;
-      const k = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / Math.max(1, w * h)));
-      const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; return true; }
-      return false;
-    };
     const frame = (now: number) => {
-      size();
-      const t = (now - t0) / 1000;
-      paint(ctx, cv.width, cv.height, at ?? (loop ? t % loop : t), kind, id, code, framing);
-      if (at === undefined) raf = requestAnimationFrame(frame);
+      raf = requestAnimationFrame(frame);
+      const n = Math.floor(((now - t0) / 1000) * FPS), g = gridFor(box.clientWidth, box.clientHeight, window.devicePixelRatio || 1, framing), key = `${g.w}|${g.h}|${g.k}|${g.width}`;
+      if (n === tick && key === was) return;
+      if (key !== was) { was = key; stage = stageFor(kind, id, code, g.w, g.h, framing); screen = new PixelScreen(cv, stage.p, g.k); cv.style.width = `${g.width}px`; cv.style.height = `${g.height}px`; cv.style.imageRendering = g.k === 1 && framing === 'screen' ? 'pixelated' : ''; }
+      tick = n; const t = Math.max(0, n) / FPS; stage.paint(loop ? t % loop : t); screen.show();
     };
-    raf = requestAnimationFrame(frame);
-    // A still picture is drawn once, and again when its box changes size.
-    const ro = at !== undefined && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (size()) paint(ctx, cv.width, cv.height, at, kind, id, code, framing); }) : null;
-    ro?.observe(cv);
-    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
-  }, [kind, id, code, framing, at, loop]);
+    frame(t0);
+    return () => cancelAnimationFrame(raf);
+  }, [kind, id, code, framing, loop]);
   return <canvas ref={ref} className={`finish-canvas ${className}`} aria-hidden />;
+}
+
+const shelf = new Shelf(140);
+/** Pictures are drawn one after the other with room for the screen in between, so opening a long list never stops the menus. */
+let line: Promise<void> = Promise.resolve();
+function Picture({ kind, id, code, framing = 'preview', at, className = '' }: Props & { at: number }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const el = ref.current!; let gone = false, was = '';
+    const show = () => {
+      const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+      const g = gridFor(w, h, window.devicePixelRatio || 1, framing), key = `${kind}:${id}|${code}|${at}|${framing}|${g.w}|${g.h}|${g.k}`; if (key === was) return; was = key;
+      const had = shelf.get(key); if (had) { el.src = had; return; }
+      line = line.then(async () => { if (gone || key !== was) return; await breathe(); const s = stageFor(kind, id, code, g.w, g.h, framing); s.paint(at); const url = shelf.put(key, pictureOf(s.p, framing === 'screen' ? g.k * g.cell : g.k)); if (!gone) el.src = url; }).catch(() => undefined);
+    };
+    let ro: ResizeObserver | null = null;
+    // Only what is in view, or nearly.
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); show(); ro = new ResizeObserver(show); ro.observe(el); }, { rootMargin: '300px' });
+    io.observe(el);
+    return () => { gone = true; io.disconnect(); ro?.disconnect(); };
+  }, [kind, id, code, framing, at]);
+  return <img ref={ref} className={`finish-canvas ${className}`} alt="" aria-hidden draggable={false} />;
 }
 
 /** True once the scene's big moment has landed. */
