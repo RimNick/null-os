@@ -14,6 +14,7 @@ import { isLootKey } from '../src/core/cosmetics/loot-items';
 import type { ServerConfig } from './config';
 import { AccountError, AccountStore } from './accounts';
 import { isBanned, PlayerStore, type InboxMessage, type PlayerRecord } from './store';
+import { ClanStore } from './clans';
 import { CupStore } from './cups';
 import { serverOnly } from '../src/core/cosmetics/avatar-items';
 import { AuditLog } from './admin';
@@ -49,6 +50,7 @@ export class Hub {
   readonly accounts: AccountStore;
   /** 0.3.12 Clan Cups. */
   readonly cups: CupStore;
+  readonly clans: ClanStore;
   /** 0.3.14 developer panel audit log. */
   readonly audit: AuditLog;
   /** 0.3.14 sign in with Google / Discord / Microsoft. */
@@ -80,6 +82,7 @@ export class Hub {
     this.accounts = new AccountStore(cfg.dataDir);
     this.beta = new Beta(cfg, this.live, this.accounts, this.store);
     this.cups = new CupStore(cfg.dataDir);
+    this.clans = new ClanStore(cfg.dataDir, cfg.seasonId);
     this.audit = new AuditLog(cfg.dataDir);
     this.audit.nameOf = (id) => this.store.get(id)?.name;
     this.oauth = new OAuthService(cfg.oauth, this.accounts, (cs) => {
@@ -100,6 +103,7 @@ export class Hub {
     this.store.flush();
     this.accounts.flush();
     this.cups.flush();
+    this.clans.flush();
   }
 
   // ---------------------------------------------------------------- 0.3.14 developer panel
@@ -803,6 +807,8 @@ export class Hub {
     // Clan Cup and Championship tallies count ranked matches only (in Casual a model may have traded).
     // 0.3.30: leaving never adds to a tally, but a loss still counts.
     if (room.mode === 'ranked' && (!left || r.profit < 0)) this.cups.recordMatch(r.playerId, new Date().toISOString(), r.profit);
+    // A pot only moves money between players, so Winner Takes All stays out of the clans' earnings.
+    if (room.mode !== 'winner' && (!left || r.profit < 0)) this.clans.record(r.playerId, { victory: r.result.victory && !left, lp: left || room.mode !== 'ranked' ? 0 : pm.lp.total, profit: r.profit, placement: pm.placement, of: r.result.competitors.length, format: room.format });
     const loot = this.spin(room, r, left);
     const msg: ServerMsg = { t: 'result', result: r.result, curves: r.curves, bank, profit: r.profit, season: { reached, next: this.store.nextMilestone(r.playerId), placeBefore, ...this.standingOf(r.playerId) }, ...(rematch ? { rematch } : {}), ...(loot ? { loot } : {}) };
     this.inRoom.delete(r.playerId);

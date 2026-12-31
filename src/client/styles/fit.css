@@ -59,4 +59,3 @@ body:has(.online-hud) .match .tp-adv-toggle .faint { display: none; } /* the con
 /* Elsewhere */
 .set-nav p { margin-inline: 0; }
 .app-body .me-ach article { justify-content: flex-start; }
-@media (max-width: 1500px) { .clan-card.me .clan-card-face { bottom: 38%; width: min(120cqw, 400px); } }

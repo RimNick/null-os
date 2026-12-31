@@ -1,5 +1,6 @@
 import { load, save } from '../storage';
 import type { StrategySpec } from '../../core/workshop/strategy';
+import type { ClanView } from '../../core/clans/online';
 import type { ClanTotals } from '../../core/clans/progress';
 import type { CrestShape, CrestSymbol } from '../components/Crest';
 import type { ModelMemory } from '../../core/match/edge';
@@ -24,8 +25,7 @@ export const saveStrategies = (strategies: StrategySpec[]) => save(WKEY, { strat
 // ---------------------------------------------------------------- Clan
 
 /**
- * Local clan (first version). Created and stored on this device. Other members are simulated stand-ins,
- * labelled as such, until the online service exists. Only your own matches count towards clan progress.
+ * Your clan as this device knows it. Without `online` it lives here only and its other members are simulated stand-ins, labelled as such. Only your own matches count towards clan progress.
  */
 export type Clan = {
   name: string; tag: string; color: string; motto: string; createdAt: string; seed: string;
@@ -33,10 +33,27 @@ export type Clan = {
   shape?: CrestShape; symbol?: CrestSymbol;
   /** Banked clan totals (0.3.35), see core/clans/progress.ts. */
   totals?: ClanTotals;
+  /** The clan's id on the server. Members, XP and medals then come from there (net/clans.ts); this is the copy the rest of the game reads. */
+  online?: string;
 };
 const CKEY = 'null.clan.v1';
 export const loadClan = () => load<{ clan: Clan | null }>(CKEY, { clan: null }).clan;
 export const saveClan = (clan: Clan | null) => save(CKEY, { clan });
+
+/** The clan on this device, put aside while an online clan takes its place. It comes back when the account signs out. */
+const AWAY = 'null.clan.away.v1';
+/**
+ * What this device should show once the server has answered (or nobody is signed in). `mine`: the server's word, undefined while it
+ * has not spoken. Returns the same object when nothing changes.
+ */
+export function syncClan(clan: Clan | null, signedIn: boolean, mine: ClanView | null | undefined): Clan | null {
+  if (!signedIn) return clan?.online ? load<{ clan: Clan | null }>(AWAY, { clan: null }).clan : clan;
+  if (mine === undefined) return clan;
+  if (mine === null) return clan?.online ? null : clan;
+  const next: Clan = { name: mine.name, tag: mine.tag, color: mine.color, motto: mine.motto, shape: mine.shape, symbol: mine.symbol, createdAt: mine.createdAt, seed: mine.id, online: mine.id };
+  if (!clan?.online) save(AWAY, { clan });
+  return clan && clan.online === mine.id && JSON.stringify(clan) === JSON.stringify(next) ? clan : next;
+}
 
 // ---------------------------------------------------------------- Autopilot memory (0.3.20)
 

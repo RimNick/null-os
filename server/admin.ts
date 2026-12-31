@@ -127,6 +127,7 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
           audit: audit.recent.filter((e) => e.target === p.id).slice(0, 30),
         });
       }
+      case 'clans': return ok({ clans: hub.clans.all() });
       case 'cups': return ok({ cups: hub.cups.all().map((c) => publicCup(c, (pid) => hub.accounts.byPlayer(pid)?.callsign ?? hub.store.get(pid)?.name ?? pid)) });
       case 'audit': return ok({ audit: audit.recent });
       case 'beta': {
@@ -231,6 +232,7 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       const p = player(b.playerId); const a = accountFor(p);
       if (b.confirm !== (a?.callsign ?? p.name)) throw new AccountError('Type the callsign exactly to confirm deletion.');
       hub.kick(p.id, 'Your account was removed by the NULL team.');
+      hub.clans.forget(p.id);
       if (a) hub.accounts.remove(a);
       hub.store.remove(p.id);
       audit.add('delete', p.id, a?.callsign ?? p.name);
@@ -462,6 +464,7 @@ export async function adminApi(hub: Hub, url: string, method: string, query: URL
       audit.add('season-reset-banks', undefined, `${reason} (copy saved as ${copy})`);
       return ok({ copy });
     }
+    case 'clan/remove': { const c = hub.clans.remove(b.clanId); audit.add('clan-remove', c.id, `${c.name} [${c.tag}] ${reason}`); return ok(); }
     case 'cup/start': { const c = hub.cups.startNow(b.cupId); hub.tickCups(); audit.add('cup-start', c.id, c.name); return ok(); }
     case 'cup/cancel': { const c = hub.cups.cancel(b.cupId); audit.add('cup-cancel', c.id, reason); return ok(); }
     case 'cup/remove-entry': { const c = hub.cups.removeEntry(b.cupId, b.tag); audit.add('cup-remove-entry', c.id, String(b.tag)); return ok(); }
