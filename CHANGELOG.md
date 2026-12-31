@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.67 (2026-12-31): The whole program in pixel art
 
 ### Every page tidied up
 
