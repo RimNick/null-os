@@ -98,6 +98,8 @@ export function Results(props: {
   /** Seasonal Bank before and after this match (ranked only). */
   bankBefore?: number;
   bankAfter?: number;
+  /** Played on the server. */
+  online?: boolean;
   /** Online: milestones reached and your place on the global leaderboard. */
   season?: SeasonStep;
   onBoard?: () => void;
@@ -144,7 +146,7 @@ export function Results(props: {
   if (stage === 'sequence') {
     return (
       <RevealSequence result={r} finish={props.finish ?? DEFAULT_FINISH} art={(tier, size, division) => <RankMark tier={tier} size={size} division={division} live />} calm={props.calm} onOutcome={sayOutcome}
-        bankBefore={props.bankBefore} bankAfter={props.bankAfter} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
+        bankBefore={props.bankBefore} bankAfter={props.bankAfter} online={props.online} rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} onDone={() => setStage('details')} />
     );
   }
   if (reward.stage) return <>{reward.stage}</>;

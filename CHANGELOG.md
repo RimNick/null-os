@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### The bank safe after a match
+
+- What a match paid into your Seasonal Bank is now kept with its result, so nothing that changes the bank afterwards can hide the safe.
+- Settings, This device has a line about your last match ending: the mode, the bank before and after, and whether the safe played or why not.
+
 ## 0.3.69 (2026-12-31): Player levels, clans, new banners and a smoother PC program
 
 ### Frame rate (PC)
