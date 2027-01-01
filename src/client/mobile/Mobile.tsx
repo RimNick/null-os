@@ -584,7 +584,7 @@ function AmountSheet(props: { side: 'buy' | 'sell'; symbol: string; max: number;
 
 
 // ---------------------------------------------------------------- results
-export function MobileResults(props: { /** XP this match gave (0.3.69). */ gain?: XpGain; /** 0.3.57: the match's best trade as a clip. */ replay?: ReplayClip | null; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
+export function MobileResults(props: { /** XP this match gave (0.3.69). */ gain?: XpGain; /** 0.3.57: the match's best trade as a clip. */ replay?: ReplayClip | null; /** 0.3.44: what the rewards wheel gave. */ loot?: MatchLoot | null; profile: Profile; setProfile: (p: Profile) => void; result: MatchResult; finish: FinishPair; still: boolean; calm: boolean; bankBefore?: number; bankAfter?: number; online?: boolean; season?: SeasonStep; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean; challenges?: string[]; /** The Rematch button (built by App). */ rematch?: ReactNode; onDone: () => void }) {
   const r = props.result;
   const me = r.player;
   const profit = me.metrics.finalEquity - me.metrics.startingCapital;
@@ -592,7 +592,7 @@ export function MobileResults(props: { /** XP this match gave (0.3.69). */ gain?
   const [reveal, setReveal] = useState(!props.still && r.mode !== 'personal');
   const reward = useReward({ loot: props.loot, victory: r.victory, still: props.still || props.calm, profile: props.profile, setProfile: props.setProfile });
   if (reveal) return <RevealSequence result={r} finish={props.finish} art={(tier, size, division) => <RankMark tier={tier} size={Math.min(size, 190)} division={division} live />} calm={props.calm} onOutcome={() => emitAudio(r.victory ? 'results.victory' : 'results.defeat')} onDone={() => setReveal(false)}
-    rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} />;
+    rankBefore={props.rankBefore} rankAfter={props.rankAfter} promoted={props.promoted} demoted={props.demoted} bankBefore={props.bankBefore} bankAfter={props.bankAfter} online={props.online} />;
   if (reward.stage) return <>{reward.stage}</>;
   return (
     <div className="mr">

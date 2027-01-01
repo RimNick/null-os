@@ -4,6 +4,7 @@ import { render } from '../src/client/loot/chest3d';
 import { DOOR, PILE, PILES, safe, swing, WHEEL } from '../src/client/finish/vaultModel';
 import { AUDIO_FILES } from '../src/client/audio/engine';
 import { bankGain, landed, landing, VAULT } from '../src/client/finish/vault-plan';
+import { endingLine } from '../src/client/finish/lastEnding';
 
 describe('money into the Seasonal Bank', () => {
   it('shows exactly what the bank gained, and nothing otherwise', () => {
@@ -13,6 +14,14 @@ describe('money into the Seasonal Bank', () => {
     expect(bankGain({ mode: 'ranked' }, 500, 500)).toBe(0);
     expect(bankGain({ mode: 'ranked' }, undefined, 500)).toBe(0);
     for (const mode of ['bots', 'custom', 'boss', 'personal'] as const) expect(bankGain({ mode }, 0, 500)).toBe(0);
+  });
+  it('says in Settings why there was no safe', () => {
+    const e = { mode: 'casual', online: true, calm: false, before: 10, after: 25, gain: 15, safe: true };
+    expect(endingLine(e)).toBe('Casual, online: bank +$10.00 to +$25.00, safe shown');
+    expect(endingLine({ ...e, safe: false })).toContain('safe skipped');
+    expect(endingLine({ ...e, safe: false, calm: true, gain: 0 })).toContain('calm effects are on');
+    expect(endingLine({ ...e, safe: false, after: 5, gain: 0 })).toContain('did not go up');
+    expect(endingLine({ ...e, mode: 'bots', online: false, safe: false, gain: 0 })).toContain('does not pay the bank');
   });
   it('lands every note before the door shuts, each sooner after the last', () => {
     const at = Array.from({ length: VAULT.notes }, (_, i) => landing(i)), gaps = at.slice(1).map((t, i) => t - at[i]);

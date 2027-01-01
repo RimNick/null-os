@@ -13,6 +13,7 @@ import { FinishCanvas, useLanded } from './Finish';
 import { BankStage } from './BankStage';
 import { VaultStage } from './VaultStage';
 import { bankGain } from './vault-plan';
+import { noteEnding } from './lastEnding';
 import { sceneOf } from './scenes';
 import { PotCard } from '../match/Pot';
 import { TallyReveal } from './TallyReveal';
@@ -49,7 +50,7 @@ function WinnerMoment({ result: r, onDone }: { result: MatchResult; onDone: () =
  */
 export function RevealSequence(props: {
   result: MatchResult; finish: FinishPair; art: (tier: Rank['tier'], size: number, division?: number | null) => ReactNode; rankBefore: Rank; rankAfter: Rank; promoted: boolean; demoted: boolean;
-  calm?: boolean; onOutcome: () => void; onDone: () => void; bankBefore?: number; bankAfter?: number;
+  calm?: boolean; onOutcome: () => void; onDone: () => void; bankBefore?: number; bankAfter?: number; online?: boolean;
 }) {
   const { result: r } = props;
   const pl = r.player, boss = r.mode === 'boss' ? r.boss ?? null : null;
@@ -64,6 +65,9 @@ export function RevealSequence(props: {
   /** What the vault takes in. Nothing to show after a loss, in an unranked mode, or with calm effects. */
   const gain = props.calm ? 0 : bankGain(r, props.bankBefore, props.bankAfter);
   const [vaultEnd, setVaultEnd] = useState(false);
+  // What this ending showed, for Settings: a missing safe can then be explained afterwards.
+  const safe = useRef(false); if (stage === 'vault') safe.current = true;
+  useEffect(() => () => noteEnding({ mode: r.mode ?? 'ranked', online: !!props.online, calm: !!props.calm, before: props.bankBefore, after: props.bankAfter, gain, safe: safe.current }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const me = useMemo(() => avatarOf(r.competitors.find((c) => c.isPlayer) ?? { name: pl.name }), [r]); // eslint-disable-line react-hooks/exhaustive-deps
   const outcome = useRef(props.onOutcome), done = useRef(props.onDone);
   outcome.current = props.onOutcome; done.current = props.onDone;

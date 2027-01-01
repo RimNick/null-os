@@ -6,6 +6,7 @@ import { useServices } from '../state/services';
 import { setFullscreen, useFullscreen } from '../state/fullscreen';
 import { LENGTH_CHOICES, MATCH_LENGTH_PRESETS, type MatchLengthPreset } from '../../core/config';
 import { MarketDataPanel } from './MarketDataPanel';
+import { endingLine, lastEnding } from '../finish/lastEnding';
 
 export type SettingsSection = 'game' | 'display' | 'audio' | 'online' | 'market' | 'device';
 const SECTIONS: Array<[SettingsSection, string]> = [['game', 'Game'], ['display', 'Display'], ['audio', 'Audio'], ['online', 'Online and account'], ['market', 'Market data'], ['device', 'This device']];
@@ -17,6 +18,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, 
   const [section, setSection] = useState<SettingsSection>(initial ?? 'game');
   const full = useFullscreen(), has = useServices();
   const [sure, setSure] = useState(false);
+  const [ending] = useState(lastEnding);
   const toggle = (k: 'shortcuts' | 'advancedTrade' | 'sfx', title: string, note: string, id?: string) => (
     <Opt title={title} note={note}><input type="checkbox" checked={settings[k]} onChange={(e) => set(k, e.target.checked)} data-testid={id} /></Opt>
   );
@@ -94,6 +96,7 @@ export function SettingsScreen({ settings, setSettings, onResetProfile, onTour, 
           {section === 'device' && <>
             <h2>About</h2>
             <Opt title="Version" note="Paper trading only: no real money, exchange accounts or wallets."><b className="mono">{__APP_VERSION__}{desktop ? `, desktop (${window.nullDesktop!.platform})` : ', browser'}</b></Opt>
+            {ending && <Opt title="Your last match ending" note="If the bank safe didn't play, this line says why."><span>{endingLine(ending)}</span></Opt>}
             <p className="set-note">Synthetic sessions use simulated prices and fictional news. Historical sessions replay genuine Binance spot data with estimated execution. Offline opponents and friends are simulated.</p>
             {!desktop && <p className="set-note">Running in a browser. Window management (multi-monitor, saved layouts) needs the desktop app.</p>}
             {(has.discord || has.crash) && <h2>Discord and crash reports</h2>}
